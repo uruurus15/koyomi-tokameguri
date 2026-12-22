@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小狐こよみの十日めぐり</title>
+<meta name="description" content="小狐の巫女こよみが、五つの場所をめぐって十日でしるべ灯をともす、和風アクションアドベンチャー。ブラウザで遊べます。">
+<link rel="stylesheet" href="style.css?v=dev">
+<script type="importmap">{"imports":{}}</script>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1440" height="810"></canvas>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="banner"></div>
+  <div id="gain"></div>
+  <button id="b-pause" title="ひと休み (Esc)">休</button>
+
+  <div id="choose" class="lay"><div id="ch-title"></div><div id="ch-cards"></div><div class="help">← → と決定（J・Space・Enter）／クリックで選ぶ</div></div>
+
+  <div id="talk"><div id="talk-name"></div><p id="talk-text"></p><i></i></div>
+
+  <section id="scr-title" class="scr">
+    <h1><span>小狐こよみの</span><b>十日めぐり</b><i>暦</i></h1>
+    <div class="menu" id="title-menu"></div>
+    <div id="title-info"></div><div id="ver"></div>
+  </section>
+
+  <section id="scr-place" class="scr side"><div class="washi" id="place-body"></div></section>
+  <section id="scr-gain" class="scr side"><div class="washi" id="gain-body"></div></section>
+  <section id="scr-result" class="scr dim"><div class="washi wide" id="result-body"></div></section>
+  <section id="scr-pause" class="scr dim"><div class="washi" id="pause-body"></div></section>
+  <section id="scr-book" class="scr dim"><div class="washi book" id="book-body"></div></section>
+
+  <div id="touch"><div class="stick"><i></i></div><div class="btns"><button data-b="F">火</button><button data-b="B">技</button><button data-b="E">飯</button><button data-b="Q">替</button><button data-b="S">駆</button><button data-b="J">跳</button><button data-b="A">斬</button></div></div>
+</div>
+<script type="module" src="src/main.js?v=dev"></script>
+</body>
+</html>

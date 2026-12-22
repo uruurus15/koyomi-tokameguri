@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>こよみ 検分</title><body style="margin:0;background:#2a3040"><canvas id="c"></canvas>
+<script type="module">
+import { newHero, drawHero } from '../src/hero.js?v=1';
+const q=new URLSearchParams(location.search), c=document.getElementById('c'); c.width=1440;c.height=810;c.style.width='100%';const g=c.getContext('2d');
+const all={claw:1,lamp:1,musubi:1};
+const P=[['idle',{}],['run',{run:1}],['jump',{air:1,vy:-3}],['fall',{air:1,vy:3}],['slash',{pose:'slash'}],['spin',{pose:'spin'}],['dash',{pose:'dash'}],['hurt',{pose:'hurt'}],['cast',{pose:'cast'}],['dig',{pose:'dig',arts:all}],['carry',{pose:'carry'}],['chop',{pose:'chop'}],['up',{pose:'up',happy:1}],['front',{cx:0.05,sy:1}],['front run',{cx:0.05,sy:1,run:1}],['back',{cx:0,sy:-1}],['back run',{cx:0,sy:-1,run:1}],['left',{cx:-0.9,run:1}],['left slash',{cx:-0.9,pose:'slash'}],['arts',{arts:all}]];
+const H=P.map(()=>newHero()),B=[newHero(),newHero(),newHero()];let f=0;
+window.draw=()=>{f++;g.setTransform(1,0,0,1,0,0);g.fillStyle='#4a5a58';g.fillRect(0,0,1440,810);g.setTransform(3,0,0,3,0,0);
+ P.forEach(([n,o],i)=>{const x=20+(i%10)*27,y=38+Math.floor(i/10)*44;drawHero(g,H[i],Object.assign({cx:0.9,sy:0.35,f,k:(f%30)/30,x:x+(o.run?0:0),y},o));g.fillStyle='#dfe';g.font='4px sans-serif';g.textAlign='center';g.fillText(n,x,y+6)});
+ drawHero(g,B[0],{x:55,y:255,scale:5,f,cx:0.55,sy:0.8,arts:all}); drawHero(g,B[1],{x:200,y:255,scale:5,f,cx:0,sy:-1,run:1,arts:all}); drawHero(g,B[2],{x:370,y:255,scale:7.5,f,cx:0.25,sy:0.95,pose:q.get('p')||'',mood:q.get('m')||''});};
+for(let i=0;i<40;i++)draw(); if(!q.get('still'))(function L(){draw();requestAnimationFrame(L)})();
+</script>
