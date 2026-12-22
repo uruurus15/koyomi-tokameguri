@@ -5,7 +5,8 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
-import { getFloor, drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
+import { getGround, groundLive, dressOf } from './ground.js';
+import { drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 
 const TH = {
@@ -25,7 +26,7 @@ export function createRenderer(ctx) {
   const LS = 0.5, light = document.createElement('canvas'); light.width = VW * LS; light.height = VH * LS;
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
-  let floor = null, floorFor = null;
+  let floor = null, floorFor = null, dv = 0;
   const parts = [];
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
@@ -33,7 +34,7 @@ export function createRenderer(ctx) {
   let frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
-  function resetRoom(s) { floor = getFloor(s.room.theme); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
+  function resetRoom(s) { dv = dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
 
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
@@ -128,7 +129,7 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
-    ctx.drawImage(floor.c, 0, 0, VW, VH);
+    ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame);
     drawAir(s, 0);
     drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);

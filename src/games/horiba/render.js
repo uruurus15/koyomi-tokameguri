@@ -4,7 +4,7 @@ import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, 
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
-import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags } from './village.js';
+import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 
@@ -183,9 +183,9 @@ export function createRenderer(g) {
   function surface(s, ox, oy) {
     const gy = SURF * T - oy, f = s.f, k = s.f / s.limit, dusk = clamp01((k - 0.4) * 1.8), mixc = (a, b, q) => { const m = z => parseInt(z.slice(1), 16); return '#' + [16, 8, 0].map(h => Math.round(((m(a) >> h) & 255) * (1 - q) + ((m(b) >> h) & 255) * q).toString(16).padStart(2, '0')).join(''); };
     drawSky(g, gy, ox, [mixc('#6fa8dc', '#8a4a6a', dusk), mixc('#d4ecf4', '#ffb070', dusk)], { night: 0, dusk, ph: 0.2 + k * 0.38, f, rk: 0, bow: 0, tt: f / 60 });
-    const X = c => c * T - ox; for (const c of [1.4, 9.6, 23.8, 31.8]) drawTree(g, X(c), gy, c, f); drawHouse(g, X(26), gy); drawFlowerBed(g, X(11), X(13.6), gy, 7); drawBench(g, X(21.4), gy); drawFlags(g, X(12), X(16.2), gy, f); drawFlags(g, X(18.8), X(23), gy, f);
+    const X = c => c * T - ox; for (const c of [1.4, 23.8]) drawTree(g, X(c), gy, c, f); for (const c of [9.4, 31.8]) drawPine(g, X(c), gy, f); drawNobori(g, X(10.6), gy, f, '掘り場', '#c8402c'); drawNobori(g, X(25), gy, f, '名物', '#2f6a9c'); drawHouse(g, X(26), gy); drawFlowerBed(g, X(11), X(13.6), gy, 7); drawBench(g, X(21.4), gy); drawFlags(g, X(12), X(16.2), gy, f); drawFlags(g, X(18.8), X(23), gy, f);
     // やぐらと滑車（掘り場の口）
-    { const x = X(W / 2 | 0) + 8; for (const q of [-1, 1]) { poly(g, [x + q * 22 - 1.6, gy, x + q * 15 - 1.6, gy - 46, x + q * 15 + 1.6, gy - 46, x + q * 22 + 1.6, gy]); body(g, '#a4602c', gy - 46, gy, { lw: 0.8 }); } for (const y of [-46, -30]) { rr(g, x - 20, gy + y, 40, 3.2, 0.6); body(g, '#b8743a', gy + y, gy + y + 3, { lw: 0.7 }); } poly(g, [x - 25, gy - 45, x, gy - 58, x + 25, gy - 45]); body(g, '#c8402c', gy - 58, gy - 45, { hi: 0.4, lw: 0.9 }); rr(g, x - 13, gy - 43.4, 26, 10, 0.8); body(g, '#f8e8c4', gy - 43, gy - 33, { lo: 0.15, lw: 0.7 }); g.font = 'bold 7px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.fillStyle = '#5a2010'; g.fillText('掘り場', x, gy - 36); }
+    { const x = X(W / 2 | 0) + 8; for (const q of [-1, 1]) { poly(g, [x + q * 22 - 1.6, gy, x + q * 15 - 1.6, gy - 46, x + q * 15 + 1.6, gy - 46, x + q * 22 + 1.6, gy]); body(g, '#a4602c', gy - 46, gy, { lw: 0.8 }); } for (const y of [-46, -30]) { rr(g, x - 20, gy + y, 40, 3.2, 0.6); body(g, '#b8743a', gy + y, gy + y + 3, { lw: 0.7 }); } kawara(g, x - 26, x + 26, gy - 58, gy - 46, 13, '#8a4438'); { const by = gy - 22 + Math.sin(f * 0.03) * 0.6; g.beginPath(); g.moveTo(x, gy - 33); g.lineTo(x, by - 5); stroke(g, '#d8c090', 0.9); } rr(g, x - 13, gy - 43.4, 26, 10, 0.8); body(g, '#f8e8c4', gy - 43, gy - 33, { lo: 0.15, lw: 0.7 }); g.font = 'bold 7px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.fillStyle = '#5a2010'; g.fillText('掘り場', x, gy - 36); }
     drawFolk(g, X(12.6), gy, 1, '#ec5a40', f, { cloth: '#f0c860', wave: s.f < 500 }); drawFolk(g, X(24.6) + Math.sin(f * 0.01) * 14, gy, Math.cos(f * 0.01) > 0 ? 1 : -1, '#4a90dc', f + 40, { cloth: '#e87a5a', walk: true });
     for (const [c, w] of [['#3c7a2c', 1.2], ['#8ad04c', 0.8]]) { g.beginPath(); for (let i = Math.floor(ox / 4) - 1; i < (ox + VW) / 4 + 1; i++) { const col = Math.floor(i * 4 / T); if (col < 0 || col >= W || s.g[SURF * W + col] === AIR) continue; const h = 3 + hash(i, 3) * 3, x = i * 4 - ox, sw = Math.sin(f * 0.03 + i) * 0.8; g.moveTo(x, gy + 1); g.quadraticCurveTo(x, gy - h * 0.5, x + sw + (hash(i, 4) - 0.5) * 2, gy - h); } stroke(g, c, w); }
   }
