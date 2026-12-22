@@ -15,11 +15,13 @@ export { crown };
 
 // 小さな虫は、動きをひと回り36フレームにそろえた絵を使い回す（数が多くても軽い）
 const LOOP = 36, W1 = TAU / LOOP, cache = new Map(), R0 = 24;
+// 道の色に沈まないよう、虫のまわりに明るいふちを焼きこむ
+function rim(m) { const mk = () => { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; return c; }, s = mk(), a = s.getContext('2d'); a.drawImage(m, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#ffeccc'; a.fillRect(0, 0, s.width, s.height); const o = mk(), b = o.getContext('2d'), d = RS * 0.7; for (let i = 0; i < 12; i++) b.drawImage(s, Math.cos(i * TAU / 12) * d, Math.sin(i * TAU / 12) * d); b.drawImage(m, 0, 0); return o; }
 export function drawBug(g, e, frame, P) {
   if (e.id === 'slug' || e.id === 'queen' || e.id === 'kama' || e.id === 'mino') return oyabun(g, e, frame);
   if (e.boss || e.fly && e.id === 'batta') return paint(g, e, frame, P);
   const ph = Math.floor((((frame + (e.wob || 0)) % LOOP + LOOP) % LOOP) / 2), w = e.flash > 0, key = e.id + ph + (w ? 'w' : '') + (e.under ? 'u' : e.curl > 0 ? 'c' : '');
-  let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
+  let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); if (!e.under) m = rim(m); cache.set(key, m); }
   const X = snap(e.x), Y = snap(e.y); if (!e.fly) shadow(g, X + 0.6, Y + e.r * 0.62, e.r * 1.5, e.r * 0.72, 0.42);
   if (e.id === 'gold') { glow(g, X, Y, 19, '#ffd84a', 0.75); if (frame % 4 === 0) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: 0.3, life: 26, color: '#ffe070', size: 1.4, add: true }); }
   if (e.id === 'tento' && ((e.hT || 0) % 240) > 210) glow(g, X, Y, 19, '#7cff9a', 0.9);

@@ -1,7 +1,7 @@
 // data.js — 庭守の庭の数値。番人（塔）・虫・段・御札
 export const T = 16, COLS = 26, ROWS = 16, OX = 32, OY = 32; // OX, OY = 庭のまわりの生け垣の幅
 export const WW = OX * 2 + COLS * T, WH = OY * 2 + ROWS * T;   // 庭の全体
-export const Z = 4 / 3, CW = 360, CH = 202.5;                  // 画面に映る広さ（庭の単位）
+export const Z = 4 / 3, CW = 360, CH = 202.5, TOP = 24;                  // 画面に映る広さ（庭の単位）
 export const VW = WW, VH = WH;                                // garden.js が焼く広さ
 
 export const TOWERS = {

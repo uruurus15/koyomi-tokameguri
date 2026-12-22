@@ -86,6 +86,7 @@ export function drawBackdrop(g, bd, ox, oy, oy0, f, k = 0) {
       if (li === 0 && name !== 'forge') shafts(g, bd, ox, f, k);
     }
   }
+  if (name === 'momiji') { const v = g.createLinearGradient(0, 0, 0, VH); v.addColorStop(0, 'rgba(60,72,112,0.16)'); v.addColorStop(0.45, 'rgba(62,60,102,0.36)'); v.addColorStop(1, 'rgba(50,40,78,0.46)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH); } // もみじの赤にこよみの色がまぎれないよう、奥へ青い影をかける
 }
 function shafts(g, bd, ox, f, k) { // 上からさす光の筋
   if (bd.name === 'abyss') return; const n = 5; g.save(); g.globalCompositeOperation = 'lighter';
