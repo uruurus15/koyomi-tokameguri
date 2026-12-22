@@ -15,6 +15,7 @@ import { BOSS } from './bosses.js';
 import { great, BREAK_DMG } from './great.js';
 import { makeHangs, stepHangs } from './hang.js';
 import { makeRings, stepRings } from './rings.js';
+import { placeKage, stepKage } from './kage.js';
 
 export { K, T };
 
@@ -116,7 +117,7 @@ export function newGame(stage, opts = {}) {
       s.hotaruAt = { x: sp.x, y, gx: L.gateX };
     }
   }
-  s.rings = makeRings(stage); s.basket = {}; if (stage < 100 && L.gateX !== null) placeFood(s);
+  s.rings = makeRings(stage); s.basket = {}; if (stage < 100 && L.gateX !== null) { placeFood(s); s.kage = placeKage(s); }
   if (stage < 100 && L.gateX !== null) s.spawnList = s.spawnList.concat(kidSpots(s));
   spawnEnemies(s, true);
   applyEff(s, s.eff, true);
@@ -140,6 +141,9 @@ function placeFood(s) {
   }
   for (let i = 0; i < FOOD_N && stars.length; i++) { const q = stars[Math.floor((i + 0.5) * stars.length / FOOD_N) % stars.length]; q.food = 'iwana'; q.n = (q.n || 0) + 1; }
 }
+// 影踏みに勝ったら、飛び去った金の蛍も、もとの所へ戻ってくる
+const wakeHotaru = s => { const e = makeEnemy('hotaru', s.hotaruAt.x, s.hotaruAt.y); e.gx = (s.hotaruAt.gx - 1) * T; s.enemies.push(e); };
+const KAGE = { A: K.A, hurt: (...a) => hurt(...a), bag, wake: wakeHotaru };
 function addMeter(s, n) { s.p.meter = Math.min(99, s.p.meter + n * s.gain); }
 // お供の蛙: 通った道をついて来て、近くの敵を舌で打つ
 const FROG_BOSS = 0.3; // 主への舌の傷。1 のままだと、立っているだけで蛙が主を倒してしまう
@@ -210,7 +214,7 @@ export function step(s, input) {
   const b = s.boss;
   if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; if (!great(s, b)) BOSS[b.type].update(s, b); clampBoss(s, b); }
   updateProjs(s); if (s.flung.length) updateFlung(s);
-  updatePicks(s); if (s.rings.length) stepRings(s);
+  updatePicks(s); if (s.rings.length) stepRings(s); if (s.kage) stepKage(s, KAGE);
   combat(s);
   checkArena(s);
   if (s.bossDone) {

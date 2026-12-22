@@ -12,6 +12,7 @@ import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, d
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { drawRings } from './ringview.js';
+import { drawKage, drawHotMark } from './kageview.js';
 import { createRise } from './festview.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
@@ -99,6 +100,10 @@ export function createRenderer(ctx) {
       }
       case 'blazeBoom': burst(e.x, e.y, 22, '#ffa040', 2.8, 26, 0.04, 2, true); burst(e.x, e.y, 8, '#fff2c0', 1.6, 16, 0, 2, true); P({ x: e.x, y: e.y, life: 22, ring: true, size: 6, color: 'rgba(255,170,70,0.9)' }); P({ x: e.x, y: e.y, life: 14, ring: true, size: 16, color: 'rgba(255,230,150,0.8)' }); break;
       case 'slimeSplit': burst(e.x, e.y, 12, '#b8f070', 2, 22, 0.12, 2); break;
+      case 'kage': burst(e.x, e.y, 26, '#b07cff', 2.4, 44, -0.02, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 10, color: '#b07cff', add: true }); break;
+      case 'kageHit': burst(e.x, e.y, 20, '#8a50e0', 2.4, 34, 0, 2, true); break;
+      case 'kageGone': burst(e.x, e.y, 12, '#8a50e0', 1.4, 30, -0.02, 1.6, true); break;
+      case 'kageWon': banners.push({ text: '逃げきった！', t: 0 }); burst(e.x, e.y, 34, '#ffe070', 2.6, 54, -0.02, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#ffe9a0', add: true }); break;
       case 'hotaruFlee': burst(e.x, e.y, 8, '#ffe070', 1.6, 22, 0, 1.5, true); break;
       case 'hotaruTrail': P({ x: e.x + (Math.random() - 0.5) * 4, y: e.y + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.15, life: 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1, add: true }); break;
       case 'hotaruGone': burst(e.x, e.y, 12, '#ffe070', 1.2, 26, -0.02, 1, true); break;
@@ -288,7 +293,7 @@ export function createRenderer(ctx) {
     }
     // 拾い物
     for (const k of s.picks) if (inView(k.x)) drawPick(k, s);
-    drawRings(ctx, s, frame, false, inView);
+    drawRings(ctx, s, frame, false, inView); drawKage(ctx, s, H, frame, inView);
     // 敵
     for (const e of s.enemies) if (!e.dead && e.x + e.w > ox - 60 && e.x < ox + VW + 60) drawEnemy(e, s);
     for (const q of s.flung) { // はじき飛ばした敵: くるくる回って飛ぶ
@@ -310,7 +315,7 @@ export function createRenderer(ctx) {
     ctx.globalAlpha = 1;
     if (s.p.onGround && !s.p.deadT) shadow(ctx, cx(s.p), s.p.y + s.p.h, 6, 1.6, 0.4);
     if (s.frog && !s.p.deadT) drawFrog(ctx, s.frog.x, s.frog.y, { face: s.frog.face, hop: s.frog.hop / 20, f: frame, scale: 0.72, tongue: s.frog.tg && { x: s.frog.tg.x, y: s.frog.tg.y, k: s.frog.tg.t / 12 } });
-    drawPlayer(s); drawRings(ctx, s, frame, true, inView);
+    drawPlayer(s); drawRings(ctx, s, frame, true, inView); drawHotMark(ctx, s, frame);
     // 弾
     for (const q of s.projs) drawProj(q, s);
     // 粒（ふつう）
@@ -548,6 +553,7 @@ export function createRenderer(ctx) {
     const flick = 1 + Math.sin(frame * 0.13) * 0.03 + Math.sin(frame * 0.37) * 0.02;
     if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
+    if (s.kage) { L(s.kage.x, s.kage.y - 14, 44, 0.85); if (s.kage.st === 'run') L(s.kage.sx, s.kage.sy, 34, 0.8); }
     for (const r of s.rings) if (r.st !== 'done') for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
     for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4);
     for (const e of s.enemies) {

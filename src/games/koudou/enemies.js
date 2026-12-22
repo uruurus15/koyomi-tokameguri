@@ -232,6 +232,7 @@ export const ENEMY = {
       e.t++;
       if (e.state === 0) {
         e.x = e.hx + Math.cos(e.t * 0.03) * 10; e.y = e.hy + Math.sin(e.t * 0.05) * 6;
+        if (s.hotCalm) { if (distP(s, e) < HOT_NEAR * 1.5) { e.hx += clamp(dxP(s, e) * 0.02, -0.7, 0.7); e.hy += clamp((cy(s.p) - 8 - e.hy) * 0.02, -0.6, 0.6); } return; } // 影踏みに勝つと、逃げずに寄ってくる
         if (distP(s, e) < HOT_NEAR) { e.state = 1; e.t = 0; e.face = -(Math.sign(dxP(s, e)) || 1); fx(s, 'hotaruFlee', { x: cx(e), y: cy(e) }); snd(s, 'whoosh'); }
         return;
       }

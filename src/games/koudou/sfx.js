@@ -21,6 +21,7 @@ export const SFX = {
   shard: () => norm(mix(ring(mk(0.5), 988, BELL, 0.7, 0, 0.18), ring(mk(0.5), 1319, BELL, 0.8, 0.075, 0.28)), 0.38),
   mote: () => norm(ring(mk(0.12), 2100, GLASS, 1, 0, 0.04), 0.14),
   ring: () => norm(mix(ring(mk(0.7), 784, BELL, 0.7, 0, 0.26), ring(mk(0.7), 1568, GLASS, 0.3, 0.01, 0.2), env(hp(noise(mk(0.2), 81), 3000), 0.004, 0.1)), 0.3), // 輪をくぐる: くぐるほど高く
+  kage: () => norm(mix(ring(mk(1.4), 147, BELL, 0.6, 0, 0.7), ring(mk(1.4), 156, BELL, 0.4, 0.05, 0.7), ring(mk(1.4), 880, GLASS, 0.2, 0.2, 0.5)), 0.32), // 影踏み: 低い鐘がにごって、影が起きる
   ringout: () => norm(mix(ring(mk(0.6), 392, BELL, 0.5, 0, 0.2), ring(mk(0.6), 330, BELL, 0.5, 0.12, 0.25)), 0.22),
   heal: () => norm(mix(ring(mk(0.6), 880, BELL, 0.6, 0, 0.3), ring(mk(0.6), 1320, BELL, 0.4, 0.05, 0.3)), 0.32),
   relic: () => norm(mix(ring(mk(1.6), 1047, BELL, 0.6, 0, 0.6), ring(mk(1.6), 1319, BELL, 0.5, 0.12, 0.6), ring(mk(1.6), 1568, BELL, 0.5, 0.24, 0.7), ring(mk(1.6), 2093, BELL, 0.3, 0.36, 0.6)), 0.42),

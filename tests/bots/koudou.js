@@ -35,15 +35,17 @@ function plans(s) {
   return P;
 }
 const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['J', 'J'], ['A', 'A'], ['S', 'S'], ['F', 'F'], ['E', 'E']]) if (k & K[a]) b |= B[q]; return b; };
+const KAGE = typeof process !== 'undefined' && !!process.env.KAGE; // 影踏みに挑む
 export function makeBot(rand) {
-  RINGS = typeof process !== 'undefined' && !!process.env.RINGS; let F = null, goal = null, plan = null, pf = 0, len = 0, stall = 0, bestD = 1e9; const skip = new Set();
+  let hotN = 0, kgN = 0; RINGS = typeof process !== 'undefined' && !!process.env.RINGS; let F = null, goal = null, plan = null, pf = 0, len = 0, stall = 0, bestD = 1e9; const skip = new Set();
   return M => {
     const s = M.s, p = s.p; if (s.fest && !s.over) { const F = s.fest; let q = null, bv = 1e9; for (const m of F.L) { if (m.y < 10 || m.y > F.y + 26 || m.got) continue; const d = Math.hypot(m.x - F.x, (m.y - F.y) * 0.8) - (m.k === 'm' ? 0 : 22); if (d < bv) { bv = d; q = m; } } if (!q) return { b: F.y < 170 ? B.D : 0 }; let b = 0; if (q.x > F.x + 4) b |= B.R; if (q.x < F.x - 4) b |= B.L; if (q.y > F.y + 6) b |= B.D; if (q.y < F.y - 8) b |= B.U; if (q.k === 'd' && bv < 30) b |= B.A; if (bv > 90 && F.dashCd <= 0) b |= B.S; return { b }; } if (s.over || p.deadT || p.hazT || s.bossDone) { plan = null; return { b: 0 }; }
     if (s.musubi > 0 && p.hp <= p.maxHp - 3 && s.f % 30 === 0) return { b: B.E };
     if (!s.arena) {
-      const frs = s.picks.filter(k => k.kind === 'fruit' && !skip.has(k.fr)).sort((a, b) => a.x - b.x), g = frs[0] || null, key = g ? 'f' + g.fr : 'gate';
-      if (goal !== key) { goal = key; const L = s.L; let gy = L.start.y; if (!g) { while (gy > 0 && s.tiles[gy * s.w + L.gateX] === 1) gy--; } F = g ? field(s, Math.floor(cx(g) / T), Math.floor(cy(g) / T)) : field(s, L.gateX + 3, gy); stall = 0; bestD = 1e9; }
-      const d = F[Math.floor(cy(p) / T) * s.w + Math.floor(cx(p) / T)]; if (d < bestD - 0.5) { bestD = d; stall = 0; } else if (++stall > 60 * 25 && g) { skip.add(g.fr); goal = null; }
+      if (KAGE && s.kage && s.kage.st === 'idle' && Math.abs(cx(p) - s.kage.x) < 18 && Math.abs(p.y + p.h - s.kage.y) < 8 && p.onGround) { plan = null; if (s.f % 8 < 2) return { b: B.A }; }
+      if (KAGE && s.hotCalm) { const h = s.enemies.find(q => q.type === 'hotaru' && !q.dead); if (h && (hotN = (hotN || 0) + 1) < 60 * 40) { if (s.f % 30 === 0 || goal !== 'hot') { goal = 'hot'; F = field(s, Math.floor(cx(h) / T), Math.floor(cy(h) / T)); stall = 0; bestD = 1e9; } } else if (goal === 'hot') goal = null; } if (KAGE && s.kage && s.kage.st === 'idle' && (kgN = kgN + 1) < 60 * 30) { if (goal !== 'kage') { goal = 'kage'; F = field(s, Math.floor(s.kage.x / T), Math.floor(s.kage.y / T) - 1); stall = 0; bestD = 1e9; } } else if (goal === 'kage') goal = null; if (goal !== 'hot' && goal !== 'kage') { const frs = s.picks.filter(k => k.kind === 'fruit' && !skip.has(k.fr)).sort((a, b) => a.x - b.x), g = frs[0] || null, key = g ? 'f' + g.fr : 'gate';
+      if (goal !== key) { goal = key; const L = s.L; let gy = L.start.y; if (!g) { while (gy > 0 && s.tiles[gy * s.w + L.gateX] === 1) gy--; } F = g ? field(s, Math.floor(cx(g) / T), Math.floor(cy(g) / T)) : field(s, L.gateX + 3, gy); stall = 0; bestD = 1e9; } }
+      const d = F[Math.floor(cy(p) / T) * s.w + Math.floor(cx(p) / T)]; if (d < bestD - 0.5) { bestD = d; stall = 0; } else if (++stall > 60 * 25 && goal && goal[0] === 'f') { skip.add(+goal.slice(1)); goal = null; }
     }
     if (!plan || ++pf >= len) {
       const hor = s.arena ? 48 : 56, P = plans(s); let best = -1e9, bi = 0; const sc = [];
