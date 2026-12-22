@@ -9,7 +9,7 @@ import { seasonOf, seasonIx, setSeason } from './season.js';
 import { kaoAdd, kaoNews, kaoPage, kaoOf } from './kao.js';
 import { paintKao } from './guests.js';
 import { wordFor } from './foewords.js';
-import { startIntro, startCut, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
+import { startIntro, startCut, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, introPort, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
 import { GATHER, known, FOODS, DISHES, RANK, PLACE_FOOD, SECRET_HINT, fruitLeft, FEAST, SHOP_UP, MAX_KINDS, kindsOf, servings, suggest, stockAdd, secretId, menuMax, shopEff, bentoOf, completion } from './foods.js';
 import { GRADES, thanks, festGift } from './games/shokudo/grade.js';
 import { NAJIMI, visitorOf, welcome, allHearts } from './najimi.js';
@@ -283,7 +283,7 @@ function draw() {
   if (mode === 'place' && f % 2 === 0) drawNpc(); if (mode === 'book' && tab === 4 && f % 2 === 0) drawFoe(sv || newSave(), f); if (m === 'title') drawTitle(g, f0++, mode !== 'title'); else if (m === 'village') { V.draw(g); topbar(); } else if (m === 'card') drawDayCard(g, f, card.t, card.from, card.to, card.back); else if (m === 'eve') drawEvening(g, f, sv, sel, sv.arts); else if (m === 'gain') drawGain(g, f, gain.art, gain.place, sv.arts); else if (m === 'credits') drawCredits(g, f, sv.full);
   else if (m === 'talk') { const ln = talk && talk.lines[talk.i]; if (ln) told = { mood: ln[2] || '', talk: ln[0] === 'こよみ' && performance.now() - talk.at < 300 + ln[1].length * 70 }; if (tscene === 'prologue') prologue(); else if (tscene === 'ending') prologue(drawEpilogue, resetEpilogue, ENDING.length); else if (tscene === 'title') drawTitle(g, f0++, true, told); else if (tscene === 'rewind') drawRewind(g, f, told); else if (tscene === 'najimi') drawTale(g, f, sv, taleP, { ...told, who: ln && ln[0] }); else drawDayCard(g, f, 1, 10, 11, false, told); } else if ((m === 'play' || m === 'result') && M) { const cam = camOn(g); M.cine = introK(); M.draw(); if (cam) camOff(g); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (introOn()) { hintSet(''); drawIntro(g); } else if (!M.noHud) { const h = M.hud(); const tch = wrap.classList.contains('touch'); if (tch) touchKeys(); else if (tkey) { tkey = ''; setTouchNames(null); } wrap.classList.toggle('boss', !!(h.boss && h.boss.hp > 0)); drawHud(g, h, f0, cur.final ? '最後の夜' : `${KAN(cur.day)}日目${cur.night ? 'の夜' : ''}`, cur.name); if (!tch) drawKeys(g, M.keys(), f0, keyA); if (!cur.final && !cur.night && !cur.feast) drawBasket(g, cur.food, pops, f0, tch); drawSeal(g); } f0++; } else { g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); }
   if (fade > 0) iris(fade);
-  drawPort();
+  introPort(document.body.classList.contains('port')); drawPort();
 }
 // 語りの絵: 文が替わったら、前の絵から溶けるように替える
 let pro = { i: -1, at: 0, old: null };
