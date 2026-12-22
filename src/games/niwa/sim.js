@@ -121,7 +121,7 @@ function kill(s, e, by) {
   const E = ENEMIES[e.id]; e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id }); snd(s, E.boss ? 'bossdie' : 'squish');
-  if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f;
+  if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
   if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ x: e.x, y: e.y, i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
   if (E.fly && !E.boss && !E.bonusBug && s.nFly++ % 2 === 0 && s.nFly < MITSU_N * 2) s.foods.push({ k: 'mitsu', x: e.x, y: e.y, t: 0 });

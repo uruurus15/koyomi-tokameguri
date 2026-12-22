@@ -108,7 +108,7 @@ export function step(s, inp) {
   p.oil = Math.max(0, p.oil - 0.007); if (p.oil <= 0) { if (!s.dry) { s.dry = true; msg(s, '油が切れた。暗やみで体力が減っていく'); snd(s, 'low'); } if (s.f % 60 === 0) hurt(s, 1, '暗やみ', true); } else s.dry = false;
   rooms(s);
   if (P & K.E && s.musubi > 0 && p.hp < p.maxHp) { s.musubi--; p.eat = 34; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.45); snd(s, 'repair'); fx(s, 'eat', { x: p.x, y: p.y }); }
-  if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
+  if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; s.zens = (s.zens || 0) + 1; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
   if (P & K.F) throwBomb(s, inp);
   if (P & K.A && p.atkCd <= 0) slash(s);
   if (s.pup) pupStep(s);
@@ -333,11 +333,11 @@ function updateBombs(s) {
     for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
       if (r < SURF || c <= 0 || c >= W - 1 || r >= H - 1) continue; const v = tileAt(s, c, r); if (v === AIR || v === WALL || v === SEAL || v === CORE || (v === HARD && !s.eff.hard)) continue;
       if (v === GAS) { s.fuses.push({ c, r, t: GAS_FUSE, n: 1 }); fx(s, 'gasLit', { c, r }); continue; }
-      if (v === ROCK && s.sub[r * W + c] === 1) { fx(s, 'geode', { c, r }); snd(s, 'treasure'); gain(s, 45, c * T + 8, r * T + 8); }
+      if (v === ROCK && s.sub[r * W + c] === 1) { s.geodes = (s.geodes || 0) + 1; fx(s, 'geode', { c, r }); snd(s, 'treasure'); gain(s, 45, c * T + 8, r * T + 8); }
       if (v === LAVA) { s.g[r * W + c] = AIR; fx(s, 'break', { c, r, v, k: 0 }); continue; } breakTile(s, c, r);
     }
     for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - b.x, m.y - b.y) < 34) batDie(s, m);
-    if (s.boss && Math.hypot(b.x - s.coreAt.c * T - 8, b.y - s.coreAt.r * T) < 50) shellHit(s, s.shellMax * 0.07, true);
+    if (s.boss && Math.hypot(b.x - s.coreAt.c * T - 8, b.y - s.coreAt.r * T) < 50) { s.bombHits = (s.bombHits || 0) + 1; shellHit(s, s.shellMax * 0.07, true); }
   }
 }
 

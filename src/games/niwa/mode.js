@@ -8,14 +8,14 @@ import { B, digits, taps } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
-import { LEVEL } from '../../balance.js';
+import { levelOf } from '../../balance.js';
 bank('niwa', SFX);
 const MAP = [[B.L, K.L], [B.R, K.R], [B.U, K.U], [B.D, K.D], [B.A, K.A], [B.B, K.B], [B.J, K.J], [B.S, K.S], [B.F, K.F], [B.E, K.E], [B.Q, K.Q]];
 const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; return k; };
 
 export function create(ctx, cfg, host) {
   let bossId = '', bossSoon = false, onBar = false; // 札を押した指やボタンを離すまで、斬らない
-  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: LEVEL.niwa[cfg.stage] }), R = createRenderer(ctx, cfg.fruits); let shown = null;
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: levelOf('niwa', cfg.stage, cfg.tier) }), R = createRenderer(ctx, cfg.fruits); let shown = null;
   const NUM = '一二三四五六七八九十';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }

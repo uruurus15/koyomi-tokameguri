@@ -11,6 +11,8 @@ export const C = {
   obi: '#3d3a78', obiL: '#6664b0', obiD: '#25214f',
   lnHair: '#7c2c10', lnSkin: '#a9543a', lnWhite: '#84719f', lnRed: '#5a0b1f', ln: '#34100f', lash: '#3a0e18',
 };
+// 衣の色を替える（緋の部分と帯だけ。髪・肌・顔はそのまま）
+const C0 = { ...C }; export function setWear(c) { Object.assign(C, C0, c || {}); }
 const TAU = Math.PI * 2, { sin, cos, abs, min, max, hypot, atan2, PI, sign, sqrt, floor, round } = Math;
 const lerp = (a, b, k) => a + (b - a) * k, mixS = (A, B, t) => { const R = new Array(A.length); for (let i = 0; i < A.length; i++) R[i] = A[i] + (B[i] - A[i]) * t; return R; };
 

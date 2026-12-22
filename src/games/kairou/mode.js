@@ -8,7 +8,7 @@ import { B } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
-import { LEVEL } from '../../balance.js';
+import { levelOf } from '../../balance.js';
 bank('kairou', SFX);
 
 const c = (a, n, fr) => ({ a, n, k: 'combat', fr }), shop = a => ({ a, n: 5, k: 'shop' }), boss = (a, fr) => ({ a, n: 6, k: 'boss', fr });
@@ -20,7 +20,7 @@ export const PLANS = [
 export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 2, gold: 60 };
 export const AID_MAX = 4;
 export function optOf(cfg) {
-  const e = EFF.kairou(cfg.eff), P = cfg.final ? FINAL : PLANS[cfg.stage], V = cfg.final ? LEVEL.final : LEVEL.kairou[cfg.stage], aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
+  const e = EFF.kairou(cfg.eff), P = cfg.final ? FINAL : PLANS[cfg.stage], V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
   return Object.assign({}, e, { plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {

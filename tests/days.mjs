@@ -46,4 +46,7 @@ const memo = new Map(); const ways = s => { if (D.allLit(s)) return 1; const k =
 const fc = {}; for (const p of D.PLACE_KEYS) for (const k of D.FRUIT_AT[p].flat()) fc[k] = (fc[k] || 0) + 1;
 for (const k in D.FRUITS) if (fc[k] !== D.FRUITS[k].max) NG('実の数', k, fc[k], D.FRUITS[k].max);
 console.log(`1周目の最短 ${m1}日（10日で終わる並び ${ways(s0)}通り、${exact10}）、2周目の最短 ${best}〜${worst}日、調べた1日 ${all}通り、実 ${JSON.stringify(fc)}`);
+// 巻き戻しても、腕だめし・鬼・もののけ帖・衣・難しさは残る
+{ const s = D.newSave(); Object.assign(s, { marks: { koudou0: { 0: 1 } }, oni: { kairou0: 1 }, foes: { beetle: { met: 1, won: 1 } }, wear: 'ai', tier: 'nodoka' }); s.day = 10; const r = D.endDay(s, 'shokudo', false); if (!r.rewind || !s.marks.koudou0 || !s.oni.kairou0 || !s.foes.beetle || s.wear !== 'ai' || s.tier !== 'nodoka') NG('巻き戻しで消えた', s); }
+{ const L = await import('../src/balance.js'); for (const k of ['kairou', 'koudou', 'niwa', 'horiba', 'shokudo']) L.LEVEL[k].forEach((v, i) => { if (L.levelOf(k, i, '') !== v) NG('いつもの強さが変わった', k, i); for (const t in L.TIERS) for (const q of Object.values(L.levelOf(k, i, t))) if (!(q > 0)) NG('強さの値', k, i, t); }); }
 console.log(ng ? ng + ' NG' : 'days OK'); if (ng) process.exitCode = 1;

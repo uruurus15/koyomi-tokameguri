@@ -19,3 +19,16 @@ export const LEVEL = {
   // 奥の院（回廊の値と同じ読み方）
   final: { hp: 1, hurt: 1.3, num: 1, boss: 2.2 },
 };
+// 難しさの段。LEVEL に掛ける倍率（いつもの = 何もかけない。十日の釣り合いは「いつもの」で測る）
+// nodoka のどか: いつでも選べる / oni 鬼: 十一日目に、越えた段へもう一度挑むときだけ
+export const TIERS = {
+  nodoka: { kairou: { hurt: 0.6, boss: 0.85, alt: 0.85 }, koudou: { boss: 0.8, foe: 0.8, heart: 1.6, hit: 0.5 }, niwa: { hp: 0.82, boss: 0.8, spd: 0.94 }, horiba: { shell: 0.8, hurt: 0.6, worm: 0.92, limit: 1.25 }, shokudo: { goal: 0.8, wait: 1.25 }, night: { wait: 1.25 }, final: { hurt: 0.62, boss: 0.85 } },
+  oni: {
+    kairou: [{ hp: 2.1, hurt: 3.2, num: 1.4, boss: 3.1, alt: 3.1 }, { hp: 1.6, hurt: 1.9, num: 1.25, boss: 2.1 }],
+    koudou: [{ boss: 5, foe: 3, heart: 0.2, hit: 2, lives: 0.67 }, { boss: 2.3, foe: 2, heart: 0.3, hit: 1.5 }, { boss: 1.7, foe: 1.6, heart: 0.5, hit: 1.5 }],
+    niwa: [{ hp: 3, boss: 4.4, spd: 1.2 }, { hp: 1.55, boss: 1.6, spd: 1.08 }],
+    horiba: [{ shell: 3.6, hurt: 3.6, worm: 1.4, limit: 0.55 }, { shell: 1.6, hurt: 1.7, worm: 1.2, limit: 0.85 }],
+    shokudo: [{ goal: 3.1, wait: 0.75, gap: 0.85 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
+  },
+};
+export function levelOf(key, st, tier) { const L = LEVEL[key], V = Array.isArray(L) ? L[st] : L, Q = TIERS[tier] && TIERS[tier][key], T = Array.isArray(Q) ? Q[st] : Q; if (!T) return V; const o = { ...V }; for (const k in T) if (o[k] !== undefined) o[k] *= T[k]; if (o.goal) o.goal = Math.round(o.goal / 10) * 10; if (key === 'koudou') { o.hit = Math.max(1, Math.round(o.hit)); o.lives = Math.round(o.lives); } return o; }

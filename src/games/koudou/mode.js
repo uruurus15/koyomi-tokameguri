@@ -8,7 +8,7 @@ import { B } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
-import { LEVEL } from '../../balance.js';
+import { levelOf } from '../../balance.js';
 bank('koudou', SFX);
 
 export const NATIVE = [0, 2, 3]; // 段 → もとの坑道の番号
@@ -18,7 +18,7 @@ export function toKeys(b) {
 }
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newGame(NATIVE[cfg.stage], { eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: LEVEL.koudou[cfg.stage] }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
+  const s = newGame(NATIVE[cfg.stage], { eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v); return; }
