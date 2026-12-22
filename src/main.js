@@ -165,7 +165,7 @@ function rushEnd(win, box) {
 }
 
 // ---------- 終わらない夜 ----------
-function endlessEnd(box) { const s = M.s, n = M.over === 'win' ? s.wave : Math.max(0, s.wave - 1), R = (sv.endless ||= {}), old = R.niwa || 0, best = n > old; if (best) R.niwa = n; store(sv); const next = RANKS.find(q => q[0] > R.niwa); box.innerHTML = `<h2>${n}つの波を守りぬいた<small>終わらない夜</small></h2><p>追い払った虫 <b>${s.kills}</b>（うち自分で ${s.myKills}）</p><p>${best ? '<b class="new2">新しい記録！</b>' : `これまでの記録 ${old}`}${rankOf(R.niwa) ? `　位は <b>${rankOf(R.niwa)}</b>` : ''}</p>${next ? `<p>${next[0]}の波を越えると「${next[1]}」。</p>` : '<p>庭の虫たちが、頭を下げて帰っていった。</p>'}`; menu(box, [{ t: 'もう一度', fn: () => enter('niwa', { st: cur.stage, tier: 'std', endless: true }) }, { t: '里へもどる', back: 1, first: 1, fn: () => wipeTo(village) }], 1); screen('result'); }
+function endlessEnd(box) { const s = M.s, n = M.over === 'win' ? s.wave : Math.max(0, s.wave - 1), R = (sv.endless ||= {}), old = R.niwa || 0, best = n > old; if (best) R.niwa = n; store(sv); const next = RANKS.find(q => q[0] > R.niwa); box.innerHTML = `<h2>${n}の波を守りぬいた<small>終わらない夜</small></h2><p>追い払った虫 <b>${s.kills}</b>（うち自分で ${s.myKills}）</p><p>${best ? '<b class="new2">新しい記録！</b>' : `これまでの記録 ${old}`}${rankOf(R.niwa) ? `　位は <b>${rankOf(R.niwa)}</b>` : ''}</p>${next ? `<p>${next[0]}の波を越えると「${next[1]}」。</p>` : '<p>庭の虫たちが、頭を下げて帰っていった。</p>'}`; menu(box, [{ t: 'もう一度', fn: () => enter('niwa', { st: cur.stage, tier: 'std', endless: true }) }, { t: '里へもどる', back: 1, first: 1, fn: () => wipeTo(village) }], 1); screen('result'); }
 
 // ---------- 一日の終わり ----------
 function finish() {
