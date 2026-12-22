@@ -1,0 +1,59 @@
+// great.js — 坑道の主の大技。体力が半分を切ると出し、しのぐと「崩れ」て大きな隙ができる（DOM 非依存）
+import { cx, cy, clamp, shoot, snd, fx, rnd } from './core.js';
+
+export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光' };
+export const BREAK_T = 105, BREAK_DMG = 1, GREAT_CD = 660; // 崩れの長さ・崩れのあいだに増える傷・次の大技まで
+const REST = { beetle: 'idle', golem: 'walk', eater: 'hover' }; // この構えのときに入る
+const warn = (s, x, y, w, h, t, kind) => s.warns.push({ x, y, w, h, t, t0: t, kind });
+
+function fall(s, b) { // 崩れる
+  b.great = { k: 'broken', t: BREAK_T }; b.broken = true; b.tired = b.type === 'golem'; b.state = b.type === 'beetle' ? 'dizzy' : 'rest'; b.harm = false; b.hittable = true; b.vx = b.vy = 0; b.arm = 0; b.alpha = 1; s.shake = Math.max(s.shake, 12); snd(s, 'thud'); fx(s, 'broken', { x: cx(b), y: b.y });
+}
+function waves(s, b, v) { for (const d of [-1, 1]) shoot(s, { x: cx(b) + d * 20, y: s.arena.floor - 6, w: 14, h: 12, vx: d * v, kind: 'wave', life: 150 }); }
+
+const MOVE = {
+  // 壁をのぼって天井を転がり、真上から落ちてくる。ひっくり返って起き上がれない
+  beetle(s, b, G, A) {
+    const L = A.x0 + 16, R = A.x1 - 16 - b.w, sp = 4.2;
+    if (G.k === 'prep') { b.state = 'rollPrep'; b.wobble = G.t % 6 < 3 ? 1.6 : -1.6; if (G.t <= 0) { G.k = 'run'; G.d = cx(b) < (A.x0 + A.x1) / 2 ? -1 : 1; b.face = G.d; b.wobble = 0; b.state = 'roll'; snd(s, 'roll'); } }
+    else if (G.k === 'run') { b.x = clamp(b.x + G.d * sp, L, R); b.y = Math.min(A.floor - b.h, b.y + 4); if (b.x === L || b.x === R) { G.k = 'climb'; s.shake = 8; snd(s, 'thud'); } }
+    else if (G.k === 'climb') { b.y -= sp; if (b.y <= A.top + 12) { b.y = A.top + 12; G.k = 'ceil'; G.t = 150; G.d *= -1; b.face = -G.d; snd(s, 'roll'); } }
+    else if (G.k === 'ceil') { b.x = clamp(b.x + G.d * 3.4, L, R); if (G.t % 16 === 0) shoot(s, { x: cx(b), y: b.y + b.h, w: 8, h: 8, vy: 0.4, grav: 0.16, kind: 'pebble', life: 160 }); if ((b.x === L || b.x === R) && G.t < 130) G.d *= -1; if ((G.t < 118 && Math.abs(cx(b) - cx(s.p)) < 5) || G.t <= 0) { G.k = 'hang'; G.t = 32; warn(s, b.x + 2, A.top, b.w - 4, A.floor - A.top, 32, 'drop'); snd(s, 'growl'); } }
+    else if (G.k === 'hang') { if (G.t <= 0) { G.k = 'drop'; snd(s, 'whoosh'); } }
+    else if (G.k === 'drop') { b.y += 8.4; if (b.y + b.h >= A.floor) { b.y = A.floor - b.h; fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); waves(s, b, 2.7); fall(s, b); } }
+  },
+  // 床いちめんの火柱。燃えない所が三度うつる
+  golem(s, b, G, A) {
+    b.vx = 0; b.state = 'breathPrep'; b.harm = true;
+    if (G.k === 'prep') { if (G.t <= 0) { G.k = 'fire'; G.n = 0; G.t = 0; G.x = cx(s.p); } return; }
+    if (G.t <= 0) {
+      if (G.n >= 3) return fall(s, b);
+      G.n++; G.t = 92; const x0 = A.x0 + 18, x1 = A.x1 - 18, m = cx(b), ok = g => g > x0 + 26 && g < x1 - 26 && Math.abs(g - m) >= 50; let g = clamp(G.x, x0 + 27, x1 - 27); // 逃げ場は、番人をまたがずに歩いて間に合う隣へ
+      if (G.n === 1) { if (!ok(g)) { const d = g < m ? -1 : 1; g = ok(m + d * 56) ? m + d * 56 : m - d * 56; } }
+      else { const d = rnd(s) < 0.5 ? -1 : 1; for (const q of [d * 84, -d * 84, d * 58, -d * 58]) if (ok(G.x + q) && (G.x + q < m) === (G.x < m)) { g = G.x + q; break; } }
+      G.x = g;
+      for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, 58, 'floor'); s.later.push({ t: 58, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
+      fx(s, 'safe', { x: G.x, y: A.floor, n: 58 }); snd(s, 'rumble');
+    }
+  },
+  // 高い光と低い光が続けざまに走る。低い光は跳び、高い光は地に伏せる。吐ききると床に落ちる
+  eater(s, b, G, A) {
+    const mx = (A.x0 + A.x1) / 2 - b.w / 2, my = A.top + 34; b.state = 'beamPrep'; b.harm = false; b.alpha = 1; if (G.k !== 'sink') { b.x += (mx - b.x) * 0.09; b.y += (my - b.y) * 0.09; }
+    if (G.k === 'prep') { if (G.t <= 0) { G.k = 'beam'; G.n = 0; G.t = 0; } }
+    else if (G.k === 'beam') { if (G.t <= 0) { if (G.n >= 5) { G.k = 'sink'; return; } const low = G.n % 2 === 0, y = A.floor - (low ? 9 : 50); G.n++; G.t = 58; warn(s, A.x0, y - 6, A.x1 - A.x0, 12, 44, 'beam'); s.later.push({ t: 44, f: () => { const q = shoot(s, { x: (A.x0 + A.x1) / 2, y, w: A.x1 - A.x0, h: low ? 9 : 16, kind: 'beam', life: 13, solid: false }); q.noHit = true; s.shake = Math.max(s.shake, 6); snd(s, 'beam'); } }); snd(s, 'charge'); } }
+    else { b.y += 2 + (b.y - my) * 0.06; if (b.y + b.h >= A.floor) { b.y = A.floor - b.h; fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); fall(s, b); } }
+  },
+};
+
+// 大技のあいだは true（ふだんの動きを止める）
+export function great(s, b) {
+  if (!MOVE[b.type]) return false; if (b.greatCd > 0) b.greatCd--;
+  const G = b.great, A = s.arena;
+  if (!G) {
+    if (b.hp > b.maxHp / 2 || b.greatCd > 0 || b.state !== REST[b.type] || s.p.deadT) return false;
+    b.great = { k: 'prep', t: 46 }; b.boxes = null; b.vx = b.vy = 0; b.squash = 0; snd(s, 'growl'); fx(s, 'great', { id: b.type, name: GREAT[b.type], first: !b.greatN }); b.greatN = (b.greatN || 0) + 1; return true;
+  }
+  G.t--;
+  if (G.k === 'broken') { if (G.t <= 0) { b.great = null; b.broken = b.tired = false; b.greatCd = GREAT_CD; b.state = REST[b.type]; b.t = 40; b.harm = true; if (b.type === 'eater') b.spot = -1; fx(s, 'rise', { x: cx(b), y: cy(b) }); } return true; }
+  MOVE[b.type](s, b, G, A); return true;
+}

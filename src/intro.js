@@ -11,18 +11,20 @@ let it = null, seal = null;
 
 export const introOn = () => !!it;
 export function startIntro(o, again) { const F = BOSSES[o.id]; if (!F) return false; it = { ...o, F, t: 0, len: again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again }; return true; }
-export function skipIntro() { if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }
+// 体力が半分を切ったときの、目元の大写し
+export function startCut(o) { const F = BOSSES[o.id]; if (F) it = { ...o, F, t: 0, len: 74, cut: true }; }
+export function skipIntro() { if (it && it.cut) { if (it.t > 16 && it.t < it.len - 9) it.t = it.len - 9; return; } if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }
 // 一こま進める。返り値: 鳴らす音の名
-export function stepIntro() { if (!it) return ''; it.t++; const t = it.t; if (t >= it.len) { it = null; return 'end'; } return t === 1 ? 'hush' : t === IN ? 'slam' : t === it.len - 18 ? 'whoosh' : ''; }
+export function stepIntro() { if (!it) return ''; it.t++; const t = it.t; if (t >= it.len) { it = null; return 'end'; } if (it.cut) return t === 1 ? 'hush' : t === 7 ? 'slam' : t === it.len - 9 ? 'whoosh' : ''; return t === 1 ? 'hush' : t === IN ? 'slam' : t === it.len - 18 ? 'whoosh' : ''; }
 export function resetIntro() { it = null; seal = null; }
 
 // 盤面のカメラ。描き手が setTransform で始めても寄りが効くように、描くあいだだけ差しかえる
 export function camOn(g) {
-  if (!it) return false; const t = it.t, k = out(seg(t, 0, IN)) * (1 - out(seg(t, it.len - 18, it.len))), z = 1 + k * 0.85 + 0.0006 * t * k, [x, y] = it.at(), sh = t >= IN && t < IN + 12 ? (12 - t + IN) * 0.5 : 0, SS = g.canvas.width / VW;
+  if (!it || it.cut) return false; const t = it.t, k = out(seg(t, 0, IN)) * (1 - out(seg(t, it.len - 18, it.len))), z = 1 + k * 0.85 + 0.0006 * t * k, [x, y] = it.at(), sh = t >= IN && t < IN + 12 ? (12 - t + IN) * 0.5 : 0, SS = g.canvas.width / VW;
   const cx = Math.max(VW / 2 / z, Math.min(VW - VW / 2 / z, x)), cy = Math.max(VH / 2 / z, Math.min(VH - VH / 2 / z, y)), mx = VW / 2 + (cx - VW / 2) * k, my = VH / 2 + (cy - VH / 2) * k, ox = (VW / 2 - mx * z + Math.sin(t * 2.3) * sh) * SS, oy = (VH / 2 - my * z + Math.cos(t * 2.9) * sh) * SS;
   const raw = CanvasRenderingContext2D.prototype.setTransform; g.setTransform = (a, b, c, d, e, f) => raw.call(g, a * z, b * z, c * z, d * z, e * z + ox, f * z + oy); return true;
 }
-export const introK = () => (it ? out(seg(it.t, 0, IN)) * (1 - out(seg(it.t, it.len - 18, it.len))) : 0);
+export const introK = () => (it && !it.cut ? out(seg(it.t, 0, IN)) * (1 - out(seg(it.t, it.len - 18, it.len))) : 0);
 export function camOff(g) { delete g.setTransform; }
 
 function vtext(g, s, x, y, px, gap, col, line, k0, step, t) { // 縦書き。一文字ずつ、筆でおくように出る
@@ -31,7 +33,7 @@ function vtext(g, s, x, y, px, gap, col, line, k0, step, t) { // 縦書き。一
   g.textBaseline = 'alphabetic';
 }
 export function drawIntro(g) {
-  if (!it) return; const { t, len, F } = it, close = out(seg(t, len - 18, len - 2)), bar = 24 * out(seg(t, 0, 16)) * (1 - close), b = back(seg(t, IN, BAND + 6)) * (1 - close), u = t - IN;
+  if (!it) return; if (it.cut) { drawCut(g); return; } const { t, len, F } = it, close = out(seg(t, len - 18, len - 2)), bar = 24 * out(seg(t, 0, 16)) * (1 - close), b = back(seg(t, IN, BAND + 6)) * (1 - close), u = t - IN;
   g.save();
   // まわりを落とす
   g.globalAlpha = 0.5 * seg(t, 0, IN) * (1 - close); g.fillStyle = F.d; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
@@ -62,6 +64,23 @@ export function drawIntro(g) {
   // 上下の帯
   g.fillStyle = '#08040c'; if (bar > 0) { g.fillRect(0, 0, VW, bar * 0.8); g.fillRect(0, VH - bar * 0.8, VW, bar); }
   g.restore();
+}
+
+function drawCut(g) {
+  const { t, len, F } = it, op = out(seg(t, 5, 13)), cl = out(seg(t, len - 9, len)), h = 47 * op * (1 - cl), my = 128, sl = -15, e = F.eye || [0, -40, 2.4]; g.save();
+  g.globalAlpha = 0.55 * seg(t, 0, 6) * (1 - cl); g.fillStyle = '#08030c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; if (h < 0.5) { g.restore(); return; }
+  const P = q => { g.beginPath(); g.moveTo(-10, my - q + sl); g.lineTo(VW + 10, my - q - sl); g.lineTo(VW + 10, my + q - sl); g.lineTo(-10, my + q + sl); g.closePath(); };
+  g.save(); P(h + 3); g.fillStyle = F.c; g.fill(); P(h); const gr = g.createLinearGradient(0, my - 50, 0, my + 50); gr.addColorStop(0, dark(F.d, 0.35)); gr.addColorStop(0.5, dark(F.c, 0.5)); gr.addColorStop(1, dark(F.d, 0.35)); g.fillStyle = gr; g.fill(); g.clip();
+  // 走る横すじ
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 22; i++) { const x = ((i * 83 + t * (11 + i % 4 * 5)) % 700) - 130, y = 72 + i * 5.3; g.globalAlpha = 0.14 + (i % 3) * 0.08; g.fillStyle = i % 4 ? '#ff5a3a' : lite(F.c, 0.5); g.fillRect(x, y - (x - 240) * 0.0625, 90 + i % 5 * 26, 0.8 + i % 3 * 0.5); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // 目元
+  const s0 = seg(t, 8, 18), z = e[2] * (1.14 - 0.14 * out(s0)) + t * 0.0016, shk = t > 14 && t < 24 ? Math.sin(t * 2.7) * (24 - t) * 0.22 : 0; g.save(); g.globalAlpha = s0 * (1 - cl); g.translate(172 + (1 - out(s0)) * -90 + t * 0.12 + shk, my + 2); g.scale(z, z); g.translate(-e[0], -e[1]); BOSS_ART[it.id](g, t + 40, {}); g.restore();
+  g.save(); g.globalCompositeOperation = 'lighter'; const fl = Math.max(0, 1 - Math.abs(t - 20) / 9); if (fl) { g.globalAlpha = fl; glow(g, 172, my, 130, '#ff7a50', 0.55); g.fillStyle = '#fff0d8'; g.fillRect(172 - 190 * fl, my - 0.7, 380 * fl, 1.4); } g.restore();
+  const rg = g.createLinearGradient(250, 0, 330, 0); rg.addColorStop(0, 'rgba(20,4,10,0)'); rg.addColorStop(1, 'rgba(20,4,10,0.86)'); g.fillStyle = rg; g.fillRect(250, 0, 240, VH);
+  // 字
+  g.textAlign = 'center'; g.lineJoin = 'round'; g.globalAlpha = 1 - cl; const nm = it.name || F.name, n = [...nm].length, k0 = seg(t, 13, 21), sz = Math.min(25, 164 / n), big = 2.1 - 1.1 * out(k0); if (k0) { g.save(); g.translate(386, my - 11); g.rotate(-0.05); g.scale(big, big); g.globalAlpha *= k0; rr(g, -15, -28, 30, 30, 4); g.fillStyle = '#c4261a'; g.fill(); rr(g, -13, -26, 26, 26, 3); stroke(g, '#ffd8c0', 0.9); g.font = `800 22px ${SERIF}`; g.fillStyle = '#fff2e2'; g.fillText('怒', 0, -5.2); g.restore(); }
+  const k1 = out(seg(t, 20, 31)); if (k1) { g.globalAlpha *= k1; const y = my + 18 - 386 * 0 ; g.font = `800 ${sz}px ${SERIF}`; g.strokeStyle = dark(F.d, 0.2); g.lineWidth = sz * 0.22; g.strokeText(nm, 386 + (1 - k1) * 26, y); g.fillStyle = '#fffaf0'; g.fillText(nm, 386 + (1 - k1) * 26, y); g.font = `700 8.4px ${SERIF}`; g.fillStyle = lite(F.c, 0.55); g.fillText(it.name ? `${F.name}の大技` : '荒ぶり、勢いを増した', 386 + (1 - k1) * 26, y + 13); }
+  g.restore(); const wh = 1 - seg(t, 5, 12); if (t >= 5 && wh > 0) { g.globalAlpha = wh * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, VW, VH); } g.restore();
 }
 
 // しずめた印: 朱の判が画面のまんなかに押される

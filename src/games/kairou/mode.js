@@ -37,7 +37,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n, e.v); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
     if (e.t === 'toast') { host.toast(e.text); return; }
     if (e.t === 'fruit') { host.fruit(e.i); } if (e.t === 'food') host.food?.(e);
-    if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
+    if (e.t === 'great') host.rage?.({ id: e.id }); if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
     R.onFx(s, e);
   }
   const drain = () => { const q = s.fx; s.fx = []; for (const e of q) fx(e); };

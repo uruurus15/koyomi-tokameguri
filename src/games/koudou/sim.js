@@ -9,6 +9,7 @@ const LV0 = { boss: 1, foe: 1, lives: 3, heart: 0.4, hit: 1, refill: 0.25 };
 export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
 import { BOSS } from './bosses.js';
+import { great, BREAK_DMG } from './great.js';
 
 export { K, T };
 
@@ -201,7 +202,7 @@ export function step(s, input) {
   updateTiles(s);
   for (const e of s.enemies) if (!e.dead) { if (e.flash > 0) e.flash--; ENEMY[e.type].update(s, e); }
   const b = s.boss;
-  if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; BOSS[b.type].update(s, b); clampBoss(s, b); }
+  if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; if (!great(s, b)) BOSS[b.type].update(s, b); clampBoss(s, b); }
   updateProjs(s); if (s.flung.length) updateFlung(s);
   updatePicks(s);
   combat(s);
@@ -647,6 +648,7 @@ function hitEnemy(s, e, dmg, dir, kind, from) {
     return false;
   }
   if (def.onHit && def.onHit(s, e)) { snd(s, 'hit'); if (dir === 'd' && kind === 'slash') pogo(s); return true; }
+  if (e.broken && kind !== 'frog') { dmg += BREAK_DMG; fx(s, 'crit', { x: cx(e), y: cy(e) }); }
   e.hp -= dmg; e.flash = 8; s.hits++;
   // 連撃: 傷を受けずに続けて当てるほど灯がたまる
   if (kind === 'frog' && e.isBoss) { fx(s, 'hit', { x: cx(e), y: cy(e), dir }); snd(s, 'hit'); if (e.hp > 0) return true; } else { s.chain++; s.chainT = 150; s.bestChain = Math.max(s.bestChain, s.chain); }

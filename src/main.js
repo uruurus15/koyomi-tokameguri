@@ -4,7 +4,7 @@ import { B, read, readAim, onKey, bindPointer, bindTouch, clearInput, mouse, key
 import * as audio from './core/audio.js';
 import { load, store, wipe, loadOpt, storeOpt } from './core/save.js';
 import { startLoop } from './core/loop.js';
-import { startIntro, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
+import { startIntro, startCut, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
 import { FOODS, DISHES, RANK, PLACE_FOOD, SECRET_HINT, FEAST, SHOP_UP, MAX_KINDS, kindsOf, servings, suggest, stockAdd, secretId, menuMax, shopEff, bentoOf, completion } from './foods.js';
 import { drawEvening, resetEvening, dishCell, bentoText, listDishes, dishPage, vowPage, lackText } from './evening.js';
 import { DAYS, PLACES, PLACE_KEYS, ARTS, ART_KEYS, FRUITS, FRUIT_AT, newSave, nextStage, stageCount, missing, isFinal, fruitId, fruitCount, fruitTotal, gainFruit, endDay, inTime, litCount, allLit, daysNeeded } from './days.js';
@@ -94,6 +94,7 @@ function enter(p, o = {}) {
 const hostOf = place => ({
   snd: (n, v, r) => { if (n === 'hurt' && cur) cur.tally.hurts++; audio.play(n, v, undefined, r); }, toast, slow: s => loop.slow(s), banner, choose,
   bossIn(o) { const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }; if (!cur.met?.[o.id]) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (!bot) startIntro(o, q.won > 0 || q.met > 2); },
+  rage(o) { if (!bot && !introOn()) startCut(o); },
   bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); },
   food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },

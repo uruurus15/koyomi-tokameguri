@@ -16,7 +16,7 @@ export const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |
 const mmss = f => { const t = Math.max(0, Math.ceil(f / 60)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 export function create(ctx, cfg, host) {
-  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let shown = null, lastMsg = '';
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let raged = false, shown = null, lastMsg = '';
   const NUM = '一二三四五';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
@@ -33,7 +33,7 @@ export function create(ctx, cfg, host) {
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
   const api = {
     s, place: 'horiba',
-    step(bits) { if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
+    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: 'worm' }); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },

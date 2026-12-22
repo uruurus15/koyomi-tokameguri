@@ -21,7 +21,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { host.toast(e.text); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'bossIn') { bossId = e.id; bossSoon = true; }
+    if (e.t === 'rage' && s.boss) host.rage?.({ id: s.boss.id }); if (e.t === 'bossIn') { bossId = e.id; bossSoon = true; }
     if (e.t === 'win') { host.slow(1.6); if (bossId) host.bossDown?.(bossId); }
     R.onFx(s, e);
   }

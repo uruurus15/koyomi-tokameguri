@@ -23,7 +23,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'bigboom') host.slow(0.9);
+    if (e.t === 'bigboom') host.slow(0.9); if (e.t === 'great') { if (e.first && host.rage) host.rage({ id: e.id, name: e.name }); else host.toast(`大技　${e.name}`); } if (e.t === 'broken') host.slow(0.5);
     R.onFx(s, e);
   }
   function step1(bits) {

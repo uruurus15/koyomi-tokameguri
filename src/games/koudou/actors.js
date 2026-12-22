@@ -113,9 +113,11 @@ export function drawFoe(g, e, s, f, th) {
 // ---------- ボス ----------
 export function drawBossArt(g, b, s, f, th) {
   const X = snap(b.x), Y = snap(b.y), dir = b.face || 1, white = b.flash > 0 && b.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {};
+  if (b.broken && !b.flipDraw) for (let i = 0; i < 5; i++) { const a = f * 0.11 + i * TAU / 5; star(g, X + b.w / 2 + Math.cos(a) * 19, Y - 7 + Math.sin(a) * 4.4, 2.7, '#ffe070'); }
+  if (b.broken && b.type === 'beetle' && !b.flipDraw) { b.flipDraw = true; g.save(); g.translate(0, Y + b.h - 4); g.scale(1, -1); g.translate(0, -Y); drawBossArt(g, b, s, f * 2.2, th); g.restore(); b.flipDraw = false; return; }
   switch (b.type) {
     case 'beetle': {
-      const roll = b.state === 'roll', sq = b.squash ? 3 : 0, wob = b.wobble || 0; shadow(g, X + 20, Y + 28, 24, 3.4, 0.45); g.save(); g.translate(X + 20 + (roll ? 0 : wob), Y + 28);
+      const roll = b.state === 'roll', sq = b.squash ? 3 : 0, wob = b.wobble || 0; if (!b.great || b.great.k === 'prep') shadow(g, X + 20, Y + 28, 24, 3.4, 0.45); g.save(); g.translate(X + 20 + (roll ? 0 : wob), Y + 28);
       if (roll) { g.translate(0, -14); g.rotate(f * 0.5 * dir); ball(g, 0, 0, 16.4, C('#8c5a2e'), { hi: 0.55, lo: 0.55, lw: 1.3, ...L }); if (!white) { for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -4, 14.8, 0); stroke(g, '#2e1c10', 1); g.fillStyle = 'rgba(151,196,99,0.75)'; oval(g, 8, -5, 2.6, 1.5, 0.5); g.fill(); } } g.restore(); break; }
       g.scale(dir, 1); for (let i = 0; i < 4; i++) { const a = Math.sin(f * 0.2 + i * 2) * 1.8, x = -14 + i * 9.4; for (const [w, c] of [[3.2, '#1a100a'], [1.7, '#6a4628']]) { g.beginPath(); g.moveTo(x, -8); g.lineTo(x - 3 + a, -5.4); g.lineTo(x - 1 + a, 0.4); stroke(g, C(c), w); } }
       // 首と頭

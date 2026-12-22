@@ -34,7 +34,7 @@ export function createRenderer(ctx) {
   const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
   let theme = THEMES.moss;
-  let frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
+  let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
   const banners = [];
 
   function resetLevel(s) {
@@ -111,6 +111,9 @@ export function createRenderer(ctx) {
       }
       case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); if (e.n >= 2) banners.push({ text: `巻きこみ ×${e.n}`, t: 0 }); break;
       case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
+      case 'broken': banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
+      case 'crit': burst(e.x, e.y, 9, '#fff2b0', 3, 16, 0, 2, true); break;
+      case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
       case 'chain': chainPop = 30; banners.push({ text: `${e.n} 連撃！`, t: 0 }); burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
       case 'chainEnd': if (!e.broken && e.n >= 5) banners.push({ text: `${e.n} 連撃`, t: 0, small: true }); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
@@ -211,7 +214,7 @@ export function createRenderer(ctx) {
     for (const b of s.beacons) drawBeacon(b, s);
     for (const g of s.signs) drawSign(g, s);
     // 予兆
-    for (const w of s.warns) drawWarn(w);
+    for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { const k = 0.55 + 0.3 * Math.sin(frame * 0.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, safe.x, safe.y - 14, 34, '#7fd0ff', k * 0.6); ctx.beginPath(); ctx.ellipse(safe.x, safe.y - 1, 24, 3.4, 0, 0, 6.2832); ctx.strokeStyle = `rgba(170,228,255,${k})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
     // 上昇気流（青白い柱と、上っていく筋）
     for (const d of s.drafts || []) {
       const gr = ctx.createLinearGradient(0, d.top, 0, d.bot);
@@ -423,7 +426,7 @@ export function createRenderer(ctx) {
   function drawWarn(w) {
     const a = 0.3 + 0.4 * (Math.sin(frame * 0.5) * 0.5 + 0.5);
     if (w.kind === 'drop') { const gr = ctx.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,214,150,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.fillStyle = `rgba(255,232,180,${a})`; ctx.fillRect(w.x, w.y, w.w, 1.6); }
-    else if (w.kind === 'floor') { const k = 1 - w.t / w.t0, y = w.y + w.h, hh = 4 + k * 16; const gr = ctx.createLinearGradient(0, y - hh, 0, y); gr.addColorStop(0, 'rgba(255,120,70,0)'); gr.addColorStop(1, `rgba(255,120,70,${a})`); ctx.fillStyle = gr; ctx.fillRect(w.x, y - hh, w.w, hh); ctx.fillStyle = `rgba(255,220,170,${a})`; ctx.fillRect(w.x, y - 1.4, w.w, 1.4); }
+    else if (w.kind === 'floor') { const k = 1 - w.t / w.t0, y = w.y + w.h, hh = 6 + k * 28; const gr = ctx.createLinearGradient(0, y - hh, 0, y); gr.addColorStop(0, 'rgba(255,120,70,0)'); gr.addColorStop(1, `rgba(255,120,70,${a})`); ctx.fillStyle = gr; ctx.fillRect(w.x, y - hh, w.w, hh); ctx.fillStyle = `rgba(255,220,170,${a})`; ctx.fillRect(w.x, y - 1.4, w.w, 1.4); }
     else if (w.kind === 'beam') { const y = w.y + w.h / 2, gr = ctx.createLinearGradient(0, y - 6, 0, y + 6); gr.addColorStop(0, 'rgba(200,150,255,0)'); gr.addColorStop(0.5, `rgba(230,190,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, y - 6, w.w, 12); }
   }
 
