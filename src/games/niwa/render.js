@@ -63,7 +63,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'roll': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.4, life: 14, color: '#ffe0a0' }); burst(e.x, e.y, 8, ['#ffe0a0', '#d8a060'], 1.8, 20, { g: 0.06 }); break;
-      case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); if (e.n >= 2) texts.push({ x: e.x, y: e.y - 14, s: `殻ころがし ×${e.n}`, t: 0, life: 50, c: '#ffd890', big: e.n >= 4 }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
+      case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); for (let i = texts.length - 1; i >= 0; i--) if (texts[i].roll) texts.splice(i, 1); if (e.n >= 2) texts.push({ roll: true, x: e.x, y: e.y - 32, s: `殻ころがし ×${e.n}`, t: 0, life: 56, c: '#ffd890', big: e.n >= 4 }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
       case 'rollEnd': burst(e.x, e.y, 10, ['#e0b080', '#ffe0b4'], 1.6, 24, { g: 0.07 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;

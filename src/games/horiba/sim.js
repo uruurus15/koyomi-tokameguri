@@ -84,7 +84,7 @@ export const hardness = (row, v) => (15 + dep(row) * 0.34) * (v === HARD ? 2 : 1
 export const digTime = (s, r, v) => Math.max(4, Math.round(hardness(r, v) / drillPow(s) / (1 + 0.07 * s.p.combo)));
 
 // ---------- 磨き ----------
-function gain(s, xp, x, y) { s.xp += xp * (1 + 0.3 * lvl(s, 'sense')); s.stones++; void x; void y; if (!s.pend && s.xp >= need(s.nPol)) offer(s); }
+function gain(s, xp, x, y) { s.xp += xp * (1 + 0.3 * lvl(s, 'sense')); s.stones++; void x; void y; }
 function offer(s, free) {
   const ks = Object.keys(POL).filter(k => lvl(s, k) < POL[k].max && !(k === 'lantern' && s.eff.lamp && lvl(s, k) >= 1)), out = []; while (out.length < 3 && ks.length) out.push(ks.splice(Math.floor(rnd(s) * ks.length), 1)[0]);
   if (!free) { s.xp -= need(s.nPol); s.nPol++; } s.pend = { cards: out, free: !!free };
@@ -98,7 +98,7 @@ export function choosePol(s, i) {
 // ---------- 毎フレーム ----------
 export function step(s, inp) {
   const P = inp & ~s.prevIn; s.prevIn = inp; if (s.over || s.pend) return;
-  const p = s.p, eff = s.eff; s.f++;
+  const p = s.p, eff = s.eff; s.f++; if (!s.pops.length && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
   if (p.hurt > 0) p.hurt--; if (p.atk > 0) p.atk--; if (p.atkCd > 0) p.atkCd--; if (p.dashCd > 0) p.dashCd--; if (p.eat > 0) p.eat--; if (p.land > 0) p.land -= 0.12;
   if (!p.drill && p.comboT > 0 && --p.comboT <= 0) p.combo = 0;
   if (p.zen > 0 && --p.zen === 0) fx(s, 'zenEnd', {});

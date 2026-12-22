@@ -735,7 +735,7 @@ function fling(s, e, from) {
 function updateFlung(s) {
   for (const q of s.flung.slice()) {
     q.t++; const to = q.t > 2 && s.enemies.filter(o => !o.dead && !q.seen.has(o) && o.hittable !== false && !ENEMY[o.type].noHit && (cx(o) - cx(q)) * q.vx > 0 && Math.abs(cx(o) - cx(q)) < 120 && Math.abs(cy(o) - cy(q)) < 56).sort((a, b) => Math.abs(cx(a) - cx(q)) - Math.abs(cx(b) - cx(q)))[0]; // 近くの敵のほうへ少し寄る
-    if (to) q.vy += clamp((cy(to) - cy(q)) / Math.max(1, Math.abs(cx(to) - cx(q)) / Math.abs(q.vx)) - q.vy, -0.5, 0.5); q.x += q.vx; q.y += q.vy; if (!to) q.vy += 0.13; const wall = boxSolid(s, q.x, q.y, q.w, q.h);
+    if (to) q.vy += clamp((cy(to) - cy(q)) / Math.max(1, Math.abs(cx(to) - cx(q)) / Math.abs(q.vx)) - q.vy, -0.5, 0.5); else q.vy += 0.13; const y0 = q.y; q.y += q.vy; if (boxSolid(s, q.x, q.y, q.w, q.h)) { q.y = y0; q.vy *= -0.5; } q.x += q.vx; const wall = boxSolid(s, q.x, q.y - 2, q.w, q.h) && boxSolid(s, q.x, q.y, q.w, q.h);
     if (wall || q.t > FLING_T) { q.dead = true; if (wall) breakAt(s, q.x + (q.vx > 0 ? q.w + 2 : -2), q.y + q.h / 2); fx(s, 'flingEnd', { x: cx(q), y: cy(q), type: q.e.type, wall }); continue; }
     const L = s.enemies.slice(); if (s.boss && !s.boss.dead && s.arenaT > 70) L.push(s.boss);
     for (const o of L) {
