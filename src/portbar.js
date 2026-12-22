@@ -4,7 +4,7 @@ let key = '', cw = 0, chh = 0;
 export const cardBox = (n, i) => { const w = n > 4 ? 47 : 60; return [135 + i * (w + 1.4) - 0.7, 1.6, w + 1.4, 35.4]; }; // shokudo/render.js の tickets と同じ並び
 export function portBar(el, on, h, orders, src, top, bottom) {
   if (!on) { if (key) { key = ''; el.classList.remove('on'); } return; }
-  const esc = t => String(t).replace(/[&<>]/g, ''), txt = `<b>${esc(h.goal || '')}</b>${(h.side || []).map(q => `<i style="color:${q.col}">${esc(q.t)}</i>`).join('')}`, tx = el.firstElementChild, c = el.lastElementChild;
+  const esc = t => String(t).replace(/[&<>]/g, ''), hp = h.max ? `<u class="${h.hp / h.max <= 0.34 ? 'low' : ''}">${h.hearts ? `♥ ${Math.max(0, Math.ceil(h.hp))}/${h.max}` : `${h.hpName || '体力'} ${Math.max(0, Math.ceil(h.hp))}`}</u>` : '', txt = `${hp}<b>${esc(h.goal || '')}</b>${(h.side || []).map(q => `<i style="color:${q.col}">${esc(q.t)}</i>`).join('')}`, tx = el.firstElementChild, c = el.lastElementChild;
   if (txt !== key) { key = txt; tx.innerHTML = txt; el.classList.add('on'); }
   const n = orders ? orders.length : 0; c.style.display = n ? '' : 'none'; if (!n) return;
   // 一段に三枚。操作盤にかかるときは一段につめる
