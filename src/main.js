@@ -265,7 +265,7 @@ function draw() {
   if (fade > 0) iris(fade);
 }
 let taleP = 'shokudo', introB = 0, f0 = 0, told = { mood: '', talk: false };
-function iris(k) { const r = (1 - k * k) * 292; g.save(); g.setTransform(SS, 0, 0, SS, 0, 0); g.beginPath(); g.rect(0, 0, VW, VH); g.arc(240, 135, Math.max(0.01, r), 0, 6.2832, true); g.fillStyle = '#0c0612'; g.fill('evenodd'); if (r > 1) { g.globalCompositeOperation = 'lighter'; for (const [w, a] of [[9, 0.16], [4, 0.35], [1.4, 0.9]]) { g.beginPath(); g.arc(240, 135, r, 0, 6.2832); g.strokeStyle = `rgba(110,190,255,${a})`; g.lineWidth = w; g.stroke(); } } g.restore(); }
+function iris(k) { const r = (1 - k * k) * 292; g.save(); g.setTransform(SS, 0, 0, SS, 0, 0); g.beginPath(); g.rect(0, 0, VW, VH); g.moveTo(240 + Math.max(0.01, r), 135); g.arc(240, 135, Math.max(0.01, r), 0, 6.2832, true); g.closePath(); g.fillStyle = '#0c0612'; g.fill('evenodd'); if (r > 1) { g.globalCompositeOperation = 'lighter'; for (const [w, a] of [[9, 0.16], [4, 0.35], [1.4, 0.9]]) { g.beginPath(); g.arc(240, 135, r, 0, 6.2832); g.strokeStyle = `rgba(110,190,255,${a})`; g.lineWidth = w; g.stroke(); } } g.restore(); }
 import { label, onigiri, SERIF } from './hud.js';
 import { rr, stroke, body, glow } from './core/art.js';
 import { paintDish } from './games/shokudo/food.js';
