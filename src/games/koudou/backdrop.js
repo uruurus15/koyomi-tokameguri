@@ -2,6 +2,7 @@
 import { VW, VH } from './core.js';
 import { mk, put, noise, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, puff, poly, oval, blob, rr, body } from '../../core/art.js';
 import { crystals } from './terrain.js';
+import { drawLandmarks } from './landmark.js';
 
 const LW = 960, LH = VH + 40, S = 1.5, N = 512;
 // 空の上下・もやの色・光の色・層の岩の色（遠い→近い）
@@ -75,6 +76,7 @@ export function drawBackdrop(g, bd, ox, oy, oy0, f, k = 0) {
   const oyd = oy - oy0;
   for (let li = 0; li < 3; li++) {
     const p = [0.1, 0.22, 0.42][li], off = -((ox * p) % LW), y = -Math.max(-20, Math.min(20, oyd * p * 0.7)) - 20;
+    if (li === 2) drawLandmarks(g, name, ox, y + 20, VW, f);
     for (let x = off; x < VW; x += LW) put(g, bd.layers[li], x, y);
     if (li < 2) { // 層のあいだ: 流れるもや
       for (let i = 0; i < 7; i++) { const r = 90 + h2(i, li, 61) * 70, W2 = VW + r * 2, x = ((h2(i, li, 62) * W2 + f * (0.07 + li * 0.05) * (i % 2 ? 1 : 0.6) - ox * p * 1.3) % W2 + W2) % W2 - r, yy = VH * (0.45 + h2(i, li, 63) * 0.5); puff(g, x, yy, r, B.haze, 0.13, i % 3, r * 0.42); }
