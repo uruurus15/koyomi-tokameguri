@@ -1,5 +1,6 @@
 // bugs.js — 虫たち（真上から見た絵。前が +x）。中心と向きは sim のまま
 import { HOP_P, HOP_L } from './sim.js';
+import { bossSprite } from '../../bossart.js';
 import { css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke } from '../../core/art.js';
 
 const RS = 4, snap = v => Math.round(v * RS) / RS;
@@ -15,6 +16,7 @@ export { crown };
 // 小さな虫は、動きをひと回り36フレームにそろえた絵を使い回す（数が多くても軽い）
 const LOOP = 36, W1 = TAU / LOOP, cache = new Map(), R0 = 24;
 export function drawBug(g, e, frame, P) {
+  if (e.id === 'slug' || e.id === 'queen') return oyabun(g, e, frame);
   if (e.boss || e.fly && e.id === 'batta') return paint(g, e, frame, P);
   const ph = Math.floor((((frame + (e.wob || 0)) % LOOP + LOOP) % LOOP) / 2), w = e.flash > 0, key = e.id + ph + (w ? 'w' : '') + (e.under ? 'u' : e.curl > 0 ? 'c' : '');
   let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
@@ -22,6 +24,12 @@ export function drawBug(g, e, frame, P) {
   if (e.id === 'gold') { glow(g, X, Y, 19, '#ffd84a', 0.75); if (frame % 4 === 0) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: 0.3, life: 26, color: '#ffe070', size: 1.4, add: true }); }
   if (e.id === 'tento' && ((e.hT || 0) % 240) > 210) glow(g, X, Y, 19, '#7cff9a', 0.9);
   g.save(); g.translate(X, Y); if (!e.under) g.rotate(e.ang); g.drawImage(m, -R0, -R0, R0 * 2, R0 * 2); g.restore();
+}
+// 親玉: 立ち姿のまま、のそのそ・ぶんぶん
+function oyabun(g, e, f) {
+  const X = snap(e.x), Y = snap(e.y), Q = e.id === 'queen', tell = e.act === 'tell', dive = e.act === 'dive', flip = Math.cos(e.ang) < 0, w = e.flash > 0; shadow(g, X, Y + 8, Q ? 14 : 24, Q ? 5 : 7, 0.45);
+  if (Q) { glow(g, X, Y - 14, 34, '#ffc83a', tell ? 0.6 : 0.3); bossSprite(g, 'queen', X, Y + 2 - (dive ? 0 : 6 + Math.sin(f * 0.1) * 2), 0.25, f * 2, { white: w, flip: !flip, rot: dive ? (Math.cos(Math.atan2(e.ly || 0, e.lx || 1)) > 0 ? 0.55 : -0.55) : tell ? Math.sin(f * 0.9) * 0.05 : Math.sin(f * 0.05) * 0.04, sy: dive ? 1.12 : 1 }); }
+  else { const k = tell ? 1 : 0, q = Math.sin(f * 0.08); bossSprite(g, 'slug', X, Y + 10, 0.27, f, { white: w, flip, sx: 1 + q * 0.03 - k * 0.06, sy: 1 - q * 0.03 + k * 0.1 }); }
 }
 function paint(g, e, frame, P) {
   const f = frame + (e.wob || 0), a = e.ang, w = e.flash > 0, C = c => (w ? '#ffffff' : c), L = w ? { line: 0.15 } : {};

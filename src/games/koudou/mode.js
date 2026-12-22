@@ -29,8 +29,8 @@ export function create(ctx, cfg, host) {
   function step1(bits) {
     step(s, toKeys(bits)); const q = s.fx; s.fx = []; for (const e of q) fx(e); R.tick(s);
     if (s.msg && s.msg !== lastMsg) { lastMsg = s.msg; host.toast(s.msg.text); }
-    if (s.boss && s.boss !== lastBoss && s.arenaT > 40) { lastBoss = s.boss; const b = BOSS[s.boss.type]; host.banner(b.sub, b.name); host.snd('roar', 0.8); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
-    if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); }
+    if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
+    if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); if (lastBoss) host.bossDown?.(lastBoss.type); }
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
     best = Math.max(best, s.p.x);
   }

@@ -78,5 +78,10 @@ bank('ui', {
   lose: () => norm(mix(ring(mk(1.6), 196, BELL, 0.8, 0, 0.7), ring(mk(1.6), 147, BELL, 0.8, 0.28, 0.8)), 0.4),
   tongue: () => { const n = Math.floor(SR * 0.14), d = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { const t = i / n; p += 6.283 * (300 + 900 * Math.sin(t * 3.1)) / SR; d[i] = Math.sin(p) * Math.sin(t * 3.14) ** 1.5; } return norm(d, 0.2); },
   eat: () => norm(mix(env(bp(noise(mk(0.12), 3), 1400, 1), 0.004, 0.09), ring(mk(0.7), 880, BELL, 0.4, 0.12, 0.3)), 0.3),
+  hush: () => norm(mix(env(bp(noise(mk(0.7), 41), 480, 0.6), 0.42, 0.24, 1), sine(mk(0.7), 62, 0.7, 0.1, 0.3)), 0.34),
+  slam: () => norm(mix(sine(mk(1.6), 58, 1, 0, 0.42), sine(mk(1.6), 87, 0.6, 0, 0.26), env(lp(noise(mk(0.5), 42), 1500), 0.002, 0.3, 2), ring(mk(1.6), 131, BELL, 0.5, 0.02, 0.7), ring(mk(1.6), 330, WOOD, 0.6, 0.0, 0.06)), 0.6),
+  whoosh: () => norm(env(bp(noise(mk(0.4), 43), 1500, 0.6), 0.14, 0.24, 1.4), 0.26),
+  stamp: () => norm(mix(sine(mk(0.7), 74, 1, 0, 0.12), env(lp(noise(mk(0.2), 44), 1900), 0.001, 0.09, 2), ring(mk(2), 294, BELL, 0.42, 0.06, 0.8), ring(mk(2), 441, BELL, 0.3, 0.16, 0.8)), 0.55),
+  roar: () => { const a = bp(noise(mk(1.4), 26), 320, 0.7), b = bp(noise(mk(1.4), 27), 760, 1.2); const d = mix(a, b); for (let i = 0; i < d.length; i++) d[i] *= (0.65 + 0.35 * Math.sin(i / SR * 2 * Math.PI * 19)); env(d, 0.15, 1.2, 1.4); return norm(lp(d, 1400), 0.6); },
   rewind: () => norm(mix(env(bp(noise(mk(2.2), 15), 700, 0.5), 1.4, 0.8, 1), ring(mk(3), 98, BELL, 0.9, 1.3, 1.2)), 0.5),
 });

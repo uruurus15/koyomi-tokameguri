@@ -14,15 +14,15 @@ const MAP = [[B.L, K.L], [B.R, K.R], [B.U, K.U], [B.D, K.D], [B.A, K.A], [B.B, K
 const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; return k; };
 
 export function create(ctx, cfg, host) {
-  let onBar = false; // 札を押した指やボタンを離すまで、斬らない
+  let bossId = '', bossSoon = false, onBar = false; // 札を押した指やボタンを離すまで、斬らない
   setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: LEVEL.niwa[cfg.stage] }), R = createRenderer(ctx, cfg.fruits); let shown = null;
   const NUM = '一二三四五六七八九十';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { host.toast(e.text); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'bossIn') host.banner('灯をかじるもの', ENEMIES[e.id].name);
-    if (e.t === 'win') host.slow(1.6);
+    if (e.t === 'bossIn') { bossId = e.id; bossSoon = true; }
+    if (e.t === 'win') { host.slow(1.6); if (bossId) host.bossDown?.(bossId); }
     R.onFx(s, e);
   }
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
@@ -30,8 +30,8 @@ export function create(ctx, cfg, host) {
   const calling = () => s.calm && s.wave < st.waves.length;
   const api = {
     s, place: 'niwa',
-    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = taps.reduce((a, [x, y]) => R.slotAt(x, y) || a, 0), d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) onBar = true; if (onBar) { if (bits & B.A) bits &= ~B.A; else onBar = false; } step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
-    draw() { setShade(true); R.draw(s); },
+    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = taps.reduce((a, [x, y]) => R.slotAt(x, y) || a, 0), d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) onBar = true; if (onBar) { if (bits & B.A) bits &= ~B.A; else onBar = false; } step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (bossSoon && s.boss && s.boss.d > 34) { bossSoon = false; if (host.bossIn) host.bossIn({ id: bossId, at: () => (s.boss ? R.toScreen(s.boss.x, s.boss.y - 10) : [240, 135]) }); else host.banner('灯をかじるもの', ENEMIES[bossId].name); } if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
+    draw() { setShade(true); R.draw(s, api.cine || 0); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.niwa(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },
     get hint() {

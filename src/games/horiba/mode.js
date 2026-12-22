@@ -1,6 +1,6 @@
 // mode.js — もぐら掘り場を十日めぐりの一日に合わせる（三つの鈴 → 封 → 鐘と大ミミズ、日暮れまで）
 import { newGame, step, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
-import { POL, need, depthM, STAGES, H, SURF, T } from './data.js';
+import { POL, need, depthM, STAGES, H, SURF, T, Z } from './data.js';
 import { createRenderer } from './render.js';
 import { polImg } from './icons.js';
 import { SFX } from './sfx.js';
@@ -22,8 +22,8 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'boss') host.banner('鐘を抱くもの', '大ミミズ');
-    if (e.t === 'win') host.slow(1.6);
+    if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: 'worm', at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘を抱くもの', '大ミミズ'); }
+    if (e.t === 'win') { host.slow(1.6); host.bossDown?.('worm'); }
     R.onFx(s, e);
   }
   function choose() {

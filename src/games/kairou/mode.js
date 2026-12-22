@@ -37,7 +37,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n, e.v); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
     if (e.t === 'toast') { host.toast(e.text); return; }
     if (e.t === 'fruit') { host.fruit(e.i); } if (e.t === 'food') host.food?.(e);
-    if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; } if (e.t === 'roomFin') host.slow(0.5);
+    if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
     R.onFx(s, e);
   }
   const drain = () => { const q = s.fx; s.fx = []; for (const e of q) fx(e); };
@@ -52,7 +52,7 @@ export function create(ctx, cfg, host) {
     step(s, toKeys(bits), aim(s.p.x, s.p.y)); drain(); R.tick(s);
     if (s.pend && s.pend !== shown) choose();
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
-    if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; host.banner(q.sub, q.name); host.snd('roar', 0.8); }
+    if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => [s.boss.x, s.boss.y - 6] }); else host.banner(q.sub, q.name); }
     hint = ''; const r = s.room;
     if (r.kind === 'shop') { for (const it of r.shop) { if (it.sold || Math.hypot(s.p.x - it.x, s.p.y - it.y) > 20) continue; const nm = it.item === 'heal' ? '回復の団子（体力を半分）' : it.item === 'stone' ? '力の石（与える傷 +10%）' : it.item === 'hpUp' ? '長寿の札（最大体力 +12）' : it.item === 'kuji' ? `おみくじ（大吉ならお守り。あと ${3 - it.n} 回）` : `${SPIRITS[it.spirit].name}のお守り`; hint = `{A} で買う： ${nm}　${it.price}銭`; } if (!hint && r.t < 600) hint = '品の前に立つと買える。奥の鳥居の先が主の間'; }
     else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび';

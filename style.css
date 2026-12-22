@@ -72,7 +72,7 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; padding: 0 0.
 .stick { position: absolute; left: 2em; bottom: 2em; width: 10em; height: 10em; border-radius: 50%; background: rgba(255,240,210,0.14); border: 2px solid rgba(255,230,180,0.45); touch-action: none; } .stick i { position: absolute; left: 50%; top: 50%; width: 4em; height: 4em; margin: -2em; border-radius: 50%; background: rgba(255,236,200,0.5); }
 .btns { position: absolute; right: 1.4em; bottom: 3em; width: 17em; height: 13em; } .btns button { position: absolute; width: 3.6em; height: 3.6em; border-radius: 50%; border: 2px solid rgba(255,230,180,0.6); background: rgba(60,20,40,0.55); color: #fff4e0; font-family: var(--serif); font-weight: 800; font-size: 1.15em; touch-action: none; padding: 0; } .btns button.on { background: rgba(220,80,50,0.8); } .btns button.off { opacity: 0.4; }
 .btns [data-b=A] { right: 4.4em; bottom: 0; } .btns [data-b=J] { right: 0; bottom: 1.6em; } .btns [data-b=S] { right: 0.6em; bottom: 6em; } .btns [data-b=B] { right: 8.4em; bottom: 0.8em; } .btns [data-b=F] { right: 4.6em; bottom: 4.4em; } .btns [data-b=E] { right: 8.8em; bottom: 5em; } .btns [data-b=Q] { right: 4.8em; bottom: 8.6em; }
-#wrap.boss #hint { bottom: 6em; }
+
 #wrap.touch.play #hint { bottom: 13em; }
 #wrap.village #hint { bottom: 0.7em; }
 #wrap[data-place="shokudo"] #toast { top: 34%; }

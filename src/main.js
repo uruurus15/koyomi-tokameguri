@@ -4,6 +4,7 @@ import { B, read, readAim, onKey, bindPointer, bindTouch, clearInput, mouse, key
 import * as audio from './core/audio.js';
 import { load, store, wipe, loadOpt, storeOpt } from './core/save.js';
 import { startLoop } from './core/loop.js';
+import { startIntro, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
 import { FOODS, DISHES, RANK, PLACE_FOOD, SECRET_HINT, FEAST, SHOP_UP, MAX_KINDS, kindsOf, servings, suggest, stockAdd, secretId, menuMax, shopEff, bentoOf, completion } from './foods.js';
 import { drawEvening, resetEvening, dishCell, bentoText, listDishes, dishPage, vowPage, lackText } from './evening.js';
 import { DAYS, PLACES, PLACE_KEYS, ARTS, ART_KEYS, FRUITS, FRUIT_AT, newSave, nextStage, stageCount, missing, isFinal, fruitId, fruitCount, fruitTotal, gainFruit, endDay, inTime, litCount, allLit, daysNeeded } from './days.js';
@@ -77,7 +78,7 @@ function closePlace() { V.focus = null; setMode('village'); screen(null); clearI
 const vowBox = () => { const c = completion(sv); return sv.full ? '<p><b>満願成就。</b>すべてをやり終えた里に、また赤い月が昇っている。</p>' : sv.feast ? '<p><b>満願の膳</b>を携えている。勝てば、完全踏破。</p>' : c.full ? `<p>満願帳がすべてうまった。<b>満願の膳</b>をこしらえてから挑もう。${FEAST.flatMap(id => DISHES[id].foods).filter((k, i, L) => !(sv.stock[k] > 0) && FOODS[k].from !== 'sato' && L.indexOf(k) === i).map(k => `<br><span class="warn">${FOODS[k].name}が足りない（${PLACES[FOODS[k].from].short}）</span>`).join('')}</p>` : `<p class="hintp">完全踏破まで：${lackText(sv)}</p>`; };
 function enter(p, o = {}) {
   if (V) vx = V.x; audio.ui('bell'); wipeTo(async () => {
-    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : o.st ?? nextStage(sv, p), shop = o.night || o.feast; audio.use(place); wrap.dataset.place = place; resetHud();
+    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : o.st ?? nextStage(sv, p), shop = o.night || o.feast; audio.use(place); wrap.dataset.place = place; resetHud(); resetIntro();
     let mod; try { mod = await LOADERS[place](); } catch (e) { console.error(e); village(); toast('まだ支度ができていない'); fadeDir = -1; return; }
     cur = { place, stage: st, final, night: !!o.night, feast: !!o.feast, day: o.night && sv.eve ? sv.eve.day : sv.day, got: [], food: {}, name: final ? '奥の院' : o.night ? '夜の店' : o.feast ? '満願の膳' : PLACES[p].name, t0: 0 }; pops.length = 0;
     const cfg = { stage: st, final, aid: sv.aid || 0, eff: effOf(sv), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, have: final || shop ? [] : FRUIT_AT[p][st].map((k, i) => !!sv.fruits[fruitId(p, st, i)]), fruits: final || shop ? [] : FRUIT_AT[p][st], night: o.night, feast: o.feast, menu: o.menu, stock: sv.stock, shop: e => shopEff(sv, e), goal: final ? '月下の妖狐をしずめる' : PLACES[p].stages[st].goal, alt: Math.random() < 0.5 };
@@ -86,6 +87,8 @@ function enter(p, o = {}) {
 }
 const hostOf = place => ({
   snd: (n, v) => audio.play(n, v), toast, slow: s => loop.slow(s), banner, choose,
+  bossIn(o) { const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }; if (!cur.met?.[o.id]) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (!bot) startIntro(o, q.won > 0 || q.met > 2); },
+  bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); },
   food(e) { const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },
 });
@@ -195,7 +198,8 @@ function step() {
   if (mode === 'village') { const b = fadeDir > 0 ? 0 : read(true), tap = prevBits < 0 ? 0 : b & ~prevBits; prevBits = b; V.step(b, tap); }
   else if (mode === 'place') { read(); V.step(0, 0); }
   else if (mode === 'play') {
-    if (ch) { read(); return; } const b0 = read(), b = prevBits < 0 ? (prevBits = b0, 0) : (prevBits = prevBits & b0, b0 & ~prevBits); if (fade > 0.6 && fadeDir < 0) return; playF++;
+    if (ch) { read(); return; } const b0 = read(), b = prevBits < 0 ? (prevBits = b0, 0) : (prevBits = prevBits & b0, b0 & ~prevBits); if (fade > 0.6 && fadeDir < 0) return;
+    if (introOn()) { if (b & ~introB) skipIntro(); introB = b; const n = stepIntro(); if (n === 'end') { clearInput(); prevBits = -1; audio.ui('roar', 0.8); } else if (n) audio.ui(n); return; } introB = b; { const n = stepSeal(); if (n) audio.ui(n); } playF++;
     if (bot) { const o = bot(M); M.step(o.b, () => o.aim ?? null); } else M.step(b, readAim); hintSet(M.hint || ''); keyA += ((playF < 1500 || (M.keysOn && M.keysOn()) ? 1 : 0.42) - keyA) * 0.03; if (M.over && ++overT === (M.over === 'win' ? 120 : 84)) finish();
   } else { read(); if (mode === 'card') { if (card.t < 1) { card.t += card.back ? 1 / 90 : 1 / 62; if (card.t >= 1) audio.ui('bell', 0.5); } else if (++card.wait > (card.skip ? 6 : 80) && !fadeDir) { const to = card.to; wipeTo(() => { if (to > 10) talkScene('final', FINALE, () => wipeTo(village)); else { village(); if (to === 1 && sv.loop === 1) toast(wrap.classList.contains('touch') ? '行きたい場所を押すと、そこまで歩く。まずは一か所えらぼう' : '← → で歩き、札の前で <b>J</b>（↑）。まずは一か所えらぼう'); } }); card.wait = -999; } if (card && card.skip && card.t < 1) card.t = Math.min(1, card.t + 0.05); } }
 }
@@ -203,10 +207,10 @@ function draw() {
   g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const m = mode === 'place' ? 'village' : mode === 'pause' ? back : mode === 'book' ? (bookFrom === 'title' ? 'title' : back) : mode;
   if (m === 'title') drawTitle(g, f0++, mode !== 'title'); else if (m === 'village') { V.draw(g); topbar(); } else if (m === 'card') drawDayCard(g, f, card.t, card.from, card.to, card.back); else if (m === 'eve') drawEvening(g, f, sv, sel, sv.arts); else if (m === 'gain') drawGain(g, f, gain.art, gain.place, sv.arts); else if (m === 'credits') drawEnding(g, 900 + f, sv.arts);
-  else if (m === 'talk') { const ln = talk && talk.lines[talk.i]; if (ln) told = { mood: ln[2] || '', talk: ln[0] === 'こよみ' && performance.now() - talk.at < 300 + ln[1].length * 70 }; if (tscene === 'title') drawTitle(g, f0++, true, told); else if (tscene === 'rewind') drawRewind(g, f, told); else if (tscene === 'ending') drawEnding(g, f, sv.arts, told); else drawDayCard(g, f, 1, 10, 11, false, told); } else if ((m === 'play' || m === 'result') && M) { M.draw(); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (!M.noHud) { const h = M.hud(); const tch = wrap.classList.contains('touch'); if (tch) touchKeys(); else if (tkey) { tkey = ''; setTouchNames(null); } wrap.classList.toggle('boss', !!(h.boss && h.boss.hp > 0)); drawHud(g, h, f0, cur.final ? '最後の夜' : `${KAN(cur.day)}日目${cur.night ? 'の夜' : ''}`, cur.name); if (!tch) drawKeys(g, M.keys(), f0, keyA); if (!cur.final && !cur.night && !cur.feast) drawBasket(g, cur.food, pops, f0, tch); } f0++; } else { g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); }
+  else if (m === 'talk') { const ln = talk && talk.lines[talk.i]; if (ln) told = { mood: ln[2] || '', talk: ln[0] === 'こよみ' && performance.now() - talk.at < 300 + ln[1].length * 70 }; if (tscene === 'title') drawTitle(g, f0++, true, told); else if (tscene === 'rewind') drawRewind(g, f, told); else if (tscene === 'ending') drawEnding(g, f, sv.arts, told); else drawDayCard(g, f, 1, 10, 11, false, told); } else if ((m === 'play' || m === 'result') && M) { const cam = camOn(g); M.cine = introK(); M.draw(); if (cam) camOff(g); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (introOn()) { hintSet(''); drawIntro(g); } else if (!M.noHud) { const h = M.hud(); const tch = wrap.classList.contains('touch'); if (tch) touchKeys(); else if (tkey) { tkey = ''; setTouchNames(null); } wrap.classList.toggle('boss', !!(h.boss && h.boss.hp > 0)); drawHud(g, h, f0, cur.final ? '最後の夜' : `${KAN(cur.day)}日目${cur.night ? 'の夜' : ''}`, cur.name); if (!tch) drawKeys(g, M.keys(), f0, keyA); if (!cur.final && !cur.night && !cur.feast) drawBasket(g, cur.food, pops, f0, tch); drawSeal(g); } f0++; } else { g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); }
   if (fade > 0) iris(fade);
 }
-let f0 = 0, told = { mood: '', talk: false };
+let introB = 0, f0 = 0, told = { mood: '', talk: false };
 function iris(k) { const r = (1 - k * k) * 292; g.save(); g.setTransform(SS, 0, 0, SS, 0, 0); g.beginPath(); g.rect(0, 0, VW, VH); g.arc(240, 135, Math.max(0.01, r), 0, 6.2832, true); g.fillStyle = '#0c0612'; g.fill('evenodd'); if (r > 1) { g.globalCompositeOperation = 'lighter'; for (const [w, a] of [[9, 0.16], [4, 0.35], [1.4, 0.9]]) { g.beginPath(); g.arc(240, 135, r, 0, 6.2832); g.strokeStyle = `rgba(110,190,255,${a})`; g.lineWidth = w; g.stroke(); } } g.restore(); }
 import { label, onigiri, SERIF } from './hud.js';
 import { rr, stroke, body, glow } from './core/art.js';

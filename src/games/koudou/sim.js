@@ -770,7 +770,6 @@ function checkArena(s) {
     snd(s, 'gate'); s.shake = 10;
   }
   if (s.arena) s.arenaT++;
-  if (s.arenaT === 60 && s.boss) snd(s, 'roar');
 }
 
 function clampBoss(s, b) {

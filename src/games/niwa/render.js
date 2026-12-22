@@ -17,7 +17,7 @@ const FEELS = { waveEnd: ['happy', 90], goldGot: ['joy', 80], goldAway: ['sad', 
 export function createRenderer(ctx, kinds = []) {
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
-  const parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, trail = [], blooms = [];
+  const parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
   const cloudM = mk(160, 75, 1), rayM = mk(170, 30, 1);
   { const g = rayM.g, q = g.createLinearGradient(12, 0, 168, 0); q.addColorStop(0, 'rgba(255,248,206,0)'); q.addColorStop(0.2, 'rgba(255,248,206,1)'); q.addColorStop(1, 'rgba(255,248,206,0)'); for (let i = 0; i < 6; i++) { const k = 1 - i / 6; poly(g, [12, 15 - 4 * k, 168, 15 - 13 * k, 168, 15 + 13 * k, 12, 15 + 4 * k]); g.globalAlpha = 0.26; g.fillStyle = q; g.fill(); } for (const [a, b, r] of [[75, 35, 50], [105, 40, 36], [50, 38, 32], [88, 30, 30]]) glow(cloudM.g, a, b, r, '#0c2c30', 0.34, r * 0.6); }
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 150 - 60, y: 30 + (i * 67) % 260, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
@@ -116,10 +116,10 @@ export function createRenderer(ctx, kinds = []) {
   }
 
   // ---------- 絵 ----------
-  const vis = (x, y, m = 26) => x > cam.x - m && x < cam.x + CW + m && y > cam.y - m && y < cam.y + CH + m;
-  function draw(s) {
+  const vis = (x, y, m = 26) => x > eye2.x - m && x < eye2.x + CW + m && y > eye2.y - m && y < eye2.y + CH + m;
+  function draw(s, cine = 0) {
     if (!bg) { th = TH[s.st.theme]; bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
-    let ox = Math.round(cam.x * RS) / RS, oy = Math.round(cam.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(0, Math.min(WH - CH, oy));
+    const bs = s.boss, tx = bs ? Math.max(0, Math.min(WW - CW, bs.x - CW / 2)) : 0, ty = bs ? Math.max(0, Math.min(WH - CH, bs.y - CH / 2)) : 0; eye2.x = bs ? cam.x + (tx - cam.x) * cine : cam.x; eye2.y = bs ? cam.y + (ty - cam.y) * cine : cam.y; eye2.on = true; let ox = Math.round(eye2.x * RS) / RS, oy = Math.round(eye2.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(0, Math.min(WH - CH, oy));
     ctx.save(); ctx.scale(Z, Z); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, ox * RS, oy * RS, CW * RS, CH * RS, 0, 0, CW, CH); ctx.translate(-ox, -oy); ctx.lineCap = 'round';
     drawGrass(s);
     for (const b of blooms) if (b.t > 0) { const k = Math.min(1, b.t / 12); flower(ctx, b.x, b.y, 1.9 * (k < 1 ? k * 1.25 : 1 + Math.max(0, 0.25 - (b.t - 12) * 0.03)), b.col); }
@@ -157,7 +157,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const x of texts) { const k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1, y = Y(x.y) - 12 * (1 - (1 - k) ** 2) * (x.life / 50); ctx.globalAlpha = Math.min(1, (1 - k) * 2.4); ctx.save(); ctx.translate(Math.max(24, Math.min(CW - 24, X(x.x))), y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1; if (flash > 0) { ctx.globalAlpha = flash / 50; ctx.fillStyle = flashC; ctx.fillRect(0, 0, CW, CH); ctx.globalAlpha = 1; }
     ctx.restore();
-    if (!s.over) { arrows(s, ox, oy); map(s, ox, oy); bar(s); }
+    if (!s.over && !cine) { arrows(s, ox, oy); map(s, ox, oy); bar(s); }
   }
   // 足もとのマス: 置けるなら影絵、番人がいるなら育てる値
   function drawSpot(s) {
@@ -272,5 +272,5 @@ export function createRenderer(ctx, kinds = []) {
     if (selT > 0 || (s.calm && !s.wave)) { const d = TOWERS[TOWER_KEYS[s.sel]], y = 45 + s.sel * (h + 2); ctx.save(); ctx.globalAlpha = selT ? Math.min(1, selT / 20) : 0.95; ctx.font = `bold 6.6px ${FONT}`; const W = ctx.measureText(d.desc).width + 12; rr(ctx, x + w + 4, y + 1, W, 22, 3); ctx.fillStyle = 'rgba(28,14,24,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); lab(d.name, x + w + 10, y + 10, 7.4, '#ffd98a', 'left'); lab(d.desc, x + w + 10, y + 19, 6.6, '#fff4e0', 'left'); ctx.restore(); }
   }
   void maple; void lite; void dark; void flame; void reach; void ENEMIES; void wind;
-  return { draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - cam.x) * Z, (y - cam.y) * Z] };
+  return { draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - (eye2.on ? eye2 : cam).x) * Z, (y - (eye2.on ? eye2 : cam).y) * Z] };
 }

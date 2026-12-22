@@ -1,6 +1,7 @@
 // actors.js — 灯守・敵・ボス・弾・拾い物の絵（すべて手続き描画。大きさと位置は当たり判定に合わせる）
 import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
+import { bossSprite } from '../../bossart.js';
 
 const TAU = 6.2832;
 // ---------- 灯守 ----------
@@ -139,19 +140,7 @@ export function drawBossArt(g, b, s, f, th) {
       if (b.state === 'fanPrep') { g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 16 + (30 - b.t) * 0.7, '#d8f6ff', 0.95); } g.restore(); break;
     }
     case 'golem': {
-      const arm = b.arm || 0, hot = b.state === 'breathPrep' || b.state === 'breath', cc = hot ? '#fff0a0' : '#ff8a30', pul = 0.75 + 0.25 * Math.sin(f * 0.1); shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); g.save(); g.translate(X + 20, Y + 44); g.scale(dir, 1);
-      const st = (pts, c, y0, y1) => { poly(g, pts); body(g, C(c), y0, y1, { hi: 0.34, lo: 0.5, lw: 1, ...L }); }, crack = pts => { if (white) return; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); stroke(g, `rgba(255,110,30,${0.45 * pul})`, 2.4); stroke(g, '#ffc860', 0.7); };
-      // 奥の腕
-      st([-25, -31, -14, -33, -13, -20, -15, -11, -25, -11, -27, -21], '#4c3a34', -33, -11);
-      for (const x of [-9, 9]) { st([x - 6, -10, x + 6, -10, x + 7, 0, x - 7, 0], '#3e302c', -10, 0); }
-      st([-18, -34, -8, -38, 9, -38, 18, -34, 17, -14, 11, -7, -11, -7, -17, -14], '#665048', -38, -6); crack([-14, -31, -10, -25, -13, -19, -9, -12]); crack([13, -30, 11, -24, 14, -17]);
-      if (!white) { g.fillStyle = 'rgba(0,0,0,0.28)'; poly(g, [-17, -20, 17, -20, 16, -14, 11, -7, -11, -7, -17, -14]); g.fill(); }
-      // 胸の炉
-      g.globalCompositeOperation = 'lighter'; glow(g, 0, -25, 30, '#ff7a20', 0.6 * pul + (hot ? 0.35 : 0)); g.globalCompositeOperation = 'source-over'; rr(g, -8, -32, 16, 14, 4); g.fillStyle = '#1c100e'; g.fill(); stroke(g, C('#8a6a58'), 1.4); g.save(); rr(g, -6.6, -30.6, 13.2, 11.2, 3); g.clip(); const gr = g.createRadialGradient(0, -23, 1, 0, -24, 9); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.4, cc); gr.addColorStop(1, '#a82c0c'); g.fillStyle = gr; g.fillRect(-7, -31, 14, 12); flame(g, 0, -18.6, 9, 9, f * 1.5, ['#ffb040', '#ffe890', '#ffffff']); g.restore(); for (const x of [-3.4, 0, 3.4]) { g.beginPath(); g.moveTo(x, -31); g.lineTo(x, -19); stroke(g, '#1c100e', 1); }
-      // 頭
-      st([-10, -44, -5, -48, 8, -47, 13, -42, 12, -34, -8, -34], '#7a6054', -48, -34); rr(g, -1, -42.6, 13.4, 3.8, 1); g.fillStyle = '#160c0a'; g.fill(); for (const x of [3, 9]) { glow(g, x, -40.7, 7, '#ffb840', 0.9); eye(g, x, -40.7, 1.4, '#ffe890', false); } if (!white) { g.fillStyle = 'rgba(255,230,200,0.25)'; poly(g, [-9, -43.6, -4.6, -47, 4, -46.4, 2, -44.4]); g.fill(); poly(g, [-5, -48, -7, -53, -1, -48]); body(g, '#544038', -53, -48, { lw: 0.7 }); poly(g, [4, -47.6, 6, -54, 9, -46.8]); body(g, '#544038', -54, -47, { lw: 0.7 }); }
-      // 手前の腕
-      g.save(); g.translate(18, -31); g.rotate(-arm * 1.9); st([-4, -5, 7, -5, 9, 2, 8, 12, -3, 12, -5, 3], '#6e564c', -5, 12); st([-5, 11, 10, 11, 12, 19, 8, 26, -4, 26, -7, 18], '#584640', 11, 26); crack([1, -2, 4, 4, 1, 10]); if (!white) { g.beginPath(); for (const x of [-2, 2.5, 7]) { g.moveTo(x, 20); g.lineTo(x, 25.6); } stroke(g, '#1c1210', 0.8); } g.restore(); g.restore();
+      const arm = b.arm || 0, hot = b.state === 'breathPrep' || b.state === 'breath', cc = hot ? '#fff0a0' : '#ff8a30', pul = 0.75 + 0.25 * Math.sin(f * 0.1); shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); const ak = Math.round(Math.max(0, Math.min(1, arm)) * 10) / 10; if (hot) glow(g, X + 20, Y + 22, 46, '#ff7a20', 0.7); void cc; bossSprite(g, 'golem', X + 20, Y + 45, 0.285, f, { white, flip: dir < 0, sy: b.tired ? 0.95 : 1 + Math.sin(f * 0.07) * 0.01, sx: b.tired ? 1.03 : 1, rot: b.tired ? 0.05 : Math.sin(f * 0.04) * 0.012, k: { arm: ak, hot, key: `${ak}${hot}` } });
       if (b.tired) for (let i = 0; i < 3; i++) { const t = ((f + i * 14) % 42) / 42; puff(g, X + 20 + Math.sin(f * 0.07 + i * 2) * 7, Y - 4 - t * 18, 4 + t * 7, '#d8d0c8', 0.7 * (1 - t), i); } break;
     }
     case 'shade': {
@@ -165,9 +154,7 @@ export function drawBossArt(g, b, s, f, th) {
     }
     case 'eater': {
       const x = X + 18, y = Y + 18; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 54, '#7a48ff', 0.6); g.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + Math.sin(f * 0.02) * 0.3, L1 = 30 + Math.sin(f * 0.06 + i * 1.7) * 5, b1 = a + 0.5 + Math.sin(f * 0.05 + i) * 0.3; const px = x + Math.cos(b1) * 24, py = y + Math.sin(b1) * 24, qx = x + Math.cos(a) * L1, qy = y + Math.sin(a) * L1; for (const [w, c] of [[5.4, '#0c0818'], [3.8, '#3c2a70'], [1.4, '#7a5cc8']]) { g.beginPath(); g.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); g.quadraticCurveTo(px, py, qx, qy); stroke(g, C(c), w); } g.fillStyle = C('#c8a8ff'); oval(g, qx, qy, 1.5); g.fill(); }
-      ball(g, x, y, 18, C('#241a44'), { hi: 0.3, lo: 0.7, lw: 1.1, ...L }); if (!white) { for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + f * 0.004; poly(g, [x + Math.cos(a - 0.12) * 16.6, y + Math.sin(a - 0.12) * 16.6, x + Math.cos(a) * 11.4, y + Math.sin(a) * 11.4, x + Math.cos(a + 0.12) * 16.6, y + Math.sin(a + 0.12) * 16.6]); g.fillStyle = 'rgba(214,196,255,0.85)'; g.fill(); } oval(g, x, y, 17.4); stroke(g, 'rgba(180,130,255,0.7)', 0.8); }
-      const ex = clamp((cx(s.p) - x) / 30, -1, 1) * 3.6, ey = clamp((cy(s.p) - y) / 30, -1, 1) * 2.8, bm = b.state === 'beamPrep', ic = bm ? '#ff4a8a' : '#8a4cff'; oval(g, x, y, 10.6, 8.6); const gr = g.createRadialGradient(x, y - 2, 1, x, y, 10.6); gr.addColorStop(0, C('#ffffff')); gr.addColorStop(0.7, C('#dcd0ff')); gr.addColorStop(1, C('#7a64b8')); g.fillStyle = gr; g.fill(); stroke(g, C('#0c0818'), 1.1); glow(g, x + ex, y + ey, 11, ic, bm ? 1 : 0.6); ball(g, x + ex, y + ey, 5, ic, { lw: 0.6 }); oval(g, x + ex, y + ey, 1.5, 3.6); g.fillStyle = '#07030e'; g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; oval(g, x + ex - 1.8, y + ey - 2, 1.1); g.fill(); break;
+      const ex = Math.round(clamp((cx(s.p) - x) / 30, -1, 1) * 4) * 2.4 * (dir < 0 ? 1 : 1), ey = Math.round(clamp((cy(s.p) - y) / 30, -1, 1) * 4) * 1.8, bm = b.state === 'beamPrep'; if (bm) glow(g, x, y, 40, '#ff4a8a', 0.6 + 0.3 * Math.sin(f * 0.5)); bossSprite(g, 'eater', x, y + 31.4, 0.315, f, { white, sx: bm ? 0.94 : 1 + Math.sin(f * 0.06) * 0.02, sy: bm ? 0.94 : 1 - Math.sin(f * 0.06) * 0.02, k: { lx: ex, ly: ey, hot: bm, key: `${ex}|${ey}|${bm}` } }); break;
     }
   }
 }
