@@ -39,12 +39,12 @@ export function create(ctx, cfg, host) {
   open(0);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
-    if (e.t === 'msg' && (!/\{[A-Z]\}/.test(e.text) || (told[e.text] = (told[e.text] || 0) + 1) <= 2)) host.toast(e.text.replace(/\{([A-Z])\}/g, (_, k) => keyName(k)));
+    if (e.t === 'msg' && (!/\{[A-Z]\}|まとめて出/.test(e.text) || tip(e.text))) host.toast(e.text.replace(/\{([A-Z])\}/g, (_, k) => keyName(k)));
     if (e.t === 'fruit') host.fruit(e.i);
     if (e.t === 'dish') { if (host.dish && !feast && !bustle) host.dish(e.id); }
     if (e.t === 'offer') host.toast(`お供えの客が来た！ 待たせず「${e.name}」を出すと、実をくれる`);
     if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
-    if (e.t === 'pop' && !furiSaid && !s.teach) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
+    if (e.t === 'pop' && !furiSaid && !s.teach) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; if (tip('鍋ふり')) host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
     if (e.t === 'outage' && e.on) host.toast(e.bolt ? 'ぴかっ、ごろごろ……雷で明かりが落ちた。狐火だけがたより' : 'ふっと明かりが消えた。狐火だけがたより');
     if (e.t === 'show' && SAY[e.ev]) host.toast(e.ev === 'yama' ? (e.k ? `山の衆の差し入れ！ ${ING[e.k].name}を${'〇一二三'[e.n]}つもらった` : `山の衆の差し入れ話で、店が沸いた。評判 +${e.pts}`) : SAY[e.ev]);
@@ -53,7 +53,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'catIn') host.toast('のら猫が入ってきた！ 近づいて追い払おう');
     if (e.t === 'soldout') host.toast('食材を使いきった。売り切れ御礼！');
   }
-  const told = {}; let furiSaid = false; const furiOn = () => { const t = s.over ? null : facing(s); return !!t && (!!t.toss || furiOk(t)); };
+  const told = cfg.told || {}, now = {}, tip = t => { const k = t.slice(0, 8); if (now[k]) return false; now[k] = 1; return (told[k] = (told[k] || 0) + 1) <= 3; }; let furiSaid = false; const furiOn = () => { const t = s.over ? null : facing(s); return !!t && (!!t.toss || furiOk(t)); };
   function close() { served += s.served; missed += s.missed; fires += s.fires || 0; okawari += s.okawari || 0; tsuu += s.tsuuOk || 0; furi += s.furiAll || 0; streak = Math.max(streak, s.bestStreak); for (const k in s.kao) kao[k] = (kao[k] || 0) + s.kao[k]; for (const k in s.dishCount) dishes[k] = (dishes[k] || 0) + s.dishCount[k]; for (const it of [s.p.hold, ...s.tiles.map(t => t.item), ...(s.flying || []).map(q => q.it)]) if (it && !it.plate && it.st === 'raw' && left(s, it.k) !== Infinity) stock[it.k] = (stock[it.k] || 0) + 1; } // 手つかずの材料は蔵へ戻る
   function step1(bits) {
     if (s.ura && s.f === 300 && meal === 0) host.sight?.('us0');

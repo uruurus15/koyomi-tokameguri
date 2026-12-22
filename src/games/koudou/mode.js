@@ -23,7 +23,7 @@ export function toKeys(b) {
 export function create(ctx, cfg, host) {
   setShade(false);
   if (!cfg.rush && (cfg.map || (cfg.stage && cfg.alt))) cfg.goal = cfg.map ? ['もみじの切り通しの主を倒す', '水晶の鉱脈の主を倒す', '夜明けの坂の主を倒す'][cfg.stage] : cfg.stage === 1 ? '炉の奥の主を倒す' : cfg.goal;
-  const NO = (cfg.map ? NATIVE2 : NATIVE)[cfg.stage], s = newGame(NO, { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
+  const NO = (cfg.map ? NATIVE2 : NATIVE)[cfg.stage], s = newGame(NO, { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier), noKage: cfg.first }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }

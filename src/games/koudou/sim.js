@@ -119,7 +119,7 @@ export function newGame(stage, opts = {}) {
       s.hotaruAt = { x: sp.x, y, gx: L.gateX };
     }
   }
-  s.rings = makeRings(stage); s.basket = {}; if (stage < 100 && L.gateX !== null) { placeFood(s); s.kage = placeKage(s); }
+  s.rings = makeRings(stage); s.basket = {}; if (stage < 100 && L.gateX !== null) { placeFood(s); if (!opts.noKage) s.kage = placeKage(s); }
   if (stage < 100 && L.gateX !== null) s.spawnList = s.spawnList.concat(kidSpots(s));
   spawnEnemies(s, true);
   applyEff(s, s.eff, true);
