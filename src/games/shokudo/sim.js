@@ -21,7 +21,7 @@ export function itemName(it) {
   return PART_NAME[partId(it)] || ING[it.k].name;
 }
 
-import { whole, canPile, pileUp, refill, bringUp, TSURA_GAP, TSURA_PTS } from './pile.js';
+import { whole, canPile, pileUp, refill, bringUp, TSURA_GAP, TSURA_PTS, TSURA_IKI } from './pile.js';
 export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
 // extra: menu 品書き / stock 蔵の食材（使うと減る。三膳では続けて同じものを渡す）/ hp・hpMax / offer お供えの客
 export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
@@ -108,7 +108,7 @@ export function step(s, inp) {
   const moved = walk(s, inp, P);
   // 持つ・置く
   if (P & K.A) { interact(s); refill(p); }
-  tsuraStep(s);
+  tsuraStep(s); if (!s.kasaneHint && !s.teach && s.orders.length >= 3 && s.served >= 3 && s.f % 60 === 0) { s.kasaneHint = 1; fx(s, 'msg', { text: '注文がたまってきた。できた皿は台に置けば客が待ってくれる。三枚まで重ねて持ち、まとめて出そう' }); }
   // 投げる
   if (P & K.C) throwItem(s);
   flyStep(s);
@@ -163,7 +163,7 @@ export function step(s, inp) {
   showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s) });
   mealStep(s, el, (t, o) => fx(s, t, o), n => snd(s, n));
   if (s.ura) { if (s.f === 150 && s.stage === 0) fx(s, 'msg', { text: '今日は川床の出店。できた料理を下の川に浮かべると、客のところまで流れていく' }); kawaStep(s, it => { if (!orderFor(s, it)) return false; serve(s, { c: 14, r: 8 }, it); return true; }, text => fx(s, 'msg', { text })); }
-  if (!showOn(s, 'tsukimi')) for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
+  if (!showOn(s, 'tsukimi')) { markReady(s); for (const o of s.orders) if (!(s.outT > 0 && s.f % 2) && !(o.ready && s.f % READY_K)) o.left--; }
   for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer' && o.kind !== 'najimi') s.hp--; if (o.kind !== 'najimi') s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   if (st.feast) { if (s.missed) { s.over = s.closed = true; return; } if (!s.orders.length) { s.over = s.won = true; snd(s, 'end'); return; } if (--s.timeLeft <= 0) { s.over = s.closed = true; } return; }
@@ -410,7 +410,7 @@ export function interact(s) {
     case 'irori': if (h && !h.plate && !t.item) { say('いろりには、皿に盛った料理を置こう。温まると「あつあつ」'); return; } // 皿なら台と同じ
     case 'counter':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
-      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('仕上がった皿は三枚まで{重ねて持てる}。まとめて出すと「連ね出し」'); } return; }
+      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('仕上がった皿は三枚まで重ねて持てる。まとめて出すと「連ね出し」'); } return; }
       if (h && t.item) {
         if (canPile(p, t.item)) { pileUp(p, t.item); t.item = null; snd(s, 'kasane' + p.pile.length); fx(s, 'kasane', { n: p.pile.length + 1 }); return; } // 仕上がった皿どうしは重ねて持つ
         // 皿と材料を合わせる
@@ -427,7 +427,14 @@ export function interact(s) {
 function tsuraStep(s) {
   const q = s.tsura, p = s.p; if (!q || s.f < q.at) return; refill(p);
   if (facing(s) !== q.t || !p.hold || !bringUp(p, h => !!h && !!h.plate && !!orderFor(s, h))) { if (q.n > 1) { s.tsuras = (s.tsuras || 0) + 1; s.tsuraBest = Math.max(s.tsuraBest || 0, q.n); } s.tsura = null; return; }
-  q.n++; q.at = s.f + TSURA_GAP; const v = TSURA_PTS[Math.min(q.n, TSURA_PTS.length) - 1]; serve(s, q.t); refill(p); s.score += v; snd(s, 'tsura' + q.n); fx(s, 'tsura', { n: q.n, v, c: q.t.c, r: q.t.r });
+  q.n++; q.at = s.f + TSURA_GAP; const v = TSURA_PTS[Math.min(q.n, TSURA_PTS.length) - 1]; { const o = orderFor(s, p.hold); o.left = Math.max(o.left, o.max * 0.9); } serve(s, q.t); s.ikioi = Math.max(s.ikioi || 0, TSURA_IKI[Math.min(q.n, TSURA_IKI.length) - 1]); // 待たせたぶんの心付けは戻り、勢いがつく
+  refill(p); s.score += v; snd(s, 'tsura' + q.n); fx(s, 'tsura', { n: q.n, v, c: q.t.c, r: q.t.r });
+}
+// 仕上がった皿が台や手もとにあれば、その注文の客はゆっくり待ってくれる（減りが 1/READY_K）
+export const READY_K = 4;
+function markReady(s) {
+  const L = []; for (const q of [s.p.hold, ...s.p.pile]) if (whole(q)) L.push(q.parts.slice().sort().join('|')); for (const t of s.tiles) if (whole(t.item)) L.push(t.item.parts.slice().sort().join('|'));
+  for (const o of s.orders.slice().sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0) || a.left - b.left)) { const i = L.length ? L.indexOf(RECIPES[o.id].parts.slice().sort().join('|')) : -1; if (i >= 0) L.splice(i, 1); const on = i >= 0; if (on && !o.ready) fx(s, 'ready', { n: o.n }); o.ready = on; }
 }
 // いちばん待っている（残りの短い）注文から合うものを探す
 function orderFor(s, plate) {

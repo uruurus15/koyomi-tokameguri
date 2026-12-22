@@ -1,6 +1,6 @@
 // pile.js — 重ね持ちと連ね出し: 仕上がった皿は三枚まで重ねて持てる。出す台で一枚出すと、注文のある皿が続けて出ていき、二枚めからおまけがつく（DOM 非依存）
 import { RECIPES } from './data.js';
-export const PILE_MAX = 3, TSURA_GAP = 11, TSURA_PTS = [0, 8, 16];
+export const PILE_MAX = 3, TSURA_GAP = 11, TSURA_PTS = [0, 12, 24], TSURA_IKI = [0, 60 * 6, 60 * 12];
 const key = L => L.slice().sort().join('|'); let keys = null;
 export const whole = it => { if (!it || !it.plate || !it.parts.length) return false; keys ||= new Set(Object.values(RECIPES).map(r => key(r.parts))); return keys.has(key(it.parts)); }; // 品書きのどれかに仕上がっている皿
 export const canPile = (p, it) => !!p.hold && whole(p.hold) && whole(it) && p.pile.length < PILE_MAX - 1;
