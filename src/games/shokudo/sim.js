@@ -1,4 +1,5 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
+import { crowdOn, paceAt, waitAt } from './bustle.js';
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
@@ -49,12 +50,12 @@ export function facing(s) {
 }
 
 // ---------- 食材の数 ----------
-export const left = (s, k) => (isStaple(k) || s.st.feast ? Infinity : s.stock[k] || 0);
+export const left = (s, k) => (isStaple(k) || s.st.feast || s.st.bustle ? Infinity : s.stock[k] || 0);
 const itemHas = (it, k) => (!it ? 0 : it.plate ? it.parts.filter(p => p.startsWith(k + ':')).length : it.k === k && it.st !== 'burn' ? 1 : 0);
 export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
 const wanted = (s, k) => s.orders.reduce((a, o) => a + (RECIPES[o.id].foods.includes(k) ? 1 : 0), 0);
 export const SERVE_MAX = 2; // 品書きの一品は、ひと晩（ひと膳）に 2皿まで
-export const plates = (s, id) => (s.st.night || !BASIC.includes(id) ? SERVE_MAX : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
+export const plates = (s, id) => s.st.bustle ? 9 : (s.st.night || !BASIC.includes(id) ? SERVE_MAX : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
 export const canOrder = (s, id, n = 1) => plates(s, id) >= n && RECIPES[id].foods.every(k => total(s, k) - wanted(s, k) >= n); // もう入っている注文のぶんを引いて、まだ作れるか
 export const servable = (s, id) => plates(s, id) > 0 && RECIPES[id].foods.every(k => total(s, k) > 0);
 function shortage(s) { // 焦がしたり取られたりして足りなくなった注文は、あやまって引き取ってもらう（信用は減らない）
@@ -139,7 +140,7 @@ export function step(s, inp) {
     if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
   }
   // 明かりが消える
-  const el = 1 - s.timeLeft / (st.time * 60);
+  const el = st.bustle ? Math.min(1, s.f / 10800) : 1 - s.timeLeft / (st.time * 60);
   if (!s.outDone && el >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
   if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
@@ -149,7 +150,7 @@ export function step(s, inp) {
   if (st.feast) { if (s.missed) { s.over = s.closed = true; return; } if (!s.orders.length) { s.over = s.won = true; snd(s, 'end'); return; } if (--s.timeLeft <= 0) { s.over = s.closed = true; } return; }
   if (s.f % 30 === 0) shortage(s);
   { // 混雑時間
-    const on = el >= RUSH[0] && el < RUSH[1];
+    const on = st.bustle ? crowdOn(s.f) : el >= RUSH[0] && el < RUSH[1];
     if (on && !s.rush) { s.rush = true; s.nextOrder = Math.min(s.nextOrder, 30); fx(s, 'rush', { on: true }); snd(s, 'rush'); }
     else if (!on && s.rush) { s.rush = false; fx(s, 'rush', { on: false }); }
   }
@@ -163,7 +164,7 @@ export function step(s, inp) {
     if (s.orders.length < MAX_ORDERS) newOrder(s, el);
     if (s.over) return;
     if (st.night && s.menu.some(id => !s.dishCount[id] && !s.orders.some(o => o.id === id) && canOrder(s, id))) s.nextOrder = FIRST_GAP; // 夜の店は、まず品書きをひと通り
-    else s.nextOrder = Math.round(st.interval * 60 * (s.eff.gap || 1) * (1 - el * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
+    else s.nextOrder = Math.round(st.interval * 60 * (s.eff.gap || 1) * (st.bustle ? paceAt(s.f) : 1 - el * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
   }
   updateCat(s, el);
   // 店じまい前: 残り LAST_T フレームから、出すたびに LAST_PTS のおまけ。残り10秒は1秒ごとに時計の音
@@ -241,7 +242,7 @@ function newOrder(s, el) {
   // お客さんの種類: 子ども=待てる時間が短いが心づけが多い / 団体=同じ料理を2つ。両方出すとまとめてお礼
   let kind = '';
   if (!vip && s.st.kinds && el > 0.1) { const r = rnd(s); if (r < KID_P) kind = 'kid'; else if (r < KID_P + GROUP_P && s.orders.length <= MAX_ORDERS - 2 && canOrder(s, id, 2)) kind = 'group'; }
-  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * s.eff.wait);
+  const pat = Math.round(PATIENCE(n) * (s.st.bustle ? waitAt(s.f) : 1) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * s.eff.wait);
   if (kind === 'group') {
     const g = ++orderSeq;
     s.orders.push({ id, left: pat, max: pat, n: g, vip: false, kind, grp: g });
@@ -420,7 +421,7 @@ function serve(s, t) {
   p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });
   if (cand.kind === 'offer') fx(s, 'fruit', { i: cand.fr, x: t.c * T + 12, y: t.r * T });
-  if (s.streak > 0 && s.streak % 4 === 0 && s.hp < s.hpMax) { s.hp++; fx(s, 'hpUp', { c: t.c, r: t.r }); }
+  if (s.streak > 0 && s.streak % (s.st.bustle ? 8 : 4) === 0 && s.hp < s.hpMax) { s.hp++; fx(s, 'hpUp', { c: t.c, r: t.r }); }
   // おかわり: 早く出せた品の少ないふつうの料理は、ときどき同じものをもう一皿（待てる時間は短く、点は1.5倍）。くじは使わない
   if ((cand.kind === '' || cand.kind === 'kid') && !cand.vip && rc.parts.length <= 2 && cand.left / cand.max > 0.5 && (s.served * 7 + cand.n * 3) % 5 === 0 && s.orders.length < MAX_ORDERS && canOrder(s, cand.id)) {
     const pat = Math.round(PATIENCE(rc.parts.length) * 0.6 * s.eff.wait);

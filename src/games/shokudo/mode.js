@@ -1,6 +1,7 @@
 // mode.js — 里の食堂。昼の一日（朝・昼・宵の三膳）、夜の店、満願の膳を、同じ厨房でまわす
+import { CROWD, CROWD_T } from './bustle.js';
 import { newGame, step, left } from './sim.js';
-import { K, HEARTS, STAGES, NIGHT, FEAST_ST, ING } from './data.js';
+import { K, HEARTS, STAGES, NIGHT, FEAST_ST, BUSTLE, ING } from './data.js';
 import { createRenderer } from './render.js';
 import { SFX } from './sfx.js';
 import { facing } from './sim.js';
@@ -21,7 +22,7 @@ export function toKeys(b) {
 // cfg: night 夜の店 / feast 満願の膳 / menu 品書き / stock 蔵の食材 / shop(eff) 店の格の効き目
 export function create(ctx, cfg, host) {
   setShade(true);
-  const night = !!cfg.night, feast = !!cfg.feast, one = night || feast, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [feast ? FEAST_ST : NIGHT] : [0, 1, 2];
+  const night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
   const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; if (cfg.event) { e.wait *= cfg.event.wait || 1; e.gap *= cfg.event.gap || 1; } return e; };
   const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0, furi = 0;
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
@@ -35,7 +36,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') host.toast(e.text.replace(/\{([A-Z])\}/g, (_, k) => keyName(k)));
     if (e.t === 'fruit') host.fruit(e.i);
-    if (e.t === 'dish') { if (host.dish && !feast) host.dish(e.id); }
+    if (e.t === 'dish') { if (host.dish && !feast && !bustle) host.dish(e.id); }
     if (e.t === 'offer') host.toast(`お供えの客が来た！ 待たせず「${e.name}」を出すと、実をくれる`);
     if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
     if (e.t === 'pop' && !furiSaid) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
@@ -52,6 +53,7 @@ export function create(ctx, cfg, host) {
       if (++wait === 1) {
         close();
         if (feast) { over = s.won ? 'win' : 'lose'; if (s.won) host.slow(0.8); }
+        else if (bustle) { over = 'lose'; host.toast('のれんを下ろした。今日はここまで！'); }
         else if (night) { over = s.closed ? 'lose' : 'win'; s.won = !s.closed; if (s.closed) host.toast('客を怒らせすぎた。今夜は早じまい……'); }
         else if (s.closed) { over = 'lose'; host.toast('客を怒らせすぎた。今日は店じまい……'); }
         else if (meal === 2) { over = total() >= GOAL ? 'win' : 'lose'; s.won = over === 'win'; if (s.won) host.slow(0.6); }
@@ -64,14 +66,14 @@ export function create(ctx, cfg, host) {
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
     get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) { close(); over = 'quit'; } },
-    get over() { return over; }, get hint() { return feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
+    get over() { return over; }, get hint() { return bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
     tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total() }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
-    hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
-      goal: feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
+    hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: bustle ? [s.rush ? CROWD_T - (s.f % CROWD - CROWD + CROWD_T) : s.f % CROWD, s.rush ? CROWD_T : CROWD - CROWD_T, s.rush ? '#ff7a4a' : '#ffd070', s.rush ? '大入り' : '客足'] : [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
+      goal: bustle ? `出した皿 ${s.served}` : feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: bustle ? undefined : feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
     keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: furiOn() ? '鍋ふり' : '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],
-    report: () => (one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）　${served}皿`),
+    report: () => (bustle ? `${served}皿　評判 ${total()}` : one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）　${served}皿`),
     tips: () => '',
   };
   void ING; void DISHES; void kindsOf;

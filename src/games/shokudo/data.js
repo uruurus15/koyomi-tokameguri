@@ -37,8 +37,9 @@ export const STAGES = [
   { name: '宵の膳', time: 110, interval: 15, offer: 'miso', cat: true, kinds: true, outage: true, tsuu: true },
   { name: '夜の店', time: 120, interval: 13, kinds: true, tsuu: true, night: true },
   { name: '満願の膳', time: 300, interval: 99, night: true, feast: true },
+  { name: '大繁盛の日', time: 1800, interval: 13, kinds: true, tsuu: true, night: true, bustle: true },
 ];
-export const NIGHT = 3, FEAST_ST = 4;
+export const NIGHT = 3, FEAST_ST = 4, BUSTLE = 5;
 export const BASIC = ['onigiri', 'yakko', 'miso']; // 品書きの食材が切れたときの、いつもの品
 export const HEARTS = 6;
 export const PATIENCE = n => 2700 + n * 900; // フレーム（部品が多いほど長く待ってくれる）
