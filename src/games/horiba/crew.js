@@ -7,15 +7,23 @@ const FUR = '#7a5644', PINK = '#ff9e94';
 
 // もぐらの顔（ヘルメットつき）。右向き、中心が頭
 export function moleHead(g, r, hat = '#ffc62e', lamp = true) {
-  ball(g, 0, 0, r, FUR, { hi: 0.32, lw: r * 0.16 }); oval(g, r * 0.62, r * 0.34, r * 0.62, r * 0.46); body(g, '#d8a888', 0, r * 0.8, { hi: 0.3, lw: r * 0.1 }); ball(g, r * 1.2, r * 0.16, r * 0.3, PINK, { hi: 0.7, lw: r * 0.1 }); eye(g, r * 0.38, -r * 0.12, r * 0.24); g.fillStyle = 'rgba(255,120,100,0.5)'; oval(g, r * 0.06, r * 0.38, r * 0.22, r * 0.14); g.fill();
+  ball(g, -r * 0.62, -r * 0.4, r * 0.3, dark(FUR, 0.1), { lw: r * 0.12 }); ball(g, 0, 0, r, FUR, { hi: 0.34, lw: r * 0.16 }); g.beginPath(); g.moveTo(-r * 0.5, r * 0.78); g.quadraticCurveTo(-r * 0.62, r * 0.3, -r * 0.1, r * 0.1); g.quadraticCurveTo(r * 0.5, r * 0.02, r * 0.9, r * 0.3); g.quadraticCurveTo(r * 0.6, r * 0.95, 0, r * 0.93); g.closePath(); g.fillStyle = '#e4bc98'; g.fill();
+  oval(g, r * 0.7, r * 0.32, r * 0.6, r * 0.42); body(g, '#f0cba8', -r * 0.1, r * 0.8, { hi: 0.4, lw: r * 0.1 }); ball(g, r * 1.24, r * 0.12, r * 0.31, PINK, { hi: 0.75, lw: r * 0.1 });
+  g.beginPath(); g.moveTo(r * 0.5, r * 0.5); g.quadraticCurveTo(r * 0.74, r * 0.8, r * 1.02, r * 0.5); g.closePath(); g.fillStyle = '#8a2c30'; g.fill(); rr(g, r * 0.7, r * 0.5, r * 0.17, r * 0.15, r * 0.03); g.fillStyle = '#fff'; g.fill(); for (const k of [-0.12, 0.08]) line(g, 'rgba(60,34,26,0.65)', r * 0.05, r * 0.5, r * (0.3 + k), -r * 0.02, r * (0.32 + k * 2.4));
+  eye(g, r * 0.4, -r * 0.14, r * 0.27); g.fillStyle = 'rgba(255,110,100,0.55)'; oval(g, r * 0.06, r * 0.36, r * 0.24, r * 0.15); g.fill();
   if (hat) { g.beginPath(); g.moveTo(-r * 1.08, -r * 0.24); g.bezierCurveTo(-r * 1.1, -r * 1.4, r * 0.9, -r * 1.5, r * 1, -r * 0.42); g.lineTo(r * 1.34, -r * 0.3); g.quadraticCurveTo(0, -r * 0.62, -r * 1.08, -r * 0.24); g.closePath(); body(g, hat, -r * 1.3, -r * 0.2, { hi: 0.5, lw: r * 0.15 }); if (lamp) { ball(g, r * 0.66, -r * 0.82, r * 0.28, '#fffbd0', { lw: r * 0.12 }); } }
 }
 // 立っているもぐら（足もとが原点）
 export function drawFolk(g, x, y, d, hat, f, o = {}) {
-  const w = o.walk ? Math.sin(f * 0.35) : 0, s = o.s || 1; g.save(); g.translate(x, y); g.scale(d * s, s); if (!o.noShadow) shadow(g, 0, 0, 5, 1.6, 0.45); for (const q of [-1, 1]) { oval(g, q * 1.6 + q * w * 1.2, -0.7, 1.7, 1); body(g, PINK, -1.7, 0.3, { lw: 0.45 }); }
-  g.translate(0, -Math.abs(w) * 0.6); blob(g, [-3.6, -1, -3.6, -5.6, 0, -7, 3.6, -5.6, 3.6, -1, 0, -0.2]); body(g, FUR, -7, 0, { lw: 0.65 }); if (o.cloth) { blob(g, [-3.7, -1.4, -3.5, -4.6, 0, -4.8, 3.5, -4.6, 3.7, -1.4, 0, -0.8]); body(g, o.cloth, -5, -1, { lw: 0.55 }); }
-  const up = o.wave ? Math.sin(f * 0.22) * 0.5 - 0.9 : 0.5 + w * 0.4; for (const [q, a] of [[-1, 0.5 - w * 0.4], [1, up]]) { const ex = q * 3 + Math.cos(a) * 2.8 * q, ey = -4 + Math.sin(a) * 2.8; line(g, dark(FUR, 0.65), 2.3, q * 2.8, -4, ex, ey); line(g, FUR, 1.4, q * 2.8, -4, ex, ey); ball(g, ex, ey, 1.2, PINK, { lw: 0.4 }); }
-  g.translate(0.3, -8.4); moleHead(g, 3.5, hat, o.lamp !== false); g.restore();
+  const w = o.walk ? Math.sin(f * 0.35) : 0, br = Math.sin(f * 0.06) * 0.15, s = (o.s || 1) * 1.12, CL = o.cloth || '#4a6ab0', trim = '#fff4dc'; g.save(); g.translate(x, y); g.scale(d * s, s); if (!o.noShadow) shadow(g, 0, 0, 5.4, 1.7, 0.45);
+  for (const q of [-1, 1]) { oval(g, q * 1.8 + q * w * 1.2 + 0.3, -0.8, 1.9, 1.05); body(g, PINK, -1.9, 0.3, { lw: 0.45 }); for (const k of [-0.7, 0, 0.7]) line(g, '#a8483e', 0.25, q * 1.8 + q * w * 1.2 + 1.2 + k * 0.3, -0.9 + k * 0.5, q * 1.8 + q * w * 1.2 + 1.9, -0.8 + k * 0.6); }
+  g.translate(0, -Math.abs(w) * 0.6); if (o.tool) { g.save(); g.translate(-2.4, -7); g.rotate(-0.55); line(g, '#4a2c18', 1.5, 0, -5.4, 0, 6.6); line(g, '#c08a54', 0.8, 0, -5.4, 0, 6.6); g.beginPath(); g.moveTo(-4.6, -3.6); g.quadraticCurveTo(0, -7.4, 4.6, -3.6); g.quadraticCurveTo(0, -5.4, -4.6, -3.6); g.closePath(); body(g, '#aab4c8', -6.6, -3, { hi: 0.6, lw: 0.5 }); g.restore(); }
+  oval(g, -3.9, -1.8, 1.5, 0.7, 0.5); body(g, PINK, -2.6, -1, { lw: 0.4 }); blob(g, [-3.9, -1, -4, -5.4, 0, -7.4 - br, 4, -5.4, 3.9, -1, 0, -0.1]); body(g, FUR, -7, 0, { lw: 0.65 }); oval(g, 0.9, -3.6, 2.3, 2.7 + br); g.fillStyle = '#d8b090'; g.fill();
+  // はっぴ: 前をあけて、えりと帯
+  for (const q of [-1, 1]) { g.beginPath(); g.moveTo(q * 1.1 + 0.7, -7); g.bezierCurveTo(q * 3.8, -7, q * 4.4, -4, q * 4.3, -1); g.lineTo(q * 1.5 + 0.7, -0.8); g.closePath(); body(g, CL, -7, -0.6, { hi: 0.35, lw: 0.55 }); line(g, trim, 0.7, q * 1.15 + 0.7, -6.8, q * 1.5 + 0.7, -1.1); line(g, 'rgba(255,244,220,0.75)', 0.45, q * 1.9 + 0.7, -1.5, q * 4.1, -1.7); }
+  rr(g, -4, -3.5, 8.2, 1.3, 0.4); body(g, '#f0c04a', -3.5, -2.2, { hi: 0.4, lw: 0.4 });
+  const up = o.wave ? Math.sin(f * 0.22) * 0.5 - 0.9 : 0.5 + w * 0.4; for (const [q, a] of [[-1, 0.5 - w * 0.4], [1, up]]) { const ex = q * 3.3 + Math.cos(a) * 3 * q, ey = -5 + Math.sin(a) * 3; line(g, dark(CL, 0.65), 2.9, q * 3, -5.2, ex - q * 0.8, ey); line(g, CL, 1.9, q * 3, -5.2, ex - q * 0.8, ey); ball(g, ex, ey, 1.55, PINK, { lw: 0.4 }); for (const k of [-0.7, 0, 0.7]) { const b = Math.atan2(ey + 5.2, ex - q * 3) + k * 0.8; line(g, '#fff6e6', 0.55, ex + Math.cos(b) * 1.3, ey + Math.sin(b) * 1.3, ex + Math.cos(b) * 2.2, ey + Math.sin(b) * 2.2); } }
+  g.translate(0.3, -9.3 - br); moleHead(g, 4, hat, o.lamp !== false); g.restore();
 }
 export function drawWorm(g, w, ox, oy, dir, f) {
   const seg = w.segs, poke = w.cd > 90, base = poke ? '#d8506a' : '#e08088';

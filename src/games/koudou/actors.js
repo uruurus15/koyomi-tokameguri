@@ -3,6 +3,7 @@ import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { foeArt } from './foeart.js';
 import { bossSprite } from '../../bossart.js';
+import { onibi, halo } from '../../onibi.js';
 
 const TAU = 6.2832;
 // ---------- 灯守 ----------
@@ -22,6 +23,19 @@ export function crescent(g, x, y, r, a0, a1, w, k, c) {
 // ---------- 敵 ----------
 // 描き込んだ絵は foeart.js。ここは残り（蜘蛛・蛍・火の玉・仕掛け）
 const PAL = { crawler: { momiji: '#a85c34', moss: '#8a6a3c', crystal: '#4f74b8', forge: '#b8542c', dawn: '#a0606c', abyss: '#54488c' }, bat: { momiji: '#8a4a5c', moss: '#6a5490', crystal: '#4a5cb0', forge: '#8a3c48', dawn: '#905880', abyss: '#584494' } };
+// 糸おろし蜘蛛: ぶら下がるあいだは糸をつかみ、下りると八本の足で歩く。ふさふさの胴に鬼の面の模様
+const SPI = { crystal: ['#4c56a8', '#8ce0ff'], forge: ['#8a3a30', '#ffb050'], abyss: ['#4a3a8c', '#c08cff'], dawn: ['#7a4a6a', '#ffc880'] };
+function spider(g, e, f, by, nm, C, L, white, sd, dir) {
+  const [c0, c1] = SPI[nm] || ['#6a4468', '#ffd45a'], c = C(c0), hang = e.state === 0, run = e.state === 2, S = Math.sin, bob = run ? Math.abs(S(f * 0.4 + sd)) * 0.5 : S(f * 0.06 + sd) * 0.3, leg = C(dark(c0, 0.42)), ink = C(dark(c0, 0.72));
+  if (hang) { const ay = Math.floor(e.anchorY / 16) * 16 - 16 - by; g.beginPath(); g.moveTo(0, ay); g.lineTo(0, -10.5); stroke(g, 'rgba(236,238,255,0.75)', 0.5); for (let y = ay + 6; y < -14; y += 9) { oval(g, 0, y, 0.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill(); } }
+  g.save(); g.translate(0, -bob);
+  for (const d of [-1, 1]) for (let k = 0; k < 4; k++) { const q = run ? S(f * 0.4 + sd + k * 1.7 + d) * 1.3 : S(f * 0.06 + sd + k) * 0.35, x0 = d * 2.6, y0 = -5.4 + k * 0.8, kx = d * [4.9, 7.2, 8, 6][k], ky = hang && k < 2 ? -11.6 + k * 1.6 : [-11.6, -9.8, -6.8, -4][k] + q * 0.4, fx = hang && k < 2 ? d * (2 + k * 2.4) : d * [6, 8.9, 10.8, 7.4][k] + q, fy = hang ? (k < 2 ? -14.4 + k * 1.4 : -1 + k * 0.9) : bob + 0.2 - Math.max(0, q) * 0.7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(kx, ky); g.lineTo(fx, fy); stroke(g, ink, 1.7); g.beginPath(); g.moveTo(x0, y0); g.lineTo(kx, ky); g.lineTo(fx, fy); stroke(g, leg, 0.9); oval(g, kx, ky, 0.75); g.fillStyle = C(c1); g.fill(); }
+  g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU, r = i % 2 ? 1 : 0.9; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 5.4 * r, -7.6 + S(a) * 4.7 * r); } g.closePath(); body(g, c, -12.4, -3, { hi: 0.42, lo: 0.42, lw: 0.75, ...L });
+  if (!white) { for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 0.6, -9.4); g.quadraticCurveTo(d * 2.2, -8.2, d * 3.5, -10.4); g.quadraticCurveTo(d * 3.4, -7.4, d * 0.8, -8.2); g.closePath(); g.fillStyle = c1; g.fill(); } poly(g, [0, -11.8, 0.8, -10.4, 0, -9.6, -0.8, -10.4]); g.fillStyle = c1; g.fill(); oval(g, -2, -10.9, 1.1, 0.6, -0.5); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fill(); }
+  const hx = run ? dir * 1.2 : 0, hy = -3.5; ball(g, hx, hy, 3.5, C(lite(c0, 0.12)), { ry: 2.9, lw: 0.7, ...L }); if (white) { g.restore(); return; }
+  for (const d of [-1, 1]) { oval(g, hx + d * 1.45, hy - 0.3, 1.15, 1.25); g.fillStyle = '#fffbe8'; g.fill(); stroke(g, ink, 0.35); oval(g, hx + d * 1.3 + (run ? dir * 0.3 : 0), hy - 0.1 + (hang ? 0.3 : 0), 0.62, 0.78); g.fillStyle = '#c02838'; g.fill(); oval(g, hx + d * 1.3 + 0.15, hy - 0.45, 0.24); g.fillStyle = '#fff'; g.fill(); oval(g, hx + d * 0.55, hy - 1.95, 0.36); g.fillStyle = '#ff7a60'; g.fill(); g.beginPath(); g.moveTo(hx + d * 0.5, hy - 1.2); g.lineTo(hx + d * 2.5, hy - 2); stroke(g, ink, 0.5); poly(g, [hx + d * 0.25, hy + 1.5, hx + d * 1.15, hy + 1.4, hx + d * 0.55, hy + 2.9]); g.fillStyle = '#fff6dc'; g.fill(); stroke(g, ink, 0.25); }
+  g.restore();
+}
 export function drawFoe(g, e, s, f, th) {
   const nm = s.def.theme, white = e.flash > 0 && e.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {}, dir = e.face || 1, X = e.x + (e.shakeX || 0), Y = e.y, mx = X + e.w / 2, by = Y + e.h, sd = (e.sx || 0) * 1.7;
   const ground = !['bat', 'wisp', 'hotaru', 'rock', 'jet'].includes(e.type) && !(e.type === 'drop' && e.state < 2);
@@ -29,21 +43,14 @@ export function drawFoe(g, e, s, f, th) {
   g.save(); g.translate(snap(mx), snap(by));
   if (foeArt(g, e, f, sd, C, L, white, th, nm, dir)) { g.restore(); return; }
   switch (e.type) {
-    case 'drop': {
-      if (e.state === 0) { const ay = Math.floor(e.anchorY / 16) * 16 - 16 - by; g.beginPath(); g.moveTo(0, ay); g.lineTo(0, -9); stroke(g, 'rgba(230,232,250,0.6)', 0.45); }
-      const c = C(nm === 'crystal' ? '#46488e' : nm === 'forge' ? '#7a3434' : nm === 'abyss' ? '#3e3270' : '#5c3a5c'), mv = e.state === 2 ? Math.sin(f * 0.4 + sd) : Math.sin(f * 0.06 + sd) * 0.4;
-      for (const d of [-1, 1]) for (let k = 0; k < 4; k++) { const y0 = -6.5 + k * 1.1, q = (k % 2 ? mv : -mv) * 1.1; g.beginPath(); g.moveTo(d * 2.4, y0); g.quadraticCurveTo(d * (5 + k * 0.3), y0 - 4 + k + q, d * (7.3 - k * 0.5), y0 + 1.6 + k * 1.2 + q); stroke(g, C('#1e141f'), 1); }
-      ball(g, 0, -6.4, 4.6, c, { ry: 4.2, ...L }); if (!white) { poly(g, [0, -9.6, 1.4, -7.4, 0, -5.2, -1.4, -7.4]); g.fillStyle = css(th.top2, 0.7); g.fill(); }
-      ball(g, 0, -2.9, 2.5, C(dark(c, 0.25)), { ry: 2.1, ...L }); for (const [x, y, r] of [[-1.1, -3.1, 0.6], [1.1, -3.1, 0.6], [-0.4, -4.1, 0.35], [0.4, -4.1, 0.35]]) { glow(g, x, y, r * 4, '#ff4030', 0.7); g.fillStyle = '#ff6a50'; oval(g, x, y, r); g.fill(); } break;
-    }
+    case 'drop': spider(g, e, f, by, nm, C, L, white, sd, dir); break;
     case 'hotaru': {
       const fl = e.state === 1, wf = Math.sin(f * (fl ? 1.2 : 0.5)); g.translate(0, -5); g.scale(dir, 1); g.globalCompositeOperation = 'lighter'; glow(g, -1, 1.5, 17, '#ffc840', 0.55 + Math.sin(f * 0.15) * 0.2); g.globalCompositeOperation = 'source-over';
       for (const d of [-1, 1]) { g.save(); g.translate(0.4, -2); g.rotate(-0.5 + d * 0.35 - wf * 0.5); oval(g, -3.2, -1.8, 4, 1.5, 0.5); g.fillStyle = 'rgba(255,252,226,0.72)'; g.fill(); stroke(g, 'rgba(255,220,140,0.8)', 0.3); g.restore(); }
       ball(g, -1.8, 1, 3.1, '#ffd850', { hi: 0.8, lo: 0.1, ry: 2.6, line: 0.45 }); ball(g, 2, -0.8, 2.1, '#5a3a20', {}); eye(g, 2.9, -1.1, 0.7); g.beginPath(); g.moveTo(3, -2.6); g.quadraticCurveTo(4.6, -4.6, 5.4, -4); stroke(g, '#3a2418', 0.4); break;
     }
     case 'wisp': {
-      const hot = nm === 'forge', a = hot ? '#ff7a28' : '#4ad8d0', b = hot ? '#ffd070' : '#b4fff2'; g.translate(0, -5); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 19, a, 0.55); g.globalCompositeOperation = 'source-over';
-      g.save(); g.rotate(clamp(-(e.vx || 0) * 0.35, -0.7, 0.7)); g.translate(0, 5); flame(g, 0, 0, 11, 16 + Math.sin(f * 0.2 + sd) * 1.6, f + sd * 9, e.state === 1 ? ['#ffffff', '#ffffff', '#ffffff'] : [C(css(a, 0.75)), C(b), '#ffffff']); g.restore(); const ec = hot ? '#7a1c08' : '#0c4450'; for (const x of [-1.6, 1.6]) { g.fillStyle = ec; oval(g, x + dir * 0.7, 0.8, 0.75, 1.15); g.fill(); } g.beginPath(); g.arc(dir * 0.7, 2.7, 0.9, 0, Math.PI); g.fill(); break;
+      const hot = nm === 'forge'; halo(g, 0, -5, 20, hot ? '#ff7a28' : '#4ad8d0', 0.55); g.rotate(clamp(-(e.vx || 0) * 0.35, -0.7, 0.7)); onibi(g, 4.7, f + sd * 9, hot ? ['#c83c10', '#ff7a28', '#ffd070', '#fff6d8'] : ['#128088', '#30c4c0', '#a4fff0', '#f0fffc'], { look: dir * 0.8, white: white || e.state === 1, mood: 'sly' }); break;
     }
     case 'rock': {
       poly(g, [-5.6, -14, 5.6, -14, 3.6, -7.5, 1.6, -4, 0.4, 0.4, -1.6, -4.6, -3.8, -8]); body(g, C(nm === 'crystal' ? '#6a94d0' : '#767684'), -14, 0, { hi: 0.4, lo: 0.4, lw: 0.65, ...L }); if (!white) { poly(g, [-4.8, -13.6, -1, -13.6, -0.6, -3, -2.4, -7]); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fill(); poly(g, [2.6, -13.6, 5, -13.6, 3, -7.6, 1.4, -5]); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill(); } break;
