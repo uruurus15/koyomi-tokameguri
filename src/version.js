@@ -1,1 +1,1 @@
-export const VERSION = '2026.12.22n';
+export const VERSION = '2026.12.22o';
