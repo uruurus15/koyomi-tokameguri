@@ -174,7 +174,7 @@ export function createRenderer(ctx) {
     drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
     for (const z of s.zones) drawZone(z);
-    for (const w of s.warns) drawWarn(w);
+    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine');
     for (const o of s.spikes || []) drawSpikes(o, s);
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
     if (s.p.nine > 0) { ctx.fillStyle = `rgba(8,12,44,${0.5 * Math.min(1, nineV / 12, s.p.nine / 14)})`; ctx.fillRect(0, 0, VW, VH); }
@@ -440,13 +440,14 @@ export function createRenderer(ctx) {
     if (frame % 6 === 0) P({ x: z.x + (Math.random() - 0.5) * 10, y: z.y, vy: -0.5, life: 12, color: '#ff9a40', size: 1, add: true, drag: 1 });
   }
   // 危ない場所の印: 朱の地に、外から満ちてくる光（形と大きさは当たり判定どおり）
-  function drawWarn(w) {
+  function drawWarn(w, red) { // red: 朱塗りの床。赤がまぎれるので、下に影を敷いてふちを明るく太くする
+    const base = red && w.dmg > 0 ? () => { ctx.fillStyle = 'rgba(16,4,20,0.42)'; ctx.fill(); } : () => {}, ew = red ? 1.5 : 0.8;
     const k = 1 - w.t / w.t0, pul = 0.5 + 0.5 * Math.sin(frame * 0.5), col = w.dmg > 0 ? [255, 64, 40] : [255, 255, 255], fillK = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, 0.06)); g.addColorStop(0.75, rgba(col, 0.2 + 0.08 * pul)); g.addColorStop(1, rgba(col, 0.42 + 0.12 * pul)); return g; };
-    const edge = () => { ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = w.dmg > 0 ? `rgba(255,210,170,${0.7 + 0.3 * pul})` : 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.8; ctx.stroke(); };
-    if (w.kind === 'circle') { oval(ctx, w.x, w.y, w.r); ctx.fillStyle = fillK(w.x, w.y, w.r); ctx.fill(); edge(); oval(ctx, w.x, w.y, w.r * k); ctx.fillStyle = rgba(col, 0.26); ctx.fill(); ctx.strokeStyle = rgba([255, 230, 200], 0.6); ctx.lineWidth = 0.6; ctx.stroke(); }
-    else if (w.kind === 'rect') { ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.fillStyle = rgba(col, 0.17 + 0.08 * pul); ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = rgba(col, 0.2); ctx.lineWidth = 3; ctx.beginPath(); for (let x = w.x - w.h - 14 + (frame * 0.4) % 14; x < w.x + w.w; x += 14) { ctx.moveTo(x, w.y + w.h); ctx.lineTo(x + w.h, w.y); } ctx.stroke(); ctx.fillStyle = rgba(col, 0.2); ctx.fillRect(w.x, w.y, w.w * k, w.h); ctx.restore(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); edge(); }
-    else if (w.kind === 'line') { const a = Math.atan2(w.y2 - w.y1, w.x2 - w.x1), L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); ctx.save(); ctx.translate(w.x1, w.y1); ctx.rotate(a); const h = w.w / 2, g = ctx.createLinearGradient(0, -h, 0, h); g.addColorStop(0, rgba(col, 0.45)); g.addColorStop(0.5, rgba(col, 0.12)); g.addColorStop(1, rgba(col, 0.45)); ctx.fillStyle = g; ctx.fillRect(0, -h, L, h * 2); ctx.fillStyle = rgba(col, 0.32); ctx.fillRect(0, -h * k, L, h * 2 * k); ctx.fillStyle = 'rgba(255,214,180,0.8)'; ctx.fillRect(0, -h - 0.3, L, 0.6); ctx.fillRect(0, h - 0.3, L, 0.6); ctx.restore(); }
-    else if (w.kind === 'arc') { const wedge = r => { ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r, w.ang - w.half, w.ang + w.half); ctx.closePath(); }; wedge(w.r); ctx.fillStyle = fillK(w.x, w.y, w.r); ctx.fill(); edge(); wedge(w.r * k); ctx.fillStyle = rgba(col, 0.26); ctx.fill(); }
+    const edge = () => { ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = w.dmg > 0 ? `rgba(255,210,170,${0.7 + 0.3 * pul})` : 'rgba(255,255,255,0.8)'; ctx.lineWidth = ew; ctx.stroke(); };
+    if (w.kind === 'circle') { oval(ctx, w.x, w.y, w.r); base(); ctx.fillStyle = fillK(w.x, w.y, w.r); ctx.fill(); edge(); oval(ctx, w.x, w.y, w.r * k); ctx.fillStyle = rgba(col, 0.26); ctx.fill(); ctx.strokeStyle = rgba([255, 230, 200], 0.6); ctx.lineWidth = 0.6; ctx.stroke(); }
+    else if (w.kind === 'rect') { ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); base(); ctx.fillStyle = rgba(col, 0.17 + 0.08 * pul); ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = rgba(col, 0.2); ctx.lineWidth = 3; ctx.beginPath(); for (let x = w.x - w.h - 14 + (frame * 0.4) % 14; x < w.x + w.w; x += 14) { ctx.moveTo(x, w.y + w.h); ctx.lineTo(x + w.h, w.y); } ctx.stroke(); ctx.fillStyle = rgba(col, 0.2); ctx.fillRect(w.x, w.y, w.w * k, w.h); ctx.restore(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); edge(); }
+    else if (w.kind === 'line') { const a = Math.atan2(w.y2 - w.y1, w.x2 - w.x1), L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); ctx.save(); ctx.translate(w.x1, w.y1); ctx.rotate(a); const h = w.w / 2, g = ctx.createLinearGradient(0, -h, 0, h); g.addColorStop(0, rgba(col, 0.45)); g.addColorStop(0.5, rgba(col, 0.12)); g.addColorStop(1, rgba(col, 0.45)); ctx.beginPath(); ctx.rect(0, -h, L, h * 2); base(); ctx.fillStyle = g; ctx.fillRect(0, -h, L, h * 2); ctx.fillStyle = rgba(col, 0.32); ctx.fillRect(0, -h * k, L, h * 2 * k); ctx.fillStyle = 'rgba(255,214,180,0.85)'; ctx.fillRect(0, -h - ew * 0.4, L, ew * 0.8); ctx.fillRect(0, h - ew * 0.4, L, ew * 0.8); ctx.restore(); }
+    else if (w.kind === 'arc') { const wedge = r => { ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r, w.ang - w.half, w.ang + w.half); ctx.closePath(); }; wedge(w.r); base(); ctx.fillStyle = fillK(w.x, w.y, w.r); ctx.fill(); edge(); wedge(w.r * k); ctx.fillStyle = rgba(col, 0.26); ctx.fill(); }
   }
   function drawPart(q, s) {
     const a = clamp01(1 - q.t / q.life);
