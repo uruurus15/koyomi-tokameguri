@@ -6,7 +6,7 @@ import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, H
 import { bag } from '../../foods.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
-import { placeDial, canDial, turnDial, dialDug, dialStep } from './hidokei.js';
+import { placeDial, hitDial, dialDug, dialStep } from './hidokei.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
@@ -337,7 +337,7 @@ function rooms(s) {
   { const d = s.pond; if (d && !d.got) { if (near(d.c, d.r, 26) && s.g[playerRow(s) * W + Math.floor(p.x / T)] === AIR && Math.abs(p.x - (d.c * T + 8)) < 20 && playerRow(s) >= d.r - 1 && playerRow(s) <= d.r) { d.got = true; bag(s, 'renkon', 1, d.c * T + 8, d.r * T + 4); snd(s, 'treasure'); msg(s, '岩の奥の水の部屋で、黄金れんこんを引きぬいた'); } else if (!d.seen && near(d.c, d.r, 72)) { d.seen = true; msg(s, '岩の向こうから、水のにおいがする'); snd(s, 'rare'); } } }
   const inn = (d, y0) => p.x > d.c0 * T && p.x < (d.c0 + d.w) * T && playerRow(s) <= d.r && playerRow(s) > d.r - y0;
   p.soak = inn(s.spring, 1); if (p.soak) { if (!s.springSeen) { s.springSeen = true; msg(s, '地の底の湯だ。つかると体力が戻る'); snd(s, 'rare'); } if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.0016); if (s.f % 40 === 0) fx(s, 'soak', { x: p.x, y: p.y }); } }
-  { const d = s.dial; if (d && !d.seen && Math.hypot(p.x - d.x, p.y - d.y) < 92 && !s.boss) { d.seen = true; msg(s, '石の日時計がある。斬ると日暮れが近づくかわりに、まわりの土へ夕映えの食材が散る'); snd(s, 'rare'); } }
+  { const d = s.dial; if (d && !d.seen && Math.hypot(p.x - d.x, p.y - d.y) < 92 && !s.boss) { d.seen = true; msg(s, '石の日時計がある。鈴がそろえば回せる。日暮れを早めて、夕映えの食材を呼ぶ'); snd(s, 'rare'); } }
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
   if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
   if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
@@ -348,10 +348,10 @@ export function target(s) { const b = s.suzu.find(q => !q.got); if (b) return { 
 
 // ---------- 斬る・花火玉 ----------
 function slash(s) {
-  const p = s.p; p.atk = 14; p.atkCd = 20; snd(s, 'slash'); fx(s, 'slash', { x: p.x, y: p.y, d: p.face });
-  for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - p.x - p.face * 9, m.y - p.y) < 20) batDie(s, m);
-  { const d = s.dial; if (d && !d.t && !s.boss && Math.abs(p.x + p.face * 6 - d.x) < 24 && Math.abs(p.y - d.y + 12) < 20) { if (canDial(s)) turnDial(s, ACT); else if (d.n < 3) { msg(s, 'もう日が残っていない。日時計は動かない'); snd(s, 'no'); } } }
-  for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
+  const p = s.p; p.atk = 14; p.atkCd = 20; let hit = false; snd(s, 'slash'); fx(s, 'slash', { x: p.x, y: p.y, d: p.face });
+  for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - p.x - p.face * 9, m.y - p.y) < 20) { hit = true; batDie(s, m); }
+  for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { hit = true; w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
+  if (s.dial && !hit && Math.abs(p.x + p.face * 6 - s.dial.x) < 24 && Math.abs(p.y - s.dial.y + 12) < 20) hitDial(s, ACT);
   const b = s.boss; if (b && b.lord === 'mukade') slashMukade(s, ACT); else if (b && b.lord === 'yado') slashYado(s, ACT); else if (b && b.lord === 'komori') slashKomori(s, ACT); else if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
 export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }

@@ -47,6 +47,7 @@ export function createRenderer(g) {
       case 'got': for (let i = 0; i < e.n + 2; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random(), life: 44, max: 44, col: e.col, grav: 0, k: 'gem', r: 1.5 + Math.random() * 0.7, a: Math.random() * 6 }); if (e.name) { say(e.x, e.y - 8, e.name, '#ffe9a0', true); ringAt(e.x, e.y, '#ffe080'); } break;
       case 'oil': if (e.add) say(e.x, e.y - 8, `油 +${e.add}`, '#ffcf70'); P(e.x, e.y, 12, '#ffb648', 1.6, 34, 0.02, 'g'); break;
       case 'polish': say(p.x, p.y - 18, e.name, e.col, true); ringAt(p.x, p.y, e.col, 34, 2.4); ringAt(p.x, p.y, '#ffffff', 22, 1.6); P(p.x, p.y, 22, e.col, 2.4, 40, -0.02, 'g'); break;
+      case 'dialArm': ringAt(e.x, e.y, '#ffcf80', 24, 1.2); P(e.x, e.y, 10, '#ffc060', 1.2, 30, 0, 'g'); break;
       case 'dial': for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i % 2 ? '#ffe0a0' : '#ff9a40', 30 + i * 12, 2 + i * 0.6); for (const [x, y] of e.L) { ringAt(x, y, '#ffd070', 34, 0.7); P(x, y, 8, '#ffc060', 1.4, 36, 0, 'g'); } flash = 12; flashC = '#ff9040'; break;
       case 'dialGot': say(e.x, e.y - 12, `夕映え ${e.n}/${e.of}`, '#ffe0a0', false); P(e.x, e.y, 16, '#ffc060', 2, 40, 0, 'g'); ringAt(e.x, e.y, '#ffd070', 24, 1.3); break;
       case 'dialAll': say(e.x, e.y - 30, `掘りつくした！ 大根 +${e.n}`, '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 28 + i * 12, 1.8 + i * 0.5); P(e.x, e.y, 30, '#ffe28a', 2.6, 50, 0, 'g'); break;

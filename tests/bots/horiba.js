@@ -50,7 +50,7 @@ export function makeBot(rand, M) {
       prevA = b; return { b, aim: null }; }
     // 近くのコウモリ・ミミズを払う
     for (const m of [...s.mobs.filter(m => !m.dead), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }
-    if (DIAL && s.dial && !s.dial.t && s.dial.n < DIAL && s.bells === 3 && canDial(s) && Math.abs(p.x - s.dial.x) < 18 && Math.abs(p.y - s.dial.y + 12) < 18) { s.dial.wait = 0; if (p.atkCd <= 0) tap(B.A); prevA = b; return { b, aim: null }; }
+    if (DIAL && s.dial && !s.dial.t && s.dial.n < DIAL && s.bells === 3 && canDial(s) && Math.abs(p.x - s.dial.x) < 18 && Math.abs(p.y - s.dial.y + 12) < 18) { s.dial.wait = 0; if (p.atkCd <= 0 && !(s.dial.arm > 122)) tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.drill) { prevA = b; return { b, aim: null }; }
     if (p.heat >= 45) tap(B.B);
     if (Math.hypot(p.x - lx, p.y - ly) < 1) stuck++; else { stuck = 0; lx = p.x; ly = p.y; }
