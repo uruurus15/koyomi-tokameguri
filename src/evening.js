@@ -5,8 +5,8 @@ import { label } from './hud.js';
 import { lantern } from './games/shokudo/scene.js';
 import { drawItem, paintDish } from './games/shokudo/food.js';
 import { drawFood } from './things.js';
-import { PLACES, PLACE_KEYS, FRUIT_AT, FRUITS, fruitId } from './days.js';
-import { FOODS, GATHER, DISHES, DISH_KEYS, RANK, PLACE_FOOD, SHOP_UP, SECRET_HINT, isStaple, known, servings, secretId, completion, bentoOf } from './foods.js';
+import { PLACES, PLACE_KEYS, FRUIT_AT, FRUITS, fruitId, stageCount } from './days.js';
+import { FOODS, GATHER, DISHES, DISH_KEYS, RANK, PLACE_FOOD, SHOP_UP, SECRET_HINT, fruitLeft, isStaple, known, servings, secretId, completion, bentoOf } from './foods.js';
 const VW = 480, VH = 270, sin = Math.sin; let H = newHero(), room = null, vig = null;
 export const resetEvening = () => { H = newHero(); };
 
@@ -63,7 +63,7 @@ export function vowPage(sv, ico) {
   const c = completion(sv), bar = (n, [a, b]) => `<div class="vow ${a >= b ? 'done' : ''}"><b>${n}</b><i><u style="width:${a / b * 100}%"></u></i><span>${a} / ${b}</span></div>`;
   const rows = PLACE_KEYS.map(p => PLACES[p].stages.map((S, st) => { const F = PLACE_FOOD[p], fr = FRUIT_AT[p][st].map((k, i) => ico('fruit', k, 's' + (sv.fruits[fruitId(p, st, i)] ? '' : ' off'))).join(''), sec = F && sv.secrets[secretId(p, st)]; return `<tr><th>${PLACES[p].short}</th><td>${S.name}</td><td class="fr">${fr}</td><td class="fr">${F ? `${ico('food', F.rare, 's' + (sec ? '' : ' off'))}${sec ? FOODS[F.rare].name : '？'}` : '―'}</td></tr>`; }).join('')).join('');
   return `<div class="cols"><section><h3>満願まで</h3>${bar('実', c.fruits)}${bar('料理', c.dishes)}${bar('幻の食材', c.secrets)}<p>${sv.full ? '<b>満願成就。</b>すべての味と灯が、朝をささえている。' : sv.feast ? '<b>満願の膳ができた。</b>奥の院で妖狐に勝てば、完全踏破。' : c.full ? '<b>すべてそろった。</b>十一日目の夜、奥の院の前で<b>満願の膳</b>をこしらえよう。' : 'すべてそろえて<b>満願の膳</b>をこしらえ、それを携えて奥の院で妖狐に勝つと<b>完全踏破</b>。'}</p>
-    <h3>幻の食材のうわさ</h3>${Object.keys(SECRET_HINT).map(p => `<p class="hintp"><span class="tag ${sv.seen[PLACE_FOOD[p].rare] ? 'ok' : ''}">${ico('food', PLACE_FOOD[p].rare, 's' + (sv.seen[PLACE_FOOD[p].rare] ? '' : ' off'))}${PLACES[p].short}</span>${hintHtml(SECRET_HINT[p])}。</p>`).join('')}</section><section><h3>段ごとの実と幻の食材</h3><table class="keys vows">${rows}</table></section></div>`;
+    <h3>幻の食材のうわさ</h3>${Object.keys(SECRET_HINT).map(p => `<p class="hintp"><span class="tag ${sv.seen[PLACE_FOOD[p].rare] ? 'ok' : ''}">${ico('food', PLACE_FOOD[p].rare, 's' + (sv.seen[PLACE_FOOD[p].rare] ? '' : ' off'))}${PLACES[p].short}</span>${hintHtml(SECRET_HINT[p])}。</p>`).join('')}</section><section><h3>段ごとの実と幻の食材</h3><table class="keys vows">${rows}</table>${(L => L.length ? `<h3>取り残した実のうわさ</h3>${L.slice(0, 4).map(([p, st, q]) => `<p class="hintp"><span class="tag">${ico('fruit', q.k, 's')}${PLACES[p].short}${stageCount(p) > 1 ? '一二三'[st] : ''}</span>${hintHtml(q.say)}。</p>`).join('')}${L.length > 4 ? `<p class="hintp">ほかにも ${L.length - 4}つ残っている。</p>` : ''}` : '')(PLACE_KEYS.flatMap(p => PLACES[p].stages.flatMap((S, st) => (sv.lit[p] || st < sv.clear[p] ? fruitLeft(sv, p, st).map(q => [p, st, q]) : []))))}</section></div>`;
 }
 export const lackText = sv => { const c = completion(sv), L = []; for (const [n, k] of [['実', 'fruits'], ['料理', 'dishes'], ['幻の食材', 'secrets']]) if (c[k][0] < c[k][1]) L.push(`${n} あと${c[k][1] - c[k][0]}`); return L.join('・'); };
 void lite;
