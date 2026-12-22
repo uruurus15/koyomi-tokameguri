@@ -337,7 +337,7 @@ function slash(s) {
   for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
   const b = s.boss; if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
-export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
+export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
 function throwBomb(s, inp) {
   const p = s.p; if (s.nBomb <= 0) { snd(s, 'no'); msg(s, '花火玉がない'); return; } s.nBomb--; const dn = inp & K.D; s.bombs.push({ x: p.x + (dn ? 0 : p.face * 5), y: p.y - 2, vx: dn ? 0 : p.face * 2.2, vy: dn ? 1 : -1.6, t: 0 }); snd(s, 'throw');
 }
@@ -426,7 +426,7 @@ export function spawnMobs(s) {
   const out = [];
   (s.caves || []).forEach((cv, i) => {
     const n = dep(cv.r0) > 80 ? 2 : 1;
-    for (let k = 0; k < n; k++) { const x = (cv.c0 + 1 + k * (cv.w - 3)) * T + 8, y = cv.r0 * T + 6; out.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, t: i * 37 + k * 11, cd: 0, dead: false, depth: dep(cv.r0) }); }
+    for (let k = 0; k < n; k++) { const x = (cv.c0 + 1 + k * (cv.w - 3)) * T + 8, y = cv.r0 * T + 6; out.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, t: i * 37 + k * 11, cd: 0, dead: false, depth: dep(cv.r0), kind: i < 1 ? 'bat' : i < 2 ? 'cho' : i < 3 ? (k ? 'cho' : 'ishi') : 'ishi' }); }
   });
   return out;
 }
@@ -452,7 +452,7 @@ function updateMobs(s) {
     if (Math.hypot(tx - m.x, ty - m.y) < 9) {
       batDie(s, m);
     } else if (d < 9 && m.cd === 0 && p.hurt === 0) {
-      hurt(s, 4 + Math.round(m.depth / 60), '洞窟コウモリ'); m.cd = 90; m.vx = -dx / d * 2; m.vy = -dy / d * 2;
+      hurt(s, 4 + Math.round(m.depth / 60), m.kind === 'ishi' ? '石霊' : m.kind === 'cho' ? '提灯おばけ' : '洞窟コウモリ'); m.cd = 90; m.vx = -dx / d * 2; m.vy = -dy / d * 2;
     }
   }
 }

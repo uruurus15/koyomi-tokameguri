@@ -3,7 +3,8 @@ import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
 import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
-import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
+import { drawFlyer } from './flyers.js';
+import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
@@ -58,7 +59,7 @@ export function createRenderer(g) {
       case 'down': shake(7); P(e.x, e.y, 20, '#ffb45a', 2, 50, -0.01, 'g'); break;
       case 'win': shake(9); flash = 22; flashC = '#ffe6a0'; winT = 1; { const x = s.coreAt.c * T + 8, y = s.coreAt.r * T; for (let i = 0; i < 5; i++) ringAt(x, y, '#ffe28a', 40 + i * 16, 2 + i * 0.6); P(x, y, 60, '#ffe28a', 4, 80, 0.02, 'g'); P(x, y, 30, '#c0904a', 3, 60, 0.1); } break;
       case 'land': P(e.x, e.y, 6, '#d8c8b0', 1, 20, -0.01, 'p'); break;
-      case 'batDie': ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, '#8a78b0', 1.8, 26, 0.04); break;
+      case 'batDie': ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
       case 'wormEat': P(e.x, e.y, 5, '#8a6440', 1.2, 22); break;
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
@@ -125,7 +126,7 @@ export function createRenderer(g) {
     bellRoom(s, ox, oy, f);
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
-    for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawBat(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96);
+    for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawFlyer(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96, m.kind);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
     if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);
     for (const q of s.falls) { // 落石
