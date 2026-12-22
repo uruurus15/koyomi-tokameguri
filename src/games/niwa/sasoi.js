@@ -1,7 +1,7 @@
 // sasoi.js — 誘いの灯籠: 波のあいだに斬ると紫にともり、つぎの波が「大群れ」になる。一匹も通さなければ、露と食材のごほうび（DOM 非依存）
 import { T, OX, OY } from './data.js';
 // more: 増える割合 / hp・spd: 大群れの虫の丈夫さと足 / dew: ふえた分の虫が落とす露の割合
-export const HORDE = [{ more: 1.2, hp: 2.1, spd: 1.3, dew: 0.3 }, { more: 0.6, hp: 1.1, spd: 1.1, dew: 0.3 }], PAY = [16, 3], EXTRA = ['aona', 'mitsu']; // ごほうびの露（元, 波ごと） / 食材
+export const HORDE = [{ more: 1.2, hp: 2.1, spd: 1.3, dew: 0, pay: [0, 0], food: ['aona', 'mitsu', 'aona'] }, { more: 0.6, hp: 1.1, spd: 1.1, dew: 0.3, pay: [16, 3], food: ['aona', 'mitsu'] }]; // pay: ごほうびの露（元, 波ごと） / food: ごほうびの食材
 export const makeSasoi = (at, on) => (at && on ? { x: OX + at[0] * T + 8, y: OY + at[1] * T + 8, lit: false, hot: false, t: 0, leak0: 0, won: 0, n: 0, end: 0 } : null);
 // ともせるのは、ひと波しのいでから主の来る波の手前まで
 export const canLight = s => !!s.saso && !s.over && s.calm && !s.saso.lit && s.wave >= 1 && s.wave < s.st.waves.length - 1;
@@ -14,5 +14,5 @@ export function swell(s, boss) {
   const W = HORDE[s.stage], L = s.spawnQ.filter(e => e.id !== 'gold').sort((a, b) => a.t - b.t), n = Math.round(L.length * W.more); for (const e of L) { e.hm *= W.hp; e.ho = 1; } for (let i = 0; i < n; i++) { const e = L[Math.floor((i + 0.5) * L.length / n)]; s.spawnQ.push({ ...e, ho: 2, t: e.t + 9 + (i % 3) * 5, path: (e.path + 1) % s.paths.length }); } return true;
 }
 export function settle(s, w, { fx, gain, food }) {
-  const q = s.saso; if (!q) return; q.end = s.f; if (!q.hot) return; q.hot = false; const ok = s.leaks === q.leak0; if (ok) { q.won++; const v = gain(PAY[0] + PAY[1] * w); EXTRA.forEach((k, i) => food(k, s.goalP.x + (i ? 14 : -14), s.goalP.y + 16)); fx('horde', { ok, x: s.p.x, y: s.p.y, v, n: q.won }); } else fx('horde', { ok, x: s.p.x, y: s.p.y });
+  const q = s.saso; if (!q) return; q.end = s.f; if (!q.hot) return; q.hot = false; const ok = s.leaks === q.leak0, H = HORDE[s.stage]; if (ok) { q.won++; const v0 = H.pay[0] + H.pay[1] * w, v = v0 ? gain(v0) : 0; H.food.forEach((k, i) => food(k, s.goalP.x + (i - (H.food.length - 1) / 2) * 20, s.goalP.y + 16)); fx('horde', { ok, x: s.p.x, y: s.p.y, v, k: H.food.length, n: q.won }); } else fx('horde', { ok, x: s.p.x, y: s.p.y });
 }

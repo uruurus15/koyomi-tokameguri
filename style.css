@@ -159,3 +159,4 @@ h3.ura { margin: 0.8em 0 0.4em; } h3.ura small { margin-left: 0.8em; font-size: 
 .foes { grid-template-columns: 30em 1fr; } .fgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .fc b { font-size: 0.66em; letter-spacing: -0.02em; line-height: 1.3; }
 body.port .foes { grid-template-columns: 1fr; }
 .fc i.kin { background: linear-gradient(135deg, #b87a18, #ffe99a 48%, #c08420); color: #5a2c06; box-shadow: 0 0 0.5em rgba(255, 210, 90, 0.8); } .foes b.kin, .fnote b.kin { color: #a8690a; }
+body:not(.port) #wrap.credits #scr-result{justify-content:flex-end;background:none;padding-right:2.4%} body:not(.port) #wrap.credits #result-body{width:56%;min-width:0}

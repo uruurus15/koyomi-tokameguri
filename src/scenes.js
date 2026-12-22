@@ -2,8 +2,7 @@
 import { mk, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, clamp01, smooth, vignette, noise } from './core/art.js';
 import { drawSky, moon, palOf } from './sky.js';
 import { newHero, drawHero } from './hero.js';
-import { drawFrog, drawFruit, drawGuideLamp, LAMP_COL } from './things.js';
-import { PLACE_KEYS } from './days.js';
+import { drawFruit, LAMP_COL } from './things.js';
 import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
 const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, hillM = null, H = newHero(), H2 = newHero();
@@ -61,9 +60,4 @@ export function drawRewind(g, f, say) {
   const P = palOf(11); g.fillStyle = P.sky0; g.fillRect(0, 0, VW, VH); moon(g, 240, 104, 86, 11, f); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 240, 104, 210, '#ff5a50', 0.42); g.restore();
   for (let i = 0; i < 40; i++) { const t = (1 - ((f * 0.0034 + i / 40) % 1)), a = i * 2.4 + t * 5, r = 24 + t * 260, x = 240 + Math.cos(a) * r, y = 130 + sin(a) * r * 0.6, s = 0.12 + t * 0.34; g.save(); g.globalAlpha = Math.min(1, t * 3) * 0.92; g.translate(x, y); g.rotate(a * 1.4); g.scale(s, s * (0.55 + 0.45 * sin(f * 0.05 + i))); page(g, 10 - (i % 10), 122, 172); g.restore(); }
   drawHero(g, H, { x: 240, y: 226 + sin(f * 0.04) * 5, scale: 3.8, f, cx: 0.4, sy: 0.9, air: true, vy: 0.4, mood: say ? say.mood : 'sad', talk: say && say.talk }); V(g);
-}
-export function drawEnding(g, f, arts, say) {
-  const day = 1 + Math.max(0, 6 - f * 0.012); drawSky(g, VW, 214, 80, day, f, { mx: 356, my: 58 }); hillM = hillM || hill(); g.save(); const q = g.createLinearGradient(0, 208, 0, 270); q.addColorStop(0, '#9ccc68'); q.addColorStop(1, '#4c8440'); g.fillStyle = q; g.fillRect(0, 212, 480, 58); g.beginPath(); g.moveTo(0, 270); g.lineTo(0, 222); g.quadraticCurveTo(200, 200, 480, 224); g.lineTo(480, 270); g.closePath(); g.fillStyle = q; g.fill(); for (let i = 0; i < 260; i++) { const x = h2(i, 1, 18) * 480, y = 216 + h2(i, 2, 18) * 54; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y - 4 - h2(i, 3, 18) * 4); stroke(g, css(mix('#5c9c44', '#d0e880', h2(i, 4, 18)), 0.8), 0.8); } g.restore();
-  PLACE_KEYS.forEach((p, i) => drawGuideLamp(g, 60 + i * 90, 226 - sin((i + 0.5) / 5 * Math.PI) * 9, 1.7, 1, p, f + i * 9)); shadow(g, 240, 246, 34, 6, 0.5); drawHero(g, H, { x: 240, y: 246, scale: 3.9, f, cx: 0.3, sy: 1, pose: !say && f % 260 < 130 ? 'up' : undefined, happy: !say, mood: say ? say.mood : '', talk: say && say.talk, arts }); drawFrog(g, 306, 248, { face: -1, f, scale: 2.4, hop: (f % 70) / 22 < 1 ? (f % 70) / 22 : 0, mood: 'happy' });
-  for (let i = 0; i < 46; i++) { const t = (f * (0.0016 + h2(i, 1, 95) * 0.0014) + h2(i, 2, 95)) % 1; g.save(); g.translate(h2(i, 3, 95) * 520 - 20 + sin(f * 0.02 + i) * 16, t * 280 - 6); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.6, 1.4); g.fillStyle = `rgba(255,${180 + (i % 4) * 14},205,${sin(t * Math.PI)})`; g.fill(); g.restore(); } void ball; void blob; void lite;
 }
