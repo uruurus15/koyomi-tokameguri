@@ -6,6 +6,7 @@ import { bag } from '../../foods.js';
 
 import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
+import { setBossRoom, workHit, workStep } from './bosswork.js';
 export { K };
 
 const LAYOUTS = [
@@ -149,6 +150,7 @@ function toroStep(s) {
   }
 }
 function breakJar(s, o) {
+  if (o.shade || o.drum) { workHit(s, o, hit); return; } if (o.home && (!s.boss || s.boss.dead)) return;
   if (o.toro) { lightToro(s, o); return; }
   o.dead = true; s.jars = (s.jars || 0) + 1;
   fx(s, 'jar', { x: o.x, y: o.y, fire: o.fire }); snd(s, 'jar');
@@ -193,6 +195,7 @@ function enterRoom(s, door) {
     s.room.cleared = true; s.room.rewardTaken = true; openDoors(s);
   } else if (door.kind === 'boss') {
     s.room.bossT = 0;
+    { let id = A.boss; if (A.alt) { const L = s.alts || (s.alts = {}); if (L[s.area] == null) L[s.area] = !!s.opt.alt; if (L[s.area]) id = A.alt; } setBossRoom(s, id); }
     if (A.boss === 'yoko') s.props = LAMPS.map(([x, y], i) => ({ x, y, r: 8, toro: true, lit: true, lamp: i, t: i * 15 }));
   }
   s.banner = { area: A.name, room: s.step, kind: door.kind, t: 120 };
@@ -305,7 +308,7 @@ export function step(s, input, aim) {
   if (P & K.EAT) eat(s); if (P & K.NINE && startNine(s)) return;
   if (s.p.nine > 0) { nineStep(s); updatePlayer(s, input & (K.L | K.R | K.U | K.D), 0, aim); } else updatePlayer(s, input, P, aim);
   if (s.frog) frogStep(s);
-  if (r.kind === 'boss' && !r.cleared && s.props.length) lampStep(s);
+  if (r.kind === 'boss' && !r.cleared) { if (r.bossId === 'yoko') lampStep(s); else workStep(s); }
   // 波
   if (r.kind === 'combat' && !r.cleared) {
     toroStep(s); if (s.spikes && s.spikes.length) spikeStep(s);
@@ -324,7 +327,7 @@ export function step(s, input, aim) {
     if (s.boss && s.boss.dead && !r.bossDead) { r.bossDead = true; r.deadT = 0; }
     if (r.bossDead && ++r.deadT === 90) roomCleared(s);
   }
-  for (const e of s.enemies) if (!e.dead && !(e.stunT > 0 && e.id === 'yoko')) updateEnemy(s, e); else if (e.flash > 0) e.flash--;
+  for (const e of s.enemies) if (!e.dead && !(e.stunT > 0 && e.id === 'yoko') && !(e.isBoss && e.bindT > 0)) updateEnemy(s, e); else if (e.flash > 0) e.flash--;
   separate(s);
   updateShots(s);
   updateBullets(s);

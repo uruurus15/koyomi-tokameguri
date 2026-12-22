@@ -2,6 +2,7 @@
 import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
 export const SFX = {
   giveBack: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.12), ring(mk(0.5), 2349, BELL, 0.4, 0.02, 0.16), env(bp(noise(mk(0.2), 61), 2600, 0.7), 0.002, 0.14, 2)), 0.3), // 弾返し: 澄んだ音と風切り
+  taiko: () => norm(mix(sine(mk(0.9), 74, 1, 0, 0.2), sine(mk(0.9), 111, 0.4, 0, 0.11), env(lp(noise(mk(0.14), 81), 480), 0.001, 0.06)), 0.5), // 主の間の大太鼓
   clashtap: () => norm(mix(env(bp(noise(mk(0.14), 71), 1100, 0.8), 0.002, 0.09, 2), sine(mk(0.14), 130, 0.5, 0, 0.05)), 0.2), // 押し返すひと息
   clashlamp: () => norm(mix(ring(mk(1.2), 659, BELL, 0.6, 0, 0.5), ring(mk(1.2), 1319, BELL, 0.4, 0.03, 0.4), ring(mk(1.2), 1976, GLASS, 0.2, 0.06, 0.3)), 0.4),
   clashwin: () => norm(mix(sine(mk(2.6), 46, 0.9, 0, 0.8), env(lp(noise(mk(2.6), 72), 1200), 0.01, 1.8, 1.8), ...[0, 1, 2, 3, 4].map(i => ring(mk(2.6), [523, 659, 784, 1047, 1568][i], BELL, 0.4, i * 0.06, 1.1))), 0.6),

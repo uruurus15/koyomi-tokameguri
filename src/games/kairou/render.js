@@ -5,7 +5,8 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
-import { getGround, groundLive, dressOf, wetAt } from './ground.js';
+import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
+import { drawShade, drawDrum, drawBind } from './workview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { clashBack, clashFront, LAMPS5 } from './clashview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
@@ -36,7 +37,7 @@ export function createRenderer(ctx) {
   let nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
-  function resetRoom(s) { dv = dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
+  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
 
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
@@ -80,6 +81,11 @@ export function createRenderer(ctx) {
       case 'die': burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
       case 'eliteDie': burst(e.x, e.y, 40, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); P({ x: e.x, y: e.y, life: 36, ring: true, size: 4, color: '#fff6d0', add: true }); break;
       case 'kuji': burst(e.x, e.y - 8, e.res === '大吉' ? 26 : 12, e.res === '大吉' ? '#ffd040' : e.res === '凶' ? '#7a6a8a' : '#f0e0c0', e.res === '大吉' ? 2.6 : 1.6, 24, 2, e.res === '大吉'); if (e.res === '大吉') s.shake = Math.max(s.shake || 0, 6); break;
+      case 'shadeLit': burst(e.x, e.y - 14, 22, '#ffe0a0', 2.6, 30, 2, true); for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, ring: true, life: 20 + i * 5, size: 8 + i * 10, color: '#ffe0a0', grow: 3 }); break;
+      case 'bind': burst(e.x, e.y, 16, '#ffd070', 2, 26, 2, true); break;
+      case 'drum': for (let i = 0; i < 5; i++) P({ x: e.x, y: e.y - 5, ring: true, life: 26 + i * 6, size: 10 + i * 8, color: i % 2 ? '#ffb060' : '#fff0d0', grow: 6 }); break;
+      case 'bulletGone': burst(e.x, e.y, 4, '#ffe0b0', 1.2, 18, 1.6, true); break;
+      case 'drumReady': case 'workBack': burst(e.x, e.y, 10, '#fff0c0', 1.4, 24, 1.8, true); break;
       case 'toroLit': burst(e.x, e.y - 10, 14, '#ffc060', 1.8, 24, 2, true); P({ x: e.x, y: e.y - 10, ring: true, life: 18, size: 6, color: '#ffd080', grow: 1.6 }); break;
       case 'toroBolt': P({ kind: 'line', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, life: 12, color: '#ffb050' }); P({ kind: 'line', x: e.x1, y: e.y1 + 1, x2: e.x2, y2: e.y2 + 1, life: 8, color: '#fff0c0' }); burst(e.x2, e.y2, 8, '#ffa040', 1.8, 16, 2, true); break;
       case 'tsuzura': burst(e.x, e.y, 18, '#c89a50', 2.4, 26, 2); burst(e.x, e.y, 8, '#fff0c0', 1.6, 20, 2, true); break;
@@ -129,7 +135,7 @@ export function createRenderer(ctx) {
     if (mikiriF > 0) mikiriF--;
     for (const q of parts) { q.t++; q.x += q.vx; q.y += q.vy; q.vx *= q.drag; q.vy *= q.drag; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
-    if (frame % 7 === 0 && s.room && dv === 2) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
+    if (frame % 7 === 0 && s.room && (dv === 2 || dv === 'gama')) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
     // 環境の粒
     if (frame % 8 === 0 && parts.length < 200 && s.room) {
       const x = RX0 + Math.random() * (RX1 - RX0), y = RY0 + Math.random() * (RY1 - RY0);
@@ -168,7 +174,7 @@ export function createRenderer(ctx) {
     if (s.room.kind === 'shop') list.push({ y: 126, f: () => drawShopKeeper(ctx, 86, 122, frame) });
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
     for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o) });
-    for (const e of s.enemies) list.push({ y: e.y, f: () => drawEnemy(e, s) });
+    for (const e of s.enemies) list.push({ y: e.y, f: () => { drawEnemy(e, s); if (e.bindT > 0) drawBind(ctx, e, frame); } });
     list.push({ y: s.p.y, f: () => drawPlayer(s) });
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
@@ -357,6 +363,7 @@ export function createRenderer(ctx) {
   function drawJar(o) {
     const x = o.x, y = o.y, fl = Math.sin(frame * 0.25 + x) * 0.5 + 0.5; shadow(ctx, x, y + 6, 10, 3.4, 0.5);
     if (o.lamp !== undefined) { drawGuideLamp(ctx, x, y + 7, 0.86, o.lit ? 1 : 0, PLACE_KEYS[o.lamp], frame + o.lamp * 17); if (!o.lit && o.lamp !== undefined) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; oval(ctx, x, y + 6, 13 + 2 * Math.sin(frame * 0.12), 5); stroke(ctx, 'rgba(255,200,120,0.8)', 1); ctx.restore(); } return; }
+    if (o.shade) { drawShade(ctx, o, frame); return; } if (o.drum) { drawDrum(ctx, o, frame); return; }
     if (o.toro) { // 石灯籠: 火が入ると窓がともり、まわりがほのかに明るい
       const c = '#949aac'; poly(ctx, [x - 7.4, y + 7, x - 5.4, y + 2.4, x + 5.4, y + 2.4, x + 7.4, y + 7]); body(ctx, c, y + 2, y + 7, { lw: 0.6 }); rr(ctx, x - 2.4, y - 5, 4.8, 8, 0.8); body(ctx, c, y - 5, y + 3, { lw: 0.55 }); rr(ctx, x - 6, y - 7, 12, 2.6, 0.8); body(ctx, c, y - 7, y - 4, { lw: 0.5 }); rr(ctx, x - 4.8, y - 14, 9.6, 7.4, 0.8); body(ctx, dark(c, 0.12), y - 14, y - 7, { lw: 0.55 }); rr(ctx, x - 3, y - 12.8, 6, 5, 0.6); ctx.fillStyle = o.lit ? '#ffcf70' : '#1c1a28'; ctx.fill(); if (o.lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y - 9, 38, '#ffa040', 0.6 + fl * 0.12); ctx.restore(); flame(ctx, x, y - 8, 4, 5.4, frame + x); }
       ctx.beginPath(); ctx.moveTo(x - 9.6, y - 13); ctx.quadraticCurveTo(x - 4, y - 15, x - 1.6, y - 19.6); ctx.lineTo(x + 1.6, y - 19.6); ctx.quadraticCurveTo(x + 4, y - 15, x + 9.6, y - 13); ctx.quadraticCurveTo(x, y - 11.2, x - 9.6, y - 13); ctx.closePath(); body(ctx, c, y - 20, y - 12, { hi: 0.4, lw: 0.65 }); ball(ctx, x, y - 20.4, 1.6, c, { lw: 0.4 }); ctx.fillStyle = 'rgba(100,146,90,0.6)'; oval(ctx, x - 5, y - 14, 2.6, 0.8, 0.25); ctx.fill(); return;
@@ -443,7 +450,7 @@ export function createRenderer(ctx) {
     const L = (x, y, r, a = 1) => glow(lctx, x, y, r, '#000000', a);
     L(s.p.x, s.p.y - 4, 130, 1);
     for (const e of s.enemies) if (!e.dead && (e.id === 'wisp' || e.id === 'wari' || e.id === 'wanyudo' || e.id === 'lantern' || e.isBoss)) L(e.x, e.y - 4, e.isBoss ? 80 : 46, 0.9);
-    for (const o of s.props || []) if (!o.dead && (o.lit || o.fire)) L(o.x, o.y - 6, o.lit ? 70 : 34, 0.9);
+    for (const o of s.props || []) if (!o.dead && !o.drum && (o.lit || o.fire)) L(o.x, o.y - 6, o.lit ? 70 : 34, 0.9);
     for (const q of s.bullets) L(q.x, q.y, 20, 0.7);
     for (const q of s.shots) L(q.x, q.y, 44, 0.9);
     for (const k of s.picks) if (k.kind !== 'coin') L(k.x, k.y, 52, 0.9);
