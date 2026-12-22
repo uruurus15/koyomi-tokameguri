@@ -360,7 +360,7 @@ export function createRenderer(ctx) {
     ctx.save();
     if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);
     if (e.isBoss && e.dead) { ctx.globalAlpha = Math.max(0, 1 - (s.room.deadT || 0) / 80); }
-    if (e.elite) { ctx.save(); ctx.translate(X, Y); ctx.scale(1.14, 1.14); ctx.translate(-X, -Y); drawFoe(ctx, e, s, frame, P); ctx.restore(); } else drawFoe(ctx, e, s, frame, P);
+    if (e.elite || e.id === 'yoko') { const z = e.elite ? 1.14 : 1.32, fy = e.elite ? 0 : 12; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); } else drawFoe(ctx, e, s, frame, P);
     // 状態の印
     if (e.burn > 0 && frame % 4 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y - e.r, vy: -0.6, life: 14, color: '#ff8a3a', size: 2, add: true, drag: 1 });
     if (e.frost > 0) { glow(ctx, X, Y, e.r + 9, '#a0e4ff', 0.55); for (let i = 0; i < 5; i++) { const a = i * 1.257 + e.uid, x = X + Math.cos(a) * (e.r + 1), y = Y + 3 + Math.sin(a) * (e.r * 0.6), h = 5 + h2(i, e.uid) * 4; poly(ctx, [x - 1.7, y, x - 0.4, y - h, x + 1.7, y]); body(ctx, '#bcecff', y - h, y, { hi: 0.7, lw: 0.4, line: 0.5 }); } }
