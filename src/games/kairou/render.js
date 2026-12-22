@@ -5,6 +5,7 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
+import { trimLights } from './trim.js';
 import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
 import { nightSky, wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
@@ -158,7 +159,7 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
-    ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame);
+    ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame);
     if (s.room.bossId === 'yoko') nightSky(ctx, s, frame);
     drawAir(s, 0);
     drawDoors(s);

@@ -596,11 +596,12 @@ export function createRenderer(ctx) {
       rr(ctx, VW - 84, 71, 62, 2.6, 1.3); ctx.fillStyle = 'rgba(8,5,12,0.6)'; ctx.fill(); rr(ctx, VW - 83.6, 71.4, Math.max(2, 61.2 * k), 1.8, 0.9); ctx.fillStyle = '#ffc860'; ctx.fill();
     }
     if (chainPop > 0) chainPop--;
-    for (let i = banners.length - 1; i >= 0; i--) {
-      const b = banners[i]; b.t++;
+    // 新しいことばほど上の段。前のことばは下へよけて、少し早く消える
+    let row = 0; for (let i = banners.length - 1; i >= 0; i--) {
+      const b = banners[i]; b.t++; if (row > 0 && b.t < 44) b.t = Math.max(b.t, 8) + 1; const to = row++ * 21; b.y = b.y === undefined ? to : b.y + (to - b.y) * 0.3;
       if (b.t > 70) { banners.splice(i, 1); continue; }
       const a = b.t < 8 ? b.t / 8 : b.t > 50 ? (70 - b.t) / 20 : 1;
-      ctx.globalAlpha = a; label(b.text, VW / 2, 78 - b.t * 0.2, `600 ${b.small ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');
+      ctx.globalAlpha = a; label(b.text, VW / 2, 78 - b.t * 0.2 + b.y, `600 ${b.small || row > 1 ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');
       ctx.globalAlpha = 1;
     }
   }

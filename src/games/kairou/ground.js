@@ -3,6 +3,7 @@
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { mk, h2, css, mix, lite, dark, glow, puff, shadow, poly, rr, oval, blob, body, stroke, clamp01 } from '../../core/art.js';
 import { getFloor, lily, leaves } from './scene.js';
+import { trim } from './trim.js';
 
 const TAU = Math.PI * 2, C = Math.cos, S = Math.sin, CX = 240, CY = 150;
 const soft = (g, a, fn) => { g.save(); g.globalAlpha = a; fn(); g.restore(); };
@@ -81,7 +82,7 @@ export const FLOOR_PLAN = { bamboo: { n: [4, 1, 2, 4, 2], shop: 0, boss: 3 }, gr
 export function dressOf(room, no) { const q = FLOOR_PLAN[room.theme]; return room.kind === 'boss' ? q.boss : room.kind === 'shop' ? q.shop : q.n[no % 5]; }
 const memo = [];
 export const lordDress = room => (room.kind === 'boss' && LORD[room.bossId] ? room.bossId : null);
-export function getGround(theme, v) { const key = theme + v, i = memo.findIndex(m => m.key === key); if (i >= 0) return memo[i].m; const F = getFloor(theme), m = mk(VW, VH), g = m.g; g.drawImage(F.c, 0, 0, VW, VH); g.save(); g.beginPath(); g.rect(RX0 - 1, RY0 + 1, RX1 - RX0 + 2, RY1 - RY0 - 1); g.clip(); (LORD[v] || DRESS[theme][v])(g); // 壁ぎわの影をもう一度
+export function getGround(theme, v) { const key = theme + v, i = memo.findIndex(m => m.key === key); if (i >= 0) return memo[i].m; const F = getFloor(theme), m = mk(VW, VH), g = m.g; g.drawImage(F.c, 0, 0, VW, VH); g.save(); g.beginPath(); g.rect(RX0 - 1, RY0 + 1, RX1 - RX0 + 2, RY1 - RY0 - 1); g.clip(); (LORD[v] || DRESS[theme][v])(g); trim(g, theme, v); // 壁ぎわの影をもう一度
   let q = g.createLinearGradient(0, RY0, 0, RY0 + 22); q.addColorStop(0, 'rgba(6,6,14,0.62)'); q.addColorStop(1, 'rgba(6,6,14,0)'); g.fillStyle = q; g.fillRect(0, RY0, VW, 24); q = g.createLinearGradient(0, RY1 - 14, 0, RY1); q.addColorStop(0, 'rgba(6,6,14,0)'); q.addColorStop(1, 'rgba(6,6,14,0.5)'); g.fillStyle = q; g.fillRect(0, RY1 - 14, VW, 16); g.restore(); memo.push({ key, m }); if (memo.length > 4) memo.shift(); return m; }
 // 浅い水のあるところ（しぶきと波紋が立つ）。ice は氷の上
 export function wetAt(theme, v, x, y) { if (v === 'gama') return PONDS.some(([a, b, rx, ry]) => ((x - a) / rx) ** 2 + ((y - b) / ry) ** 2 < 0.94); if (theme === 'bamboo' && v === 2) return Math.abs(y - streamY(x)) < 11 && Math.abs(x - CX) > 22; if (theme === 'grave' && v === 2) return PUD.some(([a, b, rx, ry]) => ((x - a) / rx) ** 2 + ((y - b) / ry) ** 2 < 0.9); return false; }
