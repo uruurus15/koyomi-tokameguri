@@ -6,6 +6,7 @@ import { startFest, festStep } from './fest.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
 export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
+export const ALT = { beetle: 'moth', eater: 'shade' }; // 二度目から入れかわりに出る主
 const LV0 = { boss: 1, foe: 1, lives: 3, heart: 0.4, hit: 1, refill: 0.25 };
 export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
@@ -50,7 +51,7 @@ function newPlayer(pt, maxHp) {
 export function newGame(stage, opts = {}) {
   const def = DEF(stage), L = level(stage);
   const lv = opts.lv || LV0, s = {
-    lv, lives: lv.lives, stage, def, L, w: L.w, h: L.h, tiles: L.tiles.slice(), broken: {}, crumbling: {},
+    lv, alt: !!opts.alt, lives: lv.lives, stage, def, L, w: L.w, h: L.h, tiles: L.tiles.slice(), broken: {}, crumbling: {},
     seed: 1000 + stage * 77 + (opts.seed || 0), f: 0, timeF: 0, in: 0, prevIn: 0, pressed: 0,
     ab: Object.assign({}, def.ab, opts.ab || {}),
     p: newPlayer(L.start, opts.maxHp || 4), eff: opts.eff || {}, runV: PHYS.run, chgN: 30, gain: 1, pow: 0, darkV: def.dark, musubi: 0, over: null, frog: null, trail: [], fruits: opts.fruits || [], have: opts.have || [],
@@ -798,10 +799,10 @@ function checkArena(s) {
     s.arenaT = 0; s.hangs = makeHangs(s);
     // 門がプレイヤーに重なっていたら押し出す
     if (s.p.x < x0 + T) s.p.x = x0 + T + 1;
-    const def = BOSS[s.def.boss];
-    const b = { type: s.def.boss, isBoss: true, name: def.name, hp: Math.round(def.hp * (s.hard ? 1.4 : 1)), maxHp: Math.round(def.hp * (s.hard ? 1.4 : 1)), w: def.w, h: def.h, x: (L.boss.x + 0.5) * T - def.w / 2, y: (L.boss.y + 1) * T - def.h, vx: 0, vy: 0, face: -1, t: 0, flash: 0, hitId: -1, dead: false, harm: false };
+    const kind = (s.alt && ALT[s.def.boss]) || s.def.boss, def = BOSS[kind];
+    const b = { type: kind, isBoss: true, name: def.name, hp: Math.round(def.hp * (s.hard ? 1.4 : 1)), maxHp: Math.round(def.hp * (s.hard ? 1.4 : 1)), w: def.w, h: def.h, x: (L.boss.x + 0.5) * T - def.w / 2, y: (L.boss.y + 1) * T - def.h, vx: 0, vy: 0, face: -1, t: 0, flash: 0, hitId: -1, dead: false, harm: false };
     if (def.fly) b.y = (L.boss.y + 0.5) * T - def.h / 2;
-    b.hp = b.maxHp = Math.round(b.maxHp * s.lv.boss);
+    b.hp = b.maxHp = Math.round(b.maxHp * s.lv.boss * (kind !== s.def.boss && s.lv.altK || 1));
     if (s.bossKeep) b.hp = Math.min(b.maxHp, s.bossKeep); // やり直しでは、与えた傷がおおかた残っている
     def.init(s, b);
     s.boss = b;

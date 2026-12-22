@@ -10,7 +10,7 @@ export const PLACES = {
   koudou: { name: 'ともしび坑道', short: '坑道', lamp: '底のしるべ灯', stages: [
     { name: '苔むす入口', give: 'djump', need: [], goal: '坑道の奥の主を倒す' },
     { name: '溶鉱の炉', give: 'lamp', need: ['dash', 'djump'], goal: '炉の番人を倒す' },
-    { name: '深淵の灯台', give: null, need: ['claw', 'lamp'], goal: '闇を喰うものを倒す' } ] },
+    { name: '深淵の灯台', give: null, need: ['claw', 'lamp'], goal: '灯台に巣くうものを倒す' } ] },
   niwa: { name: '庭守の庭', short: '庭', lamp: '若葉のしるべ灯', stages: [
     { name: '朝露の庭', give: 'frog', need: [], goal: '虫の群れから社の灯を守りきる' },
     { name: '月夜の大群', give: null, need: ['lamp'], goal: '夜の大群と親玉を追い払う' } ] },

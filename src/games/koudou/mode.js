@@ -21,7 +21,7 @@ export function toKeys(b) {
 }
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newGame(NATIVE[cfg.stage], { eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
+  const s = newGame(NATIVE[cfg.stage], { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }

@@ -561,7 +561,7 @@ export function createRenderer(ctx) {
       if (b.type === 'golem') L(cx(b), b.y + 19, 70, 0.8);
       else if (b.type === 'moth') L(cx(b), cy(b), 60, 0.6);
       else if (b.type === 'eater') L(cx(b), cy(b), 72, 0.75 * (b.alpha || 0));
-      else if (b.type === 'shade') L(cx(b), cy(b), 46, 0.5);
+      else if (b.type === 'shade') L(cx(b), cy(b), 70, 0.8);
       else L(cx(b), cy(b), 50, 0.5);
     }
     // 液体（溶岩・水晶の光）

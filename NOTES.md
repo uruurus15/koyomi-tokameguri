@@ -163,3 +163,4 @@
    - 2026.12.23g: 食堂の客を十二の種に（狸・鹿・うり坊・ふくろう・羊を追加、guests.js の extraEars/extraFace）。顔ぶれ帳 `src/kao.js`（sv.kao、どの種にも5皿で抹茶の衣）。客の番号は日の種から始まる。tests/kao.mjs
    - 2026.12.23h: 掘り場二段目の主を「鈴鳴り百足」に（`mukade.js` 動き・`mukadeview.js` 絵。STAGES の lord で主を選ぶ。落ちて走る/火の玉/巻きつき=三度斬ってはがす）。主は十三人。墨の衣は BOSS_KEYS.length。tests/mukade.mjs
    - 2026.12.23i: 2026.12.23i: 庭2に別の主「鎌入道」（sim.js の kama、女王バチを一度しずめると出る。扇の薙ぎ・返す刀・道の先への跳び。終わらない夜は三体で巡る。tests/kama.mjs）。掘り場の岩を深さで描き分け（soil.js dressRock: 苔→縞と化石→青い筋→光る地衣→焼け割れ）
+   - 2026.12.23j: 2026.12.23j: 坑道の岩の中の見もの（sites.js が置ける場所をさがし、buried.js が描く。モグラの家・ネズミの鍛冶場・晶洞・灯籠町など。飾りだけ）。坑道の別の主: 一段目「銀粉の大蛾」・三段目「灯守の影」（bosses.js の moth/shade、大技は great.js、入れかえは sim.js の ALT、強さは balance の altK）。主の端の動きは clampBoss が壁から16内側に押しもどすので、「壁に着いた」の判定は20内側で見る。主は十六人。tests/sites.mjs, koulord.mjs

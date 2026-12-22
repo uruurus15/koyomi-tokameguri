@@ -11,7 +11,7 @@ import { SIGHTS, SIGHT_N, hasSight, sightCount, sightPic } from './sights.js';
 import { keyName } from './core/input.js';
 import { newHero, drawHero, setWear } from './hero.js';
 
-const PAIR = { kama: 'queen', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
+const PAIR = { kama: 'queen', moth: 'beetle', shade: 'eater', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
 // 記録がつく前の保存では、越えた段の主（一人だけの段）をしずめたことにして読む
 export function foeOf(sv, id) {
   const q = (sv.foes || {})[id], b = BOSSES[id]; if (q && q.won) return q; const past = b.place === 'final' ? sv.won : !PAIR[id] && (sv.clear[b.place] > b.st || sv.lit[b.place]);
@@ -19,14 +19,14 @@ export function foeOf(sv, id) {
 }
 export const foeCount = sv => BOSS_KEYS.filter(id => foeOf(sv, id).won).length;
 // 二人のどちらかが出る段で、まだしずめていない方を先に。どちらも同じなら半々
-export function pickAlt(sv, st, place = 'kairou') { if (place === 'niwa') return !!(st === 1 && foeOf(sv, 'queen').won && (!foeOf(sv, 'kama').won || Math.random() < 0.5)); const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
+export function pickAlt(sv, st, place = 'kairou') { if (place !== 'kairou') { const q = { niwa1: ['queen', 'kama'], koudou0: ['beetle', 'moth'], koudou2: ['eater', 'shade'] }[place + st]; return !!(q && foeOf(sv, q[0]).won && (!foeOf(sv, q[1]).won || Math.random() < 0.5)); } const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
 
 let sel = 'beetle';
 const placeName = b => (b.place === 'final' ? '奥の院' : `${PLACES[b.place].short}　${PLACES[b.place].stages[b.st].name}`);
 const heardList = (q, id) => { const h = Object.keys(WORD_KIND).filter(k => q.heard && q.heard[k]); return h.length ? `<ul class="heard">${h.map(k => `<li><i>${WORD_KIND[k]}</i>${FOE_WORDS[id][k]}</li>`).join('')}</ul>` : ''; };
 export function foePage(sv) {
   const b = BOSSES[sel], q = foeOf(sv, sel), met = q.met > 0;
-  return `<p class="fnote top">しずめた主　<b>${foeCount(sv)} / ${BOSS_KEYS.length}</b>　回廊と庭には、主がふたりいる間がある。まだしずめていない方が、先に出てくる。</p><div class="foes"><div class="fgrid">${BOSS_KEYS.map(id => { const o = foeOf(sv, id); return `<button class="fc ${id === sel ? 'on' : ''} ${o.won ? 'won' : o.met ? 'met' : 'un'}" data-foe="${id}" style="--c:${BOSSES[id].c}"><canvas width="170" height="150"></canvas><b>${o.met ? BOSSES[id].name : '？？？'}</b>${o.won ? '<i>鎮</i>' : ''}</button>`; }).join('')}</div>
+  return `<p class="fnote top">しずめた主　<b>${foeCount(sv)} / ${BOSS_KEYS.length}</b>　主がふたりいる間がある。まだしずめていない方が、先に出てくる。</p><div class="foes"><div class="fgrid">${BOSS_KEYS.map(id => { const o = foeOf(sv, id); return `<button class="fc ${id === sel ? 'on' : ''} ${o.won ? 'won' : o.met ? 'met' : 'un'}" data-foe="${id}" style="--c:${BOSSES[id].c}"><canvas width="170" height="150"></canvas><b>${o.met ? BOSSES[id].name : '？？？'}</b>${o.won ? '<i>鎮</i>' : ''}</button>`; }).join('')}</div>
     <div class="fbig" style="--c:${b.c};--d:${b.d}"><canvas id="foe-big" width="560" height="470"></canvas><div><small>${met ? b.sub : placeName(b)}</small><h3>${met ? b.name : '？？？'}</h3>${met ? `<p class="fsay">${b.say}。</p><p><b>見きわめ</b>　${b.tip}。</p>${heardList(q, sel)}<p class="frec">${placeName(b)}　出会い ${q.met}　しずめた ${q.won}${q.best ? `　最も早く ${q.best}秒` : ''}</p>` : '<p>まだ出会っていない。</p>'}</div></div></div>`;
 }
 const paint = (c, id, f, s, dark) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); const k = c.width / 300 * s; g.setTransform(k, 0, 0, k, c.width / 2, c.height * (s > 1.05 ? 0.55 : 0.52)); g.save(); BOSS_ART[id](g, f, {}); g.restore(); if (dark) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#2a1826'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; } };

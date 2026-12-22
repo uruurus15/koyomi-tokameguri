@@ -1,9 +1,9 @@
 // great.js — 坑道の主の大技。体力が半分を切ると出し、しのぐと「崩れ」て大きな隙ができる（DOM 非依存）
 import { cx, cy, clamp, shoot, snd, fx, rnd } from './core.js';
 
-export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光' };
+export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光', moth: '銀粉の渦', shade: '影の早駆け' };
 export const BREAK_T = 105, BREAK_DMG = 1, GREAT_CD = 660; // 崩れの長さ・崩れのあいだに増える傷・次の大技まで
-const REST = { beetle: 'idle', golem: 'walk', eater: 'hover' }; // この構えのときに入る
+const REST = { beetle: 'idle', golem: 'walk', eater: 'hover', moth: 'move', shade: 'move' }; // この構えのときに入る
 const warn = (s, x, y, w, h, t, kind) => s.warns.push({ x, y, w, h, t, t0: t, kind });
 
 function fall(s, b) { // 崩れる
@@ -13,7 +13,24 @@ function fall(s, b) { // 崩れる
 export function breakBoss(s, b, t, cd) { fall(s, b); b.great.t = t; b.great.cd = cd; b.boxes = null; b.squash = 0; b.wobble = 0; }
 function waves(s, b, v) { for (const d of [-1, 1]) shoot(s, { x: cx(b) + d * 20, y: s.arena.floor - 6, w: 14, h: 12, vx: d * v, kind: 'wave', life: 150 }); }
 
+const sink = (s, b, G, A) => { b.y += 2 + (G.v = (G.v || 0) + 0.3); if (b.y + b.h >= A.floor) { b.y = A.floor - b.h; fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); fall(s, b); } };
 const MOVE = {
+  // 天井の真ん中から、銀粉を渦に巻いて降らせる。腕のあいだを歩いてかわす。舞いつかれると床に落ちる
+  moth(s, b, G, A) {
+    const mx = (A.x0 + A.x1) / 2 - b.w / 2, my = A.top + 40; b.flap = (b.flap || 0) + (G.k === 'spin' ? 2 : 1); b.harm = G.k === 'sink'; b.state = G.k === 'prep' ? 'fanPrep' : 'rest'; if (G.k !== 'sink') { b.x += (mx - b.x) * 0.08; b.y += (my - b.y) * 0.08; }
+    if (G.k === 'prep') { if (G.t <= 0) { G.k = 'spin'; G.t = 250; G.a = rnd(s) * 6.28; G.d = rnd(s) < 0.5 ? 1 : -1; } }
+    else if (G.k === 'spin') { if (G.t > 30 && G.t % 9 === 0) { G.a += 0.235 * G.d; if (G.t === 135) G.d *= -1; for (let i = 0; i < 3; i++) { const a = G.a + i * 2.0944; if (Math.sin(a) > -0.25) shoot(s, { x: cx(b) - 4, y: cy(b), w: 7, h: 7, vx: Math.cos(a) * 1.75, vy: Math.sin(a) * 1.75, kind: 'shard', life: 240 }); } if (G.t % 27 === 0) snd(s, 'shards'); } if (G.t <= 0) G.k = 'sink'; }
+    else sink(s, b, G, A);
+  },
+  // 壁から壁へ三度駆けぬける。低い影は跳び、高い影は下でやりすごす。さいごは頭の上から降ってくる
+  shade(s, b, G, A) {
+    const p = s.p; b.state = 'dashPrep';
+    if (G.k === 'prep') { b.harm = false; if (G.t <= 0) { G.k = 'aim'; G.n = 0; G.t = 0; G.side = cx(p) < (A.x0 + A.x1) / 2 ? 1 : -1; } }
+    else if (G.k === 'aim') { if (!G.set) { if (G.n >= 3) { G.k = 'over'; G.t = 46; G.lock = false; return; } G.low = G.n !== 1; G.y = G.low ? A.floor - b.h - 1 : A.floor - b.h - 40; G.set = true; G.t = 44; b.harm = false; warn(s, A.x0, G.y + 2, A.x1 - A.x0, b.h - 4, 44, 'beam'); snd(s, 'charge'); } b.x += ((G.side < 0 ? A.x0 + 16 : A.x1 - 16 - b.w) - b.x) * 0.24; b.y += (G.y - b.y) * 0.24; b.face = -G.side; if (G.t <= 0) { G.k = 'dash'; G.set = false; b.vx = -G.side * 9; b.harm = true; b.y = G.y; snd(s, 'whoosh'); s.shake = 6; } }
+    else if (G.k === 'dash') { b.state = 'dash'; b.x += b.vx; b.face = Math.sign(b.vx); if ((b.vx < 0 && b.x < A.x0 + 20) || (b.vx > 0 && b.x + b.w > A.x1 - 20)) { b.vx = 0; G.n++; G.side *= -1; G.k = 'aim'; G.t = 0; } }
+    else if (G.k === 'over') { b.harm = false; if (G.t > 24) { b.x += (clamp(cx(p) - b.w / 2, A.x0 + 16, A.x1 - 16 - b.w) - b.x) * 0.3; b.y += (A.top + 24 - b.y) * 0.25; } else if (!G.lock) { G.lock = true; warn(s, b.x - 4, A.top, b.w + 8, A.floor - A.top, 24, 'drop'); } if (G.t <= 0) { G.k = 'sink'; G.v = 5; b.harm = true; snd(s, 'whoosh'); } }
+    else { sink(s, b, G, A); if (G !== b.great) waves(s, b, 2.7); }
+  },
   // 壁をのぼって天井を転がり、真上から落ちてくる。ひっくり返って起き上がれない
   beetle(s, b, G, A) {
     const L = A.x0 + 16, R = A.x1 - 16 - b.w, sp = 4.2;

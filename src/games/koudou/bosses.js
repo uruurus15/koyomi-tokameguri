@@ -75,7 +75,7 @@ export const BOSS = {
 
   // ステージ2: 水晶羽の大蛾
   moth: {
-    name: '水晶羽の大蛾', sub: '水晶の鉱脈の主', hp: 26, w: 34, h: 24, fly: true,
+    name: '銀粉の大蛾', sub: '苔の闇を舞うもの', hp: 26, w: 34, h: 24, fly: true,
     init(s, b) { b.state = 'move'; b.t = 60; b.tx = b.x; b.ty = b.y - 30; },
     update(s, b) {
       const A = s.arena, p = s.p, ph2 = b.hp <= b.maxHp / 2;
@@ -281,7 +281,7 @@ export const BOSS = {
 
 // ステージ5の主: 灯守の影（灯守の動きをまねる。横一文字の突進・灯弾の扇・二段目は火の雨）
 BOSS.shade = {
-  name: '灯守の影', sub: '夜明けの帰り道に立つもの', hp: 34, w: 16, h: 24, fly: true,
+  name: '灯守の影', sub: '灯台に立ちつづけるもの', hp: 34, w: 20, h: 30, fly: true,
   init(s, b) { b.state = 'move'; b.t = 50; b.tx = b.x; b.ty = b.y - 30; },
   update(s, b) {
     const A = s.arena, p = s.p, ph2 = b.hp <= b.maxHp / 2;
@@ -294,8 +294,8 @@ BOSS.shade = {
         if (b.t <= 0) {
           const r = rnd(s);
           if (r < 0.38) { b.state = 'dashPrep'; b.t = 42; b.dy = clamp(p.y + 2, A.top + 30, A.floor - b.h - 2); const left = cx(p) > (A.x0 + A.x1) / 2; b.side = left ? -1 : 1; warn(s, A.x0, b.dy + b.h / 2 - 5, A.x1 - A.x0, 10, 42, 'beam'); snd(s, 'charge'); }
-          else if (r < 0.72 || !ph2) { b.state = 'fanPrep'; b.t = 26; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
-          else { b.state = 'rain'; b.t = 46; }
+          else if (r < 0.7) { b.state = 'fanPrep'; b.t = 26; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
+          else { b.state = 'march'; b.t = 64; b.side = cx(p) < cx(b) ? 1 : -1; snd(s, 'growl'); }
         }
         break;
       }
@@ -315,13 +315,12 @@ BOSS.shade = {
           snd(s, 'shards'); b.state = 'move'; b.t = 48; newSpot(s, b);
         }
         break;
-      case 'rain':
-        if (b.t === 40) {
-          const xs = [cx(p)]; while (xs.length < 6) xs.push(A.x0 + 30 + rnd(s) * (A.x1 - A.x0 - 60));
-          for (const x of xs) { warn(s, x - 6, A.top, 12, A.floor - A.top, 40, 'drop'); s.later.push({ t: 40, f: () => shoot(s, { x: x - 5, y: A.top + 6, w: 10, h: 10, vy: 1, grav: 0.3, kind: 'fire', life: 120 }) }); }
-          snd(s, 'chime');
+      case 'march': // 影の火の列: 端から順に立ちあがる。先頭を跳びこえる
+        if (b.t === 60) {
+          const L = A.x0 + 12, R = A.x1 - 12, n = Math.floor((R - L) / 17);
+          for (let i = 0; i < n; i++) { const x = b.side < 0 ? L + 8 + i * 17 : R - 8 - i * 17, d = 34 + i * 5; if (i % 2 === 0) warn(s, x - 8, A.floor - 30, 34, 30, d, 'floor'); s.later.push({ t: d, f: () => { const q = shoot(s, { x, y: A.floor - 15, w: 13, h: 30, kind: 'pillar', life: 13, solid: false }); q.noHit = true; if (i % 5 === 0) snd(s, 'flame'); } }); }
         }
-        if (b.t <= 0) { b.state = 'move'; b.t = 56; newSpot(s, b); }
+        if (b.t <= 0) { b.state = 'move'; b.t = 90; newSpot(s, b); }
         break;
     }
   },
