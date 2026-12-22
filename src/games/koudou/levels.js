@@ -786,7 +786,6 @@ function lead(arena) {
 
 // 初めの坑道のくぼみ: 底が3段だと素の跳び（47）では出られない。1段あげる（tests/pits.mjs で確かめる）
 { const R = LEVELS[0].rows; R[14] = R[14].slice(0, 81) + "###" + R[14].slice(84); }
-LEVELS[0].bossMul = 0.82;
 export const RUSH = [S1, S2, S3, S4, S5].map((S, i) => ({
   id: 'rush' + (i + 1), name: LEVELS[i].name, theme: LEVELS[i].theme, dark: Math.min(0.5, LEVELS[i].dark), boss: LEVELS[i].boss, par: 9999,
   ab: { dash: true, djump: true, wall: true }, reward: null, rush: true, signs: [],

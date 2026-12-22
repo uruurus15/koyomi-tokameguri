@@ -4,7 +4,7 @@ import { LEVELS, RUSH } from './levels.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
 export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
-export const LIVES = 3; // 一日に倒れてよい回数
+const LV0 = { boss: 1, foe: 1, lives: 3, heart: 0.4, hit: 1, refill: 0.25 };
 export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
 import { BOSS } from './bosses.js';
@@ -44,8 +44,8 @@ function newPlayer(pt, maxHp) {
 
 export function newGame(stage, opts = {}) {
   const def = DEF(stage), L = level(stage);
-  const s = {
-    stage, def, L, w: L.w, h: L.h, tiles: L.tiles.slice(), broken: {}, crumbling: {},
+  const lv = opts.lv || LV0, s = {
+    lv, lives: lv.lives, stage, def, L, w: L.w, h: L.h, tiles: L.tiles.slice(), broken: {}, crumbling: {},
     seed: 1000 + stage * 77 + (opts.seed || 0), f: 0, timeF: 0, in: 0, prevIn: 0, pressed: 0,
     ab: Object.assign({}, def.ab, opts.ab || {}),
     p: newPlayer(L.start, opts.maxHp || 4), eff: opts.eff || {}, runV: PHYS.run, chgN: 30, gain: 1, pow: 0, darkV: def.dark, musubi: 0, over: null, frog: null, trail: [], fruits: opts.fruits || [], have: opts.have || [],
@@ -122,6 +122,7 @@ export function applyEff(s, e, first) {
 }
 function addMeter(s, n) { s.p.meter = Math.min(99, s.p.meter + n * s.gain); }
 // お供の蛙: 通った道をついて来て、近くの敵を舌で打つ
+const FROG_BOSS = 0.3; // 主への舌の傷。1 のままだと、立っているだけで蛙が主を倒してしまう
 function frogStep(s) {
   const q = s.frog, p = s.p; if (p.onGround || !s.trail.length) { s.trail.push({ x: cx(p) - p.face * 13, y: p.y + p.h, f: p.face }); } else s.trail.push({ x: cx(p) - p.face * 9, y: p.y + p.h, f: p.face });
   if (s.trail.length > 16) s.trail.shift(); const w = s.trail[0], d = Math.hypot(w.x - q.x, w.y - q.y);
@@ -131,7 +132,7 @@ function frogStep(s) {
   let best = null, bd = FROG_R; const list = s.boss && !s.boss.dead && s.arenaT > 70 ? s.enemies.concat(s.boss) : s.enemies;
   for (const e of list) { if (e.dead || e.hittable === false || e.type === 'jar' || e.type === 'hotaru') continue; const def = e.isBoss ? BOSS[e.type] : ENEMY[e.type]; if (!def || def.noHit) continue; const k = Math.hypot(cx(e) - q.x, cy(e) - q.y + 5) - e.w / 2; if (k < bd) { bd = k; best = e; } }
   if (!best) { q.t = FROG_CD; return; }
-  q.t = 0; q.tg = { x: cx(best), y: cy(best), t: 0 }; q.face = Math.sign(cx(best) - q.x) || 1; snd(s, 'tongue'); hitEnemy(s, best, 1, 'b', 'frog');
+  q.t = 0; q.tg = { x: cx(best), y: cy(best), t: 0 }; q.face = Math.sign(cx(best) - q.x) || 1; snd(s, 'tongue'); hitEnemy(s, best, best.isBoss ? FROG_BOSS : 1, 'b', 'frog');
 }
 export const PEND_F = 160, PEND_A = 1.05;
 function updatePends(s) {
@@ -147,7 +148,7 @@ function spawnEnemies(s, first) {
     const type = SPAWN_TYPE[sp.ch];
     if (type === 'jar' && broken.has(sp.x + ',' + sp.y)) continue;
     const e = makeEnemy(type, sp.x, sp.y);
-    if (s.hard && e.hp > 1) e.hp = Math.ceil(e.hp * 1.5);
+    if (e.hp > 1 && e.hp < 90) e.hp = Math.max(1, Math.round(e.hp * s.lv.foe));
     s.enemies.push(e);
   }
   if (s.hotaruAt && !s.hotaruGot && !s.hotaruFled) { const e = makeEnemy('hotaru', s.hotaruAt.x, s.hotaruAt.y); e.gx = (s.hotaruAt.gx - 1) * T; s.enemies.push(e); }
@@ -199,7 +200,7 @@ function touchingWall(s, p, dir) {
 
 function updatePlayer(s) {
   const p = s.p, I = s.in, P = s.pressed, ab = s.ab;
-  if (p.deadT > 0) { if (s.deaths >= LIVES && p.deadT <= 50) { s.over = 'lose'; return; } if (--p.deadT === 0) respawn(s); return; }
+  if (p.deadT > 0) { if (s.deaths >= s.lives && p.deadT <= 50) { s.over = 'lose'; return; } if (--p.deadT === 0) respawn(s); return; }
   if (p.hazT > 0) {
     if (--p.hazT === 0) { p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = p.vy = 0; p.inv = Math.max(p.inv, 50); p.dashT = 0; }
     return;
@@ -376,7 +377,7 @@ export function hurt(s, dmg, srcX, haz) {
   if (p.deadT || p.hazT) return;
   if (s.god && !haz) return;
   if (p.inv > 0 && !haz) return;
-  p.plunge = false;
+  p.plunge = false; if (!haz && s.arena && !s.bossDone) dmg *= s.lv.hit;
   if (!(p.inv > 0 && haz) && !s.god) p.hp -= dmg;
   s.hitstop = 7; s.shake = 12; snd(s, 'hurt'); fx(s, 'hurt', { x: cx(p), y: cy(p) });
   if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain, broken: true });
@@ -441,7 +442,7 @@ function respawn(s) {
   const np = newPlayer({ x: 0, y: 0 }, p.maxHp);
   Object.assign(p, np, { x: c.x, y: c.y, lastSafe: { x: c.x, y: c.y }, meter: p.meter, face: 1, inv: 40 });
   s.projs = []; s.warns = []; s.later = [];
-  if (s.arena && !s.bossDone) { if (s.boss) s.bossKeep = Math.min(s.boss.maxHp, Math.ceil(s.boss.hp + s.boss.maxHp * 0.25)); s.arena = null; s.boss = null; s.arenaT = 0; s.darkBoost = 0; }
+  if (s.arena && !s.bossDone) { if (s.boss) s.bossKeep = Math.min(s.boss.maxHp, Math.ceil(s.boss.hp + s.boss.maxHp * s.lv.refill)); s.arena = null; s.boss = null; s.arenaT = 0; s.darkBoost = 0; }
   spawnEnemies(s, false);
   s.broken = {}; s.crumbling = {};
   for (const c of s.carts) { c.x = c.a; c.st = 'idle'; c.v = 0; c.t = 0; c.wait = false; }
@@ -623,8 +624,8 @@ function hitEnemy(s, e, dmg, dir, kind) {
   if (def.onHit && def.onHit(s, e)) { snd(s, 'hit'); if (dir === 'd' && kind === 'slash') pogo(s); return true; }
   e.hp -= dmg; e.flash = 8; s.hits++;
   // 連撃: 傷を受けずに続けて当てるほど灯がたまる
-  s.chain++; s.chainT = 150; s.bestChain = Math.max(s.bestChain, s.chain);
-  if (s.chain >= 3) { addMeter(s, Math.min(6, s.chain - 2)); if (s.chain % 5 === 0) { fx(s, 'chain', { n: s.chain, x: cx(p), y: p.y }); snd(s, 'chain'); } }
+  if (kind === 'frog' && e.isBoss) { fx(s, 'hit', { x: cx(e), y: cy(e), dir }); snd(s, 'hit'); if (e.hp > 0) return true; } else { s.chain++; s.chainT = 150; s.bestChain = Math.max(s.bestChain, s.chain); }
+  if (s.chain >= 3 && kind !== 'frog') { addMeter(s, Math.min(6, s.chain - 2)); if (s.chain % 5 === 0) { fx(s, 'chain', { n: s.chain, x: cx(p), y: p.y }); snd(s, 'chain'); } }
   s.hitstop = Math.max(s.hitstop, e.isBoss ? 4 : 3);
   fx(s, 'hit', { x: cx(e), y: cy(e), dir });
   snd(s, e.isBoss ? 'bosshit' : 'hit');
@@ -728,7 +729,7 @@ function kill(s, e) {
   }
   if (e.type === 'jar') {
     s.brokenJars.add(e.sx + ',' + e.sy);
-    if (rnd(s) < (s.hard ? 0.18 : 0.4)) s.picks.push({ kind: 'heart', loose: true, x: cx(e) - 5, y: e.y, w: 10, h: 10, t: 0, vy: -2 });
+    if (rnd(s) < s.lv.heart) s.picks.push({ kind: 'heart', loose: true, x: cx(e) - 5, y: e.y, w: 10, h: 10, t: 0, vy: -2 });
     else dropMotes(s, e, def.mote);
   } else dropMotes(s, e, def.mote + (s.chain >= 4 ? Math.min(3, Math.floor(s.chain / 4)) : 0));
 }
@@ -747,7 +748,7 @@ function checkArena(s) {
     const def = BOSS[s.def.boss];
     const b = { type: s.def.boss, isBoss: true, name: def.name, hp: Math.round(def.hp * (s.hard ? 1.4 : 1)), maxHp: Math.round(def.hp * (s.hard ? 1.4 : 1)), w: def.w, h: def.h, x: (L.boss.x + 0.5) * T - def.w / 2, y: (L.boss.y + 1) * T - def.h, vx: 0, vy: 0, face: -1, t: 0, flash: 0, hitId: -1, dead: false, harm: false };
     if (def.fly) b.y = (L.boss.y + 0.5) * T - def.h / 2;
-    if (s.def.bossMul) b.hp = b.maxHp = Math.round(b.maxHp * s.def.bossMul);
+    b.hp = b.maxHp = Math.round(b.maxHp * s.lv.boss);
     if (s.bossKeep) b.hp = Math.min(b.maxHp, s.bossKeep); // やり直しでは、与えた傷がおおかた残っている
     def.init(s, b);
     s.boss = b;

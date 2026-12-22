@@ -37,5 +37,6 @@
 
 - `node tests/days.mjs`: 日程の全状態を調べ、1周目の最短がちょうど10日、2周目は必ず余裕ができることを確かめる
 - `node tests/place.mjs <場所> [回数]`: 自動プレイで段ごとの勝率と時間を測る
+- `node tests/course.mjs [回数]`: 基準の巡り順で、日ごとの勝率と時間を測る
 - `node tests/pits.mjs`: 坑道に、落ちたら出られない場所がないかを実際の動きで調べる
 - `node tests/campaign.mjs [組数]`: 一日目から最終夜まで、術と実を持ち越して通しで遊ばせる

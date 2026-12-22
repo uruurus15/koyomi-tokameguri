@@ -164,7 +164,7 @@ export function step(s, inp) {
   if (--s.nextOrder <= 0) {
     if (s.orders.length < MAX_ORDERS) newOrder(s);
     const elapsed = 1 - s.timeLeft / (st.time * 60);
-    s.nextOrder = Math.round(st.interval * 60 * (1 - elapsed * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
+    s.nextOrder = Math.round(st.interval * 60 * (s.eff.gap || 1) * (1 - elapsed * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
   }
   updateCat(s, st);
   // ラストオーダー: 残り LAST_T フレームから、出すたびに LAST_PTS のおまけ。残り10秒は1秒ごとに時計の音

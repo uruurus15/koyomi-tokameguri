@@ -7,9 +7,11 @@ import { B, keyName } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
+import { LEVEL } from '../../balance.js';
 bank('shokudo', SFX);
 
-export const GOAL = 300; // 三膳の評判の合計
+const LV = LEVEL.shokudo[0], effAt = eff => { const e = EFF.shokudo(eff); e.wait *= LV.wait; e.gap = LV.gap; return e; };
+export const GOAL = LV.goal; // 三膳の評判の合計
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
   if (b & (B.A | B.J)) k |= K.A; if (b & B.B) k |= K.B; if (b & B.F) k |= K.C; if (b & B.S) k |= K.S; return k;
@@ -20,7 +22,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0);
   function open(i) {
     meal = i; const m = MEALS[i], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(m.stage, cfg.seed % 9973 + i * 131, EFF.shokudo(cfg.eff), { hp, hpMax: HEARTS, offer: cfg.have[i] ? null : { id: m.offer, fr: i } }); s.fruits = cfg.fruits; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(m.stage, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, offer: cfg.have[i] ? null : { id: m.offer, fr: i } }); s.fruits = cfg.fruits; s.arts = cfg.eff.a; R.reset(); wait = 0;
     host.banner(STAGES[m.stage].name, m.name);
   }
   open(0);
@@ -48,7 +50,7 @@ export function create(ctx, cfg, host) {
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
-    get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = EFF.shokudo(eff); s.arts = eff.a; }, fail: () => { if (!over) over = 'quit'; },
+    get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) over = 'quit'; },
     get over() { return over; }, get hint() { return ''; }, scores, where: () => (s.closed ? `${MEALS[meal].name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: [s.timeLeft, STAGES[s.stage].time * 60, s.last ? '#ff7a4a' : '#ffd070', `${MEALS[meal].name[0]} ${mmss()}`], goal: `評判 ${total()} / ${GOAL}`, prog: total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
     keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],

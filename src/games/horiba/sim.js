@@ -51,7 +51,8 @@ const solid = v => v !== AIR;
 export const drillable = (s, v) => v === DIRT || v === ORE || v === GAS || v === LAVA || v === TREASURE || v === CORE || (v === HARD && s.eff.hard);
 
 export function newGame(stage, o) {
-  const st = setWorld(stage), s = { stage, st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], quakeT: 0, stones: 0 };
+  const lv = o.lv || { shell: 1, hurt: 1, worm: 1, limit: 1 }, S0 = setWorld(stage), st = { ...S0, limit: Math.round(S0.limit * lv.limit), shell: Math.round(S0.shell * lv.shell), worm: { ...S0.worm, sp: S0.worm.sp * lv.worm, wait: S0.worm.wait / lv.worm } }, s = {
+    hurtK: lv.hurt, stage, st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], quakeT: 0, stones: 0 };
   genWorld(s); const y = st.hard ? 5 : SURF - 1, cx = W >> 1;
   s.p = { x: cx * T + 8, y: y * T + 9.9, w: 11, h: 12, vx: 0, vy: 0, ground: true, face: 1, drill: null, hp: 0, maxHp: 0, oil: 0, hurt: 0, thrust: false, combo: 0, comboT: 0, heat: 0, zen: 0, atk: 0, atkCd: 0, dash: 0, dashCd: 0, eat: 0, land: 0 };
   s.p.maxHp = s.p.hp = s.eff.hp; s.p.oil = maxOil(s); if (s.eff.frog) s.pup = { x: s.p.x - 14, y: s.p.y, st: 'follow', cd: 60, t: 0 };
@@ -424,7 +425,7 @@ function updateMobs(s) {
   }
 }
 function hurt(s, dmg, why, quiet) {
-  const p = s.p; dmg = Math.round(dmg); if (dmg <= 0 || s.over) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
+  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
   if (p.hp <= 0) { p.hp = 0; p.drill = null; s.over = 'dead'; s.why = why; snd(s, 'rescue'); fx(s, 'down', { x: p.x, y: p.y }); }
 }
 

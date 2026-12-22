@@ -17,7 +17,7 @@ const LAYOUTS = [
 const DOOR_X2 = [168, 312];
 
 // ---------------- 開始 ----------------
-// opt: { plan: [{ a: 場所, n: 部屋の番号, k: 'combat'|'shop'|'boss', fr: 実の番号 }], hp, dmg, spd, cast, castK, dash, dashFull, frog, musubi, have: [実を持っているか], alt, picks: 初めに選ぶお守りの数, boons, gold, hpMul }
+// opt: { plan: [{ a: 場所, n: 部屋の番号, k: 'combat'|'shop'|'boss', fr: 実の番号 }], hp, dmg, spd, cast, castK, dash, dashFull, frog, musubi, have: [実を持っているか], alt, picks: 初めに選ぶお守りの数, boons, gold, hpK 妖の体力, numK 妖の数, bossK 主の体力, altK もう一方の主の体力, hurtK 受ける傷 }
 export function newRun(opt, seed = 1) {
   const lv = () => 0, meta = {}, maxHp = opt.hp;
   const s = {
@@ -167,7 +167,7 @@ function enterRoom(s, door) {
   const p = s.p;
   p.x = 240; p.y = 232; p.dashT = 0; p.atkT = 0; p.spT = 0; p.kx = p.ky = 0; p.inv = Math.max(p.inv, 30);
   if (door.kind === 'combat') {
-    const budget = A.budget[s.roomNo] * (1 + 0.04 * s.roomNo) * (door.trial ? 1.45 : 1);
+    const budget = A.budget[s.roomNo] * (s.opt.numK || 1) * (1 + 0.04 * s.roomNo) * (door.trial ? 1.45 : 1);
     if (door.trial) fx(s, 'toast', { text: '試しの鳥居: 妖が多い。祓えば上等のお守り' });
     s.room.waves = door.horde ? planHorde(s) : planWaves(s, budget);
     if (door.horde) { s.hordes = (s.hordes || 0) + 1; fx(s, 'toast', { text: '百鬼夜行: 妖の群れが押し寄せる。祓うほど銭が落ちる' }); }
@@ -230,7 +230,7 @@ function freeSpot(s, r, far, tries = 60) {
 function spawnEnemy(s, id, at, delay = 50) {
   const d = ENEMIES[id], A = AREAS[s.area];
   const pos = at || freeSpot(s, d.r, 95);
-  const vh = s.vows.tough ? 1.35 : 1, vd = 1, vs = s.vows.swift ? 1.2 : 1;
+  const vh = (s.vows.tough ? 1.35 : 1) * (s.opt.hpK || 1), vd = 1, vs = s.vows.swift ? 1.2 : 1;
   const e = {
     uid: s.uid++, id, x: pos.x, y: pos.y, r: d.r, hp: Math.round(d.hp * A.hpMul * vh), maxHp: Math.round(d.hp * A.hpMul * vh), spd: d.speed * vs, dmg: Math.round(d.dmg * A.dmgMul * vd),
     ai: d.ai, t: rint(s, 0, 60), state: 'idle', spawnT: delay, flash: 0, kx: 0, ky: 0, burn: 0, burnDps: 0, burnAcc: 0, frost: 0, frostK: 0, hitSwing: -1, hitSp: -1, heavy: !!d.heavy, gold: d.gold,
@@ -248,9 +248,9 @@ function spawnBoss(s) {
   const A = AREAS[s.area];
   let id = A.boss;
   if (A.alt) { const alts = s.alts || (s.alts = {}); if (alts[s.area] == null) alts[s.area] = !!s.opt.alt; if (alts[s.area]) id = A.alt; }
-  const d = BOSSES[id];
+  const d = BOSSES[id], bk = (id === A.alt && s.opt.altK) || s.opt.bossK || 1;
   const e = {
-    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp: Math.round(d.hp * (s.opt.bossMul[id] || 1)), maxHp: Math.round(d.hp * (s.opt.bossMul[id] || 1)), spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
+    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp: Math.round(d.hp * bk), maxHp: Math.round(d.hp * bk), spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
     burn: 0, burnDps: 0, burnAcc: 0, frost: 0, frostK: 0, hitSwing: -1, hitSp: -1, heavy: true, gold: 0, alpha: 1, phase: 1,
   };
   s.enemies.push(e);
