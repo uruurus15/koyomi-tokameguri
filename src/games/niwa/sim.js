@@ -24,11 +24,11 @@ export function posAt(path, d) {
   const g = path.seg[path.seg.length - 1]; return { x: g.b.x, y: g.b.y, ang: 0 };
 }
 
-export function newGame(stage, { endless = false, eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
+export function newGame(stage, { endless = false, alt = false, eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
   const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew }; if (endless) Object.assign(st, { waves: makeWaves(seed), grow: 0.17, gold: -1, pure: -1 });
   const s = {
     endless, stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
-    kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null,
+    alt, kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null,
   };
   s.paths = st.paths.map(buildPath); s.grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0)); // 0 空き 1 道 2 飾り 3 番人
   for (const pts of st.paths) for (let i = 0; i < pts.length - 1; i++) {
@@ -99,7 +99,7 @@ export function select(s, i) { if (i >= 0 && i < TOWER_KEYS.length && i !== s.se
 // ---------- 波 ----------
 function startWave(s) {
   const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
-  for (const [id, n, gap, delay, path] of s.st.waves[w]) for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm });
+  for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = id0 === 'queen' && s.alt ? 'kama' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
   if (w === s.st.gold || (s.endless && w % 5 === 3)) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
   s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
 }
@@ -278,8 +278,29 @@ function bug(s, e) {
 }
 // 親玉: 歩く → 構える（見てよけられる）→ 打つ。半分を切ると間が詰まる
 export const SLAM_R = 48, SLAM_T = 58, DIVE_T = 46;
+// 鎌入道: 前を扇に薙ぐ（怒ると返す刀でもう一度）/ 道の先へ跳んで詰める
+export const KAMA_T = 58, KAMA_BACK = 30, KAMA_R = 66, KAMA_A = 0.95, LEAP_T = 44, LEAP_N = 28, LEAP_L = 52, LEAP_R = 30;
+export const inFan = (e, x, y, pad = 0) => { const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy); if (d > KAMA_R + pad) return false; if (d < 7) return true; let a = Math.atan2(dy, dx) - e.fa; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < KAMA_A + pad / Math.max(20, d); };
+function kama(s, e, rage) {
+  const p = s.p, daze = (w, n) => { w.dizzy = Math.max(w.dizzy, n); }; e.at--;
+  if (e.act === 'walk') {
+    if (e.at > 0) return 1; const path = s.paths[e.path], room = path.total - e.d > 150; e.turn = (e.turn || 0) + 1;
+    if (e.turn % 3 === 0 && room) { e.act = 'tell'; e.how = 'leap'; e.at = LEAP_T; e.d0 = e.d; const q = posAt(path, e.d + LEAP_L); e.tx = q.x; e.ty = q.y; }
+    else { e.act = 'tell'; e.how = 'cut'; e.at = KAMA_T; e.back = false; let to = p, bd = hyp(p.x - e.x, p.y - e.y); if (bd > KAMA_R * 1.5) for (const w of s.towers) { const d = hyp(w.x - e.x, w.y - e.y); if (d < bd) { bd = d; to = w; } } e.fa = Math.atan2(to.y - e.y, to.x - e.x); }
+    snd(s, 'buzz'); return 0;
+  }
+  if (e.act === 'tell' && e.at <= 0) {
+    if (e.how === 'leap') { e.act = 'leap'; e.at = LEAP_N; snd(s, 'throw'); }
+    else { fx(s, 'reap', { x: e.x, y: e.y, a: e.fa, r: KAMA_R, back: e.back }); snd(s, 'throw'); if (inFan(e, p.x, p.y)) stunMe(s, 50, e.x, e.y); for (const w of s.towers) if (inFan(e, w.x, w.y, 4)) daze(w, 130); if (rage && !e.back) { e.back = true; e.at = KAMA_BACK; e.fa += Math.PI; } else { e.act = 'walk'; e.at = rage ? 120 : 190; } }
+  } else if (e.act === 'leap') {
+    e.d = Math.min(s.paths[e.path].total - 60, e.d + LEAP_L / LEAP_N); e.oz = Math.sin((1 - e.at / LEAP_N) * Math.PI) * 34;
+    if (e.at <= 0) { e.oz = 0; e.act = 'walk'; e.at = rage ? 90 : 140; fx(s, 'slam', { x: e.x, y: e.y, r: LEAP_R }); snd(s, 'bossdie'); if (hyp(p.x - e.x, p.y - e.y) < LEAP_R) stunMe(s, 44, e.x, e.y); for (const w of s.towers) if (hyp(w.x - e.x, w.y - e.y) < LEAP_R + 4) daze(w, 90); }
+  }
+  return 0;
+}
 function boss(s, e, E) {
   const p = s.p, rage = e.hp < e.maxHp / 2; if (rage && !e.rage) { e.rage = true; fx(s, 'rage', { x: e.x, y: e.y, name: E.name }); snd(s, 'boss'); }
+  if (E.kama) return kama(s, e, rage);
   if (E.summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % (rage ? 260 : 340) === 0 && e.act === 'walk') { for (let i = 0; i < 3; i++) spawn(s, E.summon, e.path, Math.max(0, e.d - 6 - i * 9), s.st.hp * 1.4); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
   e.at--;
   if (e.act === 'walk') { if (e.at <= 0) { e.act = 'tell'; e.at = E.summon ? DIVE_T : SLAM_T; e.tx = p.x; e.ty = p.y; snd(s, 'buzz'); } return 1; }

@@ -8,7 +8,7 @@ export function makeWaves(seed) {
   let x = (seed * 48271 + 11) & 0x7fffffff; const r = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }, out = [];
   for (let w = 0; w < LAST; w++) {
     const boss = w % 8 === 7, open = POOL.filter(q => q[3] <= w), kinds = Math.min(4, 1 + Math.floor((w + 1) / 2)), L = open.slice(), got = []; while (got.length < kinds && L.length) got.push(L.splice(Math.floor(r() * L.length), 1)[0]);
-    const budget = (10 + w * 2.4) * (boss ? 0.6 : 1), wave = boss ? [[(w >> 3) % 2 ? 'queen' : 'slug', 1, 0, 0]] : []; got.forEach((q, i) => { const n = Math.max(2, Math.min(26, Math.round(budget / got.length / q[1]))); wave.push([q[0], n, q[2], i * 120 + (boss ? 200 : 0)]); }); out.push(wave);
+    const budget = (10 + w * 2.4) * (boss ? 0.6 : 1), wave = boss ? [[['slug', 'queen', 'kama'][(w >> 3) % 3], 1, 0, 0]] : []; got.forEach((q, i) => { const n = Math.max(2, Math.min(26, Math.round(budget / got.length / q[1]))); wave.push([q[0], n, q[2], i * 120 + (boss ? 200 : 0)]); }); out.push(wave);
   }
   return out;
 }

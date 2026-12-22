@@ -16,7 +16,7 @@ export { crown };
 // 小さな虫は、動きをひと回り36フレームにそろえた絵を使い回す（数が多くても軽い）
 const LOOP = 36, W1 = TAU / LOOP, cache = new Map(), R0 = 24;
 export function drawBug(g, e, frame, P) {
-  if (e.id === 'slug' || e.id === 'queen') return oyabun(g, e, frame);
+  if (e.id === 'slug' || e.id === 'queen' || e.id === 'kama') return oyabun(g, e, frame);
   if (e.boss || e.fly && e.id === 'batta') return paint(g, e, frame, P);
   const ph = Math.floor((((frame + (e.wob || 0)) % LOOP + LOOP) % LOOP) / 2), w = e.flash > 0, key = e.id + ph + (w ? 'w' : '') + (e.under ? 'u' : e.curl > 0 ? 'c' : '');
   let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
@@ -27,6 +27,7 @@ export function drawBug(g, e, frame, P) {
 }
 // 親玉: 立ち姿のまま、のそのそ・ぶんぶん
 function oyabun(g, e, f) {
+  if (e.id === 'kama') { const x = snap(e.x), y = snap(e.y), t = e.act === 'tell', L = e.act === 'leap', z = e.oz || 0, left = t && e.how === 'cut' ? Math.cos(e.fa) < 0 : Math.cos(e.ang) < 0, q = Math.sin(f * 0.16); shadow(g, x, y + 8, 17 - z * 0.2, 6 - z * 0.07, 0.45); bossSprite(g, 'kama', x, y + 10 - z, 0.27, f, { white: e.flash > 0, flip: left, rot: t && e.how === 'cut' ? (left ? 0.2 : -0.2) * (e.back ? -1 : 1) : L ? (left ? -0.24 : 0.24) : q * 0.03, sx: t && e.how === 'leap' ? 1.12 : 1, sy: t && e.how === 'leap' ? 0.82 : L ? 1.1 : 1 + Math.abs(q) * 0.03 }); return; }
   const X = snap(e.x), Y = snap(e.y), Q = e.id === 'queen', tell = e.act === 'tell', dive = e.act === 'dive', flip = Math.cos(e.ang) < 0, w = e.flash > 0; shadow(g, X, Y + 8, Q ? 14 : 24, Q ? 5 : 7, 0.45);
   if (Q) { glow(g, X, Y - 14, 34, '#ffc83a', tell ? 0.6 : 0.3); bossSprite(g, 'queen', X, Y + 2 - (dive ? 0 : 6 + Math.sin(f * 0.1) * 2), 0.25, f * 2, { white: w, flip: !flip, rot: dive ? (Math.cos(Math.atan2(e.ly || 0, e.lx || 1)) > 0 ? 0.55 : -0.55) : tell ? Math.sin(f * 0.9) * 0.05 : Math.sin(f * 0.05) * 0.04, sy: dive ? 1.12 : 1 }); }
   else { const k = tell ? 1 : 0, q = Math.sin(f * 0.08); bossSprite(g, 'slug', X, Y + 10, 0.27, f, { white: w, flip, sx: 1 + q * 0.03 - k * 0.06, sy: 1 - q * 0.03 + k * 0.1 }); }

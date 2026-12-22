@@ -92,6 +92,29 @@ export const ART2 = {
     // 冠
     Y(g, '#ffcf3a', [-24, -70, -30, -100, -15, -86, 0, -112, 15, -86, 30, -100, 24, -70, 0, -76], { hi: 0.75, lo: 0.4, lw: 2.2, rw: 2.8 }); for (const [x, y, c] of [[-30, -101, '#ff5a78'], [0, -113, '#5ad0ff'], [30, -101, '#ff5a78']]) O(g, c, x, y, 4.6, 4.6, 0, { hi: 0.8, lw: 1.5, rim: 0 }); O(g, '#e0304c', 0, -86, 5, 6, 0, { hi: 0.8, lw: 1.5, rim: 0 }); g.restore(); mote(g, f, 12, '#ffd85a', 110);
   },
+  // ---------- 草むらの鎌入道 ----------
+  kama(g, f) {
+    const br = S(f * 0.07), sw = S(f * 0.05);
+    // 羽と腹
+    both(g, () => { form(g, () => { g.beginPath(); g.moveTo(8, 6); g.bezierCurveTo(48, 10, 66, 56, 52, 98); g.bezierCurveTo(34, 88, 16, 60, 8, 6); g.closePath(); }, '#5c9a34', [8, 6, 62, 98], { hi: 0.4, lo: 0.5, lw: 2.4, rw: 3 }); for (let i = 0; i < 4; i++) line(g, 'rgba(210,250,150,0.45)', 1.3, 14 + i * 2, 20 + i * 8, 44 - i * 2, 60 + i * 9); });
+    // あし
+    both(g, q => { for (const [x, y, c] of [[58, 98, 0], [38, 104, 1]]) { line(g, '#2c4a14', 8.4, 16, 62, x - 4, 70 + c * 6, x + br * q, y); line(g, '#8cc444', 5, 16, 62, x - 4, 70 + c * 6, x + br * q, y); } });
+    // 胴と袈裟
+    form(g, () => { g.beginPath(); g.moveTo(-19, -14); g.bezierCurveTo(-34, 20, -34, 62, -22, 92); g.quadraticCurveTo(0, 102, 22, 92); g.bezierCurveTo(34, 62, 34, 20, 19, -14); g.closePath(); }, '#3a3444', [-34, -14, 34, 100], { hi: 0.4, lo: 0.5, lw: 2.6, rw: 3.6 });
+    form(g, () => { g.beginPath(); g.moveTo(-20, -12); g.quadraticCurveTo(-32, 24, -30, 48); g.quadraticCurveTo(6, 60, 32, 78); g.quadraticCurveTo(34, 60, 32, 44); g.quadraticCurveTo(6, 28, -4, -12); g.closePath(); }, '#d8942c', [-32, -12, 34, 78], { hi: 0.5, lo: 0.45, lw: 2.2, rw: 3, tex: () => { for (let i = 0; i < 4; i++) { line(g, 'rgba(120,64,14,0.6)', 1.8, -34, 4 + i * 16, 36, 34 + i * 16); } line(g, 'rgba(120,64,14,0.6)', 1.8, -16, -12, -4, 56); line(g, 'rgba(120,64,14,0.6)', 1.8, 4, 6, 18, 70); } });
+    for (let i = 0; i <= 10; i++) { const a = 0.12 + i / 10 * 2.9; O(g, i === 5 ? '#e0402c' : '#6a3a1c', C(a) * 25, -8 + S(a) * 33, i === 5 ? 6 : 4.4, i === 5 ? 6 : 4.4, 0, { hi: 0.7, lw: 1.4, rim: 0 }); }
+    // 大鎌の腕
+    both(g, q => { g.save(); g.translate(24, 2); g.rotate(-0.06 * sw * q); line(g, '#2c4a14', 14, 0, 0, 26, 10, 44, -12); line(g, '#9ad04c', 10, 0, 0, 26, 10, 44, -12); line(g, 'rgba(230,255,180,0.6)', 2.4, 4, -2, 25, 6); O(g, '#7ab43c', 44, -13, 8.4, 8.4, 0, { hi: 0.5, lw: 2 });
+      form(g, () => { g.beginPath(); g.moveTo(37, -14); g.bezierCurveTo(40, -48, 58, -82, 92, -92); g.bezierCurveTo(76, -72, 66, -44, 54, -8); g.closePath(); }, '#7ab43c', [37, -92, 92, -8], { hi: 0.5, lo: 0.4, lw: 2.6, rw: 3 });
+      form(g, () => { g.beginPath(); g.moveTo(54, -12); g.bezierCurveTo(66, -46, 78, -72, 92, -92); g.bezierCurveTo(90, -60, 78, -26, 62, -4); g.closePath(); }, '#e8f0f4', [54, -92, 92, -4], { hi: 0.9, lo: 0.3, lw: 2, rw: 2.4 }); for (let i = 0; i < 5; i++) Y(g, '#f8ffe8', [50 + i * 5.4, -22 - i * 12, 57 + i * 5.2, -20 - i * 12, 53 + i * 5.6, -29 - i * 12], { lw: 0.9, rim: 0 }); g.restore(); });
+    // 頭
+    g.save(); g.translate(0, -48 + br * 0.8); both(g, q => { const w = S(f * 0.08 + q) * 5; line(g, '#2c4a14', 4, 8, -30, 18, -54, 38 + w, -62); line(g, '#a8d860', 2, 8, -30, 18, -54, 38 + w, -62); });
+    form(g, () => { g.beginPath(); g.moveTo(0, -34); g.bezierCurveTo(28, -38, 48, -28, 47, -10); g.bezierCurveTo(44, 10, 18, 26, 0, 34); g.bezierCurveTo(-18, 26, -44, 10, -47, -10); g.bezierCurveTo(-48, -28, -28, -38, 0, -34); g.closePath(); }, '#8ec846', [-48, -38, 48, 34], { hi: 0.55, lo: 0.45, lw: 2.8, rw: 4.4 });
+    g.fillStyle = 'rgba(240,255,200,0.55)'; oval(g, -13, -27, 10, 3.6, -0.1); g.fill(); for (const [x, y] of [[-6, -20], [6, -20], [-6, -12], [6, -12]]) { g.fillStyle = 'rgba(70,110,30,0.75)'; oval(g, x, y, 1.9); g.fill(); }
+    both(g, () => { O(g, '#f4ffd8', 30, -9, 16, 14, 0.42, { hi: 0.3, lo: 0.2, lw: 2.4, rim: 0 }); const bk = f % 190 < 6; if (bk) O(g, '#7ab43c', 30, -9, 16, 14, 0.42, { lw: 2, rim: 0 }); else { O(g, '#3c6a1c', 27, -6, 7.4, 8, 0, { hi: 0.5, lw: 1.2, rim: 0 }); g.fillStyle = '#10200a'; oval(g, 26.6, -5.4, 3.6, 5); g.fill(); g.fillStyle = '#fff'; oval(g, 30, -10, 2.4, 2.8); g.fill(); } line(g, '#1c3410', 6.4, 9, -13, 24, -25, 43, -28); g.fillStyle = 'rgba(255,140,90,0.45)'; oval(g, 28, 9, 5.4, 3); g.fill(); });
+    line(g, '#1c3410', 3, -9, 15, 0, 11, 9, 15); both(g, () => Y(g, '#5a8a28', [3, 19, 10, 21, 3, 30], { lw: 1.6, rim: 0 })); B(g, '#f4f0e4', [-8, 24, 0, 21, 8, 24, 5, 40, 0, 48, -5, 40], { lw: 1.8, lo: 0.2 }); g.restore();
+    for (let i = 0; i < 8; i++) { const t = (f * 0.008 + i / 8) % 1, x = S(i * 2.3) * 74 + S(f * 0.03 + i) * 9; g.save(); g.globalAlpha = 1 - t; g.translate(x, -90 + t * 180); g.rotate(f * 0.04 + i); Y(g, i % 2 ? '#a8d860' : '#6cae3a', [-6, 0, 0, -2.4, 7, 0, 0, 2.4], { lw: 1, rim: 0 }); g.restore(); }
+  },
   // ---------- 眠り鐘の鈴鳴り百足 ----------
   mukade(g, f) {
     const pts = []; for (let i = 0; i <= 17; i++) { const t = i / 17; pts.push([S(t * 6.4 + 0.5 + f * 0.022) * 38 * (1 - t * 0.86) * (t < 0.1 ? 0.8 : 1), 108 - t * 124]); }

@@ -162,3 +162,4 @@
    - 2026.12.23f: 主の再会のひとこと `src/foewords.js`（first/back/re/old/oni を wordFor が選ぶ。sv.foes[id].heard に残り、もののけ帖に出る）。鬼の段は角印が「鬼」で赤い火。こよみと向かいあう構図は intro.js。tests/foewords.mjs
    - 2026.12.23g: 食堂の客を十二の種に（狸・鹿・うり坊・ふくろう・羊を追加、guests.js の extraEars/extraFace）。顔ぶれ帳 `src/kao.js`（sv.kao、どの種にも5皿で抹茶の衣）。客の番号は日の種から始まる。tests/kao.mjs
    - 2026.12.23h: 掘り場二段目の主を「鈴鳴り百足」に（`mukade.js` 動き・`mukadeview.js` 絵。STAGES の lord で主を選ぶ。落ちて走る/火の玉/巻きつき=三度斬ってはがす）。主は十三人。墨の衣は BOSS_KEYS.length。tests/mukade.mjs
+   - 2026.12.23i: 2026.12.23i: 庭2に別の主「鎌入道」（sim.js の kama、女王バチを一度しずめると出る。扇の薙ぎ・返す刀・道の先への跳び。終わらない夜は三体で巡る。tests/kama.mjs）。掘り場の岩を深さで描き分け（soil.js dressRock: 苔→縞と化石→青い筋→光る地衣→焼け割れ）

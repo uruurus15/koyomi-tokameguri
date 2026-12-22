@@ -9,7 +9,7 @@ import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
 import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.js';
 import { riverLine } from './works.js';
-import { canGrow, stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach, kaguraNeed } from './sim.js';
+import { canGrow, stats, cheerR, SLAM_R, SLAM_T, KAMA_T, KAMA_BACK, KAMA_R, KAMA_A, LEAP_T, LEAP_R, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
@@ -19,6 +19,7 @@ const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGot
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { waveEnd: ['happy', 90], goldGot: ['joy', 80], goldAway: ['sad', 50], bossIn: ['wow', 70], buddy: ['happy', 50], leak: ['worry', 60], fruit: ['joy', 90], upgrade: ['happy', 40], place: ['happy', 30], musubi: ['happy', 60], multi: ['joy', 40] };
 export function createRenderer(ctx, kinds = []) {
+  const reaps = [];
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
   const parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
@@ -43,7 +44,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
       case 'spore': for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; P({ x: e.x + Math.cos(a) * d * 0.3, y: e.y + Math.sin(a) * d * 0.3, vx: Math.cos(a) * d / 30, vy: Math.sin(a) * d / 30 - 0.1, life: 40, color: 'rgba(190,120,230,0.7)', size: 2 }); } break;
       case 'kill': {
-        const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kera: '#8a5a32', batta: '#6aa83a', gold: '#ffe070' }[e.id] || '#fff';
+        const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kama: '#9ccc4a', kera: '#8a5a32', batta: '#6aa83a', gold: '#ffe070' }[e.id] || '#fff';
         if (ENEMIES[e.id].boss) { shake = 14; P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#fff4c0' }); }
         else P({ ring: true, x: e.x, y: e.y, size: 2, grow: 0.9, life: 10, color: 'rgba(255,255,255,0.8)' });
         for (let i = 0; i < (ENEMIES[e.id].boss ? 40 : 8); i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.2, vy: (Math.random() - 0.5) * 2.2 - 0.6, g: 0.06, life: 26, color: col });
@@ -90,6 +91,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'waveEnd': say(s.p.x, s.p.y - 34, '追い払った！', '#fff0a0', true, 80); break;
       case 'call': say(s.p.x, s.p.y - 34, `露 +${e.n}`, '#b8f0ff', true, 60); P({ ring: true, x: s.p.x, y: s.p.y, size: 6, grow: 3, life: 24, color: '#fff0b0' }); break;
       case 'stun': burst(e.x, e.y - 8, 10, ['#ffe070', '#ffffff'], 2.2, 24); shake = Math.max(shake, 8); break;
+      case 'reap': shake = 9; reaps.push({ ...e, k: 0 }); for (let i = 0; i < 16; i++) { const a = e.a + (Math.random() - 0.5) * 1.8, r = e.r * (0.5 + Math.random() * 0.5); P({ x: e.x + cos(a) * r, y: e.y + sin(a) * r, vx: cos(a) * 1.2, vy: sin(a) * 1.2 - 0.6, g: 0.05, life: 26, color: i % 2 ? '#a8d860' : '#fff4c0' }); } break;
       case 'slam': shake = 14; for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y + 3, size: 8 + i * 8, grow: (e.r - 10) / 18, life: 18 + i * 4, color: i ? '#e8d0a0' : '#fff4d0' }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; P({ x: e.x + cos(a) * 14, y: e.y + sin(a) * 10, vx: cos(a) * 2.6, vy: sin(a) * 2 - 1, g: 0.08, life: 30, color: i % 2 ? '#a07848' : '#d8b888', size: 2.4 }); } break;
       case 'rage': say(e.x, e.y - 22, `${e.name}が怒った！`, '#ff8060', true, 90); P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.6, life: 26, color: '#ff6040' }); burst(e.x, e.y, 16, ['#ff6040', '#ffd040'], 2.2, 26); break;
       case 'bossIn': shake = 10; break;
@@ -187,8 +189,11 @@ export function createRenderer(ctx, kinds = []) {
     if (!q.t) { ctx.globalAlpha = ok ? 0.55 : 0.25; drawTower(ctx, { id, x: q.x, y: q.y, lv: 1, ang: -1.57, anim: 0, cd: 0, kills: 0 }, frame); ctx.globalAlpha = 1; }
   }
   function tell(s) { // 親玉の構え
+    for (const q of reaps) { q.k++; const k = q.k / 13, a0 = q.a + (q.back ? 1 : -1) * 0.95, a1 = q.a + (q.back ? -1 : 1) * 0.95, h = a0 + (a1 - a0) * Math.min(1, k * 1.7); ctx.save(); ctx.globalAlpha = 1 - k; ctx.globalCompositeOperation = 'lighter'; for (const [r, w, c] of [[q.r - 4, 11, 'rgba(150,230,90,0.5)'], [q.r - 6, 5, 'rgba(240,255,200,0.9)']]) { ctx.beginPath(); ctx.arc(q.x, q.y, r, Math.min(a0, h), Math.max(a0, h)); ctx.lineCap = 'round'; stroke(ctx, c, w * (1 - k * 0.6)); } ctx.restore(); } for (let i = reaps.length - 1; i >= 0; i--) if (reaps[i].k > 13) reaps.splice(i, 1);
     const e = s.boss; if (!e || e.act !== 'tell') return;
-    if (e.id === 'slug') { const k = 1 - e.at / SLAM_T; oval(ctx, e.x, e.y, SLAM_R); ctx.fillStyle = 'rgba(255,60,30,0.16)'; ctx.fill(); stroke(ctx, `rgba(255,120,80,${0.6 + 0.4 * sin(frame * 0.5)})`, 1.4); oval(ctx, e.x, e.y, SLAM_R * k); ctx.fillStyle = 'rgba(255,80,40,0.26)'; ctx.fill(); }
+    if (e.id === 'kama' && e.how === 'leap') { const k = 1 - e.at / LEAP_T; oval(ctx, e.tx, e.ty, LEAP_R, LEAP_R); ctx.fillStyle = 'rgba(255,60,30,0.16)'; ctx.fill(); stroke(ctx, `rgba(255,120,80,${0.6 + 0.4 * sin(frame * 0.5)})`, 1.4); oval(ctx, e.tx, e.ty, LEAP_R * k, LEAP_R * k); ctx.fillStyle = 'rgba(255,80,40,0.26)'; ctx.fill(); ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.quadraticCurveTo((e.x + e.tx) / 2, (e.y + e.ty) / 2 - 30, e.tx, e.ty); stroke(ctx, 'rgba(255,220,150,0.7)', 1.2); ctx.restore(); }
+    else if (e.id === 'kama') { const k = 1 - e.at / (e.back ? KAMA_BACK : KAMA_T), fan = (r, c) => { ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, r, e.fa - KAMA_A, e.fa + KAMA_A); ctx.closePath(); if (c) { ctx.fillStyle = c; ctx.fill(); } }; fan(KAMA_R, 'rgba(255,60,30,0.18)'); stroke(ctx, `rgba(255,120,80,${0.6 + 0.4 * sin(frame * 0.5)})`, 1.4); fan(KAMA_R * k, 'rgba(255,80,40,0.28)'); }
+    else if (e.id === 'slug') { const k = 1 - e.at / SLAM_T; oval(ctx, e.x, e.y, SLAM_R); ctx.fillStyle = 'rgba(255,60,30,0.16)'; ctx.fill(); stroke(ctx, `rgba(255,120,80,${0.6 + 0.4 * sin(frame * 0.5)})`, 1.4); oval(ctx, e.x, e.y, SLAM_R * k); ctx.fillStyle = 'rgba(255,80,40,0.26)'; ctx.fill(); }
     else { const k = 1 - e.at / DIVE_T, a = Math.atan2(e.ty - e.y, e.tx - e.x), L = 190; ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); const q = ctx.createLinearGradient(0, 0, L, 0); q.addColorStop(0, 'rgba(255,70,40,0.42)'); q.addColorStop(1, 'rgba(255,70,40,0)'); ctx.fillStyle = q; ctx.fillRect(0, -13, L, 26); ctx.fillStyle = `rgba(255,220,150,${0.3 + 0.3 * k})`; ctx.fillRect(0, -13 * k, L * k, 26 * k); ctx.restore(); }
   }
   function tower(s, t) {
