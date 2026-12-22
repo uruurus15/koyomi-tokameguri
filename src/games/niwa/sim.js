@@ -3,6 +3,7 @@
 import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
+import { startFest, festStep } from './fest.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
 export { KAGURA };
 export const HOP_P = 100, HOP_L = 18;
@@ -151,7 +152,7 @@ function kill(s, e, by) {
     s.boss = null; if (s.endless) { fx(s, 'bossEnd', {}); msg(s, '親玉を追い払った。夜はまだ続く'); return; } for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
   }
 }
-function win(s) { takeFoods(s, true); s.over = 'win'; s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }
+function win(s) { takeFoods(s, true); if (s.endless || s.noFest) s.over = 'win'; else startFest(s); s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }
 function gain(s, v) { v *= 1 + 0.25 * (s.lv.dew || 0); s.dew += v; s.gotDew += v; return v; }
 function hurtLamp(s, n, x, y) { s.lives = Math.max(0, s.lives - n); s.leaks += n; snd(s, 'leak'); fx(s, 'leak', { x, y, n }); if (s.lives <= 0 && !s.over) { s.over = 'lose'; snd(s, 'lose'); } }
 function stunMe(s, t, x, y) { const p = s.p; if (p.inv > 0 || p.dash > 0 || p.dance > 0) return false; p.stun = t; p.inv = t + 50; p.atk = 0; const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 3.4; p.vy = Math.sin(a) * 3.4; snd(s, 'peb'); fx(s, 'stun', { x: p.x, y: p.y, n: t }); return true; }
@@ -214,6 +215,7 @@ function rain(s) { s.rainT = 300; const d = (26 + s.wave * 7) * (1 + 0.4 * (s.lv
 // ---------- 毎フレーム ----------
 export function step(s, b = 0, aim = null, digit = 0) {
   if (s.pend) return; if (s.over) { pick(s); s.prev = b; return; }
+  if (s.fest) { s.f++; hero(s, b & (K.L | K.R | K.U | K.D | K.A | K.S), aim); s.prev = b; if (festStep(s, reach(s) + 4, { ...IO(s), msg: t => msg(s, t) })) { takeFoods(s, true); s.over = 'win'; snd(s, 'win'); } return; }
   s.f++; if (digit) select(s, digit - 1);
   if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;

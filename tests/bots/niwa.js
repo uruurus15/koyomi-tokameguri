@@ -15,6 +15,7 @@ export function makeBot(rng, M) {
   return () => {
     const p = s.p; let b = 0; think--; const press = k => { if (!(prev & k)) b |= k; };
     const want = PLAN[pi], pressing = s.enemies.filter(e => e.d > s.paths[e.path].total * 0.62 && !e.under).length;
+    if (s.fest) { if (s.f % 40 === 0) { lag = hyp(p.x - (s.bx || 0), p.y - (s.by || 0)) < 6 ? 14 : 0; s.bx = p.x; s.by = p.y; s.bd = [B.L, B.R, B.U, B.D][Math.floor(rng() * 4)]; } if (lag > 0) { lag--; prev = 0; return { b: s.bd }; } let q = null, bv = 1e9; for (const m of s.fest.L) if (m.t >= 0) { const d = hyp(m.x - p.x, m.y - p.y) - m.v * 6; if (d < bv) { bv = d; q = m; } } if (q) { b |= go(q.x, q.y + 5, 3); if (s.eff.dash && p.dashCd <= 0 && bv > 40) press(B.S); } prev = b; return { b }; }
     const danger = s.boss && !s.boss.dead && s.boss.act === 'tell';
     if (danger && lag++ > 16) { const q = s.boss, d = hyp(p.x - q.x, p.y - q.y); if (q.id === 'slug' ? d < SLAM_R + 8 : true) { const a = q.id === 'slug' ? Math.atan2(p.y - q.y, p.x - q.x) : Math.atan2(p.y - q.y, p.x - q.x) + 1.57; b = go(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 2); if (s.eff.dash && p.dashCd <= 0 && q.at < 14) press(B.S); prev = b; return { b }; } } else if (!danger) lag = 0;
     // 置く・育てる

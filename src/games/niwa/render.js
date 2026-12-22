@@ -1,5 +1,6 @@
 // render.js — 庭守の庭の絵: 庭・こよみ・番人・虫・粒・明かり。座標は庭の単位（画面へは Z 倍）
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
+import { drawFest } from './festview.js';
 import { SS, mk, css, glow, puff, shadow, oval, rr, poly, body, stroke, dark, lite, blob, flame, clamp01 } from '../../core/art.js';
 import { bakeGarden, TH, maple, flower } from './garden.js';
 import { drawBug } from './bugs.js';
@@ -103,6 +104,8 @@ export function createRenderer(ctx, kinds = []) {
       case 'dance': for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283 * 2, r = 8 + i * 0.7; P({ x: e.x + cos(a) * r, y: e.y - 6 + sin(a) * r * 0.6, vx: -sin(a) * 1.4, vy: cos(a) * 0.8 - 0.5, life: 50, color: i % 2 ? '#ffc0d8' : '#fff0f6', size: 2, leaf: true }); } break;
       case 'rain': flash = 14; flashC = '#c8e0ff'; for (let i = 0; i < 170; i++) P({ x: cam.x + Math.random() * (CW + 30), y: cam.y - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(200,225,255,0.75)', size: 1, rain: true }); break;
       case 'win': startWin(s); break;
+      case 'mote': for (let i = 0; i < (e.v > 1 ? 14 : 5); i++) { const a = Math.random() * 6.28, v = 0.6 + Math.random() * 1.4; P({ x: e.x, y: e.y, vx: cos(a) * v, vy: sin(a) * v, life: 22, color: e.v > 1 ? '#ffe28a' : '#d0ff80', size: 1.5, add: true }); } if (e.run % 10 === 0) texts.push({ x: e.x, y: e.y - 14, s: `つづけて ${e.run}`, t: 0, life: 50, c: '#e4ffa8' }); break;
+      case 'festGoal': for (let i = 0; i < 30; i++) { const a = i / 30 * 6.28; P({ x: e.x, y: e.y - 6, vx: cos(a) * 2.6, vy: sin(a) * 2.6, life: 40, color: '#ffe28a', size: 2, add: true }); } break;
     }
   }
   function startWin(s) { winT = 1; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const v = s.grid[r][c]; if ((v !== 0 && v !== 4) || hash(c, r, 777) > 0.5) continue; const x = OX + (c + 0.5) * T + (hash(c, r, 778) - 0.5) * 10, y = OY + (r + 0.5) * T + (hash(c, r, 779) - 0.5) * 10; blooms.push({ x, y, t: -Math.round(Math.hypot(x - s.goalP.x, y - s.goalP.y) * 0.3) - 6, col: ['#ff8aa8', '#ffffff', '#ffd860', '#c8a0ff', '#ff9a60', '#8ad0ff'][Math.floor(hash(c, r, 780) * 6)] }); } burst(s.goalP.x, s.goalP.y - 14, 30, ['#ffe070', '#ffffff'], 3, 50, { add: true }); }
@@ -138,7 +141,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const b of blooms) if (b.t > 0) { const k = Math.min(1, b.t / 12); flower(ctx, b.x, b.y, 1.9 * (k < 1 ? k * 1.25 : 1 + Math.max(0, 0.25 - (b.t - 12) * 0.03)), b.col); }
     if (!s.over) drawSpot(s);
     // 応援の輪
-    if (!s.over && s.towers.length) { const R = cheerR(s), n = s.towers.filter(t => t.cheer > 0.5).length; ctx.save(); ctx.setLineDash([4, 5]); ctx.lineDashOffset = -frame * 0.15; oval(ctx, p.x, p.y, R, R); ctx.strokeStyle = n ? 'rgba(255,200,220,0.55)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); if (n) glow(ctx, p.x, p.y, R, '#ffb0cc', 0.16); }
+    if (!s.over && !s.fest && s.towers.length) { const R = cheerR(s), n = s.towers.filter(t => t.cheer > 0.5).length; ctx.save(); ctx.setLineDash([4, 5]); ctx.lineDashOffset = -frame * 0.15; oval(ctx, p.x, p.y, R, R); ctx.strokeStyle = n ? 'rgba(255,200,220,0.55)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); if (n) glow(ctx, p.x, p.y, R, '#ffb0cc', 0.16); }
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const R = stats(t, s).range, a = t.cd / TOWERS.mush.rate; for (let i = 0; i < 7; i++) { const q = i * 0.9 + frame * 0.008 * (i % 2 ? 1 : -1), d = R * (0.3 + (i % 3) * 0.24); puff(ctx, t.x + cos(q) * d, t.y + sin(q) * d, R * 0.42, '#c070f0', 0.3 * a, i % 4); } }
     for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { ctx.save(); ctx.setLineDash([2, 4]); oval(ctx, t.x, t.y, stats(t, s).range); ctx.strokeStyle = 'rgba(255,230,170,0.22)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
     tell(s);
@@ -164,14 +167,14 @@ export function createRenderer(ctx, kinds = []) {
     ctx.restore();
     ctx.save(); ctx.scale(Z, Z); const X = x => x - ox, Y = y => y - oy;
     if (s.rainT > 0) { ctx.fillStyle = `rgba(40,60,110,${Math.min(0.2, s.rainT / 200)})`; ctx.fillRect(0, 0, CW, CH); }
-    drawLight(s, X, Y);
-    if (!th.dark && s.rainT <= 0) add(() => { for (let i = 0; i < 4; i++) { const k = 0.1 + 0.05 * sin(frame * 0.008 + i * 1.7); ctx.save(); ctx.translate(-20 + i * 40 - ox * 0.2, -30); ctx.rotate(0.55 + i * 0.13 + sin(frame * 0.003 + i * 2) * 0.02); ctx.globalAlpha = Math.max(0, k); ctx.drawImage(rayM.c, 0, -30, 320, 60); ctx.restore(); } });
+    drawLight(s, X, Y); if (s.fest) drawFest(ctx, s, X, Y, CW, CH, frame, !!th.dark);
+    if (!th.dark && s.rainT <= 0 && !s.fest) add(() => { for (let i = 0; i < 4; i++) { const k = 0.1 + 0.05 * sin(frame * 0.008 + i * 1.7); ctx.save(); ctx.translate(-20 + i * 40 - ox * 0.2, -30); ctx.rotate(0.55 + i * 0.13 + sin(frame * 0.003 + i * 2) * 0.02); ctx.globalAlpha = Math.max(0, k); ctx.drawImage(rayM.c, 0, -30, 320, 60); ctx.restore(); } });
     add(() => { for (const q of parts) if (q.firefly) { const a = sin(Math.min(1, q.t / q.life) * 3.14) * (0.6 + 0.4 * sin(q.t * 0.1)); glow(ctx, X(q.x), Y(q.y), 7, '#d8ff70', a); oval(ctx, X(q.x), Y(q.y), 0.8); ctx.fillStyle = `rgba(250,255,210,${Math.max(0, a)})`; ctx.fill(); } });
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const x of texts) { const k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1, y = Y(x.y) - 12 * (1 - (1 - k) ** 2) * (x.life / 50); ctx.globalAlpha = Math.min(1, (1 - k) * 2.4); ctx.save(); ctx.translate(Math.max(24, Math.min(CW - 24, X(x.x))), y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1; if (flash > 0) { ctx.globalAlpha = flash / 50; ctx.fillStyle = flashC; ctx.fillRect(0, 0, CW, CH); ctx.globalAlpha = 1; }
     ctx.restore();
-    if (!s.over && !cine) { arrows(s, ox, oy); map(s, ox, oy); bar(s); }
+    if (!s.over && !s.fest && !cine) { arrows(s, ox, oy); map(s, ox, oy); bar(s); }
   }
   // 足もとのマス: 置けるなら影絵、番人がいるなら育てる値
   function drawSpot(s) {

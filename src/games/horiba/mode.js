@@ -55,7 +55,7 @@ export function create(ctx, cfg, host) {
       return { hp: p.hp, max: p.maxHp, gauge: [p.oil, maxOil(s), '#ffb648', '油'], musubi: [s.musubi, s.eff.musubi], chips, side, happy: s.over === 'win' || !!s.fest, goal: s.fest ? `鐘の余韻　石 ${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : !cfg.rush && s.bells < 3 ? `鈴 ${s.bells}/3　深さ ${depthM(playerRow(s))}m` : cfg.rush ? cfg.goal : s.boss ? `${st.bell}の殻　あと${Math.ceil(s.shell / s.shellMax * 100)}%` : `底の${st.bell}へ　深さ ${depthM(playerRow(s))}m`, prog: Math.min(1, (playerRow(s) - SURF) / (H - 6 - SURF)), boss: s.boss && !s.over ? { name: `${st.bell}の殻`, hp: s.shell, max: s.shellMax, phase: s.shell < s.shellMax / 2 ? 2 : 1 } : null };
     },
     keys: () => (s.p.cart ? [{ k: 'J', t: '上へ曲がる' }] : [{ k: 'A', t: cartNear(s) ? 'トロッコに乗る' : '斬る・掘る' }, { k: 'J', t: '浮く', off: s.p.oil <= 0 }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '花火玉', off: !s.nBomb }, { k: 'B', t: '狐掘り', off: s.p.heat < ZEN_MAX || s.p.zen > 0 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])]),
-    report: () => (s.over === 'win' ? `掘ったます ${s.dug}　残り ${mmss(s.limit - s.f)}${s.fest ? `　鐘の余韻 石${s.fest.n}` : ''}` : `${s.over === 'dusk' ? '日が暮れた。' : ''}深さ ${depthM(s.maxRow)}m・鈴 ${s.bells}/3 まで`),
+    report: () => (s.over === 'win' ? `掘ったます ${s.dug}　残り ${mmss(s.limit - s.f)}` : `${s.over === 'dusk' ? '日が暮れた。' : ''}深さ ${depthM(s.maxRow)}m・鈴 ${s.bells}/3 まで`),
   };
   void T; return api;
 }
