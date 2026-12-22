@@ -65,14 +65,9 @@ function shortage(s) { // 焦がしたり取られたりして足りなくなっ
   for (let i = s.orders.length - 1; i >= 0; i--) { const o = s.orders[i], k = RECIPES[o.id].foods.find(q => total(s, q) < wanted(s, q)); if (!k) continue; s.orders.splice(i, 1); fx(s, 'leave', { n: o.n, calm: true }); fx(s, 'msg', { text: `${ING[k].name}が切れた。「${RECIPES[o.id].name}」は売り切れ` }); snd(s, 'no'); }
 }
 
-export function step(s, inp) {
-  s.fx = [];
-  const P = inp & ~s.prevIn; s.prevIn = inp;
-  if (s.over) return;
-  s.f++;
-  if (s.ikioi > 0) s.ikioi--;
-  const p = s.p, st = s.st;
-  // 動く
+// 歩く・疾駆。動いていれば真
+export function walk(s, inp, P) {
+  const p = s.p;
   let mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), my = ((inp & K.D) ? 1 : 0) - ((inp & K.U) ? 1 : 0);
   if (p.dashCd > 0) p.dashCd--;
   if ((P & K.S) && s.eff.dash && p.dashCd <= 0) { p.dash = 9; p.dashCd = 32; snd(s, 'dash'); fx(s, 'dash'); }
@@ -95,6 +90,17 @@ export function step(s, inp) {
     }
     p.walk++;
   }
+  return !!(mx || my);
+}
+export function step(s, inp) {
+  s.fx = [];
+  const P = inp & ~s.prevIn; s.prevIn = inp;
+  if (s.over) return;
+  s.f++;
+  if (s.ikioi > 0) s.ikioi--;
+  const p = s.p, st = s.st;
+  // 動く
+  const moved = walk(s, inp, P);
   // 持つ・置く
   if (P & K.A) interact(s);
   // 投げる
@@ -103,7 +109,7 @@ export function step(s, inp) {
   // 切る（押している間）
   const ft = facing(s);
   p.chopping = false;
-  if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
+  if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !moved) {
     p.chopping = true; ft.t++; s.chopAcc = (s.chopAcc || 0) + s.eff.chop - 1; while (s.chopAcc >= 1) { s.chopAcc--; ft.t++; } if (s.ikioi > 0 && s.f % 3 === 0) ft.t++;
     // トントン切り: 押しなおすたびに TAP_ADD 進む（TAP_GAP フレームより速い連打は数えない）。続けると「トントン拍子」で1打ごとに少しずつ増える
     if ((P & K.B) && s.f - (p.tapF ?? -99) >= TAP_GAP) {

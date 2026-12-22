@@ -16,11 +16,12 @@ const CHIPCOL = { tofu: '#fffdf4', onion: '#6cc850', aona: '#5cc048', yamaimo: '
 const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif', MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', LS = 0.5;
 
 // できごと → こよみの気持ち（顔と、その長さ）
-const FEELS = { juuDone: ['joy', 100], hot: ['happy', 40], asa: ['happy', 60], furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
+const FEELS = { festGoal: ['joy', 80], festTake: ['happy', 30], juuDone: ['joy', 100], hot: ['happy', 40], asa: ['happy', 60], furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
 import { mealBack, mealFront } from './mealview.js';
+import { createFestView } from './festview.js';
 import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 export function createRenderer(g) {
-  const H = newHero();
+  const H = newHero(), fest = createFestView(g);
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
@@ -38,7 +39,7 @@ export function createRenderer(g) {
   const push = fx => { (fxq || (fxq = [])).push(...fx); };
   function events(s) {
     for (const e of fxq ? fxq.splice(0) : s.fx) {
-      feelBy(FEELS, e.t); yoiEvent(s, e);
+      feelBy(FEELS, e.t); yoiEvent(s, e); if (s.fest) fest.onFx(e);
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'furi' || e.t === 'furiAll') for (const p of floats) if (p.fu) p.life = Math.min(p.life, 5); if (e.t === 'served') for (const p of floats) if (p.sv) p.life = Math.min(p.life, 6);
@@ -83,7 +84,7 @@ export function createRenderer(g) {
     events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
-    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); yoiBack(g, s, add); mealBack(g, s, add, label);
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label);
     // 設備の中身
     const ft0 = s.over ? null : facing(s);
     for (const t of s.tiles) {
@@ -110,10 +111,10 @@ export function createRenderer(g) {
     if (ft) { const x = OX + ft.c * T, y = OY + ft.r * T - 1.6, w = T, h = T - 3.6, p = Math.sin(f * 0.12) * 0.7 + 0.4; add(() => { g.fillStyle = 'rgba(255,240,190,0.13)'; rr(g, x, y, w, h, 2); g.fill(); }); for (const [lw, c] of [[2.8, 'rgba(70,24,10,0.9)'], [1.4, '#fff2b8']]) { g.beginPath(); for (const [a, b, sx, sy] of [[x - p, y - p, 1, 1], [x + w + p, y - p, -1, 1], [x - p, y + h + p, 1, -1], [x + w + p, y + h + p, -1, -1]]) { g.moveTo(a, b + sy * 5.4); g.lineTo(a, b); g.lineTo(a + sx * 5.4, b); } g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
     if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
     if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
-    yoiMid(g, s, add); chef(s); mealFront(g, s, add);
+    if (s.fest) fest.floor(s); yoiMid(g, s, add); chef(s); mealFront(g, s, add);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
-    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); g.restore();
+    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); if (s.fest) fest.front(s); g.restore();
     for (let i = floats.length - 1; i >= 0; i--) { const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; } p.age = (p.age || 0) + 1; const z = p.age < 6 ? 0.5 + p.age * 0.13 : p.age < 11 ? 1.28 - (p.age - 6) * 0.056 : 1, rise = Math.min(14, (70 - p.life) * 0.6); g.save(); g.globalAlpha = Math.min(1, p.life / 20); g.translate(p.x - 14, p.y - rise); g.scale(z, z); label(p.text, 0, 0, p.big ? 13 : 9, p.col); g.restore(); }
     // お祝い: 花びらと帯
     for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.x += c.vx + Math.sin((f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--; if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, c.life / 30); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1, 0.4 + Math.abs(Math.sin(c.a * 2)) * 0.6); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(-3.4, 0.4, -2, -3, 0, -1.7); g.bezierCurveTo(2, -3, 3.4, 0.4, 0, 2.8); g.fillStyle = c.col; g.fill(); g.restore(); }

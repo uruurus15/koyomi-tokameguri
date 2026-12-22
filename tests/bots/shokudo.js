@@ -186,4 +186,12 @@ function collectAll(list) {
 }
 import { B } from '../../src/core/input.js';
 // 三膳を続けて回す。人らしさ: ときどき手が止まる
-export function makeBot(rand) { let cur = null, bot = null, idle = 0; return M => { if (M.s !== cur) { cur = M.s; bot = native(); } if (cur.over) return { b: 0 }; if (idle > 0) { idle--; return { b: 0 }; } if (rand() < 0.008) idle = 20 + Math.floor(rand() * 50); const k = bot(cur); let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['A', 'A'], ['B', 'B'], ['C', 'F']]) if (k & K[a]) b |= B[q]; return { b }; }; }
+export function makeBot(rand) { let cur = null, bot = null, idle = 0; return M => { if (M.s !== cur) { cur = M.s; bot = native(); } if (cur.fest && !M.over) return { b: festBot(cur) }; if (cur.over) return { b: 0 }; if (idle > 0) { idle--; return { b: 0 }; } if (rand() < 0.008) idle = 20 + Math.floor(rand() * 50); const k = bot(cur); let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['A', 'A'], ['B', 'B'], ['C', 'F']]) if (k & K[a]) b |= B[q]; return { b }; }; }
+// おひねりの時間: いちばん近い影か落ちたものへ、床づたいに向かう
+function festBot(s) {
+  const p = s.p, F = s.fest, ok = (c, r) => { const t = s.tiles[r * 16 + c]; return !!t && t.kind === 'floor'; }, c0 = Math.floor(p.x / 24), r0 = Math.floor(p.y / 24), D = new Map([[r0 * 16 + c0, 0]]), from = new Map(), Q = [[c0, r0]];
+  while (Q.length) { const [c, r] = Q.shift(), d = D.get(r * 16 + c); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (r + b) * 16 + c + a; if (ok(c + a, r + b) && !D.has(k)) { D.set(k, d + 1); from.set(k, r * 16 + c); Q.push([c + a, r + b]); } } }
+  let q = null, bv = 1e9; for (const o of F.L) { if (o.t < 14) continue; const d = D.get(Math.floor(o.y / 24) * 16 + Math.floor(o.x / 24)); if (d == null) continue; const v = d * 12 + Math.max(0, 58 - o.t - d * 12) * 0.4 - (o.k === 'g' ? 70 : 0); if (v < bv) { bv = v; q = o; } } if (!q) return 0;
+  let k = Math.floor(q.y / 24) * 16 + Math.floor(q.x / 24), tx = q.x, ty = q.y - 3; if (k !== r0 * 16 + c0) { while (from.get(k) !== r0 * 16 + c0) k = from.get(k); tx = (k % 16 + 0.5) * 24; ty = (Math.floor(k / 16) + 0.5) * 24; }
+  let b = 0; if (tx > p.x + 3) b |= B.R; else if (tx < p.x - 3) b |= B.L; if (ty > p.y + 3) b |= B.D; else if (ty < p.y - 3) b |= B.U; return b;
+}

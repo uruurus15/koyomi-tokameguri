@@ -6,4 +6,6 @@ export const stepsOf = V => [[V.goal, 0], [V.jou, 1], [V.goku, 2]].filter(([n, i
 export const gradeOf = (V, n) => stepsOf(V).reduce((g, [need, i]) => (n >= need ? i : g), -1); // -1 = 目あてに届かない
 export const nextOf = (V, n) => stepsOf(V).find(([need]) => n < need) || null;
 // お礼の食材: 見たことのある（幻でない）食材を、蔵に少ないものから
+// おひねりに包まれている、よその食材（少ないものから）
+export function festGift(sv, n = 3) { const L = GATHER.filter(k => !FOODS[k].rare && sv.seen[k] && have(sv, k) < STOCK_MAX).sort((a, b) => have(sv, a) - have(sv, b)); return L.length ? Array.from({ length: n }, (_, i) => L[i % L.length]) : []; }
 export function thanks(sv, g) { const L = GATHER.filter(k => !FOODS[k].rare && sv.seen[k] && have(sv, k) < STOCK_MAX).sort((a, b) => have(sv, a) - have(sv, b)), out = {}; if (!L.length || !GRADES[g]) return out; for (let i = 0; i < GRADES[g].gifts; i++) { const k = L[i % L.length]; out[k] = (out[k] || 0) + 1; } return out; }
