@@ -78,7 +78,7 @@ function wisp(a, x0, y0, qx, qy, x1, y1, w) { let nx = -(qy - y0), ny = qx - x0;
 function leaf(a, x0, y0, qx, qy, x1, y1, w) { let nx = -(y1 - y0), ny = x1 - x0; const l = hypot(nx, ny) || 1; nx *= w / l; ny *= w / l; a.moveTo(x0, y0); a.quadraticCurveTo(qx + nx, qy + ny, x1, y1); a.quadraticCurveTo(qx - nx, qy - ny, x0, y0); a.closePath(); }
 
 // ---------- しっぽ ----------
-const TW = [1.5, 3.1, 4.9, 6.1, 5.7, 3.9, 0];
+const TW = [1.5, 3.2, 5, 6.2, 5.6, 3.3, 0];
 function drawTail(a, H, d, rx, ry, D, k = 1) {
   const P = [[rx, ry]]; for (const n of H.tail) P.push([rx + n.x * d * k, ry + n.y * k]);
   const at = u => { // 背骨の上の点・向き・太さ（Catmull-Rom）
@@ -92,8 +92,8 @@ function drawTail(a, H, d, rx, ry, D, k = 1) {
   const path = () => { // 毛束でぎざぎざになった輪郭
     a.beginPath(); a.moveTo(...pt(0, 1)); let pu = 0;
     for (const u of uA) { a.quadraticCurveTo(...pt((pu + u) / 2 + 0.1, 1.15), ...pt(u + 0.42, 1.13)); a.quadraticCurveTo(...pt(u + 0.26, 1.02), ...pt(u + 0.2, 0.95)); pu = u + 0.2; }
-    const e = at(5.999); a.bezierCurveTo(...pt((pu + 6) / 2 - 0.1, 1.14), ...pt(5.7, 1), e[0] + (e[2] * 2.6 + e[3] * up * 0.5) * k, e[1] + (e[3] * 2.6 - e[2] * up * 0.5) * k); const B = uB.slice().reverse(); let lu = 6;
-    for (const u of B) { if (lu === 6) a.bezierCurveTo(...pt(5.7, -1), ...pt(5.3, -1.16), ...pt(u + 0.2, -0.95)); else a.quadraticCurveTo(...pt((lu + u) / 2 + 0.25, -1.13), ...pt(u + 0.2, -0.95)); a.quadraticCurveTo(...pt(u + 0.28, -1.02), ...pt(u + 0.42, -1.13)); lu = u; }
+    const e = at(5.999); a.bezierCurveTo(...pt((pu + 6) / 2 - 0.15, up > 0 ? 1.3 : 1.12), ...pt(5.8, up > 0 ? 0.5 : 0.7), e[0] + (e[2] * 3.3 + e[3] * up * 0.9) * k, e[1] + (e[3] * 3.3 - e[2] * up * 0.9) * k); const B = uB.slice().reverse(); let lu = 6;
+    for (const u of B) { if (lu === 6) a.bezierCurveTo(...pt(5.8, up > 0 ? -0.7 : -0.5), ...pt(5.25, up > 0 ? -1.12 : -1.3), ...pt(u + 0.2, -0.95)); else a.quadraticCurveTo(...pt((lu + u) / 2 + 0.25, -1.13), ...pt(u + 0.2, -0.95)); a.quadraticCurveTo(...pt(u + 0.28, -1.02), ...pt(u + 0.42, -1.13)); lu = u; }
     a.quadraticCurveTo(...pt(lu * 0.6, -1.12), ...pt(0, -1)); a.closePath();
   };
   const tp = pt(3, up * 1), bt = pt(3, -up * 1);
@@ -192,7 +192,7 @@ function eye(a, x, y, rx, ry, q, m, lx, ly, cl, D, d) { // q: +1 = 右の目。c
 }
 const EK = [0.86, 0.79, 0.74]; // 目の大きさ: 小さく映るときは見やすく、大きな絵では控えめに
 function drawFace(a, H, o, t, f, D, d, m) {
-  const ek = o.ek ?? EK[D], ex = [lerp(-3.12, -0.98, t), lerp(3.12, 4.32, t)], rx = [lerp(1.82, 1.92, t) * lerp(1, ek, 0.68), lerp(1.82, 1.36, t) * lerp(1, ek, 0.68)], ry = 2.5 * ek, y = 1.72 + (1 - ek) * 1.5, b = H.blink, cl = m ? 0 : b < 9 ? [0.3, 0.7, 1, 1, 1, 1, 0.8, 0.5, 0.2][b] : 0, mx = lerp(0, 2.05, t), my = 4.62;
+  const ek = EK[D], ex = [lerp(-3.12, -0.98, t), lerp(3.12, 4.32, t)], rx = [lerp(1.82, 1.92, t) * lerp(1, ek, 0.68), lerp(1.82, 1.36, t) * lerp(1, ek, 0.68)], ry = 2.5 * ek, y = 1.72 + (1 - ek) * 1.5, b = H.blink, cl = m ? 0 : b < 9 ? [0.3, 0.7, 1, 1, 1, 1, 0.8, 0.5, 0.2][b] : 0, mx = lerp(0, 2.05, t), my = 4.62;
   // ほお
   for (const i of [0, 1]) { const bx = i ? lerp(4.2, 5, t) : lerp(-4.2, -2.3, t), w = i ? lerp(1.35, 0.85, t) : 1.35, hot = m === 'happy' || m === 'joy' || m === 'eat' ? 0.62 : m === 'sad' ? 0.3 : 0.46; oval(a, bx, 3.95, w, 0.82); fill(a, `rgba(255,112,104,${hot})`); if (D) { a.beginPath(); for (const j of [-0.5, 0, 0.5]) { a.moveTo(bx + j * w + 0.16, 3.62); a.lineTo(bx + j * w - 0.16, 4.2); } line(a, 'rgba(232,76,80,0.6)', 0.15); oval(a, bx - d * w * 0.45, 3.55, 0.24, 0.15, -0.4 * d); fill(a, 'rgba(255,255,255,0.85)'); } }
   for (const i of [0, 1]) {
@@ -214,18 +214,17 @@ function drawFace(a, H, o, t, f, D, d, m) {
   else if (m === 'eat') { const c = sin(f * 0.4) * 0.3; oval(a, mx, my + 0.2, 0.75 + c * 0.4, 0.4 - c * 0.3); fill(a, '#a3263a'); line(a, mouth, 0.2); }
   else if (!D) { a.beginPath(); a.moveTo(mx - 0.95, my - 0.12); a.quadraticCurveTo(mx, my + 0.85, mx + 0.95, my - 0.12); line(a, mouth, 0.4); }
   else { a.beginPath(); a.moveTo(mx - 1.05, my - 0.22); a.quadraticCurveTo(mx - 0.55, my + 0.62, mx, my); a.quadraticCurveTo(mx + 0.55, my + 0.62, mx + 1.05, my - 0.22); line(a, mouth, D ? 0.24 : 0.38); }
-  if (m === 'worry') { const sx = ex[0] - rx[0] * 1.15, sy = y - 1.5 + sin(f * 0.08) * 0.3; a.beginPath(); a.moveTo(sx, sy - 1); a.quadraticCurveTo(sx + 0.85, sy + 0.5, sx, sy + 0.75); a.quadraticCurveTo(sx - 0.85, sy + 0.5, sx, sy - 1); fill(a, 'rgba(190,234,255,0.95)'); line(a, '#5a9ad0', D ? 0.14 : 0.24); }
   // なみだ
   if (m === 'sad') { oval(a, ex[1] + rx[1] * 0.7, y + 2.2, 0.42, 0.55); fill(a, 'rgba(176,228,255,0.95)'); if (D) line(a, '#6aa6d8', 0.12); }
 }
-function drawBrows(a, t, m, D, ek = EK[D]) {
-  if (!D && !m) return; const ex = [lerp(-2.9, -0.78, t), lerp(2.9, 4.2, t)];
+function drawBrows(a, t, m, D) {
+  if (!D && !m) return; const ek = EK[D], ex = [lerp(-2.9, -0.78, t), lerp(2.9, 4.2, t)];
   for (const i of [0, 1]) { const q = i ? 1 : -1, x = ex[i], w = i ? lerp(1, 0.78, t) : 1, y = -2.7 + (1 - ek) * 2.6 - (m === 'wow' || m === 'joy' ? 0.7 : m === 'happy' ? 0.45 : 0), s = m === 'fierce' ? 0.85 : m === 'sad' || m === 'worry' ? -0.75 : m === 'hurt' ? 0.5 : -0.05; a.beginPath(); const x0 = x - q * 0.95 * w, x1 = x + q * 1.25 * w, y0 = y + s * 0.75, y1 = y - s * 0.35 + 0.3; leaf(a, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 - 0.6, x1, y1, D ? 0.26 : 0.42); fill(a, m ? '#7d2c0e' : 'rgba(150,60,20,0.8)'); }
 }
 function drawHead(a, H, o, t, f, D, d, m, back) {
   const l0 = H.lock[0].x * d, l1 = H.lock[1].x * d, lw = D ? 0.28 : 0.4, droop = m === 'hurt' || m === 'sad' || m === 'worry' ? 0.62 : o.pose === 'dash' ? 0.4 : m === 'fierce' ? -0.06 : 0, tw = H.ear > 0 ? sin(H.ear * 0.9) * 0.16 : 0;
   // 耳
-  const ear = q => { const x = lerp(q * 4.7, q > 0 ? 3.6 : -5, t) * (back ? 1 : 1), r = lerp(q * 0.26, q > 0 ? 0.2 : -0.3, t); drawEar(a, q, x, -4.9, r + q * droop + (q < 0 ? tw : tw * 0.4) - H.sl.x * d * 0.03, q > 0 ? lerp(0.96, 0.84, t) : lerp(0.96, 1, t), D, back, t); };
+  const ear = q => { const x = lerp(q * 4.7, q > 0 ? 3.6 : -5, t), r = lerp(q * 0.26, q > 0 ? 0.2 : -0.3, t); drawEar(a, q, x, -4.9, r + q * droop + (q < 0 ? tw : tw * 0.4) - H.sl.x * d * 0.03 + (o.run && !o.air ? q * (0.5 + 0.5 * cos(H.ph * 2)) * 0.11 : 0), q > 0 ? lerp(0.96, 0.84, t) : lerp(0.96, 1, t), D, back, t); };
   if (back) {
     ear(1); ear(-1); const S = sway(BKS, 1, 9, (l0 + l1) / 2), bx = -t * 3.8;
     bz(a, S); fill(a, grad(a, 0, -7.6, 0, 11, 0, C.hairL, 0.22, C.hair, 0.62, C.hair, 0.8, C.hairL, 1, C.cream)); a.save(); bz(a, S); a.clip();
@@ -259,6 +258,8 @@ function drawHead(a, H, o, t, f, D, d, m, back) {
   ringLight(a, lerp(0, 0.7, t), D);
   a.restore(); cap(); line(a, C.lnHair, lw);
   drawBrows(a, t, m, D); moonPin(a, lerp(-5.3, -4.3, t), -1.7, 1.5, D);
+  if (m === 'worry') { // 汗（髪の前に）
+    const x = lerp(5.3, 5.5, t), y = -2.1 + (f % 90) / 90 * 0.9; a.beginPath(); a.moveTo(x, y - 1.5); a.bezierCurveTo(x + 0.5, y - 0.5, x + 1.15, y + 0.1, x + 0.95, y + 0.8); a.bezierCurveTo(x + 0.7, y + 1.5, x - 0.7, y + 1.5, x - 0.95, y + 0.8); a.bezierCurveTo(x - 1.15, y + 0.1, x - 0.5, y - 0.5, x, y - 1.5); fill(a, grad(a, 0, y - 1.5, 0, y + 1.4, 0, '#ffffff', 0.5, '#c4ecff', 1, '#7cc6f2')); line(a, '#3f7fb8', D ? 0.2 : 0.32); if (D) { oval(a, x - d * 0.35, y + 0.45, 0.22, 0.34); fill(a, '#ffffff'); } }
 }
 function ringLight(a, s, D) { // 髪のつや: 上はなめらか、下は毛束でぎざぎざの帯が、ところどころ切れる
   const u = x => -5.05 + x * x * 0.066; a.beginPath();
@@ -337,7 +338,7 @@ function drawLamp(a, x, y, D, f, glows) { // 腰の灯籠（大灯を覚えて�
 // ---------- 全身 ----------
 function figure(a, H, o, f, D, d, glows) {
   const t = min(1, abs(H.cx)), sy = H.sy, back = sy < -0.5, side = t > 0.45, A = o.arts || {}, pose = o.pose || '', claw = A.claw && pose !== 'eat' && pose !== 'cry', k = clamp01(o.k ?? 0), ph = H.ph, slx = H.sl.x * d;
-  const m = o.mood || (pose === 'hurt' ? 'hurt' : pose === 'eat' ? 'eat' : pose === 'cry' ? 'sad' : H.ft > 0 ? H.fm : pose === 'dash' ? 'fierce' : o.happy ? 'happy' : H.act === 1 && H.actT < 84 && H.actT > 18 ? 'happy' : H.act === 4 && H.actT < 88 && H.actT > 16 ? 'yawn' : o.low ? 'worry' : ''), run = o.run && !o.air, bob = run ? abs(sin(ph)) * 1.15 : sin(f * 0.06) * 0.28, br = sin(f * 0.06) * 0.12;
+  const m = o.mood || (pose === 'hurt' ? 'hurt' : pose === 'eat' ? 'eat' : pose === 'cry' ? 'sad' : H.ft > 0 ? H.fm : pose === 'dash' ? 'fierce' : o.happy ? 'happy' : H.act === 1 && H.actT < 84 && H.actT > 18 ? 'happy' : H.act === 4 && H.actT < 88 && H.actT > 16 ? 'yawn' : o.low ? 'worry' : ''), run = o.run && !o.air, bob = run ? abs(sin(ph)) * 1.55 : sin(f * 0.06) * 0.28, br = sin(f * 0.06) * 0.12;
   const hip = -5.2 - bob, sh = -11 - bob, hy = -16.8 - bob - br, hx = t * 0.7 + (pose === 'dash' ? 1.6 : 0), sw = run ? sin(ph) : 0;
   // 手の位置（前の手 = 杖の手、奥の手）
   const aim = o.aim === undefined ? (back ? -1.2 : side ? 0 : 1.2) : d > 0 ? o.aim : PI - o.aim; let hf, hb, sa, fire = o.fire ?? 0.5;
@@ -367,7 +368,7 @@ function figure(a, H, o, f, D, d, glows) {
   if (!back) { tail(); head(() => { drawBackHair(a, H, d, t, D); if (t > 0.3) drawBow(a, H, d, lerp(-3, -7.4, t), 0.4, 0.62, D); }); }
   if (side || back) armBack(); if (back) armFront();
   // 足
-  const foot = q => { let x = q * 2 * (side ? 0.72 : 1), y = 0, r = 0; const p = ph + (q > 0 ? PI : 0); if (run) { if (side) { x += cos(p) * 3.4; y = -max(0, sin(p)) * 2.8; r = sin(p) > 0 ? 0.5 * -cos(p) : 0; } else y = -max(0, sin(p)) * 2.4; } if (o.air) { x += side ? (q > 0 ? 1.8 : -2) : q * 0.4; y = q > 0 ? -2.3 : -0.4; r = q > 0 ? -0.1 : 0.4; } if (pose === 'dash') { x = -(2.6 + (q > 0 ? 2.8 : 0)); y = q > 0 ? -0.8 : -2.2; r = 0.5; } if (pose === 'sit') { x = 3 + q; y = -0.4; } if ((pose === 'slash' || pose === 'cast') && !o.air && !run) { x += q * lerp(0.5, 1.3, t); r = q < 0 ? 0.12 : 0; } if (pose === 'float') { x = q * 1.7 - t * 0.6; y = q > 0 ? -1 : -0.2; r = 0.35 + sin(f * 0.13 + q) * 0.15; }
+  const foot = q => { let x = q * 2 * (side ? 0.72 : 1), y = 0, r = 0; const p = ph + (q > 0 ? PI : 0); if (run) { if (side) { x += cos(p) * 4.3; y = -max(0, sin(p)) * 3.3; r = sin(p) > 0 ? 0.65 * -cos(p) : 0; } else { x += q * -0.25 * max(0, sin(p)); y = -max(0, sin(p)) * 2.9; } } if (o.air) { x += side ? (q > 0 ? 1.8 : -2) : q * 0.4; y = q > 0 ? -2.3 : -0.4; r = q > 0 ? -0.1 : 0.4; } if (pose === 'dash') { x = -(2.6 + (q > 0 ? 2.8 : 0)); y = q > 0 ? -0.8 : -2.2; r = 0.5; } if (pose === 'sit') { x = 3 + q; y = -0.4; } if ((pose === 'slash' || pose === 'cast') && !o.air && !run) { x += q * lerp(0.5, 1.3, t); r = q < 0 ? 0.12 : 0; } if (pose === 'float') { x = q * 1.7 - t * 0.6; y = q > 0 ? -1 : -0.2; r = 0.35 + sin(f * 0.13 + q) * 0.15; }
     a.beginPath(); a.moveTo(q * 1.6, hip + 2); a.lineTo(x, y - 2.4); line(a, C.lnSkin, 2.3); a.beginPath(); a.moveTo(q * 1.6, hip + 2); a.lineTo(x, y - 2.4); line(a, C.skinD, 1.8); drawFoot(a, x, y, back && !side ? 0 : t, r, D); };
   foot(-1); foot(1);
   // 袴
@@ -409,7 +410,7 @@ function drawObiBow(a, x, y, D) { // 帯のうしろの結び
 }
 
 // 紙の大きさ（単位）: 足もとから左右 BX、上 BU、下 BD
-const BX = 30, BU = 42, BD = 13; let tmp = null;
+const BX = 30, BU = 42, BD = 13, tmp = [null, null]; // 作業用の紙（遊ぶとき用と、大きな絵用）
 const sheet = () => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d') }; };
 function paint(H, o, f, p, d) {
   const W = Math.ceil(BX * 2 * p), Hh = Math.ceil((BU + BD) * p), cv = H.cv || (H.cv = sheet()), a = cv.g; if (cv.c.width !== W || cv.c.height !== Hh) { cv.c.width = W; cv.c.height = Hh; } else { a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.globalAlpha = 1; a.clearRect(0, 0, W, Hh); }
@@ -417,7 +418,7 @@ function paint(H, o, f, p, d) {
   a.save(); a.setTransform(p, 0, 0, p, ox, oy); a.rotate(H.lean + (o.rot || 0)); a.scale(d / sqrt(H.sq), H.sq); figure(a, H, o, f, D, d, gl); const M = a.getTransform(); H.gl = gl.map(q => [(M.a * q[0] + M.c * q[1] + M.e - ox) / p, (M.b * q[0] + M.d * q[1] + M.f - oy) / p, q[2], q[3], q[4]]); a.restore();
   // 光: 左上は暖かく、右下は青むらさきへ
   a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-atop'; const lg = a.createLinearGradient(ox - 12 * p, oy - 26 * p, ox + 10 * p, oy); lg.addColorStop(0, 'rgba(255,246,214,0.2)'); lg.addColorStop(0.45, 'rgba(255,240,214,0)'); lg.addColorStop(1, 'rgba(70,30,110,0.2)'); a.fillStyle = lg; a.fillRect(0, 0, W, Hh);
-  const T = tmp || (tmp = sheet()), b = T.g; if (T.c.width < W || T.c.height < Hh) { T.c.width = max(T.c.width, W); T.c.height = max(T.c.height, Hh); }
+  const T = tmp[D > 1 ? 1 : 0] || (tmp[D > 1 ? 1 : 0] = sheet()), b = T.g; if (T.c.width < W || T.c.height < Hh) { T.c.width = max(T.c.width, W); T.c.height = max(T.c.height, Hh); }
   for (const q of H.gl) { const x = ox + q[0] * p, y = oy + q[1] * p, R = q[2] * p * 1.25, rg = a.createRadialGradient(x, y, 0, x, y, R); rg.addColorStop(0, css(q[3], 0.42)); rg.addColorStop(0.5, css(q[3], 0.15)); rg.addColorStop(1, css(q[3], 0)); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(cv.c, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = rg; b.fillRect(0, 0, W, Hh); a.globalCompositeOperation = 'screen'; a.drawImage(T.c, 0, 0, W, Hh, 0, 0, W, Hh); }
   // ふちの照り返しと、外がわの一本のふちどり
   const tint = c => { b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(cv.c, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = c; b.fillRect(0, 0, W, Hh); };

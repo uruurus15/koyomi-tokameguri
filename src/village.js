@@ -130,7 +130,7 @@ const LANTERNS = [['shokudo', -30, -52, 0.86], ['shokudo', 30, -52, 0.86], ['sho
 
 export function createVillage(sv, host) {
   if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day; let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0;
-  const frog = { x: x - 20, hop: 0, face: 1 };
+  const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, day,
     go(p) { walkTo = p; },
@@ -140,7 +140,7 @@ export function createVillage(sv, host) {
       const tx = Math.max(0, Math.min(W - VW, T.focus ? SPOT[T.focus] - 134 : x - 240 + facing * 26)); cam += (tx - cam) * 0.09;
       near = null; for (const p of ORDER) if (Math.abs(SPOT[p] - x) < 46) near = p; if (greet > 0) greet--;
       if (near && !walkTo && tap & (B.A | B.U)) host.enter(near);
-      if (sv.arts.frog) { const gx = x - facing * 24, q = gx - frog.x; if (Math.abs(q) > 5) { frog.x += Math.sign(q) * Math.min(5, 0.6 + Math.abs(q) * 0.06); frog.face = Math.sign(q); frog.hop = (frog.hop + 1) % 22; } else if (frog.hop) frog.hop = (frog.hop + 1) % 22; }
+      if (sv.arts.frog) { const gx = x - facing * 37, q = gx - frog.x; if (Math.abs(q) > 5) { frog.x += Math.sign(q) * Math.min(5, 0.6 + Math.abs(q) * 0.06); frog.face = Math.sign(q); frog.hop = (frog.hop + 1) % 22; } else if (frog.hop) frog.hop = (frog.hop + 1) % 22; }
     },
     click(mx, my) { const wx = mx + cam; for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else walkTo = p; return; } },
     draw(g) {
