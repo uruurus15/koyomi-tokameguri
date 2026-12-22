@@ -2,7 +2,7 @@
 import { T, COLS, ROWS, K, ING, RECIPES, BURN } from '../../src/games/shokudo/data.js';
 import { tile, facing } from '../../src/games/shokudo/sim.js';
 
-function native() {
+export function native() {
   let steps = [], cur = null, pressPhase = 0, reserved = new Set();
   return function bot(s) {
     if (s.over) return 0;
@@ -32,7 +32,7 @@ function near(s, list) {
 function plan(s, reserved) {
   const steps = [];
   // 手に何か持っていたら置く／捨てる
-  if (s.p.hold) { if (s.p.hold.plate) steps.push(...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); else steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
+  if (s.p.hold) { if (s.p.hold.plate) steps.push(...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); else if (s.p.hold.st === 'raw') { const k = s.p.hold.k; steps.push(...actAt(() => near(s, tilesOf(s, 'crate', t => t.ing === k)))); } else steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 焦げたものの片づけ
   for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry' || t.kind === 'board') && t.item && t.item.st === 'burn') { steps.push(...actAt(() => t), ...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 台に残っている出来上がりのお皿が注文に合えば、それを出す
@@ -74,15 +74,23 @@ function plan(s, reserved) {
       let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => pt)); cooking.push(pt);
     }
   }
-  for (const id of parts) {
-    const [k, st] = id.split(':');
-    if (st === 'cook') { const pt = pick(ING[k].cook); if (!pt) return [() => 'done']; steps.push(...actAt(crate(k)), ...actAt(() => pt)); cooking.push(pt); }
-  }
-  for (const id of parts) {
-    const [k, st] = id.split(':');
-    if (st === 'chop') { let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => asm)); }
-    if (st === 'raw') steps.push(...actAt(crate(k)), ...actAt(() => asm));
-  }
+  // 切るものが二つあるときは、先に切ってから火にかける（揚げ物を焦がさない）
+  let full = false;
+  const doCook = () => {
+    for (const id of parts) {
+      const [k, st] = id.split(':');
+      if (st === 'cook') { const pt = pick(ING[k].cook); if (!pt) { full = true; return; }; steps.push(...actAt(crate(k)), ...actAt(() => pt)); cooking.push(pt); }
+    }
+  return true; };
+  const doChop = () => {
+    for (const id of parts) {
+      const [k, st] = id.split(':');
+      if (st === 'chop') { let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => asm)); }
+      if (st === 'raw') steps.push(...actAt(crate(k)), ...actAt(() => asm));
+    }
+  return true; };
+  if (parts.filter(q => q.endsWith(':chop')).length > 1) { doChop(); doCook(); } else { doCook(); doChop(); }
+  if (full) return [() => 'done'];
   for (const j of cold) { steps.push(waitFor(() => j.pt.item && j.pt.item.st !== 'raw'), ...actAt(() => j.pt), ...actAt(() => j.sk)); cooking.push(j.sk); }
   // 皿を持って火のところを回り、じかにのせる
   steps.push(...actAt(() => asm));

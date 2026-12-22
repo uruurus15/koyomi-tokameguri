@@ -48,13 +48,15 @@ export const FRUIT_AT = {
 // ---------- 状態 ----------
 export function newSave() {
   const clear = {}; for (const k of PLACE_KEYS) clear[k] = 0; // その場所で越えた段の数（周をまたいで残る。最後の段は数えない）
-  return { v: 1, loop: 1, day: 1, clear, lit: {}, arts: {}, fruits: {}, log: [], gift: null, won: false, failed: false };
+  // stock 蔵の食材 / seen 手にしたことのある食材 / dishes 出した料理 / secrets 段ごとの幻の食材 / rep 店の評判 / bento 明日だけの力 / eve 夜の店を待っている / feast 満願の膳ができた / full 完全踏破
+  return { v: 1, loop: 1, day: 1, clear, lit: {}, arts: {}, fruits: {}, log: [], gift: null, won: false, failed: false, stock: {}, seen: {}, dishes: {}, secrets: {}, rep: 0, bento: null, eve: null, feast: false, full: false };
 }
 export const stageCount = p => PLACES[p].stages.length;
 // 次に挑む段。灯がともった場所は最後の段をもう一度（実を拾いに行ける）
 export const nextStage = (sv, p) => Math.min(sv.clear[p], stageCount(p) - 1);
-export const missing = (sv, p) => PLACES[p].stages[nextStage(sv, p)].need.filter(a => !sv.arts[a]);
-export const canEnter = (sv, p) => sv.day <= DAYS && missing(sv, p).length === 0;
+export const missing = (sv, p, st = nextStage(sv, p)) => PLACES[p].stages[st].need.filter(a => !sv.arts[a]);
+export const isOpen = (sv, p, st) => st <= nextStage(sv, p); // 越えた段へは、いつでもまた行ける（実と食材の取り残しをなくす）
+export const canEnter = (sv, p, st = nextStage(sv, p)) => isOpen(sv, p, st) && missing(sv, p, st).length === 0; // 十一日目は時が止まっていて、何度でも行ける
 export const litCount = sv => PLACE_KEYS.filter(p => sv.lit[p]).length;
 export const allLit = sv => litCount(sv) === PLACE_KEYS.length;
 export const isFinal = sv => sv.day > DAYS;
@@ -72,10 +74,12 @@ export const inTime = sv => daysNeeded(sv) <= DAYS + 1 - sv.day;
 
 export function gainFruit(sv, id) { if (sv.fruits[id]) return false; sv.fruits[id] = 1; return true; }
 
-// 1日を終える。win ならその段を越える。返り値: { art, lit, rewind, final }
-export function endDay(sv, p, win) {
-  const st = nextStage(sv, p), S = PLACES[p].stages[st], out = { place: p, stage: st, win, art: null, lit: false, rewind: false, final: false, gift: null };
-  if (win) {
+// 1日を終える。win ならその段を越える。越えた段をもう一度訪ねたときは、日が過ぎるだけ。返り値: { art, lit, rewind, final, roam }
+export function endDay(sv, p, win, st = nextStage(sv, p)) {
+  const S = PLACES[p].stages[st], out = { place: p, stage: st, win, art: null, lit: false, rewind: false, final: false, roam: false, gift: null };
+  if (isFinal(sv)) { out.roam = true; return out; } // 十一日目は日が進まない
+  sv.bento = null; // 弁当は一日かぎり
+  if (win && st === nextStage(sv, p)) {
     if (S.give && !sv.arts[S.give]) { sv.arts[S.give] = 1; out.art = S.give; }
     if (st === stageCount(p) - 1) { if (!sv.lit[p]) { sv.lit[p] = 1; out.lit = true; } } else sv.clear[p] = st + 1;
   }

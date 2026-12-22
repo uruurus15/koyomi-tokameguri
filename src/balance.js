@@ -12,6 +12,8 @@ export const LEVEL = {
   niwa: [{ hp: 0.84, boss: 0.85, spd: 1, dew: 1 }, { hp: 1.35, boss: 2, spd: 1, dew: 1 }],
   // shell 鐘の殻 / hurt 受ける傷 / worm 大ミミズの速さ / limit 日暮れまでの長さ
   horiba: [{ shell: 0.8, hurt: 0.7, worm: 0.88, limit: 1 }, { shell: 1.4, hurt: 1.4, worm: 1.1, limit: 1 }],
+  // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
+  night: { wait: 1.15, gap: 1 },
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間
   shokudo: [{ goal: 240, wait: 1.1, gap: 1 }],
   // 奥の院（回廊の値と同じ読み方）
