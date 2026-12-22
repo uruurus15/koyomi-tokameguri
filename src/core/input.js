@@ -46,8 +46,11 @@ export function bindTouch(box) {
   const move = e => { const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), R = pad.offsetWidth / 2, k = Math.min(1, R * 0.6 / (d || 1)); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; touchBits &= ~DIR; if (d > R * 0.22) { const a = Math.atan2(dy, dx); if (Math.cos(a) > 0.38) touchBits |= B.R; if (Math.cos(a) < -0.38) touchBits |= B.L; if (Math.sin(a) > 0.38) touchBits |= B.D; if (Math.sin(a) < -0.38) touchBits |= B.U; } };
   pad.addEventListener('pointerdown', e => { id = e.pointerId; pad.setPointerCapture(id); const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); e.preventDefault(); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-  const end = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; touchBits &= ~DIR; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  for (const b of box.querySelectorAll('[data-b]')) { const v = B[b.dataset.b]; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); touchBits |= v; touchTap |= v; b.classList.add('on'); e.preventDefault(); if (b.dataset.b === 'A') emit('PadOk', null); }); const up = () => { touchBits &= ~v; b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); }
+  const end = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = pad.style.transform = ''; touchBits &= ~DIR; };
+  // 左がわのどこに触れても、そこが棒の真ん中になる
+  const zone = box.querySelector('.zone'); zone.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; zone.setPointerCapture(id); const r = pad.getBoundingClientRect(); cx = e.clientX; cy = e.clientY; pad.style.transform = `translate(${cx - r.left - r.width / 2}px,${cy - r.top - r.height / 2}px)`; move(e); e.preventDefault(); });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); }); for (const q of [pad, zone]) { for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) q.addEventListener(t, end); }
+  for (const b of box.querySelectorAll('[data-b]')) { const v = B[b.dataset.b]; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); touchBits |= v; touchTap |= v; b.classList.add('on'); e.preventDefault(); if (b.dataset.b === 'A') emit('PadOk', null); }); const up = () => { touchBits &= ~v; b.classList.remove('on'); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up); }
 }
 
 export function read(noMouse) { // 1コマに1度

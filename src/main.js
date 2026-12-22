@@ -26,7 +26,8 @@ const pops = []; let sv = load(), opt = loadOpt(), mode = 'title', f = 0, V = nu
 let card = null, gain = null, fade = 0, fadeCb = null, fadeDir = 0, keyA = 0, prevBits = 0, overT = 0, back = null, shownAt = 0, playF = 0;
 
 // ---------- 大きさ・指 ----------
-function fit() { const k = Math.min(innerWidth / VW, innerHeight / VH); wrap.style.width = Math.floor(VW * k) + 'px'; wrap.style.height = Math.floor(VH * k) + 'px'; wrap.style.setProperty('--k', k); }
+function fit() { // 縦に持ったときは絵を上に寄せ、下に紙と操作盤を大きく出す
+  const k = Math.min(innerWidth / VW, innerHeight / VH), port = innerWidth < innerHeight * 0.8, R = document.documentElement.style, h = Math.floor(VH * k), top = port ? Math.round(Math.max(0, innerHeight - h) * 0.05) : 0; document.body.classList.toggle('port', port); R.setProperty('--top', top + 'px'); R.setProperty('--below', top + h + 'px'); R.setProperty('--pe', Math.max(10, innerWidth / 31) + 'px'); R.setProperty('--te', (port ? innerWidth / 28 : Math.max(10.5, k * 7)) + 'px'); wrap.style.width = Math.floor(VW * k) + 'px'; wrap.style.height = Math.floor(VH * k) + 'px'; wrap.style.setProperty('--k', k); }
 addEventListener('resize', fit); fit(); const touchy = matchMedia('(pointer: coarse)').matches; wrap.classList.toggle('touch', opt.touch ?? touchy);
 
 // ---------- 画面 ----------
