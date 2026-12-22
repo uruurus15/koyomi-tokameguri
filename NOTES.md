@@ -165,3 +165,4 @@
    - 2026.12.23i: 2026.12.23i: 庭2に別の主「鎌入道」（sim.js の kama、女王バチを一度しずめると出る。扇の薙ぎ・返す刀・道の先への跳び。終わらない夜は三体で巡る。tests/kama.mjs）。掘り場の岩を深さで描き分け（soil.js dressRock: 苔→縞と化石→青い筋→光る地衣→焼け割れ）
    - 2026.12.23j: 2026.12.23j: 坑道の岩の中の見もの（sites.js が置ける場所をさがし、buried.js が描く。モグラの家・ネズミの鍛冶場・晶洞・灯籠町など。飾りだけ）。坑道の別の主: 一段目「銀粉の大蛾」・三段目「灯守の影」（bosses.js の moth/shade、大技は great.js、入れかえは sim.js の ALT、強さは balance の altK）。主の端の動きは clampBoss が壁から16内側に押しもどすので、「壁に着いた」の判定は20内側で見る。主は十六人。tests/sites.mjs, koulord.mjs
    - 2026.12.23k: 2026.12.23k: 金の印 src/kinin.js（主と出会ってからしずめるまで無傷なら、もののけ帖の印が金。のどかでは付かない。庭は stun と leak を host.hit で傷に数える。10で白梅の衣 hakubai）。node tests/kin.mjs [回数] で主ごとの無傷の割合を測る
+   - 2026.12.23l: 2026.12.23l: 食堂の四季 src/games/shokudo/shiki.js（店の外・奥の壁・通り・寄せ植え・舞うもの）。朝と昼の膳の品・敷物・旗も yoi.js の HIRU で季節ごと。shots/shiki.js で並べて見る

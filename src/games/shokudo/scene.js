@@ -3,6 +3,8 @@ import { OX, OY, VW, VH } from './data.js';
 import { SS, mk, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, tileFill } from '../../core/art.js';
 import { LOOK, mat } from './kitchen.js';
 import { SKY, dressStreet } from './yoi.js';
+import { season } from '../../season.js';
+import * as shiki from './shiki.js';
 const L = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const W = OX, grad = (g, y0, y1, ...st) => { const q = g.createLinearGradient(0, y0, 0, y1); st.forEach((c, i) => q.addColorStop(i / (st.length - 1), c)); g.fillStyle = q; g.fillRect(-2, y0, W + 4, y1 - y0 + 0.5); };
 const ridge = (g, y, a, sd, c0, c1, h = 60, bump = 0) => { g.beginPath(); g.moveTo(-2, y + h); for (let x = -2; x <= W + 3; x += 1.5) g.lineTo(x, y - Math.sin(x * 0.09 + sd) * a - Math.sin(x * 0.21 + sd * 2) * a * 0.4 - Math.abs(Math.sin(x * 0.7 + sd)) * bump); g.lineTo(W + 3, y + h); g.closePath(); const q = g.createLinearGradient(0, y - a, 0, y + h); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fill(); };
@@ -21,27 +23,28 @@ const TIME = [
   { sky: ['#14103c', '#44286c', '#94407c', '#e07c74'], cl: '#6c3c80', far: ['#2c1c50', '#54305c'], near: ['#241840', '#3c2850'], ground: ['#4c4454', '#2c2438'], path: '#8c6c7c', roof: ['#3c1c3c', '#2c2450'], wall: '#b88c84', leaf: '#f4a4c0', lit: true, stars: 40, moon: [25, 64, 13] },
 ];
 function village(g, q) {
+  const ix = season(); q = shiki.tone(q, ix);
   grad(g, 0, 196, ...q.sky); for (let i = 0; i < (q.stars || 0); i++) { oval(g, h2(i, 1) * W, h2(i, 2) * 130, 0.3 + h2(i, 3) * 0.5); g.fillStyle = 'rgba(255,250,230,0.88)'; g.fill(); }
   if (q.moon) { const [x, y, r] = q.moon; glow(g, x, y, r * 3.6, '#c8d8ff', 0.75); ball(g, x, y, r, '#fff8d8', { lo: 0.08, lw: 0 }); for (const [a, b, c] of [[-0.3, -0.2, 0.2], [0.3, 0.3, 0.26], [0.2, -0.42, 0.13]]) { oval(g, x + a * r, y + b * r, r * c); g.fillStyle = 'rgba(220,196,140,0.4)'; g.fill(); } } if (q.sun) { const [x, y, c] = q.sun; glow(g, x, y, 40, c, 0.95); ball(g, x, y, 7, c, { lo: 0.05, lw: 0 }); }
   for (let i = 0; i < 8; i++) puff(g, h2(i, 1) * W, 74 + (i % 4) * 14, 18, q.cl, q.stars ? 0.45 : 0.85, i % 4, 8);
-  ridge(g, 164, 9, 1, ...q.far); ridge(g, 180, 6, 3, ...q.near, 60, 2); house(g, 11, 206, 1, q.roof[0], q.wall, q.lit); house(g, 37, 201, 0.82, q.roof[1], q.wall, q.lit); grass(g, 206, ...q.ground);
+  ridge(g, 164, 9, 1, ...q.far); ridge(g, 180, 6, 3, ...q.near, 60, 2); house(g, 11, 206, 1, q.roof[0], q.wall, q.lit); house(g, 37, 201, 0.82, q.roof[1], q.wall, q.lit); shiki.roofs(g, q, ix); grass(g, 206, ...q.ground);
   g.beginPath(); g.moveTo(22, 206); g.bezierCurveTo(30, 220, 6, 236, 14, VH); g.lineTo(44, VH); g.bezierCurveTo(30, 240, 40, 222, 27, 206); g.closePath(); g.fillStyle = q.path; g.fill(); for (let i = 0; i < 9; i++) { oval(g, 17 + h2(i, 8) * 16 + (i - 4) * 0.4, 216 + i * 6, 1.7, 0.8); g.fillStyle = i % 2 ? 'rgba(60,30,20,0.25)' : 'rgba(255,244,220,0.3)'; g.fill(); }
   trunk(g, 5, 262, 214, 3, '#5c3c2c'); crown(g, 5, 206, 11, q.leaf, 2, 6); for (const [x, y, c] of [[38, 246, '#ff9cb8'], [43, 254, '#ffe070'], [34, 258, '#ffffff']]) flower(g, x, y, q.stars ? dark(c, 0.3) : c, 1.4);
   const s = '#8c90a0'; poly(g, [36, 236, 37, 233, 45, 233, 46, 236]); body(g, s, 233, 236, { lw: 0.5 }); rr(g, 39.4, 224, 3.2, 9, 0.4); body(g, s, 224, 233, { lw: 0.5 }); rr(g, 37.4, 217.4, 7.2, 6.6, 0.6); body(g, q.lit ? '#ffd070' : '#747888', 217, 224, { lw: 0.6 }); if (q.lit) glow(g, 41, 220.6, 17, '#ffb050', 0.85); poly(g, [34.6, 217.8, 39, 212.6, 43, 212.6, 47.4, 217.8]); body(g, s, 212, 218, { lw: 0.55 });
 }
-const paint = TIME.map(q => g => village(g, q));
+const paint = TIME.map(q => g => { village(g, q); shiki.near(g, q, season()); });
 const memo = new Map();
 export function bakeScene(st, ev = null, ss = SS) { // 左の景色＋右の通り＋柱
-  const key = st + ':' + (ev || '') + ':' + ss; if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); if (SKY[ev]) village(g, { ...TIME[3], ...SKY[ev] }); else paint[st % paint.length](g); g.restore();
+  const key = st + ':' + (ev || '') + ':' + ss + ':' + season(); if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); if (SKY[ev]) { const q = { ...TIME[3], ...SKY[ev] }; village(g, q); shiki.near(g, q, season()); } else paint[st % paint.length](g); g.restore();
   const q = g.createLinearGradient(OX - 12, 0, OX, 0); q.addColorStop(0, 'rgba(10,4,12,0)'); q.addColorStop(1, 'rgba(10,4,12,0.42)'); g.fillStyle = q; g.fillRect(OX - 12, 0, 12, VH);
   // 右: お客さんの通り
   const X = VW - OX, tone = [css(mix(K.fc[0], '#40383c', 0.4)), css(mix(K.fc[1], '#8c8078', 0.45)), css(mix(K.fc[2], '#d0c4b4', 0.4))]; tileFill(g, mat('stone', tone, 71), X, 0, OX, VH); const e = g.createLinearGradient(X, 0, X + 13, 0); e.addColorStop(0, 'rgba(12,4,10,0.6)'); e.addColorStop(1, 'rgba(12,4,10,0)'); g.fillStyle = e; g.fillRect(X, 0, 13, VH); if (K.night) { g.fillStyle = `rgba(20,12,50,${K.night * 0.55})`; g.fillRect(X, 0, OX, VH); } if (st > 1) glow(g, X + 26, 120, 90, '#ffa050', 0.4, 120);
-  dressStreet(g, ev);
+  shiki.street(g, season(), st); dressStreet(g, ev);
   // 店の柱
   for (const x of [OX - 3.4, X - 0.6]) { rr(g, x, 0, 4, VH, 0.4); body(g, K.face, -80, VH, { hi: 0.3, lw: 0.9 }); g.fillStyle = 'rgba(255,236,200,0.35)'; g.fillRect(x + 0.7, 0, 0.7, VH); }
   memo.set(key, m); return m;
 }
 // 奥の壁の飾り: 棚・器・干し物・つるした道具（注文の札が前に来るので、右寄りが見える）
-export function drawWall(g, st) { const K = LOOK[st % LOOK.length], y = OY - 5; rr(g, OX, y - 13, VW - OX * 2, 2.6, 0.4); body(g, lite(K.wall[2], 0.1), y - 13, y - 10, { lw: 0.7 }); const cols = ['#4c74b0', '#f4ecd8', '#b84c38', '#7c9c74', '#e8c070']; for (let i = 0; i < 17; i++) { const x = OX + 14 + i * 21.6, c = cols[Math.floor(h2(i, 4) * 5)], k = i % 4; if (k === 0) { for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(x - 6, y - 16.5 - j * 2.4); g.quadraticCurveTo(x, y - 9.6 - j * 2.4, x + 6, y - 16.5 - j * 2.4); g.closePath(); body(g, j % 2 ? '#f4ecd8' : c, y - 17 - j * 2.4, y - 12 - j * 2.4, { lw: 0.55 }); } } else if (k === 1) { rr(g, x - 4, y - 24, 8, 11, 2.4); body(g, c, y - 24, y - 13, { hi: 0.4, lw: 0.65 }); rr(g, x - 2.4, y - 26.4, 4.8, 2.8, 0.6); body(g, '#c89860', y - 27, y - 23, { lw: 0.5 }); rr(g, x - 2.4, y - 20.6, 4.8, 4.4, 0.3); g.fillStyle = '#fff8e4'; g.fill(); } else if (k === 2) { for (const a of [-4, 0, 4]) { rr(g, x + a - 1.7, y - 21, 3.5, 8, 0.6); body(g, a ? c : '#fff4dc', y - 21, y - 13, { hi: 0.4, lw: 0.5 }); } } else { L(g, '#d8b878', 0.6, x, y - 10, x, y - 7); oval(g, x, y - 3.6, 3.4, 3.2); body(g, '#b8bcc8', y - 7, y, { hi: 0.5, lw: 0.6 }); L(g, '#8c5c34', 1.3, x, y - 10.4, x, y - 6); } } }
+export function drawWall(g, st) { const K = LOOK[st % LOOK.length], y = OY - 5; rr(g, OX, y - 13, VW - OX * 2, 2.6, 0.4); body(g, lite(K.wall[2], 0.1), y - 13, y - 10, { lw: 0.7 }); const cols = ['#4c74b0', '#f4ecd8', '#b84c38', '#7c9c74', '#e8c070']; for (let i = 0; i < 17; i++) { const x = OX + 14 + i * 21.6, c = cols[Math.floor(h2(i, 4) * 5)], k = i % 4; if (k === 0) { for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(x - 6, y - 16.5 - j * 2.4); g.quadraticCurveTo(x, y - 9.6 - j * 2.4, x + 6, y - 16.5 - j * 2.4); g.closePath(); body(g, j % 2 ? '#f4ecd8' : c, y - 17 - j * 2.4, y - 12 - j * 2.4, { lw: 0.55 }); } } else if (k === 1) { rr(g, x - 4, y - 24, 8, 11, 2.4); body(g, c, y - 24, y - 13, { hi: 0.4, lw: 0.65 }); rr(g, x - 2.4, y - 26.4, 4.8, 2.8, 0.6); body(g, '#c89860', y - 27, y - 23, { lw: 0.5 }); rr(g, x - 2.4, y - 20.6, 4.8, 4.4, 0.3); g.fillStyle = '#fff8e4'; g.fill(); } else if (k === 2) { for (const a of [-4, 0, 4]) { rr(g, x + a - 1.7, y - 21, 3.5, 8, 0.6); body(g, a ? c : '#fff4dc', y - 21, y - 13, { hi: 0.4, lw: 0.5 }); } } else { L(g, '#d8b878', 0.6, x, y - 10, x, y - 7); oval(g, x, y - 3.6, 3.4, 3.2); body(g, '#b8bcc8', y - 7, y, { hi: 0.5, lw: 0.6 }); L(g, '#8c5c34', 1.3, x, y - 10.4, x, y - 6); } } shiki.wall(g, season()); }
 export { L };
 void mix; void lite;
