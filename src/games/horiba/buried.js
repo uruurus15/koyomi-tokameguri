@@ -1,6 +1,7 @@
 // buried.js — 掘り場に埋もれた名所。ほら穴の奥にあり、まわりを掘り広げるほど全身が見えてくる（掘れた所だけに絵が出る）
 import { AIR, T, W } from './data.js';
 import { SS, mk, css, mix, glow, oval, rr, poly, blob, body, ball, stroke, h2 } from '../../core/art.js';
+import { URA_ART, URA_LIGHT } from './urasoil.js';
 export const BW = 176, BH = 112, FLOOR = 80, TAU = 6.2832; // 絵の大きさと、ほら穴の床の高さ
 const C = Math.cos, S = Math.sin;
 const lg = (g, y0, y1, ...c) => { const q = g.createLinearGradient(0, y0, 0, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), css(v))); return q; };
@@ -49,13 +50,14 @@ export const ART = [
     poly(g, [0, -46, 9, -14, -9, -14]); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fill(); for (const q of [-1, 1]) { curve(g, '#7a4412', 2.2, q * 11 - 5, 0, q * 11, 5, q * 11 + 5, 0); g.fillStyle = 'rgba(255,120,90,0.6)'; oval(g, q * 19, 7, 5, 3); g.fill(); } curve(g, '#7a4412', 1.7, -4, 8, 0, 12, 4, 8); g.restore(); for (let i = 0; i < 9; i++) { const x = 12 + h2(i, 1) * 152, y = 10 + h2(i, 2) * 84, r = 1.6 + h2(i, 3) * 2; poly(g, [x, y - r * 2, x + r * 0.5, y - r * 0.5, x + r * 2, y, x + r * 0.5, y + r * 0.5, x, y + r * 2, x - r * 0.5, y + r * 0.5, x - r * 2, y, x - r * 0.5, y - r * 0.5]); g.fillStyle = '#fff4c0'; g.fill(); }
   },
 ];
-export const LIGHT = ['#ffc080', '#a0ffd8', '#ffd070', '#ffe8a0', '#a8c0ff', '#90d0ff', '#ffc060', '#ffe080'];
+ART.push(...URA_ART);
+export const LIGHT = ['#ffc080', '#a0ffd8', '#ffd070', '#ffe8a0', '#a8c0ff', '#90d0ff', '#ffc060', '#ffe080', ...URA_LIGHT];
 // 掘れたますだけを通すぼかしの型。ますが変わった時だけ作り直す
 export function createBuried() {
   const full = {}, memo = new Map(), M = document.createElement('canvas'); M.width = 11 * 4 + 8; M.height = 7 * 4 + 8; const mg = M.getContext('2d');
   return function draw(g, s, ox, oy, vw, vh, f) {
     s.caves.forEach((cv, i) => {
-      const cx = (cv.c0 + cv.w / 2) * T, x0 = cx - BW / 2, y0 = (cv.r0 + 3) * T - FLOOR; if (x0 - ox > vw || x0 + BW < ox || y0 - oy > vh || y0 + BH < oy) return; const id = s.stage * 4 + i, B = cv.box; let h = 7; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) h = (h * 3 + (s.g[r * W + c] === AIR ? 1 : 2)) | 0;
+      const cx = (cv.c0 + cv.w / 2) * T, x0 = cx - BW / 2, y0 = (cv.r0 + 3) * T - FLOOR; if (x0 - ox > vw || x0 + BW < ox || y0 - oy > vh || y0 + BH < oy) return; const id = s.ura && !i ? 7 + s.ura : s.stage * 4 + i, B = cv.box; let h = 7; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) h = (h * 3 + (s.g[r * W + c] === AIR ? 1 : 2)) | 0;
       let m = memo.get(i); if (!m) memo.set(i, m = { c: mk(BW, BH), h: null }); if (m.h !== h) { m.h = h; if (!full[id]) { full[id] = mk(BW, BH); ART[id](full[id].g); } mg.clearRect(0, 0, 60, 40); mg.fillStyle = '#000'; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (s.g[r * W + c] === AIR && !s.keep.has(r * W + c)) mg.fillRect((c - B.c0) * 4 + 4, (r - B.r0) * 4 + 4, 4, 4); const q = m.c.g; q.save(); q.setTransform(SS, 0, 0, SS, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, BW, BH); q.drawImage(full[id].c, 0, 0, BW, BH); q.globalCompositeOperation = 'destination-in'; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(M, B.c0 * T - 16 - x0, B.r0 * T - 16 - y0, M.width * 4, M.height * 4); q.restore(); }
       g.save(); g.globalAlpha = cv.done ? 1 : 0.86; g.drawImage(m.c.c, x0 - ox, y0 - oy, BW, BH); g.restore(); if (cv.done) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, cx - ox, y0 + 52 - oy, 90, LIGHT[id], 0.2 + 0.06 * S(f * 0.05)); g.restore(); }
     });

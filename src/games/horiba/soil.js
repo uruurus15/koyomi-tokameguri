@@ -1,17 +1,18 @@
 // soil.js — 地層。土と奥の壁を画素ごとに焼き、4×4マスのかたまり（チャンク）に重ねて使う。
 // 掘られたマスは周りの署名が変わるので、そのかたまりだけ作り直す（sim からの合図はいらない）
-import { T, W, H, SURF, VW, VH, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
+import { T, W, H, SURF, VW, VH, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep, ERA } from './data.js';
+import { URA_BANDS, dressUra } from './urasoil.js';
 import { SS, mk, noise, cells, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, blob, poly, rr, oval, body, ball, stroke } from '../../core/art.js';
 
 // 深さ（行）ごとの土の色 [影, 中, 日なた]
-export const BANDS = [
+const BANDS0 = [
   [0, ['#4a2814', '#9a6234', '#d89c5c']], [14, ['#5a2e14', '#b0703a', '#eeb46c']], [34, ['#582416', '#a85a38', '#e89868']], [62, ['#471d22', '#8e4844', '#d2847a']],
   [95, ['#332036', '#6c4a6a', '#ae88a8']], [130, ['#1f2242', '#4a5288', '#8c98cc']], [165, ['#1a1434', '#46387a', '#8c78c8']], [200, ['#1c0c16', '#5a2836', '#b05c50']],
 ].map(([d, c]) => [d, c.map(rgb)]);
-export function soilAt(d) { for (let i = 0; i < BANDS.length - 1; i++) { const [a, p] = BANDS[i], [b, q] = BANDS[i + 1]; if (d <= b) { const k = clamp01((d - a) / (b - a)); return p.map((v, j) => mix(v, q[j], k)); } } return BANDS[BANDS.length - 1][1]; }
+export function soilAt(d) { const BANDS = URA_BANDS[ERA] || BANDS0; for (let i = 0; i < BANDS.length - 1; i++) { const [a, p] = BANDS[i], [b, q] = BANDS[i + 1]; if (d <= b) { const k = clamp01((d - a) / (b - a)); return p.map((v, j) => mix(v, q[j], k)); } } return BANDS[BANDS.length - 1][1]; }
 const N = 512, CH = 4, CP = CH * T; let nz = null;
 const bandLut = [];
-function lut(d) { d = Math.max(0, Math.min(200, Math.round(d))); if (!bandLut[d]) { const s = soilAt(d), t = new Float32Array(192); for (let i = 0; i < 64; i++) { const k = i / 63, c = k < 0.5 ? mix(s[0], s[1], k * 2) : mix(s[1], s[2], k * 2 - 1); t[i * 3] = c[0]; t[i * 3 + 1] = c[1]; t[i * 3 + 2] = c[2]; } bandLut[d] = t; } return bandLut[d]; }
+function lut(d) { d = Math.max(0, Math.min(200, Math.round(d))); const key = d + ERA * 1000; if (!bandLut[key]) { const s = soilAt(d), t = new Float32Array(192); for (let i = 0; i < 64; i++) { const k = i / 63, c = k < 0.5 ? mix(s[0], s[1], k * 2) : mix(s[1], s[2], k * 2 - 1); t[i * 3] = c[0]; t[i * 3 + 1] = c[1]; t[i * 3 + 2] = c[2]; } bandLut[key] = t; } return bandLut[key]; }
 // かたまり1段ぶんの土の帯（横 512 画素でつながる）。front=土、back=掘ったあとの奥の壁
 const strips = new Map();
 export function strip(cy, back) {
@@ -51,7 +52,7 @@ function dressRock(g, v, d) {
 }
 export function drawRock(g, v, tint, geo, d = -1) { // 岩ひとつ
   const R = i => h2(i, v, 41), p = []; for (let i = 0; i < 10; i++) { const a = i * 0.6283 + 0.3, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), q = 7 * Math.min(sq, 1.1 + R(33) * 0.2) * (0.94 + R(i) * 0.24); p.push(Math.cos(a) * q, Math.sin(a) * q); }
-  const c = mix(mix('#8c8c98', '#6c6a7c', R(20)), tint, d < 0 ? 0.2 : 0.34); g.save(); blob(g, p); body(g, c, -8, 8, { hi: 0.42, lo: 0.56, line: 0.82, lw: 1.1 }); g.clip(); const f = (q, col) => { poly(g, q); g.fillStyle = col; g.fill(); }; const m = (R(21) - 0.5) * 7; f([-9, -9, m, -9, m - 1.6, -2.6, -4.6, -1 + m * 0.3, -9, 1], 'rgba(255,255,255,0.26)'); f([m, -9, 9, -9, 9, -2, 3 + m * 0.4, 0.6, m - 1.6, -2.6], 'rgba(255,255,255,0.1)'); f([9, -2, 9, 9, 1, 9, 3 + m * 0.4, 0.6], 'rgba(10,6,24,0.3)'); f([-9, 1, -4.6, -1 + m * 0.3, -2, 4.4, -4, 9, -9, 9], 'rgba(10,6,24,0.14)'); g.beginPath(); g.moveTo(m - 1.6, -2.6); g.lineTo(3 + m * 0.4, 0.6); g.lineTo(2, 4.6); g.moveTo(3 + m * 0.4, 0.6); g.lineTo(5.6, 1.8); stroke(g, 'rgba(14,8,26,0.6)', 0.55); for (let i = 0; i < 9; i++) { oval(g, (R(i + 30) - 0.5) * 13, (R(i + 40) - 0.5) * 13, 0.5 + R(i + 50) * 0.4); g.fillStyle = i % 2 ? 'rgba(10,6,20,0.35)' : 'rgba(255,255,255,0.3)'; g.fill(); } if (d >= 0 && !geo) dressRock(g, v, d); g.restore();
+  const c = mix(mix('#8c8c98', '#6c6a7c', R(20)), tint, d < 0 ? 0.2 : 0.34); g.save(); blob(g, p); body(g, c, -8, 8, { hi: 0.42, lo: 0.56, line: 0.82, lw: 1.1 }); g.clip(); const f = (q, col) => { poly(g, q); g.fillStyle = col; g.fill(); }; const m = (R(21) - 0.5) * 7; f([-9, -9, m, -9, m - 1.6, -2.6, -4.6, -1 + m * 0.3, -9, 1], 'rgba(255,255,255,0.26)'); f([m, -9, 9, -9, 9, -2, 3 + m * 0.4, 0.6, m - 1.6, -2.6], 'rgba(255,255,255,0.1)'); f([9, -2, 9, 9, 1, 9, 3 + m * 0.4, 0.6], 'rgba(10,6,24,0.3)'); f([-9, 1, -4.6, -1 + m * 0.3, -2, 4.4, -4, 9, -9, 9], 'rgba(10,6,24,0.14)'); g.beginPath(); g.moveTo(m - 1.6, -2.6); g.lineTo(3 + m * 0.4, 0.6); g.lineTo(2, 4.6); g.moveTo(3 + m * 0.4, 0.6); g.lineTo(5.6, 1.8); stroke(g, 'rgba(14,8,26,0.6)', 0.55); for (let i = 0; i < 9; i++) { oval(g, (R(i + 30) - 0.5) * 13, (R(i + 40) - 0.5) * 13, 0.5 + R(i + 50) * 0.4); g.fillStyle = i % 2 ? 'rgba(10,6,20,0.35)' : 'rgba(255,255,255,0.3)'; g.fill(); } if (d >= 0 && !geo) ERA ? dressUra(g, v, d, ERA) : dressRock(g, v, d); g.restore();
   if (geo) { blob(g, [-5, 1, -3.4, -3.8, 1.4, -5, 5.2, -1.4, 4.4, 3.8, -1.2, 5]); g.fillStyle = '#1c0c34'; g.fill(); stroke(g, '#d8c8f0', 0.8); g.save(); g.clip(); glow(g, 0, 1, 7, '#a070ff', 0.9); for (const [x, y, r, a, q] of [[-3, 2, 1.7, -0.7, '#b07cff'], [-0.6, 2.8, 2.1, -0.15, '#6ce0ff'], [2.2, 2.4, 1.8, 0.5, '#c890ff'], [0.4, -2.6, 1.3, 3, '#8ae8ff'], [3.4, -0.6, 1.2, 1.6, '#b07cff']]) gem(g, x, y, r, a, q, 1.7); g.restore(); }
 }
 export function drawTreasure(g, k) {
@@ -75,7 +76,7 @@ function drawSeal(g, k) { // 封: 石の板に札
 // ---------- かたまり ----------
 const solid = v => v !== AIR && v !== LAVA && v !== CORE;
 const spriteMemo = new Map();
-function sprite(key, f) { let m = spriteMemo.get(key); if (!m) { m = mk(24, 24); m.g.translate(12, 12); f(m.g); spriteMemo.set(key, m); } return m; }
+function sprite(key, f) { key += '|' + ERA; let m = spriteMemo.get(key); if (!m) { m = mk(24, 24); m.g.translate(12, 12); f(m.g); spriteMemo.set(key, m); } return m; }
 export function rockSprite(v, d, geo) { return sprite('r' + v + (geo ? 'g' : '') + (d / 12 | 0), g => drawRock(g, v, soilAt(d)[1], geo, d)); }
 function bake(s, cx, cy, out) {
   const G = (c, r) => (c < 0 || c >= W || r >= H ? WALL : r < SURF ? AIR : s.g[r * W + c]), g = out.getContext('2d'), X0 = cx * CP, Y0 = cy * CP, im = g.createImageData(P, P), D = im.data, F = strip(cy, false).px, B = strip(cy, true).px, off = (cx * P) % N, mid = nz.mid, fin = nz.fine;

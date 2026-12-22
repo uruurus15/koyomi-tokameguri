@@ -2,7 +2,7 @@
 import { bornYado, stepYado, slashYado } from './yado.js';
 import { bornKomori, stepKomori, slashKomori } from './komori.js';
 import { born, stepMukade, slashMukade, coiled } from './mukade.js';
-import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
+import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, WIND_TEXT, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
 import { bag } from '../../foods.js';
 import { startFest, festStep } from './fest.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
@@ -55,9 +55,16 @@ function genWorld(s) {
   // はじまり: 地上の入口、または縦穴の底の野営地
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
+  if (s.ura) windHoles(s, g, sub, q, keep, at);
   buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep);
   s.g = g; s.sub = sub; s.mobs = spawnMobs(s); s.worms = spawnWorms(s);
 }
+// 風穴（裏の地層だけ）: 二ます幅の縦穴。中では油を使わずに昇れて、油もすこし戻る。くじは geodeHash で引き、rnd は使わない
+function windHoles(s, g, sub, q, keep, at) {
+  const ok = i => { const v = g[i]; return !keep.has(i) && (v === DIRT || v === ORE || v === ROCK || v === GAS || v === LAVA || v === TREASURE); };
+  [0.13, 0.33, 0.52, 0.73].forEach((k, n) => { for (let t = 0; t < 60; t++) { const h = 9 + Math.floor(geodeHash(s.seed + 51, t, n) * 4), r0 = at(k) + Math.floor(geodeHash(s.seed + 53, t, n) * 9) - 4, c = 3 + Math.floor(geodeHash(s.seed + 57, t, n) * (W - 8)), r1 = r0 + h - 1; if (r0 < SURF + 6 || r1 > q.r0 - 5) continue; let good = true; for (let r = r0 - 1; r <= r1 + 1 && good; r++) for (let x = c - 1; x <= c + 2; x++) if (!ok(r * W + x) || s.caves.some(v => r >= v.box.r0 && r <= v.box.r1 && x >= v.box.c0 && x <= v.box.c1)) { good = false; break; } if (!good) continue; for (let r = r0; r <= r1; r++) for (let x = c; x < c + 2; x++) { g[r * W + x] = AIR; sub[r * W + x] = 0; } s.winds.push({ c, r0, r1 }); break; } });
+}
+export const inWind = (s, p) => s.winds.find(w => p.x > w.c * T && p.x < (w.c + 2) * T && p.y > w.r0 * T && p.y < (w.r1 + 1) * T);
 // 食材: 大根と山芋は土の中（葉の先が見える）。黄金れんこんは岩にとざされた水の部屋（くじは geodeHash で引き、rnd は使わない）
 export const FOOD_SUB = { 20: 'daikon', 21: 'yamaimo' }, FOOD_ROWS = 12;
 function buryFood(s, g, sub, q, keep) {
@@ -76,8 +83,8 @@ const solid = v => v !== AIR;
 export const drillable = (s, v) => v === DIRT || v === ORE || v === GAS || v === LAVA || v === TREASURE || v === CORE || (v === HARD && s.eff.hard);
 
 export function newGame(stage, o) {
-  const lv = o.lv || { shell: 1, hurt: 1, worm: 1, limit: 1 }, S0 = setWorld(stage), st = { ...S0, limit: Math.round(S0.limit * lv.limit), shell: Math.round(S0.shell * lv.shell), worm: { ...S0.worm, sp: S0.worm.sp * lv.worm, wait: S0.worm.wait / lv.worm } }, s = {
-    hurtK: lv.hurt, stage, st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], pops: [], quakeT: 0, stones: 0 };
+  const lv = o.lv || { shell: 1, hurt: 1, worm: 1, limit: 1 }, S0 = setWorld(stage, o.ura), st = { ...S0, limit: Math.round(S0.limit * lv.limit), shell: Math.round(S0.shell * lv.shell), worm: { ...S0.worm, sp: S0.worm.sp * lv.worm, wait: S0.worm.wait / lv.worm } }, s = {
+    hurtK: lv.hurt, stage, ura: o.ura ? stage + 1 : 0, winds: [], st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], pops: [], quakeT: 0, stones: 0 };
   if (o.alt) st.lord = stage === 0 ? 'yado' : 'komori';
   genWorld(s); const y = st.hard ? 5 : SURF - 1, cx = W >> 1;
   s.p = { x: cx * T + 8, y: y * T + 9.9, w: 11, h: 12, vx: 0, vy: 0, ground: true, face: 1, drill: null, hp: 0, maxHp: 0, oil: 0, hurt: 0, thrust: false, combo: 0, comboT: 0, heat: 0, zen: 0, atk: 0, atkCd: 0, dash: 0, dashCd: 0, eat: 0, land: 0 };
@@ -136,8 +143,8 @@ export function step(s, inp) {
   if (p.dash > 0) { p.dash--; p.vx = p.face * 4.6; p.vy = 0; p.thrust = false; }
   else {
     const acc = p.ground ? 0.32 : 0.2, maxV = 1.9 * sp; p.vx += mx * acc; if (!mx) p.vx *= p.ground ? 0.7 : 0.95; p.vx = Math.max(-maxV, Math.min(maxV, p.vx));
-    p.thrust = !!(inp & K.FLY) && p.oil > 0; const fl = eff.fly * (1 + 0.14 * lvl(s, 'wing')); if (p.thrust) { p.vy -= 0.4 * fl; p.oil = Math.max(0, p.oil - 0.03); if (s.f % 14 === 0) snd(s, 'float'); }
-    p.vy += 0.24; if (p.thrust && mx) { const cr = playerRow(s), oy = cr * T + 8 - p.y, v = tileAt(s, Math.floor((p.x + mx * (p.w / 2 + 2)) / T), cr); if (Math.abs(oy) < 7 && Math.abs(p.vx) < 0.8 && drillable(s, v) && v !== CORE) p.vy = Math.max(-1, Math.min(1, oy * 0.25)); } p.vy = Math.max(-2.2 * fl, Math.min(6, p.vy));
+    const wd = s.ura ? inWind(s, p) : null; if (wd) { p.oil = Math.min(maxOil(s), p.oil + 0.09); if (!s.windSeen) { s.windSeen = 1; msg(s, WIND_TEXT[s.ura]); snd(s, 'float'); } } p.thrust = !!(inp & K.FLY) && (p.oil > 0 || !!wd); const fl = eff.fly * (1 + 0.14 * lvl(s, 'wing')); if (p.thrust) { p.vy -= (wd ? 0.52 : 0.4) * fl; if (!wd) p.oil = Math.max(0, p.oil - 0.03); if (s.f % 14 === 0) snd(s, 'float'); }
+    p.vy += 0.24; if (wd && p.vy > 4.6) p.vy = 4.6; if (p.thrust && mx) { const cr = playerRow(s), oy = cr * T + 8 - p.y, v = tileAt(s, Math.floor((p.x + mx * (p.w / 2 + 2)) / T), cr); if (Math.abs(oy) < 7 && Math.abs(p.vx) < 0.8 && drillable(s, v) && v !== CORE) p.vy = Math.max(-1, Math.min(1, oy * 0.25)); } p.vy = Math.max(-2.2 * fl, Math.min(6, p.vy));
   }
   p.x += p.vx; const hitX = collide(s, p, 'x'); if (hitX) p.vx = 0;
   const vy = p.vy, was = p.ground; p.y += p.vy; p.ground = false;

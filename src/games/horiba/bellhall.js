@@ -1,6 +1,8 @@
 // bellhall.js — 鐘の間の奥の景色と、殻の「光る割れ目」の絵。小鐘 = 祭りの奉納堂 / 眠り鐘 = 根に埋もれた星の堂
 import { SS, mk, css, mix, glow, shadow, oval, rr, poly, body, stroke, ball, blob, flame, h2 } from '../../core/art.js';
 import { Z } from './data.js';
+import { ERA } from './data.js';
+import { hallUra, hallUraLive } from './urasoil.js';
 const S = Math.sin, C = Math.cos, TAU = 6.2832, N = SS * Z;
 const ln = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const lg = (g, x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q; };
@@ -28,6 +30,7 @@ function hosi(g, W, H) { // 星の堂: 青い石積み・割れた天窓・か�
 }
 const memo = {};
 export function hallBack(g, stage, x0, y0, W, H, f, add) {
+  if (ERA) { const k = 'u' + ERA, m = memo[k] || (memo[k] = (() => { const m = mk(W, H, N); hallUra(m.g, W, H, ERA); m.g.fillStyle = lg(m.g, 0, 0, 0, H, 'rgba(10,6,20,0.3)', 'rgba(10,6,20,0.16)', 'rgba(10,6,20,0.3)'); m.g.fillRect(0, 0, W, H); return m; })()); g.drawImage(m.c, x0, y0, W, H); hallUraLive(g, x0 + W / 2, y0, W, H, f, add, ERA); return; }
   const m = memo[stage] || (memo[stage] = (() => { const m = mk(W, H, N); (stage ? hosi : dou)(m.g, W, H); m.g.fillStyle = lg(m.g, 0, 0, 0, H, 'rgba(10,6,20,0.34)', 'rgba(10,6,20,0.16)', 'rgba(10,6,20,0.3)'); m.g.fillRect(0, 0, W, H); return m; })()); g.drawImage(m.c, x0, y0, W, H); const x = x0 + W / 2;
   if (stage) { add(() => { for (const s of [-1, 1]) { for (const a of [66, 122]) for (const q of [26, 50, 74]) glow(g, x + s * a, y0 + q, 9, '#8ae8ff', 0.4 + 0.25 * S(f * 0.05 + a + q)); glow(g, x + s * 92, y0 + H - 8, 24, '#50e0e8', 0.4); } glow(g, x, y0 + 56, 58, '#8070e0', 0.3); }); for (let i = 0; i < 9; i++) { const t = (f * 0.004 + i / 9) % 1, a = x + (h2(i, 3) - 0.5) * W * 0.9 + S(f * 0.02 + i) * 6, b = y0 + H - t * H; add(() => glow(g, a, b, 4, '#a0f0ff', S(t * 3.14) * 0.8)); } return; }
   for (const s of [-1, 1]) for (const a of [36, 78, 108]) { const p = x + s * a + S(f * 0.03 + a) * 0.8, b = y0 + 27 + (a === 78 ? 3 : 0); ln(g, '#3a1812', 0.8, x + s * a, y0 + 15, p, b - 6); add(() => glow(g, p, b, 20, '#ffa040', 0.5 + 0.06 * S(f * 0.11 + a))); oval(g, p, b, 5.2, 6.2); body(g, a === 78 ? '#fff0cc' : '#ff6a3c', b - 6, b + 6, { hi: 0.5, lw: 0.7 }); for (const q of [-2.6, 0, 2.6]) { g.beginPath(); g.ellipse(p, b + q, Math.sqrt(1 - (q / 6.2) ** 2) * 5.2, 1, 0, 0, Math.PI); stroke(g, 'rgba(90,20,10,0.4)', 0.4); } for (const q of [-6.6, 5.4]) box(g, p - 2.6, b + q, 5.2, 1.3, 0.3, '#3a2420', { lw: 0.35 }); }
