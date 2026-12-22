@@ -1,6 +1,7 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
+import { FURI_PTS, furiStep, land } from './furi.js';
 export { K };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -109,6 +110,7 @@ export function step(s, inp) {
     if (s.f % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
+  furiStep(s, !!(P & K.B), ft, markZep);
   // 火にかけたもの
   for (const t of s.tiles) {
     if (!STOVE[t.kind]) continue;
@@ -118,7 +120,7 @@ export function step(s, inp) {
       if (t.fire.t === FIRE_SPREAD) for (const u of s.tiles) if (STOVE[u.kind] && !u.fire && Math.abs(u.c - t.c) + Math.abs(u.r - t.r) <= 2) { u.fire = { hp: FIRE_HP, t: 0 }; if (u.item && !u.item.plate) u.item.st = 'burn'; s.fires = (s.fires || 0) + 1; fx(s, 'fire', { c: u.c, r: u.r }); fx(s, 'msg', { text: '火がとなりに移った！' }); }
       continue;
     }
-    if (!t.item || t.item.plate) continue;
+    if (!t.item || t.item.plate || t.toss) continue; // 鍋ふりの間は焦げない
     const it = t.item;
     if (it.st === 'burn') {
       it.burnT = (it.burnT || 0) + 1;
@@ -263,7 +265,7 @@ function canAddToPlate(plate, it) {
   if (plate.parts.includes(id) || plate.parts.length >= 3) return false;
   return true;
 }
-function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); if (it.zep) plate.zep = (plate.zep || 0) + 1; snd(s, 'plate'); }
+function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); if (it.zep) plate.zep = (plate.zep || 0) + 1; if (it.furi) plate.furi = (plate.furi || 0) + FURI_PTS[it.furi]; snd(s, 'plate'); }
 // 絶品: 火が通ってから ZEP_T フレームのうちに火から下ろすと、その品は「絶品」。出すとひと品ごとに ZEP_PTS
 export const ZEP_T = 100, ZEP_PTS = 10;
 function markZep(s, t) {
@@ -350,7 +352,7 @@ export function interact(s) {
       return;
     case 'trash':
       if (!h) return;
-      if (h.plate) { if (h.parts.length) { h.parts = []; h.zep = 0; snd(s, 'trash'); } }
+      if (h.plate) { if (h.parts.length) { h.parts = []; h.zep = 0; h.furi = 0; snd(s, 'trash'); } }
       else { p.hold = null; snd(s, 'trash'); }
       return;
     case 'serve':
@@ -358,7 +360,7 @@ export function interact(s) {
       serve(s, t);
       return;
     case 'pot': case 'pan': case 'fry': {
-      if (t.item) markZep(s, t);
+      if (t.toss) land(s, t); if (t.item) markZep(s, t);
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
       if (h && h.plate && t.item) {
         if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; }
@@ -410,10 +412,10 @@ function serve(s, t) {
   const vipPts = cand.vip ? rc.value : 0;
   const okaPts = cand.kind === 'okawari' ? Math.round(rc.value * 0.5) : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0;
+  const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0, furiPts = h.furi || 0;
   const najPts = cand.kind === 'najimi' && s.najimi.fav.includes(cand.id) ? Math.round(rc.value * 0.5) : 0; if (cand.kind === 'najimi') { s.najimi.got = cand.id; fx(s, 'najimiOk', { fav: najPts > 0 }); }
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
-  s.score += najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });
@@ -426,6 +428,6 @@ function serve(s, t) {
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip: tip + najPts, naj: najPts > 0, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip: tip + najPts, naj: najPts > 0, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, furi: furiPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }

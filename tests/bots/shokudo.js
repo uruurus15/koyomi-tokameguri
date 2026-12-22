@@ -1,5 +1,6 @@
 // 検証用ボット: いちばん急ぎの注文を、マス目の上で順番に作る（火にかける→切る→集める→出す）
 import { T, COLS, ROWS, K, ING, RECIPES, BURN } from '../../src/games/shokudo/data.js';
+import { FURI_DUR, furiOk } from '../../src/games/shokudo/furi.js';
 import { tile, facing } from '../../src/games/shokudo/sim.js';
 
 export function native() {
@@ -150,6 +151,12 @@ function goFace(s, target) {
 }
 
 // 皿を持ったまま、火にかけたものを焦げそうな順に集める
+// 鍋ふり: 急ぎの注文がなく、ほかに焦げそうなものがなければ振る。拍子は人なみにずれる（NOFURI=1 で振らない）
+const NOFURI = typeof process !== 'undefined' && !!process.env.NOFURI;
+function furi(t) { let at = -1, n = 0, go = null, rel = 0; return s => {
+  if (go === null) go = !NOFURI && furiOk(t) && !s.orders.some(o => o.left < 60 * 14) && !s.tiles.some(u => u !== t && BURN[u.kind] && u.item && (u.item.st === 'cook' || u.item.st === 'soup') && BURN[u.kind] - u.t < 240);
+  if (!go || facing(s) !== t) return 'done'; if (rel++ < 2) return 0; if (!t.toss) { if (n) return 'done'; n = 1; return K.B; }
+  if (t.toss.n !== n || at < 0) { n = t.toss.n; const h = Math.sin(s.f * 12.9898 + t.c * 78.233) * 43758.5453, e = h - Math.floor(h); at = FURI_DUR[n - 1] - 4 + Math.round((e - 0.5) * 20); } return t.toss.t >= at && s.prevIn !== K.B ? K.B : 0; }; }
 function collectAll(list) {
   let sub = [];
   return s => {
@@ -162,7 +169,7 @@ function collectAll(list) {
         const rem = pt => (BURN[pt.kind] || 9999) - pt.t;
         const pt = ready.sort((a, b) => rem(a) - rem(b))[0];
         list.splice(list.indexOf(pt), 1);
-        sub = [...actAt(() => pt)];
+        sub = [actAt(() => pt)[0], furi(pt), ...actAt(() => pt)];
       }
       const r = sub[0](s);
       if (r === 'done') { sub.shift(); continue; }

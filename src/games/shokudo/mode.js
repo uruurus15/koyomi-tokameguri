@@ -3,6 +3,8 @@ import { newGame, step, left } from './sim.js';
 import { K, HEARTS, STAGES, NIGHT, FEAST_ST, ING } from './data.js';
 import { createRenderer } from './render.js';
 import { SFX } from './sfx.js';
+import { facing } from './sim.js';
+import { furiOk } from './furi.js';
 import { B, keyName } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
@@ -30,18 +32,20 @@ export function create(ctx, cfg, host) {
   }
   open(0);
   function fx(e) {
-    if (e.t === 'snd') { host.snd(e.n, e.v); return; }
+    if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') host.toast(e.text.replace(/\{([A-Z])\}/g, (_, k) => keyName(k)));
     if (e.t === 'fruit') host.fruit(e.i);
     if (e.t === 'dish') { if (host.dish && !feast) host.dish(e.id); }
     if (e.t === 'offer') host.toast(`お供えの客が来た！ 待たせず「${e.name}」を出すと、実をくれる`);
     if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
+    if (e.t === 'pop' && !furiSaid) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
     if (e.t === 'outage' && e.on) host.toast('ふっと明かりが消えた。狐火だけがたより');
     if (e.t === 'last') host.toast('まもなく閉める。出せるだけ出そう');
     if (e.t === 'catIn') host.toast('のら猫が入ってきた！ 近づいて追い払おう');
     if (e.t === 'soldout') host.toast('食材を使いきった。売り切れ御礼！');
   }
+  let furiSaid = false; const furiOn = () => { const t = s.over ? null : facing(s); return !!t && (!!t.toss || furiOk(t)); };
   function close() { served += s.served; missed += s.missed; fires += s.fires || 0; okawari += s.okawari || 0; tsuu += s.tsuuOk || 0; streak = Math.max(streak, s.bestStreak); for (const k in s.dishCount) dishes[k] = (dishes[k] || 0) + s.dishCount[k]; for (const it of [s.p.hold, ...s.tiles.map(t => t.item), ...(s.flying || []).map(q => q.it)]) if (it && !it.plate && it.st === 'raw' && left(s, it.k) !== Infinity) stock[it.k] = (stock[it.k] || 0) + 1; } // 手つかずの材料は蔵へ戻る
   function step1(bits) {
     if (s.over) {
@@ -66,7 +70,7 @@ export function create(ctx, cfg, host) {
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
     hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
       goal: feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
-    keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],
+    keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: furiOn() ? '鍋ふり' : '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],
     report: () => (one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）　${served}皿`),
     tips: () => '',
   };
