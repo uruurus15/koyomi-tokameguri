@@ -12,6 +12,7 @@ import { drawCat } from './games/shokudo/people.js';
 import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
+import { drawChibis, chibiNear, chibiSay, chibiX, CHIBI } from './chibi.js';
 import { luckyOf } from './calendar.js';
 import { STALLS, stallNear, stalls, ropes, wearToy, fireworks } from './matsuri.js';
 const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
@@ -169,6 +170,7 @@ export function createVillage(sv, host) {
       const fk = (wx, fn) => { const q = wx - cam; if (q > -40 && q < VW + 40) fn(q); };
       fk(246, q => { drawCat(g, q, FY - 8, { face: -1, mode: 'sit' }, f); }); 
       for (const [i, ax, bx, sp] of STROLL) { const t = f * sp + i * 1.7, wx = (ax + bx) / 2 + sin(t) * (bx - ax) / 2, st = Math.abs(Math.cos(t)) > 0.25; fk(wx, q => { shadow(g, q, FY - 8, 7, 2, 0.4); guestSprite(g, q, FY - 7.6, 0.17, i * 5 + 2 + sv.day * 3, i % 4 === 3 ? 'kid' : '', 2, f, st ? 'walk' : 'wait'); }); }
+      drawChibis(g, sv, cam, FY - 6, f, x); const mini = T.focus ? null : chibiNear(sv, x, f);
       talkTo = null; for (const p of PLACE_KEYS) { const wx = FOLKX[p], close = Math.abs(x - wx) < 52; fk(wx, q => { shadow(g, q, FY - 5, 13, 3, 0.45); bossSprite(g, FOLK[p].id, q, FY - 5 - (close && sv.lit[p] ? Math.abs(sin(f * 0.12)) * 1.6 : 0), 0.215, (f + wx >> 2) << 2, { flip: FLIP[p] ? x > wx : x < wx, k: { happy: close && (f % 260) < 60, key: close && (f % 260) < 60 ? 'h' : '' } }); }); if (close && !T.focus) talkTo = p; }
       if (sv.arts.frog) { shadow(g, frog.x - cam, FY + 1, 8, 2.4, 0.4); drawFrog(g, frog.x - cam, FY + 1, { face: frog.face, hop: frog.hop / 22, f, scale: 1.1 }); }
       const hx = x - cam; shadow(g, hx, FY + 3, 13, 3.4, 0.5); if (n > 0.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, FY - 12, 46, '#ffb060', 0.28 * n); g.restore(); } wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, true); drawHero(g, H, { x: hx, y: FY + 3, scale: 1.6, f, cx: facing, sy: 0.35, run: Math.abs(vx) > 0.4, arts: sv.arts, happy: greet > 0, pace: 0.86 }); wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, false);
@@ -176,6 +178,7 @@ export function createVillage(sv, host) {
       for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else { g.save(); g.translate(px, py); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.2, 1.2); g.fillStyle = `rgba(255,${178 + (i % 4) * 14},200,${sin(t * Math.PI) * 0.95})`; g.fill(); g.restore(); } }
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
       if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) bubble(g, STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
+      else if (mini && greet <= 0) bubble(g, chibiX(mini, f) - cam, FY - 40 - (CHIBI[mini].fly || 0), chibiSay(mini, Math.floor(f / 300)), CHIBI[mini].name);
       else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }

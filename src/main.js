@@ -20,6 +20,7 @@ import { foePage, bindFoes, drawFoe, nextFoe, paintWears, markPage, recordPage, 
 import { setWear } from './hero.js';
 import { NIGHTS, nightOf, likes, luckyOf } from './calendar.js';
 import { drawHud, drawKeys, drawBasket, resetHud, KAN } from './hud.js';
+import { CHIBI } from './chibi.js';
 import { createVillage, SPOT } from './village.js';
 import { drawTitle, drawDayCard, drawGain, drawRewind, drawEnding, iconURL, resetHeroes } from './scenes.js';
 import { PROLOGUE, LOOP2, FINALE, ENDING, ENDING_FULL, FEAST_SAY, SAY } from './story.js';
@@ -28,7 +29,7 @@ import { VERSION } from './version.js';
 const VW = 480, VH = 270, $ = id => document.getElementById(id), wrap = $('wrap'), canvas = $('game'); canvas.width = VW * SS; canvas.height = VH * SS;
 const g = canvas.getContext('2d'); g.imageSmoothingQuality = 'high'; bindPointer(canvas, VW, VH); bindTouch($('touch'));
 const LOADERS = { kairou: () => import('./games/kairou/mode.js'), koudou: () => import('./games/koudou/mode.js'), shokudo: () => import('./games/shokudo/mode.js'), horiba: () => import('./games/horiba/mode.js'), niwa: () => import('./games/niwa/mode.js') };
-const pops = []; let sv = load(), opt = loadOpt(), mode = 'title', f = 0, V = null, M = null, cur = null, bot = null, vx = 700;
+const pops = [], homed = []; let sv = load(), opt = loadOpt(), mode = 'title', f = 0, V = null, M = null, cur = null, bot = null, vx = 700;
 let card = null, gain = null, fade = 0, fadeCb = null, fadeDir = 0, keyA = 0, prevBits = 0, overT = 0, back = null, shownAt = 0, playF = 0;
 
 // ---------- 大きさ・指 ----------
@@ -65,7 +66,7 @@ let tscene = null; function talkScene(sc, lines, done) { setMode('talk'); tscene
 
 // ---------- 日めくり ----------
 function dayCard(from, to, isBack) { setMode('card'); screen(null); card = { from, to, back: isBack, t: from ? 0 : 1, wait: 0 }; if (from) audio.ui('tear'); }
-function village() { setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (sv.fresh) { delete sv.fresh; } }
+function village() { setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (homed.length) { toast(`${homed.map(k => CHIBI[k].name).join('と')}が、小さくなって里へ遊びに来た`); homed.length = 0; } if (sv.fresh) { delete sv.fresh; } }
 
 // ---------- 行き先の札 ----------
 function openPlace(p, pst) {
@@ -101,7 +102,7 @@ const hostOf = place => ({
   snd: (n, v, r) => { if (n === 'hurt' && cur) cur.tally.hurts++; audio.play(n, v, undefined, r); }, toast, slow: s => loop.slow(s), banner, choose,
   bossIn(o) { const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }; if (!cur.met?.[o.id]) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (!bot) startIntro(o, q.won > 0 || q.met > 2); },
   rage(o) { if (!bot && !introOn()) startCut(o); },
-  bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); },
+  bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); if (q.won === 1 && CHIBI[id]) homed.push(id); },
   food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
   sight,
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },
