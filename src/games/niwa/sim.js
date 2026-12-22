@@ -4,6 +4,7 @@ import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
 import { beadStep } from './beads.js';
+import { HORDE, makeSasoi, ripe, light, swell, settle } from './sasoi.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
@@ -41,7 +42,7 @@ export function newGame(stage, { endless = false, alt = false, map = 0, eff, see
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const r = s.goal[1] + y, c = s.goal[0] + x; if (s.grid[r] && s.grid[r][c] === 0) s.grid[r][c] = 4; } // 社のまわりは置けない（歩ける）
   for (const [c, r, kind] of st.deco) { const n = kind === 'pond' || kind === 'well' ? 2 : 1; for (let y = r; y < r + n; y++) for (let x = c; x < c + n; x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = kind === 'flower' ? 4 : 2; }
   if (st.river) { const L = riverLine(st.river); s.bridges = bridgesOf(st, L); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (s.grid[r][c] === 0) { const q = tileCenter(c, r); if (riverDist(L, q.x, q.y) < RIVER_W + 4) s.grid[r][c] = 4; } } // 川の中は歩けるが、番人は置けない
-  s.shi = makeShi(st.shishi); if (s.shi) s.grid[st.shishi[1]][st.shishi[0]] = 2;
+  s.saso = makeSasoi(st.sasoi, !endless); s.shi = makeShi(st.shishi); if (s.shi) s.grid[st.shishi[1]][st.shishi[0]] = 2;
   s.bush = null; if (!s.have[0]) { const [c, r] = st.bush; s.grid[r][c] = 2; s.bush = Object.assign({ c, r, hp: 4, sh: 0 }, tileCenter(c, r)); }
   const p0 = tileCenter(...st.start);
   s.p = { x: p0.x, y: p0.y, vx: 0, vy: 0, face: 0, atk: 0, atkN: 0, atkA: 0, comboT: 0, buf: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, stun: 0, inv: 0, dance: 0, throwT: 0, eatT: 0, run: false, hits: null };
@@ -103,10 +104,10 @@ function startWave(s) {
   const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
   for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = s.alt && id0 === 'queen' ? 'kama' : s.alt && id0 === 'slug' ? 'mino' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
   if (w === s.st.gold || (s.endless && w % 5 === 3)) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
-  s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
+  s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1, horde = swell(s, boss); snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss, horde });
 }
 function endWave(s) {
-  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; s.beadAt = s.f + 20; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 13 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
+  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; s.beadAt = s.f + 20; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 13 + 3 * w; fx(s, 'waveEnd', { n: s.wave, horde: !!(s.saso && s.saso.hot) }); settle(s, w, { ...IO(s), gain: v => gain(s, v), food: (k, x, y) => s.foods.push({ k, x, y, t: 0 }) });
   if (w === s.st.pure && !s.have[2]) { if (!s.leaks) { s.fruits.push({ x: s.goalP.x - 22, y: s.goalP.y, i: 2, t: 0 }); s.have[2] = true; msg(s, '一匹も通さなかった。社の灯から実がこぼれた'); } }
   if ((s.endless ? w % 2 === 1 : FUDA_AT.includes(w)) && s.wave < s.st.waves.length) {
     const pool = Object.keys(FUDA).filter(k => (s.lv[k] || 0) < FUDA[k].max && (k !== 'heal' || s.lives < s.maxLives)), cards = []; if (!pool.length) return;
@@ -150,7 +151,7 @@ function kill(s, e, by) {
   if (E.fly && !E.boss && !E.bonusBug && s.nFly++ % 2 === 0 && s.nFly < MITSU_N * 2) s.foods.push({ k: 'mitsu', x: e.x, y: e.y, t: 0 });
   if (E.stink) { s.stinks.push({ x: e.x, y: e.y, t: 240 }); fx(s, 'stink', { x: e.x, y: e.y }); snd(s, 'spore'); }
   if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
-  const n = E.boss ? 10 : E.dew >= 14 ? 3 : 1; for (let i = 0; i < n; i++) s.drops.push({ x: e.x, y: e.y, vx: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), vy: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), t: 0, v: E.dew * (E.boss || E.bonusBug ? 1 : s.st.dewK) / n });
+  const n = E.boss ? 10 : E.dew >= 14 ? 3 : 1; for (let i = 0; i < n; i++) s.drops.push({ x: e.x, y: e.y, vx: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), vy: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), t: 0, v: E.dew * (E.boss || E.bonusBug ? 1 : s.st.dewK) * (e.ho === 2 ? HORDE[s.stage].dew : 1) / n });
   if (E.boss) { // 親玉が倒れると残りの虫は逃げ散る
     s.boss = null; if (s.endless) { fx(s, 'bossEnd', {}); msg(s, '親玉を追い払った。夜はまだ続く'); return; } for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
   }
@@ -189,6 +190,7 @@ function hero(s, b, aim) {
   if (p.atk > 0) {
     const t = ATK_T[p.atkN] - p.atk, big = p.atkN === 2; p.atk--; sp *= 0.45;
     if (t >= 3 && t <= 7) { const R = reach(s) * (big ? 1.2 : 1), arc = big ? 2.2 : 1.35; let n = 0; for (const e of s.enemies) if (!e.dead && !p.hits.has(e.uid) && hyp(e.x - p.x, e.y - p.y) < R + e.r && Math.abs(wrap(Math.atan2(e.y - p.y, e.x - p.x) - p.atkA)) < arc) { p.hits.add(e.uid); hit(s, e, (big ? 19 : 11) * s.eff.dmg * (1 + 0.3 * (s.lv.blade || 0)), (big ? 11 : 4) * (1 + 0.4 * (s.lv.reach || 0)), big); n++; } if (n) fx(s, 'cut', { n, big });
+      const z = s.saso; if (z && ripe(s) && hyp(z.x - p.x, z.y - p.y) < R + 9) light(s, IO(s));
       const w = s.shi; if (w && w.w >= 1 && !w.tip && !p.hits.has('shi') && hyp(w.x - p.x, w.y - p.y) < R + 8) { p.hits.add('shi'); const k = ring(s, w, true, IO(s)); if (k && !s.calm) s.kagura = Math.min(kaguraNeed(s), s.kagura + SHI.kag); }
       for (const t of s.towers) if (t.web > 0 && hyp(t.x - p.x, t.y - p.y) < R + 12) { t.web = t.dizzy = 0; s.untied = (s.untied || 0) + 1; fx(s, 'untie', { x: t.x, y: t.y }); snd(s, 'ok'); }
       const q = s.bush; if (q && !p.hits.has('bush') && hyp(q.x - p.x, q.y - p.y) < R + 7) { p.hits.add('bush'); q.hp--; q.sh = 16; snd(s, 'peb'); fx(s, 'bush', { x: q.x, y: q.y }); if (q.hp <= 0) { s.grid[q.r][q.c] = 0; s.bush = null; s.have[0] = true; s.fruits.push({ x: q.x, y: q.y, i: 0, t: 0 }); snd(s, 'ok'); } } }
@@ -223,10 +225,11 @@ export function step(s, b = 0, aim = null, digit = 0) {
   s.f++; if (s.map && s.f === 100) msg(s, '虫の来る道が変わっている。右の地図をたしかめよう'); if (digit) select(s, digit - 1);
   if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;
+  if (s.saso) s.saso.t++;
   beadStep(s, { ...IO(s), gain: v => gain(s, v) });
   // 波
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }
-  for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) spawn(s, q.id, q.path, 0, q.hm); }
+  for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) { const e = spawn(s, q.id, q.path, 0, q.hm); if (q.ho) { e.ho = q.ho; e.spd *= HORDE[s.stage].spd; } } }
   for (const e of s.enemies) e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0;
   for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { const S = stats(t, s); let any = false; for (const e of s.enemies) if (!e.fly && !e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; } if (any) t.anim = (t.anim + 1) % 120; if (t.lv >= 4 && any) { t.bell = (t.bell || 0) + 1; if (t.bell >= NARUKO) { t.bell = 0; for (const e of s.enemies) if (!e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range * 1.3 + e.r) e.held = HELD; fx(s, 'naruko', { x: t.x, y: t.y, r: S.range * 1.3 }); snd(s, 'naruko'); } } }
   for (const e of s.enemies) if (e.held > 0) { e.held--; e.slowNow = Math.max(e.slowNow, e.boss ? 0.6 : 1); }

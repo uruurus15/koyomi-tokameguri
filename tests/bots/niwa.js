@@ -2,6 +2,7 @@
 import { K, canGrow, posAt, spotCost, kaguraNeed, SLAM_R } from '../../src/games/niwa/sim.js';
 import { TOWERS, TOWER_KEYS, T, COLS, ROWS, OX, OY, upCost } from '../../src/games/niwa/data.js';
 import { B } from '../../src/core/input.js';
+import { canLight } from '../../src/games/niwa/sasoi.js';
 const hyp = Math.hypot;
 export function makeBot(rng, M) {
   const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
@@ -43,6 +44,7 @@ export function makeBot(rng, M) {
     if (tgt) {
       const d = hyp(tgt.x - p.x, tgt.y - p.y) - tgt.r; b |= go(tgt.x, tgt.y, 14 + tgt.r); if (d < 24) b |= B.A; if (d < 90 && s.fire > 0 && rng() < 0.03) press(B.F); if (d > 90 && s.eff.dash && p.dashCd <= 0) press(B.S);
     } else if (s.drops.length) { const q = s.drops[0]; b |= go(q.x, q.y, 4); } else { const e = posAt(s.paths[0], s.paths[0].total * 0.45); b |= go(e.x, e.y, 20); }
+    if (globalThis.process?.env.SASOI && canLight(s) && s.wave >= (+process.env.SASOI || 1)) { const q = s.saso; if (hyp(q.x - p.x, q.y - p.y) < 26) press(B.A); else { b = go(q.x, q.y, 20); if (s.f % 60 === 0) { lag = hyp(p.x - (s.ex || 0), p.y - (s.ey || 0)) < 8 ? 24 : 0; s.ex = p.x; s.ey = p.y; } if (lag > 0 && lag--) b = [B.L, B.D, B.R, B.U][(s.f / 60 | 0) % 4]; } prev = b; return { b }; }
     if (s.beads && s.calm && !globalThis.process?.env.NO_BEADS) { const q = s.beads.L.filter(q => !q.got).sort((a, c) => hyp(a.x - p.x, a.y - p.y) - hyp(c.x - p.x, c.y - p.y))[0]; if (q) { prev = 0; const m = go(q.x, q.y, 3); if (s.f % 90 === 0) { lag = hyp(p.x - (s.ex || 0), p.y - (s.ey || 0)) < 8 ? 20 : 0; s.ex = p.x; s.ey = p.y; } return { b: lag > 0 && lag-- ? [B.L, B.R, B.U, B.D][(s.f / 90 | 0) % 4] : m }; } }
     if (s.calm && s.wave > 0 && !s.fruits.length && (!want || s.dew < 45)) press(B.J);
     prev = b; return { b };

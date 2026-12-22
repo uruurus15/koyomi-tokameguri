@@ -19,6 +19,7 @@ export const SFX = {
   squish: () => norm(mix(env(lp(noise(mk(0.1), 9), 900), 0.002, 0.07), sine(mk(0.1), 140, 0.4, 0, 0.03)), 0.22),
   bossdie: () => norm(mix(env(lp(noise(mk(1.2), 10), 700), 0.005, 1, 1.3), sine(mk(1.2), 60, 1, 0, 0.3), ring(mk(1.2), 262, BELL, 0.3, 0.1, 0.6)), 0.6),
   leak: () => norm(mix(sine(mk(0.35), 70, 1, 0, 0.12), env(lp(noise(mk(0.3), 11), 500), 0.002, 0.2)), 0.55),
+  sasoi: () => norm(mix(...[0, 1, 2].map(i => ring(mk(1.4), [392, 466, 554][i], METAL, 0.4, i * 0.11, 0.6)), env(lp(noise(mk(0.9), 83), 900), 0.25, 0.6, 0.5)), 0.32), // 誘いの灯籠: 低い鈴と火のうねり
   wave: () => norm(mix(ring(mk(0.5), 660, WOOD, 0.8, 0, 0.12), ring(mk(0.5), 660, WOOD, 0.8, 0.16, 0.12)), 0.34),
   boss: () => { const a = bp(noise(mk(1.2), 12), 900, 1.5); for (let i = 0; i < a.length; i++) { const t = i / SR; a[i] *= (t % 0.4 < 0.22 ? 1 : 0) * Math.exp(-t * 1.2); } return norm(lp(a, 2200), 0.45); },
   win: () => norm(mix(ring(mk(2.4), 523, BELL, 0.5, 0, 0.9), ring(mk(2.4), 659, BELL, 0.5, 0.15, 0.9), ring(mk(2.4), 784, BELL, 0.5, 0.3, 0.9), ring(mk(2.4), 1047, BELL, 0.5, 0.45, 1)), 0.42),
