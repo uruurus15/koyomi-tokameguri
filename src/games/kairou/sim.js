@@ -3,6 +3,7 @@ import { RX0, RX1, RY0, RY1, K, rnd, rint, pick, shuffle, clamp, dist, angTo, an
 import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DUOS, DUO_P } from './data.js';
 
 import { bag } from '../../foods.js';
+import { startFest, festStep, festSwing } from './fest.js';
 
 import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
@@ -297,6 +298,7 @@ function openDoors(s) {
 }
 
 // ---------------- 毎フレーム ----------------
+const FIO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
 export function step(s, input, aim) {
   s.fx = [];
   const P = input & ~s.prevIn; s.prevIn = input;
@@ -309,7 +311,7 @@ export function step(s, input, aim) {
   const r = s.room; r.t++; if (s.clash) { clashStep(s, input, P); return; }
   if (P & K.EAT) eat(s); if (P & K.NINE && startNine(s)) return;
   if (s.p.nine > 0) { nineStep(s); updatePlayer(s, input & (K.L | K.R | K.U | K.D), 0, aim); } else updatePlayer(s, input, P, aim);
-  if (s.frog) frogStep(s);
+  if (s.frog) frogStep(s); if (s.fest && !s.fest.end) festStep(s, FIO(s));
   if (r.kind === 'boss' && !r.cleared) { if (r.bossId === 'yoko') lampStep(s); else workStep(s); }
   // 波
   if (r.kind === 'combat' && !r.cleared) {
@@ -397,6 +399,7 @@ function roomCleared(s) {
   } else if (r.kind === 'boss') {
     s.bells += 10 + s.area * 5;
     if (AREAS[s.area].boss === 'yoko') { s.over = 'win'; s.deepWin = true; snd(s, 'win'); return; }
+    if (s.step === s.plan.length - 1 && !s.noFest) startFest(s);
     const spot = rewardSpot(s);
     s.picks.push({ kind: 'heal', x: spot.x, y: spot.y, r: 9, t: 0, reward: true, big: true });
   }
@@ -553,7 +556,7 @@ function swingHits(s) {
     if (d - o.r > range || (d > o.r && Math.abs(angDiff(p.atkAng, Math.atan2(o.y - p.y, o.x - p.x))) > half + o.r / d)) continue;
     breakJar(s, o);
   }
-  if (s.obsSwing !== p.swingId) { s.obsSwing = p.swingId; swingObs(s, p.atkAng, range, half, p.combo === 3 ? 2 : 1); }
+  if (s.fest) festSwing(s, p.atkAng, range, half, FIO(s)); if (s.obsSwing !== p.swingId) { s.obsSwing = p.swingId; swingObs(s, p.atkAng, range, half, p.combo === 3 ? 2 : 1); }
   // 弾を斬る（術の弾ではなく敵の弾）
   for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - p.x, q.y - p.y) < range && Math.abs(angDiff(p.atkAng, Math.atan2(q.y - p.y, q.x - p.x))) < half) { q.dead = true; giveBack(s, q, p.combo === 3); }
 }
@@ -568,7 +571,7 @@ function specialHits(s) {
   if (el === 'moon') dmg *= 1 + 0.2 * rk(b);
   if (el === 'wind') dmg *= 1 + 0.1 * rk(b);
   fx(s, 'spin', { x: p.x, y: p.y, el, big: el === 'wind' });
-  let moonN = 0; swingObs(s, 0, R, 0, 2);
+  let moonN = 0; swingObs(s, 0, R, 0, 2); if (s.fest) festSwing(s, 0, R, 0, FIO(s));
   for (const e of s.enemies) {
     if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
     if (dist(p, e) - e.r > R) continue;

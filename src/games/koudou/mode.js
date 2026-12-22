@@ -1,5 +1,6 @@
 // mode.js — ともしび坑道を十日めぐりの一日に合わせる（段 → 坑道、共通の入力・計器、倒れてよい回数は balance.js）
 import { newGame, step, applyEff, LEVELS, T } from './sim.js';
+import { festLeft, GOALS } from './fest.js';
 import { K, cx } from './core.js';
 import { BOSS } from './bosses.js';
 import { createRenderer } from './render.js';
@@ -37,17 +38,17 @@ export function create(ctx, cfg, host) {
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
     best = Math.max(best, s.p.x); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`k${cfg.stage}.${i}`); }
   }
-  if (cfg.rush) { const L = s.L, w = s.w || L.w; let y = L.boss.y; while (y < s.h - 1 && !s.tiles[y * w + L.boss.x]) y++; s.p.x = (L.gateX + 2) * T; s.p.y = y * T - s.p.h - 1; s.p.vy = 0; s.p.hp = Math.max(2, Math.round(s.p.maxHp * cfg.rush.hp)); s.lives = cfg.tier === 'oni' ? 2 : 1; s.enemies.length = 0; s.musubi = cfg.rush.musubi ?? s.musubi; }
+  s.noFest = !!cfg.rush; if (cfg.rush) { const L = s.L, w = s.w || L.w; let y = L.boss.y; while (y < s.h - 1 && !s.tiles[y * w + L.boss.x]) y++; s.p.x = (L.gateX + 2) * T; s.p.y = y * T - s.p.h - 1; s.p.vy = 0; s.p.hp = Math.max(2, Math.round(s.p.maxHp * cfg.rush.hp)); s.lives = cfg.tier === 'oni' ? 2 : 1; s.enemies.length = 0; s.musubi = cfg.rush.musubi ?? s.musubi; }
   const api = {
     s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
-    get over() { return s.over; },
-    get hint() { const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
+    get over() { return s.over; }, get fest() { return !!s.fest; },
+    get hint() { if (s.fest) return !s.over && s.fest.f > 80 && s.fest.f < 460 ? '{青い輪}をくぐると速くなる。{闇だまり}は {A} で斬る' : ''; const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
     where: () => (s.boss && s.arena && !s.bossDone ? s.boss.name : `道の${Math.floor(cx(s.p) / (s.L.gateX * T) * 10)}割`),
     hud() {
       const p = s.p, e = s.eff, b = s.boss, chips = []; for (let i = 0; i < s.lives; i++) chips.push({ t: '狐', col: i < s.lives - s.deaths ? '#ffb45a' : '#4a4048' });
-      return { hp: p.hp, max: p.maxHp, hearts: true, gauge: [p.meter, 99, p.meter >= 99 ? '#ffd070' : p.meter >= 33 ? '#7cc8ff' : '#5a6a8c', p.meter >= 99 ? '下＋狐火で大輪' : ''], musubi: [s.musubi, e.musubi || 0], chips, happy: s.over === 'win' || s.bossDone, goal: cfg.goal, prog: s.arena ? 1 : Math.min(1, best / (s.L.gateX * T)), boss: b && !b.dead && s.arenaT > 70 ? { name: b.name, hp: b.hp, max: b.maxHp, phase: b.hp <= b.maxHp / 2 ? 2 : 1 } : null };
+      return { hp: p.hp, max: p.maxHp, hearts: true, gauge: [p.meter, 99, p.meter >= 99 ? '#ffd070' : p.meter >= 33 ? '#7cc8ff' : '#5a6a8c', p.meter >= 99 ? '下＋狐火で大輪' : ''], musubi: [s.musubi, e.musubi || 0], chips, happy: s.over === 'win' || s.bossDone, side: s.fest ? [{ t: `あと ${festLeft(s)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : undefined, goal: s.fest ? `灯のぼり　灯 ${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.arena ? 1 : Math.min(1, best / (s.L.gateX * T)), boss: b && !b.dead && s.arenaT > 70 ? { name: b.name, hp: b.hp, max: b.maxHp, phase: b.hp <= b.maxHp / 2 ? 2 : 1 } : null };
     },
-    keys: () => [{ k: 'A', t: '斬る（長押しで大回り）' }, { k: 'J', t: s.ab.djump ? '跳ぶ・空蹴り' : '跳ぶ' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: !s.p.dashOk || s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: s.p.meter < 33 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
+    keys: () => s.fest ? [{ k: 'A', t: '斬る' }, { k: 'J', t: '昇る' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: s.fest.dashCd > 0 }] : [])] : [{ k: 'A', t: '斬る（長押しで大回り）' }, { k: 'J', t: s.ab.djump ? '跳ぶ・空蹴り' : '跳ぶ' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: !s.p.dashOk || s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: s.p.meter < 33 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
     report: () => (s.over === 'win' ? `倒れた回数 ${s.deaths}` : `道のりの${Math.min(100, Math.floor(best / (s.L.gateX * T) * 100))}% まで進んだ`),
     area: () => LEVELS[NATIVE[cfg.stage]].name,
   };

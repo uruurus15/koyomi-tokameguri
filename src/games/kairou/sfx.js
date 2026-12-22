@@ -1,6 +1,9 @@
 // sfx.js — この場所の効果音の作り方（道具は core/audio.js）
 import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
+// 提灯がはじける音: 小さな火の息と、五つの音階
+const lan = i => () => norm(mix(env(bp(noise(mk(0.3), 101 + i), 900 + i * 160, 0.7), 0.002, 0.12, 2), sine(mk(0.3), 150 + i * 14, 0.45, 0, 0.05), ring(mk(0.6), [784, 880, 1047, 1175, 1397][i], WOOD, 0.55, 0.005, 0.12)), 0.24);
 export const SFX = {
+  lan0: lan(0), lan1: lan(1), lan2: lan(2), lan3: lan(3), lan4: lan(4),
   giveBack: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.12), ring(mk(0.5), 2349, BELL, 0.4, 0.02, 0.16), env(bp(noise(mk(0.2), 61), 2600, 0.7), 0.002, 0.14, 2)), 0.3), // 弾返し: 澄んだ音と風切り
   taiko: () => norm(mix(sine(mk(0.9), 74, 1, 0, 0.2), sine(mk(0.9), 111, 0.4, 0, 0.11), env(lp(noise(mk(0.14), 81), 480), 0.001, 0.06)), 0.5), // 主の間の大太鼓
   clashtap: () => norm(mix(env(bp(noise(mk(0.14), 71), 1100, 0.8), 0.002, 0.09, 2), sine(mk(0.14), 130, 0.5, 0, 0.05)), 0.2), // 押し返すひと息

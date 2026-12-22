@@ -88,8 +88,9 @@ function native(rand) {
       if (p.hp < p.maxHp * 0.55 && s.musubi > 0 && m.f % 30 === 0) inp |= K.EAT;
       if ((danger > 0 || (flee && m.f % 4 === 0)) && p.dashN > 0) inp |= K.DASH;
     } else {
-      const reward = s.picks.find(k => k.kind !== 'coin');
-      if (reward) { tx = reward.x; ty = reward.y; }
+      const reward = s.picks.find(k => k.kind !== 'coin'), FL = s.fest && !s.fest.end ? s.fest.L.filter(q => q.x > 34 && q.x < 446 && q.y > 50 && q.y < 246).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] : null;
+      if (s.fest && !s.fest.end) { if (FL) { aim = Math.atan2(FL.y - p.y, FL.x - p.x); const d = Math.hypot(FL.x - p.x, FL.y - p.y); if (d > 20) { tx = FL.x; ty = Math.max(50, FL.y); } if (d < 34) inp |= p.spCd === 0 ? K.SP : K.ATK; } }
+      else if (reward) { tx = reward.x; ty = reward.y; }
       else if (s.room.kind === 'shop' && !m.bought) {
         const want = s.room.shop.filter(it => !it.sold && it.price <= s.gold && (it.item !== 'heal' || p.hp < p.maxHp * 0.7));
         const it = want.sort((a, b) => b.price - a.price)[0];

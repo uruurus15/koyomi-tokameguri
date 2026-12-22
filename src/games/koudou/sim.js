@@ -2,6 +2,7 @@
 import { T, VW, K, PHYS, TL, CH, tileAt, isSolid, overlap, moveX, moveY, touchesHazard, boxSolid, rnd, fx, snd, cx, cy, approach, clamp, shoot, groundBelow, BLINK_P } from './core.js';
 import { LEVELS, RUSH } from './levels.js';
 import { bag } from '../../foods.js';
+import { startFest, festStep } from './fest.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
 export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
@@ -184,6 +185,7 @@ export function step(s, input) {
   s.fx = [];
   s.pressed = input & ~s.prevIn; s.prevIn = input; s.in = input;
   if (s.cleared) { s.clearT++; s.over = 'win'; return; }
+  if (s.fest && !s.over) { s.f++; if (s.msg && --s.msg.t <= 0) s.msg = null; if (festStep(s, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), msg: text => { s.msg = { text, t: 200 }; } })) s.cleared = true; return; }
   if (s.over) return;
   if (s.hitstop > 0) { s.hitstop--; return; }
   if (s.chainT > 0 && --s.chainT <= 0) { if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain }); s.chain = 0; }
@@ -213,7 +215,7 @@ export function step(s, input) {
     s.bossDeadT++;
     if (s.bossDeadT % 8 === 0 && s.bossDeadT < 80) fx(s, 'boom', { x: cx(b) + (rnd(s) - 0.5) * b.w, y: cy(b) + (rnd(s) - 0.5) * b.h });
     if (s.bossDeadT === 80) { fx(s, 'bigboom', { x: cx(b), y: cy(b) }); snd(s, 'bossdie'); s.shake = 20; }
-    if (s.bossDeadT >= 170) s.cleared = true;
+    if (s.bossDeadT >= 170) { if (s.noFest) s.cleared = true; else startFest(s); }
   }
   for (let i = s.enemies.length - 1; i >= 0; i--) if (s.enemies[i].gone) s.enemies.splice(i, 1);
 }

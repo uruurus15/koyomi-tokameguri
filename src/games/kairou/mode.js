@@ -1,5 +1,6 @@
 // mode.js — 狐火回廊を十日めぐりの一日に合わせる（段 → 部屋の並び、共通の入力・計器）
 import { newRun, step, chooseBoon, applyOpt, AREAS } from './sim.js';
+import { festOn, GOALS } from './fest.js';
 import { K } from './core.js';
 import { SPIRITS, SLOT_NAME, RARITY, BOSSES, DUOS, boonText } from './data.js';
 import { createRenderer } from './render.js';
@@ -35,7 +36,7 @@ const CNUM = '一二三四五六七八九';
 
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
+  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } s.noFest = !!cfg.rush; let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
   R.resetRoom(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
@@ -58,16 +59,16 @@ export function create(ctx, cfg, host) {
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
     if (s.room && s.room !== lastRoom && s.room.theme) { lastRoom = s.room; const q = roomSight(s.room.theme, dressOf(s.room, s.roomNo)); if (q) host.sight?.(q.id); }
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => (s.boss ? [s.boss.x, s.boss.y - 6] : [240, 135]) }); else host.banner(q.sub, q.name); }
-    hint = ''; const r = s.room; if (s.clash) { hint = '{A} を連打して、狐火で月の光を押し返す（押しつづけてもよい）'; return; }
+    hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} で提灯を斬る。{B} の薙ぎなら、まわりをまとめて' : ''; if (hint) return; const r = s.room; if (s.clash) { hint = '{A} を連打して、狐火で月の光を押し返す（押しつづけてもよい）'; return; }
     if (r.kind === 'shop') { for (const it of r.shop) { if (it.sold || Math.hypot(s.p.x - it.x, s.p.y - it.y) > 20) continue; const nm = it.item === 'heal' ? '回復の団子（体力を半分）' : it.item === 'stone' ? '力の石（与える傷 +10%）' : it.item === 'hpUp' ? '長寿の札（最大体力 +12）' : it.item === 'kuji' ? `おみくじ（大吉ならお守り。あと ${3 - it.n} 回）` : `${SPIRITS[it.spirit].name}のお守り`; hint = `{A} で買う： ${nm}　${it.price}銭`; } if (!hint && r.t < 600) hint = '品の前に立つと買える。奥の鳥居の先が主の間'; }
     else if ((s.tails || 0) >= TAILS && s.enemies.some(e => !e.dead) && (s.nines || 0) < 3) hint = '{Q} 九尾の舞。九つの狐火が妖を追い、舞うあいだは傷を受けない'; else if (s.wish && !s.wishes && !s.eclipse && s.boss && !s.boss.dead) hint = '光る{灯}を斬ると、里のみんなが助けに来る（ひとつの灯につき一度）'; else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび'; else if (r.kind === 'boss' && s.boss && !s.boss.dead && TIP[r.bossId] && r.bossT > 110 && r.bossT < 900 && !s.workN) hint = TIP[r.bossId];
   }
   const api = {
-    where: () => (s.boss && !s.boss.dead ? BOSSES[s.boss.id].name : `${s.step + 1}の間`), s, place: 'kairou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyOpt(s, optOf(cfg)); }, get over() { return s.over; }, get hint() { return hint; }, get modal() { return !!s.pend; },
+    where: () => (s.boss && !s.boss.dead ? BOSSES[s.boss.id].name : `${s.step + 1}の間`), s, place: 'kairou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyOpt(s, optOf(cfg)); }, get over() { return s.over; }, get fest() { return festOn(s); }, get hint() { return hint; }, get modal() { return !!s.pend; },
     fail: () => { if (!s.over) s.over = 'quit'; },
     hud() {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
-      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: cfg.goal, prog: s.step / (s.plan.length - 1), side: [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
+      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
     },
     keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: s.opt.dashFull ? '疾駆' : '身かわし', off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
     area: () => AREAS[s.area].name,

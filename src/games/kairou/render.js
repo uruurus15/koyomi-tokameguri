@@ -6,6 +6,7 @@ import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
+import { festShadows, festItems, festFront, LAN } from './festview.js';
 import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
 import { nightSky, wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
@@ -118,6 +119,8 @@ export function createRenderer(ctx) {
       case 'blast': P({ x: e.x, y: e.y, ring: true, life: 16, size: (e.r || 30) * 0.5, color: e.el === 'frost' ? '#9fe8ff' : e.el === 'bomb' ? '#ffb070' : '#ff8a3a', grow: 1.6 }); burst(e.x, e.y, 16, e.el === 'frost' ? '#dff8ff' : '#ffb060', 3, 22, 3, true); break;
       case 'pop': burst(e.x, e.y, 4, '#ddd', 1.4, 10, 2); break;
       case 'revive': burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
+      case 'lantern': { const c = e.v > 1 ? '#ffd45a' : LAN[e.hue]; for (let i = 0; i < (e.v > 1 ? 34 : 13); i++) { const a = Math.random() * 6.28, v = (e.v > 1 ? 1.2 : 0.6) + Math.random() * 2.2; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 20 + Math.random() * 16, size: 1.4 + Math.random() * 1.6, color: i % 3 ? c : '#fff6d8', add: true, drag: 0.92 }); } if (e.run % 10 === 0) s.nums.push({ x: s.p.x, y: s.p.y - 22, v: `${e.run} つづけて！`, t: 0, c: '#ffe28a' }); break; }
+      case 'festGoal': for (let i = 0; i < 36; i++) { const a = i / 36 * 6.28; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 40, size: 2.2, color: i % 2 ? '#ffe28a' : '#ffffff', add: true, drag: 0.93 }); } break;
       case 'clear': for (let i = 0; i < 30; i++) P({ x: RX0 + Math.random() * (RX1 - RX0), y: RY1, vx: 0, vy: -0.5 - Math.random(), life: 80, color: rgba(th.glow, 0.8), size: 1, add: true, drag: 1 }); break;
       case 'neck': burst(e.x, e.y, 8, '#f0d0e0', 1.6, 18, 2); break;
       case 'dash': { const n = 10; for (let i = 0; i <= n; i++) { const k = i / n; P({ x: e.x1 + (e.x2 - e.x1) * k, y: e.y1 + (e.y2 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, life: 14 + i, color: i % 2 ? '#d8fff0' : '#8ad8b8', size: 1, add: true }); } P({ kind: 'beam', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, w: 4, life: 10, color: '#e8fff4' }); break; }
@@ -172,7 +175,7 @@ export function createRenderer(ctx) {
     // 影
     for (const e of s.enemies) if (!e.dead && e.spawnT <= 0) shadow(ctx, e.x, e.y + e.r * 0.85, (e.r + 3) * (e.z ? Math.max(0.6, 1 - e.z / 160) : 1), (e.r + 3) * 0.42, 0.5);
     shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
-    if (s.wish) wishBack(ctx, s, frame);
+    if (s.wish) wishBack(ctx, s, frame); if (s.fest) festShadows(ctx, s);
     // 奥から順に
     const list = [];
     for (const o of s.room.obs) list.push({ y: o.y + o.h, f: () => drawObs(o, s) });
@@ -182,7 +185,7 @@ export function createRenderer(ctx) {
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
     for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o) });
     for (const e of s.enemies) list.push({ y: e.y, f: () => { drawEnemy(e, s); if (e.bindT > 0) drawBind(ctx, e, frame); } });
-    list.push({ y: s.p.y, f: () => drawPlayer(s) });
+    list.push({ y: s.p.y, f: () => drawPlayer(s) }); if (s.fest) list.push(...festItems(ctx, s, frame));
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
@@ -193,7 +196,7 @@ export function createRenderer(ctx) {
     for (const q of s.bullets) drawBullet(q);
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
     ctx.restore();
-    if (!s.clash) drawLight(s);
+    if (!s.clash) drawLight(s); if (s.fest) festFront(ctx, s, frame);
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);

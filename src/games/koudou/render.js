@@ -11,6 +11,7 @@ import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, d
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { drawRings } from './ringview.js';
+import { createRise } from './festview.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -25,7 +26,7 @@ function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { ringAll: ['joy', 110], ring: ['happy', 40], hotaruGot: ['joy', 80], beacon: ['happy', 70], breakWall: ['wow', 40], reflect: ['wink', 40], touka: ['fierce', 60], chain: ['happy', 50], respawn: ['worry', 60], stomp: ['happy', 24] };
 export function createRenderer(ctx) {
-  const H = newHero();
+  const H = newHero(), rise = createRise(ctx);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const vig = vignette(VW, VH, '#05030c', 0.6);
   const flashL = []; // ひとときの明かり（金の蛍をつかまえたとき）
@@ -55,6 +56,7 @@ export function createRenderer(ctx) {
   const ENEMY_COL = { crawler: '#8a6a4a', hopper: '#7aa04a', bat: '#6a5a8a', spitter: '#b0608a', knight: '#8a90a8', wisp: '#9ffff0', hotaru: '#ffe070', slime: '#a8e060', rock: '#777', jar: '#b07a50', puff: '#c0a0d0' };
 
   function onFx(s, e) {
+    if (s.fest) rise.onFx(e);
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
       case 'jumpDust': case 'landDust': for (let i = 0; i < 5; i++) P({ x: cx(p) + (Math.random() - 0.5) * 10, y: p.y + p.h, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.6, life: 18, color: 'rgba(210,210,200,0.7)', size: 2 }); break;
@@ -141,7 +143,7 @@ export function createRenderer(ctx) {
   }
 
   function tick(s) {
-    frame++;
+    frame++; if (s.fest) { rise.tick(s); return; }
     for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const a of after) a.t--;
@@ -205,6 +207,7 @@ export function createRenderer(ctx) {
   }
   // ---------- 描画本体 ----------
   function draw(s, hud = true) {
+    if (s.fest) { ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; rise.draw(s, H, frame, 'abyss'); ctx.drawImage(vig.c, 0, 0, VW, VH); return; }
     updateCam(s);
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1;
     let ox = snap(cam.x), oy = snap(cam.y);
