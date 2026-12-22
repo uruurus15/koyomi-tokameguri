@@ -32,13 +32,13 @@ const DRESS = {
     g => raked(g, '#a49c7c'),
     g => { stream(g, '#2c6468'); },
     g => { circle(g, '#788272', () => tomoe(g, 'rgba(40,60,36,0.5)')); for (let i = 0; i < 26; i++) { const a = h2(i, 1, 5) * TAU; puff(g, CX + C(a) * 92, CY + S(a) * 66, 12, '#4c7a34', 0.4, i % 4); } },
-    g => { for (let i = 0; i < 12; i++) { const t = i / 11, x = 60 + t * 360, y = 212 - t * 128 + S(t * 7) * 18; slab(g, x, y, 24 + h2(i, 1) * 6, 15 + h2(i, 2) * 4, '#8a9484', i + 7, (h2(i, 3) - 0.5) * 0.6); } drift(g, 120, 9, ['rgba(214,92,42,0.8)', 'rgba(232,150,52,0.8)', 'rgba(186,60,40,0.75)'], 1); },
+    g => { for (let i = 0; i < 12; i++) { const t = i / 11, x = 60 + t * 360, y = 212 - t * 128 + S(t * 7) * 18; slab(g, x, y, 24 + h2(i, 1) * 6, 15 + h2(i, 2) * 4, '#8a9484', i + 7, (h2(i, 3) - 0.5) * 0.6); } drift(g, 120, 9, ['rgba(150,112,58,0.8)', 'rgba(176,146,74,0.8)', 'rgba(122,84,50,0.75)'], 1); },
   ],
   grave: [
-    g => { path(g, '#656c88', 52); for (let i = 0; i < 14; i++) lily(g, CX + (i % 2 ? 1 : -1) * (35 + h2(i, 1) * 5), RY0 + 20 + i * 14, 1.1); },
+    g => { path(g, '#656c88', 52); for (let i = 0; i < 14; i++) if (i % 7 < 2) lily(g, CX + (i % 2 ? 1 : -1) * (35 + h2(i, 1) * 5), RY0 + 20 + i * 14, 1.1); },
     g => circle(g, '#5c6484', () => { g.save(); g.translate(CX, CY); g.scale(1, 0.68); for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * TAU / 12); g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(8, -34, 0, -48); g.quadraticCurveTo(-8, -34, 0, -16); g.fillStyle = 'rgba(20,24,48,0.42)'; g.fill(); stroke(g, 'rgba(190,206,255,0.22)', 0.7); g.restore(); } g.restore(); }),
     g => { for (const [x, y, a, b] of [[130, 112, 40, 15], [330, 196, 52, 18], [348, 96, 26, 9], [112, 210, 28, 10]]) puddle(g, x, y, a, b, '#3c4c84', a > 30); },
-    g => { for (let i = 0; i < 70; i++) { const [x, y, r] = PILE[i % 5], a = h2(i, 1, 6) * TAU, d = Math.sqrt(h2(i, 2, 6)); lily(g, x + C(a) * d * r * 1.3, y + S(a) * d * r * 0.7 + 6, 1 + h2(i, 3, 6) * 0.5); } slab(g, CX, CY, 78, 46, '#5a6280', 4); soft(g, 0.5, () => foxCrest(g, 'rgba(20,24,50,0.7)', 0.62)); },
+    g => { soft(g, 0.42, () => { for (let i = 0; i < 70; i++) { const [x, y, r] = PILE[i % 5], a = h2(i, 1, 6) * TAU, d = Math.sqrt(h2(i, 2, 6)); lily(g, x + C(a) * d * r * 1.3, y + S(a) * d * r * 0.7 + 6, 1 + h2(i, 3, 6) * 0.5); } }); slab(g, CX, CY, 78, 46, '#5a6280', 4); soft(g, 0.5, () => foxCrest(g, 'rgba(20,24,50,0.7)', 0.62)); },
   ],
   shrine: [
     g => { soft(g, 0.9, () => { const w = 62; g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(CX - w / 2 - 1.6, RY0, w + 3.2, RY1 - RY0); const q = g.createLinearGradient(CX - w / 2, 0, CX + w / 2, 0); q.addColorStop(0, '#5a1014'); q.addColorStop(0.5, '#8c1c20'); q.addColorStop(1, '#5a1014'); g.fillStyle = q; g.fillRect(CX - w / 2, RY0, w, RY1 - RY0); for (const s of [-1, 1]) { g.fillStyle = '#b88a3c'; g.fillRect(CX + s * (w / 2 - 4) - 0.9, RY0, 1.8, RY1 - RY0); for (let y = RY0 + 6; y < RY1; y += 12) { poly(g, [CX + s * (w / 2 - 10), y - 4, CX + s * (w / 2 - 7), y, CX + s * (w / 2 - 10), y + 4, CX + s * (w / 2 - 13), y]); g.fillStyle = 'rgba(200,150,70,0.6)'; g.fill(); } } for (let y = RY0 + 26; y < RY1; y += 50) { g.save(); g.translate(0, y - CY); tomoe(g, 'rgba(214,160,76,0.34)', 12); g.restore(); } }); },
@@ -53,11 +53,15 @@ const DRESS = {
     g => { for (let i = 0; i < 26; i++) { const t = i / 25, x = 236 + S(t * 5) * 70 + (i % 2 ? 4 : -4), y = RY1 - 8 - t * 196; oval(g, x, y, 1.7, 2.3, S(t * 5 + 1.6) * 0.5); g.fillStyle = 'rgba(40,60,120,0.34)'; g.fill(); } for (const [x, y, r] of PILE) for (let i = 0; i < 9; i++) { const a = h2(i, 1, r) * TAU, d = Math.sqrt(h2(i, 2, r)) * r; puff(g, x + C(a) * d * 1.5, y + S(a) * d * 0.7, 9 + h2(i, 3, r) * 8, '#e4eeff', 0.5, i % 4); } },
   ],
 };
-const BOSS_DRESS = { bamboo: 3, grave: 1, shrine: 1, moon: 2 };
-export function dressOf(room, no) { const L = DRESS[room.theme]; if (room.kind === 'boss') return BOSS_DRESS[room.theme]; if (room.kind === 'shop') return 0; return (no * 2 + 1 + (no >> 2)) % L.length; }
+// どの間にどの意匠か（0〜4 は戦いの間、shop / boss は別の床）。続く間が同じ床にならず、主の間と店の床は戦いの間に出さない
+export const FLOOR_PLAN = { bamboo: { n: [4, 1, 2, 4, 2], shop: 0, boss: 3 }, grave: { n: [2, 2, 3, 3, 2], shop: 0, boss: 1 }, shrine: { n: [3, 3, 2, 3, 2], shop: 0, boss: 1 }, moon: { n: [0, 3, 1, 0, 3], shop: 3, boss: 2 } };
+export function dressOf(room, no) { const q = FLOOR_PLAN[room.theme]; return room.kind === 'boss' ? q.boss : room.kind === 'shop' ? q.shop : q.n[no % 5]; }
 const memo = [];
 export function getGround(theme, v) { const key = theme + v, i = memo.findIndex(m => m.key === key); if (i >= 0) return memo[i].m; const F = getFloor(theme), m = mk(VW, VH), g = m.g; g.drawImage(F.c, 0, 0, VW, VH); g.save(); g.beginPath(); g.rect(RX0 - 1, RY0 + 1, RX1 - RX0 + 2, RY1 - RY0 - 1); g.clip(); DRESS[theme][v](g); // 壁ぎわの影をもう一度
   let q = g.createLinearGradient(0, RY0, 0, RY0 + 22); q.addColorStop(0, 'rgba(6,6,14,0.62)'); q.addColorStop(1, 'rgba(6,6,14,0)'); g.fillStyle = q; g.fillRect(0, RY0, VW, 24); q = g.createLinearGradient(0, RY1 - 14, 0, RY1); q.addColorStop(0, 'rgba(6,6,14,0)'); q.addColorStop(1, 'rgba(6,6,14,0.5)'); g.fillStyle = q; g.fillRect(0, RY1 - 14, VW, 16); g.restore(); memo.push({ key, m }); if (memo.length > 4) memo.shift(); return m; }
+// 浅い水のあるところ（しぶきと波紋が立つ）。ice は氷の上
+export function wetAt(theme, v, x, y) { if (theme === 'bamboo' && v === 2) return Math.abs(y - streamY(x)) < 11 && Math.abs(x - CX) > 22; if (theme === 'grave' && v === 2) return PUD.some(([a, b, rx, ry]) => ((x - a) / rx) ** 2 + ((y - b) / ry) ** 2 < 0.9); return false; }
+const PUD = [[130, 112, 40, 15], [330, 196, 52, 18], [348, 96, 26, 9], [112, 210, 28, 10]];
 // 動くところ: 流れの照り・水たまりの波紋・紋のほの光
 export function groundLive(g, theme, v, f) {
   if (theme === 'bamboo' && v === 2) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const x = ((f * (0.5 + h2(i, 1, 8) * 0.4) + h2(i, 2, 8) * 440) % 440) + 20; if (Math.abs(x - CX) < 23) continue; const y = streamY(x) + (h2(i, 3, 8) - 0.5) * 17, y2 = streamY(x + 9) + (h2(i, 3, 8) - 0.5) * 17; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y2); stroke(g, `rgba(170,230,230,${0.16 + 0.12 * S(f * 0.05 + i)})`, 0.8); } g.restore(); }

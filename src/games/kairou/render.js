@@ -5,7 +5,7 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
-import { getGround, groundLive, dressOf } from './ground.js';
+import { getGround, groundLive, dressOf, wetAt } from './ground.js';
 import { drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 
@@ -111,6 +111,7 @@ export function createRenderer(ctx) {
     if (mikiriF > 0) mikiriF--;
     for (const q of parts) { q.t++; q.x += q.vx; q.y += q.vy; q.vx *= q.drag; q.vy *= q.drag; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
+    if (frame % 7 === 0 && s.room && dv === 2) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
     // 環境の粒
     if (frame % 8 === 0 && parts.length < 200 && s.room) {
       const x = RX0 + Math.random() * (RX1 - RX0), y = RY0 + Math.random() * (RY1 - RY0);
