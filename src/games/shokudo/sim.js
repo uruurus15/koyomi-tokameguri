@@ -1,6 +1,7 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
 import { crowdOn, paceAt, waitAt } from './bustle.js';
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
+import { speciesOf } from '../../kao.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
 import { mixOf, showOn, showStep, DAIKU_HEAT, TAIKO_K } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
@@ -22,8 +23,9 @@ export function itemName(it) {
 export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
 // extra: menu 品書き / stock 蔵の食材（使うと減る。三膳では続けて同じものを渡す）/ hp・hpMax / offer お供えの客
 export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
+  orderSeq = (seed >>> 0) % 997; // 日ごとに、来る客の顔ぶれが変わる
   const st = STAGES[stageIdx], menu = extra.menu && extra.menu.length ? extra.menu.slice() : BASIC.slice(), kinds = kindsOf(menu);
-  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, ev: extra.ev || null, gifts: extra.gifts || [], show: null, dishCount: {}, used: {} };
+  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, kao: {}, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, ev: extra.ev || null, gifts: extra.gifts || [], show: null, dishCount: {}, used: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = MAP[r][c], slot = ch >= '1' && ch <= '8' ? kinds[+ch - 1] : null;
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : slot ? { kind: 'crate', ing: slot } : { kind: STATIONS[ch] || 'counter' };
@@ -435,7 +437,7 @@ function serve(s, t) {
   const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0, furiPts = h.furi || 0, hotPts = h.hot ? hotPtsOf(rc.value) : 0;
   const najPts = cand.kind === 'najimi' && s.najimi.fav.includes(cand.id) ? Math.round(rc.value * 0.5) : 0; if (cand.kind === 'najimi') { s.najimi.got = cand.id; fx(s, 'najimiOk', { fav: najPts > 0 }); }
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
-  s.score += hotPts + showPts + najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += hotPts + showPts + najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.kind !== 'najimi' && cand.kind !== 'feast') { const sp = speciesOf(cand.n, cand.vip ? 'vip' : cand.kind); s.kao[sp] = (s.kao[sp] || 0) + 1; } if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });

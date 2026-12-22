@@ -1,0 +1,6 @@
+// 顔ぶれ帳: 十二の種がかたよらず来るか、数え方、衣のひらく所
+globalThis.window ||= { addEventListener() {} }; const { KAO_KEYS, KAO_NEED, speciesOf, kaoAdd, kaoDone, kaoCount, kaoPage } = await import('../src/kao.js'), { newSave } = await import('../src/days.js'); let ng = 0; const ok = (c, t) => { if (!c) { ng++; console.log('NG', t); } };
+const N = {}; for (let n = 1; n <= 1200; n++) { const s = speciesOf(n, ''); N[s] = (N[s] || 0) + 1; } for (const k of KAO_KEYS) ok(N[k] > 60, `${k} が少ない ${N[k]}`); ok(speciesOf(5, 'tsuu') === 'yagi' && speciesOf(5, 'okawari') === 'kuma', '決まった役');
+const sv = newSave(); ok(kaoAdd(sv, { neko: 2, uri: 1 }).join() === 'neko,uri', '新しい顔'); ok(!kaoAdd(sv, { neko: 1 }).length && sv.kao.neko === 3 && kaoCount(sv) === 2 && !kaoDone(sv), '足し算'); for (const k of KAO_KEYS) kaoAdd(sv, { [k]: KAO_NEED }); ok(kaoDone(sv), 'うまった'); ok(!/undefined|NaN/.test(kaoPage(sv) + kaoPage(newSave())), '文');
+// 一日に来る顔ぶれ（二十五人）がうまるまでの日数の目安
+let days = 0; for (let t = 0; t < 200; t++) { const K = {}; let d = 0; while (!KAO_KEYS.every(k => K[k] >= KAO_NEED)) { const b = Math.floor(Math.random() * 997); for (let i = 1; i <= 8; i++) { const s = speciesOf(b + i, ''); K[s] = (K[s] || 0) + 1; } d++; } days += d; } console.log(`一晩8皿として、うまるまで平均 ${(days / 200).toFixed(1)} 晩`); console.log(ng ? 'kao NG ' + ng : 'kao OK'); process.exit(ng ? 1 : 0);
