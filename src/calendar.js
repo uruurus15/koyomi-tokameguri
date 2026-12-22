@@ -1,0 +1,30 @@
+// calendar.js — 日替わり。夜の店の客筋と、里の「今日の吉方」（DOM 非依存・純粋。同じ暦なら同じ日になる）
+import { DISHES, DISH_KEYS } from './foods.js';
+import { PLACE_KEYS, missing, isFinal } from './days.js';
+
+const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const has = (id, ...q) => DISHES[id].parts.some(p => q.includes(p));
+const soup = id => has(id, 'tofu:soup') || id === 'oden' || id === 'furofuki' || id === 'wakanani';
+// like(料理, 保存) = 今夜とくに喜ばれる料理。評判が k 倍になる。wait 客の気長さ / gap 注文の間
+export const NIGHTS = {
+  shizuka: { name: '静かな夜', say: 'いつもの顔ぶれ。落ちついて出せる。', k: 1 },
+  ame:     { name: '雨の夜', say: '客足はまばら。冷えた体に、{汁もの}がしみる。', k: 1.5, wait: 1.15, gap: 1.2, like: id => soup(id) },
+  kodomo:  { name: '子どもの寄り合い', say: '里の子がそろってやって来る。{玉子と、甘いもの}に目がない。', k: 1.5, like: id => has(id, 'egg:cook', 'mitsu:raw') },
+  daiku:   { name: '大工の打ち上げ', say: '腹をすかせた大工たち。{米の飯}がよく出る。', k: 1.5, gap: 0.9, like: id => has(id, 'rice:cook') },
+  tsukimi: { name: '月見の夜', say: '縁側で月をながめる客。{白くてまるい豆腐}が似合う。', k: 1.5, like: id => has(id, 'tofu:chop', 'uri:chop') },
+  yama:    { name: '山の衆の集い', say: '山から下りてきた一団。{焼きもの・揚げもの}と聞いて、そわそわ。', k: 1.5, like: id => has(id, 'kinoko:cook', 'iwana:cook', 'sansai:cook', 'renkon:cook') && !has(id, 'rice:cook') },
+  matsuri: { name: '祭り囃子の夜', say: '通りがにぎわい、客がつぎつぎに来る。{どの料理も}よく出る。', k: 1.25, gap: 0.8, like: () => true },
+  tabi:    { name: '食べ歩きの旅人', say: '諸国をめぐる食通が立ち寄る。{まだ出していない料理}を喜ぶ。', k: 2, like: (id, sv) => !sv.dishes[id] },
+};
+export const NIGHT_KEYS = Object.keys(NIGHTS);
+// はじめての夜は静か。前の夜と同じ客筋にはならない
+export function nightOf(sv, day = sv.eve ? sv.eve.day : sv.day) {
+  if (sv.loop === 1 && day === 1) return 'shizuka'; const K = NIGHT_KEYS.slice(1), n = isFinal(sv) && !sv.eve ? 11 + (sv.rep || 0) % 40 : day; let i = 0; for (let d = 1; d <= n; d++) i = (i + 1 + Math.floor(hash(sv.salt || 0, sv.loop, d) * (K.length - 1))) % K.length; return K[i];
+}
+export const likes = (n, sv) => { const N = NIGHTS[n], o = {}; if (N && N.like) for (const id of DISH_KEYS) if (N.like(id, sv)) o[id] = N.k; return o; };
+
+// 今日の吉方: まだ灯のともっていない、いま入れる場所から一つ。そこで採れるふつうの食材が、二つに一つおまけになる
+export function luckyOf(sv) {
+  if (isFinal(sv) || (sv.loop === 1 && sv.day < 3)) return null; const L = PLACE_KEYS.filter(p => p !== 'shokudo' && !sv.lit[p] && !missing(sv, p).length); if (L.length < 2) return null;
+  return L[Math.floor(hash(sv.salt || 0, sv.loop + 50, sv.day) * L.length)];
+}

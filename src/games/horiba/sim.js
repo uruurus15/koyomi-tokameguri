@@ -67,7 +67,7 @@ export const drillable = (s, v) => v === DIRT || v === ORE || v === GAS || v ===
 
 export function newGame(stage, o) {
   const lv = o.lv || { shell: 1, hurt: 1, worm: 1, limit: 1 }, S0 = setWorld(stage), st = { ...S0, limit: Math.round(S0.limit * lv.limit), shell: Math.round(S0.shell * lv.shell), worm: { ...S0.worm, sp: S0.worm.sp * lv.worm, wait: S0.worm.wait / lv.worm } }, s = {
-    hurtK: lv.hurt, stage, st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], quakeT: 0, stones: 0 };
+    hurtK: lv.hurt, stage, st, seed: (o.seed >>> 0) || 1, eff: o.eff, kinds: o.fruits, have: o.have || [], f: 0, fx: [], over: null, prevIn: 0, lv: {}, xp: 0, nPol: 0, pend: null, bells: 0, bombs: [], nBomb: 2, musubi: o.eff.musubi, soft: 1, limit: st.limit * 60, maxRow: SURF, dug: 0, shell: st.shell, shellMax: st.shell, falls: [], fuses: [], pops: [], quakeT: 0, stones: 0 };
   genWorld(s); const y = st.hard ? 5 : SURF - 1, cx = W >> 1;
   s.p = { x: cx * T + 8, y: y * T + 9.9, w: 11, h: 12, vx: 0, vy: 0, ground: true, face: 1, drill: null, hp: 0, maxHp: 0, oil: 0, hurt: 0, thrust: false, combo: 0, comboT: 0, heat: 0, zen: 0, atk: 0, atkCd: 0, dash: 0, dashCd: 0, eat: 0, land: 0 };
   s.p.maxHp = s.p.hp = s.eff.hp; s.p.oil = maxOil(s); if (s.eff.frog) s.pup = { x: s.p.x - 14, y: s.p.y, st: 'follow', cd: 60, t: 0 };
@@ -113,7 +113,7 @@ export function step(s, inp) {
   if (P & K.A && p.atkCd <= 0) slash(s);
   if (s.pup) pupStep(s);
   if (s.quakeT > 0) s.quakeT--; else if (s.f % QUAKE_F === QUAKE_F / 2 && playerRow(s) > SURF + 8 && !s.boss) startQuake(s);
-  updateBombs(s); updateFuses(s); updateMobs(s); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
+  if (s.pops.length) updatePops(s); updateBombs(s); updateFuses(s); updateMobs(s); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
   if (s.over) return;
   if (p.drill) { updateDrill(s); s.maxRow = Math.max(s.maxRow, playerRow(s)); return; }
   // 動く
@@ -288,13 +288,19 @@ function updateFuses(s) {
     gasBlast(s, q.c, q.r, q.n);
   }
 }
-function breakTile(s, c, r) {
+// 鉱脈くずし: 鉱石を掘ると、つながった同じ鉱石が順にはじける（POP_MAX 個まで）
+export const POP_T = 7, POP_MAX = 8;
+function popNext(s, c, r, k, w) { for (const [a, b] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const x = c + a, y = r + b; if (w.n + w.wait >= POP_MAX || tileAt(s, x, y) !== ORE || s.sub[y * W + x] !== k || s.pops.some(q => q.c === x && q.r === y)) continue; w.wait++; s.pops.push({ c: x, r: y, k, t: POP_T * (s.pops.filter(q => q.w === w).length + 1), w }); } }
+function updatePops(s) {
+  for (const q of s.pops.slice()) { if (--q.t > 0) continue; s.pops.splice(s.pops.indexOf(q), 1); const w = q.w; w.wait--; if (tileAt(s, q.c, q.r) === ORE) { w.n++; s.bestPop = Math.max(s.bestPop || 0, w.n); breakTile(s, q.c, q.r, w); } if (!w.wait && w.n >= 3) { fx(s, 'popEnd', { x: q.c * T + 8, y: q.r * T, n: w.n, col: ORES[q.k].color }); if (w.n >= 5) snd(s, 'rare'); } }
+}
+function breakTile(s, c, r, pop) {
   const i = r * W + c, v = s.g[i], k = s.sub[i], x = c * T + 8, y = r * T + 8, p = s.p; s.g[i] = AIR; s.sub[i] = 0; s.dug++; loosen(s, c, r - 1); fx(s, 'break', { c, r, v, k });
   if (v === DIRT && k === OIL_K) { const a = Math.min(30, maxOil(s) - p.oil); p.oil += a; fx(s, 'oil', { x, y, add: Math.round(a) }); snd(s, 'fuelup'); }
   if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); }
   if (v === ORE) {
-    snd(s, 'ore'); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y);
-    if (rnd(s) < VEIN_P) { const tiles = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) + Math.abs(b) > 2 || (!a && !b)) continue; const cc = c + a, rr = r + b; if (cc < 0 || cc >= W || rr <= SURF || rr >= H) continue; const j = rr * W + cc; if (s.g[j] === DIRT && rnd(s) < 0.65) { s.g[j] = ORE; s.sub[j] = k; tiles.push([cc, rr]); } } if (tiles.length >= 2) { fx(s, 'vein', { x, y, tiles, col: ORES[k].color, name: ORES[k].name, n: tiles.length }); snd(s, 'rare'); } }
+    s.fx.push({ t: 'snd', n: 'ore', r: pop ? 1 + pop.n * 0.09 : 1 }); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y); popNext(s, c, r, k, pop || { n: 1, wait: 0 });
+    if (!pop && rnd(s) < VEIN_P) { const tiles = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) + Math.abs(b) > 2 || (!a && !b)) continue; const cc = c + a, rr = r + b; if (cc < 0 || cc >= W || rr <= SURF || rr >= H) continue; const j = rr * W + cc; if (s.g[j] === DIRT && rnd(s) < 0.65) { s.g[j] = ORE; s.sub[j] = k; tiles.push([cc, rr]); } } if (tiles.length >= 2) { fx(s, 'vein', { x, y, tiles, col: ORES[k].color, name: ORES[k].name, n: tiles.length }); snd(s, 'rare'); } }
   } else if (v === TREASURE) { snd(s, 'treasure'); fx(s, 'got', { x, y, col: '#ffe080', k: 9, n: 4, name: TREASURES[k].name }); gain(s, TREASURES[k].xp, x, y); }
   else if (v === GAS) { hurt(s, (8 + dep(r) * 0.07) * s.soft, 'ガスの爆発'); fx(s, 'boom', { x, y }); snd(s, 'boom'); gasBlast(s, c, r, 1); }
   else if (v === LAVA) { hurt(s, 11 + dep(r) * 0.05, '溶けた岩の熱'); fx(s, 'lava', { x, y }); snd(s, 'sizzle'); }

@@ -12,6 +12,7 @@ import { drawCat } from './games/shokudo/people.js';
 import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
+import { luckyOf } from './calendar.js';
 const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
 let talkTo = null;
 // 里の者のひとこと（頭の上の紙）
@@ -136,7 +137,7 @@ const LIGHTS = [[-42, -30, 24, '#ffb050'], [42, -30, 24, '#ffb050'], [0, -20, 34
 const LANTERNS = [['shokudo', -30, -52, 0.86], ['shokudo', 30, -52, 0.86], ['shokudo', -66, -46, 0.8], ['shokudo', 66, -46, 0.8], ['kairou', -42, -30, 0.8], ['kairou', 42, -30, 0.8], ['okunoin', -52, -46, 0.9], ['okunoin', 52, -46, 0.9], ['horiba', -18, -44, 0.74], ['horiba', 20, -44, 0.74]];
 
 export function createVillage(sv, host) {
-  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day; let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0;
+  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0;
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, day,
@@ -177,7 +178,7 @@ export function createVillage(sv, host) {
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
     },
     plate(g, p, sx, sy, on) { const name = p === 'okunoin' ? '奥の院' : PLACES[p].name; g.font = `bold 8px ${SERIF}`; let sub = '', col = '#f4e4c0'; if (p === 'okunoin') { sub = final ? '最後の夜' : `灯 ${PLACE_KEYS.filter(q => sv.lit[q]).length}/5`; col = final ? '#ff9a80' : col; } else if (sv.lit[p]) { sub = '灯がともった'; col = '#ffe08a'; } else { const mi = missing(sv, p), st = nextStage(sv, p), n = stageCount(p); sub = mi.length ? `要：${mi.map(a => ARTS[a].name).join('・')}` : n > 1 ? `${KAN(st + 1)}の段／${KAN(n)}段` : '一日で踏破できる'; col = mi.length ? '#c8b8c8' : '#b8f0c0'; }
-      const w = Math.max(g.measureText(name).width, (g.font = `bold 6px ${SANS}`, g.measureText(sub).width)) + 14; g.save(); g.globalAlpha = on ? 1 : 0.82; rr(g, sx - w / 2, sy - 9, w, 21, 3); const q = g.createLinearGradient(0, sy - 9, 0, sy + 12); q.addColorStop(0, 'rgba(48,18,26,0.92)'); q.addColorStop(1, 'rgba(22,8,18,0.92)'); g.fillStyle = q; g.fill(); stroke(g, on ? '#ffd880' : 'rgba(226,180,96,0.7)', on ? 1.1 : 0.6); label(g, name, sx, sy + 0.8, 8, '#fff4de', '#1c080c', 'center'); label(g, sub, sx, sy + 8.6, 6, col, '#1c080c', 'center', SANS); g.restore(); },
+      const w = Math.max(g.measureText(name).width, (g.font = `bold 6px ${SANS}`, g.measureText(sub).width)) + 14; g.save(); g.globalAlpha = on ? 1 : 0.82; rr(g, sx - w / 2, sy - 9, w, 21, 3); const q = g.createLinearGradient(0, sy - 9, 0, sy + 12); q.addColorStop(0, 'rgba(48,18,26,0.92)'); q.addColorStop(1, 'rgba(22,8,18,0.92)'); g.fillStyle = q; g.fill(); stroke(g, on ? '#ffd880' : 'rgba(226,180,96,0.7)', on ? 1.1 : 0.6); label(g, name, sx, sy + 0.8, 8, '#fff4de', '#1c080c', 'center'); label(g, sub, sx, sy + 8.6, 6, col, '#1c080c', 'center', SANS); if (lucky === p) { const x = sx + w / 2 + 1, y = sy - 8 + sin(f * 0.07) * 0.8; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 13, '#ffb040', 0.5 + 0.2 * sin(f * 0.09)); g.restore(); g.beginPath(); g.arc(x, y, 6.4, 0, 6.2832); g.fillStyle = '#d23a22'; g.fill(); stroke(g, '#ffe6a0', 0.9); label(g, '吉', x, y + 2.7, 7.4, '#fff4d8', '#5a0c0c', 'center'); } g.restore(); },
     hello() { greet = 60; },
   };
   void clamp01; void drawTorii;

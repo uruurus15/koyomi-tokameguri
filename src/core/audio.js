@@ -50,10 +50,10 @@ export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? vol : 0; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; master.connect(c); c.connect(ctx.destination); use('ui'); } catch (e) { ctx = null; }
 }
-export function play(n, v = 1, from) {
+export function play(n, v = 1, from, pitch = 1) {
   if (!ctx || !on) return; const b = banks[from || cur] || {}, q = (b.make && b.make[n] && buf(b, n)) || (banks.ui.make[n] && buf(banks.ui, n)); if (!q) return;
   const now = ctx.currentTime, id = n; if (last[id] && now - last[id] < 0.035) return; last[id] = now;
-  const src = ctx.createBufferSource(); src.buffer = q; src.playbackRate.value = 0.96 + Math.random() * 0.08; const g = ctx.createGain(); g.gain.value = v; src.connect(g); g.connect(master); src.start();
+  const src = ctx.createBufferSource(); src.buffer = q; src.playbackRate.value = (0.96 + Math.random() * 0.08) * pitch; const g = ctx.createGain(); g.gain.value = v; src.connect(g); g.connect(master); src.start();
 }
 export const ui = (n, v) => play(n, v, 'ui');
 export function isOn() { return on; }

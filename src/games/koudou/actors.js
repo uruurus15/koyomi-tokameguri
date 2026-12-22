@@ -27,7 +27,7 @@ export function drawFoe(g, e, s, f, th) {
   g.save(); g.translate(snap(mx), snap(by));
   switch (e.type) {
     case 'crawler': {
-      g.scale(dir, 1); const c = C((PAL.crawler)[nm]); g.strokeStyle = C('#1c1418');
+      g.scale(dir, 1); if (e.kid) g.scale(0.66, 0.66); const c = C(e.kid ? lite(PAL.crawler[nm], 0.22) : PAL.crawler[nm]); g.strokeStyle = C('#1c1418');
       for (let i = 0; i < 4; i++) { const a = Math.sin(f * 0.28 + sd + i * 1.7) * 1.3; g.beginPath(); g.moveTo(-4 + i * 2.7, -3); g.lineTo(-5 + i * 2.9 + a * 0.4, -1.6); g.lineTo(-5 + i * 2.9 + a, 0); stroke(g, C('#241a1e'), 0.95); }
       ball(g, 5.3, -4, 2.6, C(dark(PAL.crawler[nm], 0.35)), { ry: 2.4, ...L }); // 頭
       g.beginPath(); g.moveTo(6.4, -5.8); g.quadraticCurveTo(8.4, -8.4, 9.4, -7.6); g.moveTo(5.4, -6.2); g.quadraticCurveTo(6.6, -9.4, 7.8, -9.2); stroke(g, C('#241a1e'), 0.5);

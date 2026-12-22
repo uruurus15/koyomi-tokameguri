@@ -50,7 +50,7 @@ export function newGame(stage, opts = {}) {
     seed: 1000 + stage * 77 + (opts.seed || 0), f: 0, timeF: 0, in: 0, prevIn: 0, pressed: 0,
     ab: Object.assign({}, def.ab, opts.ab || {}),
     p: newPlayer(L.start, opts.maxHp || 4), eff: opts.eff || {}, runV: PHYS.run, chgN: 30, gain: 1, pow: 0, darkV: def.dark, musubi: 0, over: null, frog: null, trail: [], fruits: opts.fruits || [], have: opts.have || [],
-    enemies: [], projs: [], picks: [], beacons: [], signs: [], movers: [], carts: [], pends: [], drafts: [], warns: [], later: [], fx: [],
+    enemies: [], flung: [], projs: [], picks: [], beacons: [], signs: [], movers: [], carts: [], pends: [], drafts: [], warns: [], later: [], fx: [],
     hitstop: 0, shake: 0, arena: null, arenaT: 0, boss: null, bossDone: false, bossDeadT: 0,
     cleared: false, clearT: 0, deaths: 0, shards: 0, shardTotal: 0, relic: false, checkpoint: { x: L.start.x * T + 3, y: (L.start.y + 1) * T - 14 },
     lit: 0, msg: null, darkBoost: 0, god: !!opts.god, hard: !!opts.hard, lastShotVx: 0, hits: 0, chain: 0, chainT: 0, bestChain: 0,
@@ -111,6 +111,7 @@ export function newGame(stage, opts = {}) {
     }
   }
   s.basket = {}; if (stage < 100 && L.gateX !== null) placeFood(s);
+  if (stage < 100 && L.gateX !== null) s.spawnList = s.spawnList.concat(kidSpots(s));
   spawnEnemies(s, true);
   applyEff(s, s.eff, true);
   return s;
@@ -152,6 +153,14 @@ function updatePends(s) {
   for (const q of s.pends) { q.ang = q.amp * Math.sin((s.f + q.ph) * Math.PI * 2 / q.per); q.bx = q.ax + Math.sin(q.ang) * q.len; q.by = q.ay + Math.cos(q.ang) * q.len; }
 }
 
+// 子虫: 地の敵のうしろに二、三匹つれだって歩く小さな這い虫（体力1）。前の敵をはじき飛ばすと、まとめて転ぶ。場所は並びで決める（rnd は使わない）
+export const KID_N = [5, 6, 7];
+function kidSpots(s) {
+  const L = s.L, out = [], used = new Set(s.spawnList.map(q => q.x + ',' + q.y)), lead = s.spawnList.filter(q => 'chlks'.includes(q.ch) && q.x > L.start.x + 9 && q.x < L.gateX - 8).sort((a, b) => a.x - b.x); let n = 0;
+  const ok = (x, y) => !used.has(x + ',' + y) && tileAt(s, x, y) === TL.EMPTY && tileAt(s, x, y - 1) === TL.EMPTY && isSolid(s, x, y + 1) && tileAt(s, x, y + 1) !== TL.CRUMBLE;
+  for (const q of lead) { if (n >= (KID_N[s.stage] || 5)) break; let y = q.y; while (y < q.y + 4 && !isSolid(s, q.x, y + 1)) y++; const row = []; for (let k = 2; k <= 6 && row.length < 3; k++) { if (ok(q.x + k, y)) row.push(q.x + k); else if (row.length) break; } if (row.length < 2) continue; n++; row.forEach(x => { used.add(x + ',' + y); out.push({ ch: 'c', x, y, kid: true }); }); }
+  return out;
+}
 function spawnEnemies(s, first) {
   // 壺は一度割れたら戻らない
   const keepJars = first ? null : new Set(s.enemies.filter(e => e.type === 'jar' && !e.dead).map(e => e.sx + ',' + e.sy));
@@ -161,6 +170,7 @@ function spawnEnemies(s, first) {
     const type = SPAWN_TYPE[sp.ch];
     if (type === 'jar' && broken.has(sp.x + ',' + sp.y)) continue;
     const e = makeEnemy(type, sp.x, sp.y);
+    if (sp.kid) { e.kid = true; e.x += (e.w - 9) / 2; e.y += e.h - 7; e.w = 9; e.h = 7; e.hp = 1; }
     if (e.hp > 1 && e.hp < 90) e.hp = Math.max(1, Math.round(e.hp * s.lv.foe));
     s.enemies.push(e);
   }
@@ -192,7 +202,7 @@ export function step(s, input) {
   for (const e of s.enemies) if (!e.dead) { if (e.flash > 0) e.flash--; ENEMY[e.type].update(s, e); }
   const b = s.boss;
   if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; BOSS[b.type].update(s, b); clampBoss(s, b); }
-  updateProjs(s);
+  updateProjs(s); if (s.flung.length) updateFlung(s);
   updatePicks(s);
   combat(s);
   checkArena(s);
@@ -629,7 +639,7 @@ function combat(s) {
   }
 }
 
-function hitEnemy(s, e, dmg, dir, kind) {
+function hitEnemy(s, e, dmg, dir, kind, from) {
   const p = s.p, def = e.isBoss ? BOSS[e.type] : ENEMY[e.type];
   if (def.block && def.block(s, e, dir, kind)) {
     fx(s, 'spark', { x: cx(e) + Math.sign(cx(p) - cx(e)) * 8, y: cy(e) }); snd(s, 'clang');
@@ -654,7 +664,7 @@ function hitEnemy(s, e, dmg, dir, kind) {
     if (dir === 'd') pogo(s);
     else if (dir === 's') p.vx -= p.face * 1.3;
   }
-  if (e.hp <= 0) kill(s, e);
+  if (e.hp <= 0) { kill(s, e); if (!e.isBoss && ((kind === 'slash' && (dir === 's' || dir === 'spin')) || kind === 'fling')) fling(s, e, from); }
   return true;
 }
 
@@ -714,6 +724,27 @@ function blaze(s, e) {
       if (Math.hypot(cx(o) - x, cy(o) - y) < BLAZE_R + o.w / 2) { s.blazeHits = (s.blazeHits || 0) + 1; hitEnemy(s, o, 1, 'b', 'blaze'); }
     }
   } });
+}
+// はじき飛ばし: 横に斬って倒した敵は飛んでいき、ぶつかった敵に2（主は1）。倒れた敵もまた飛ぶ
+export const FLING_V = 5.4, FLING_T = 30, FLING_HITS = 3;
+const NO_FLING = { jar: 1, hotaru: 1, rock: 1, jet: 1 };
+function fling(s, e, from) {
+  if (NO_FLING[e.type] || ENEMY[e.type].noKnock || (e.type === 'slime' && !e.mini)) return;
+  const d = from ? Math.sign(from.vx) : Math.sign(cx(e) - cx(s.p)) || s.p.face; s.flung.push({ e, x: e.x, y: e.y, w: e.w, h: e.h, vx: d * FLING_V, vy: -1.5, t: 0, n: from ? from.n : 0, left: FLING_HITS, seen: new Set() });
+}
+function updateFlung(s) {
+  for (const q of s.flung.slice()) {
+    q.t++; const to = q.t > 2 && s.enemies.filter(o => !o.dead && !q.seen.has(o) && o.hittable !== false && !ENEMY[o.type].noHit && (cx(o) - cx(q)) * q.vx > 0 && Math.abs(cx(o) - cx(q)) < 120 && Math.abs(cy(o) - cy(q)) < 56).sort((a, b) => Math.abs(cx(a) - cx(q)) - Math.abs(cx(b) - cx(q)))[0]; // 近くの敵のほうへ少し寄る
+    if (to) q.vy += clamp((cy(to) - cy(q)) / Math.max(1, Math.abs(cx(to) - cx(q)) / Math.abs(q.vx)) - q.vy, -0.5, 0.5); q.x += q.vx; q.y += q.vy; if (!to) q.vy += 0.13; const wall = boxSolid(s, q.x, q.y, q.w, q.h);
+    if (wall || q.t > FLING_T) { q.dead = true; if (wall) breakAt(s, q.x + (q.vx > 0 ? q.w + 2 : -2), q.y + q.h / 2); fx(s, 'flingEnd', { x: cx(q), y: cy(q), type: q.e.type, wall }); continue; }
+    const L = s.enemies.slice(); if (s.boss && !s.boss.dead && s.arenaT > 70) L.push(s.boss);
+    for (const o of L) {
+      if (o.dead || q.seen.has(o) || o.hittable === false) continue; const def = o.isBoss ? BOSS[o.type] : ENEMY[o.type]; if (def.noHit || !overlap({ x: q.x - 2, y: q.y - 3, w: q.w + 4, h: q.h + 6 }, o)) continue;
+      q.seen.add(o); q.n++; if (o.type !== 'jar') { s.flings = (s.flings || 0) + 1; fx(s, 'fling', { x: cx(o), y: o.y, n: q.n }); }
+      hitEnemy(s, o, o.isBoss ? 1 : 2, 'g', 'fling', q); q.vx *= 0.86; if (--q.left <= 0 || o.isBoss) { q.dead = true; fx(s, 'flingEnd', { x: cx(q), y: cy(q), type: q.e.type }); break; }
+    }
+  }
+  s.flung = s.flung.filter(q => !q.dead);
 }
 function kill(s, e) {
   e.dead = true;

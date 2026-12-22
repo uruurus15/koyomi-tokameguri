@@ -62,6 +62,9 @@ export function createRenderer(ctx, kinds = []) {
       case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
+      case 'roll': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.4, life: 14, color: '#ffe0a0' }); burst(e.x, e.y, 8, ['#ffe0a0', '#d8a060'], 1.8, 20, { g: 0.06 }); break;
+      case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); if (e.n >= 2) texts.push({ x: e.x, y: e.y - 14, s: `殻ころがし ×${e.n}`, t: 0, life: 50, c: '#ffd890', big: e.n >= 4 }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
+      case 'rollEnd': burst(e.x, e.y, 10, ['#e0b080', '#ffe0b4'], 1.6, 24, { g: 0.07 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
@@ -130,6 +133,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { ctx.save(); ctx.setLineDash([2, 4]); oval(ctx, t.x, t.y, stats(t, s).range); ctx.strokeStyle = 'rgba(255,230,170,0.22)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
     tell(s);
     for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
+    for (const q of s.rolls) if (vis(q.x, q.y)) shell(q);
     for (const d of s.drops) { if (!vis(d.x, d.y, 10) || (d.t > 440 && (d.t >> 3) % 2)) continue; const hop = d.t < 20 ? Math.abs(sin(d.t / 20 * 3.14)) * 10 : sin(frame * 0.08 + d.x) * 1.2, y = d.y - 3 - hop; shadow(ctx, d.x, d.y + 2, 3.6, 1.6, 0.35); glow(ctx, d.x, y, 9, '#9ae4ff', 0.6); drawDew(ctx, d.x, y, 3.2, false); }
     // 畝と、花のかげの月見うり
     for (const q of s.crops) { const k = q.ripe ? 1 : Math.min(1, s.wave / q.at) * 0.55; oval(ctx, q.x, q.y + 3, 8, 3.6); ctx.fillStyle = 'rgba(70,42,24,0.62)'; ctx.fill(); for (const a of [-4, 0, 4]) { oval(ctx, q.x + a, q.y + 3, 1.5, 2.8); ctx.fillStyle = 'rgba(40,22,12,0.4)'; ctx.fill(); }
@@ -204,6 +208,12 @@ export function createRenderer(ctx, kinds = []) {
     const w = b.sh ? sin(b.sh * 1.3) * b.sh * 0.14 : sin(frame * 0.03) * 0.3; shadow(ctx, b.x, b.y + 6, 12, 4.4, 0.45); ctx.save(); ctx.translate(b.x + w, b.y);
     for (const [x, y, r, c] of [[-6, 2, 6.4, '#3f8c3c'], [6, 2, 6.6, '#3a8438'], [0, -2, 8, '#54a848'], [-3, 3.6, 5.4, '#62b650'], [4, 4, 5, '#5cb04c']]) { blob(ctx, Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 6.283, q = r * (0.92 + hash(i, r * 10 | 0, 5) * 0.18); return [x + cos(a) * q, y + sin(a) * q * 0.86]; }).flat()); body(ctx, c, y - r, y + r, { hi: 0.42, lo: 0.42, lw: 0.7 }); }
     for (let i = 0; i < 6; i++) { oval(ctx, -9 + i * 3.6, -3 + (i * 5) % 9, 1); ctx.fillStyle = '#ffe9a0'; ctx.fill(); } ctx.restore(); const k = Math.max(0, sin(frame * 0.045)); add(() => glow(ctx, b.x + 2, b.y - 4, 11, '#ffe890', 0.55 * k)); if (k > 0.9) P({ x: b.x + (Math.random() - 0.5) * 14, y: b.y - 6, vy: -0.4, life: 20, color: '#fff4c0', size: 1.2, add: true });
+  }
+  function shell(q) { // 転がる殻
+    const X = q.x, Y = q.y - 1, a = -q.t * 0.42; for (let i = 4; i > 0; i--) glow(ctx, X + cos(q.ang) * i * q.v * 1.5, Y + sin(q.ang) * i * q.v * 1.5, 9 - i, '#ffe0a0', 0.4 - i * 0.07); shadow(ctx, X, Y + 5, 7, 3, 0.45); ctx.save(); ctx.translate(X, Y); ctx.rotate(a);
+    const pill = q.id === 'pill'; oval(ctx, 0, 0, 6.4); body(ctx, pill ? '#7c8098' : '#d07a42', -6.4, 6.4, { hi: 0.5, lo: 0.4, lw: 0.9 });
+    if (pill) for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-7, 0, 3.4 + i * 2.9, -0.95, 0.95); ctx.strokeStyle = 'rgba(24,26,44,0.6)'; ctx.lineWidth = 0.8; ctx.stroke(); } else { ctx.beginPath(); for (let i = 0; i <= 34; i++) { const t = i * 0.42, r = 5.3 - i * 0.15; ctx[i ? 'lineTo' : 'moveTo'](cos(t) * r, sin(t) * r); } ctx.strokeStyle = '#ffe0b4'; ctx.lineWidth = 1.2; ctx.stroke(); } ctx.restore();
+    if (q.t % 3 === 0) P({ x: X, y: Y + 5, vx: cos(q.ang) * 0.6 + (Math.random() - 0.5) * 0.6, vy: -0.5, g: 0.04, life: 18, color: '#d8c090', size: 1.5 });
   }
   function drawEnemy(e) {
     const X = snap(e.x), Y = snap(e.y); if (e.boss && e.act === 'tell' && e.id === 'slug') { const k = 1 - e.at / SLAM_T; ctx.save(); ctx.translate(X, Y + 6); ctx.scale(1 - k * 0.12, 1 + k * 0.35); ctx.translate(-X, -Y - 6 - k * 5); drawBug(ctx, e, frame, P); ctx.restore(); } else drawBug(ctx, e, frame, P);

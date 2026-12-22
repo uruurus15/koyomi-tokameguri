@@ -109,6 +109,8 @@ export function createRenderer(ctx) {
         burst(e.x, e.y, 12, '#ffd890', 2.6, 22, 0.02, 2, true); P({ x: e.x, y: e.y, life: 16, ring: true, size: 8, color: '#fff4c8' });
         break;
       }
+      case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); if (e.n >= 2) banners.push({ text: `巻きこみ ×${e.n}`, t: 0 }); break;
+      case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
       case 'chain': chainPop = 30; banners.push({ text: `${e.n} 連撃！`, t: 0 }); burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
       case 'chainEnd': if (!e.broken && e.n >= 5) banners.push({ text: `${e.n} 連撃`, t: 0, small: true }); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
@@ -269,6 +271,10 @@ export function createRenderer(ctx) {
     for (const k of s.picks) drawPick(k, s);
     // 敵
     for (const e of s.enemies) if (!e.dead) drawEnemy(e, s);
+    for (const q of s.flung) { // はじき飛ばした敵: くるくる回って飛ぶ
+      const x = q.x + q.w / 2, y = q.y + q.h / 2, d = Math.sign(q.vx); for (let i = 5; i > 0; i--) glow(ctx, x - q.vx * i * 1.3, y - q.vy * i * 0.9, 9 - i, i % 2 ? '#ffb050' : '#fff0b0', 0.42 - i * 0.06);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(d * q.t * 0.5); ctx.translate(-x, -y); drawFoe(ctx, { ...q.e, x: q.x, y: q.y, onGround: false, flash: q.t < 5 ? 5 - q.t : 0 }, s, frame, theme); ctx.restore();
+    }
     if (s.boss && (s.arenaT > 40 || s.bossDone)) drawBoss(s.boss, s);
     // 影（いちばん速かった走り）
     if (s.ghost && !s.bossDone) {

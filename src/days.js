@@ -49,7 +49,7 @@ export const FRUIT_AT = {
 export function newSave() {
   const clear = {}; for (const k of PLACE_KEYS) clear[k] = 0; // その場所で越えた段の数（周をまたいで残る。最後の段は数えない）
   // stock 蔵の食材 / seen 手にしたことのある食材 / dishes 出した料理 / secrets 段ごとの幻の食材 / rep 店の評判 / bento 明日だけの力 / eve 夜の店を待っている / feast 満願の膳ができた / full 完全踏破
-  return { v: 1, loop: 1, day: 1, clear, lit: {}, arts: {}, fruits: {}, log: [], gift: null, won: false, failed: false, stock: {}, seen: {}, dishes: {}, secrets: {}, rep: 0, bento: null, eve: null, feast: false, full: false, foes: {}, marks: {}, oni: {}, wear: 'aka', tier: '' };
+  return { v: 1, loop: 1, day: 1, clear, lit: {}, arts: {}, fruits: {}, log: [], gift: null, won: false, failed: false, stock: {}, seen: {}, dishes: {}, secrets: {}, rep: 0, bento: null, eve: null, feast: false, full: false, foes: {}, marks: {}, oni: {}, wear: 'aka', tier: '', salt: 0 };
 }
 export const stageCount = p => PLACES[p].stages.length;
 // 次に挑む段。灯がともった場所は最後の段をもう一度（実を拾いに行ける）

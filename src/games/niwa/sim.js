@@ -24,7 +24,7 @@ export function posAt(path, d) {
 export function newGame(stage, { eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
   const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew };
   const s = {
-    stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
+    stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
     kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null,
   };
   s.paths = st.paths.map(buildPath); s.grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0)); // 0 空き 1 道 2 飾り 3 番人
@@ -117,8 +117,18 @@ function damage(s, e, amt, by, pierce, quiet) {
   const d = pierce ? amt : Math.max(1, amt - e.armor); e.hp -= d; if (!quiet) e.flash = 4;
   if (e.hp <= 0) kill(s, e, by); return d;
 }
+// 殻ころがし: こよみがカタツムリを追い払うか、丸まったダンゴムシを斬ると、殻が道をさかのぼって転がり、当たった地の虫をはねる
+export const ROLL_V = 3.4, ROLL_R = 6;
+function roll(s, e) { s.rolls.push({ id: e.id, path: e.path, d: e.d, v: ROLL_V, t: 0, n: 0, x: e.x, y: e.y, ang: e.ang, hit: new Set([e.uid]) }); fx(s, 'roll', { x: e.x, y: e.y }); snd(s, 'peb'); }
+function rollStep(s) {
+  for (const q of s.rolls) {
+    q.t++; q.d -= q.v; q.v *= 0.984; if (q.d <= 0 || q.v < 1) { q.dead = true; fx(s, 'rollEnd', { x: q.x, y: q.y }); continue; } const g = posAt(s.paths[q.path], q.d); q.x = g.x; q.y = g.y; q.ang = g.ang;
+    for (const e of [...s.enemies]) if (!e.dead && !e.fly && !e.under && !q.hit.has(e.uid) && hyp(e.x - q.x, e.y - q.y) < ROLL_R + e.r + 1) { q.hit.add(e.uid); q.n++; s.rolled = (s.rolled || 0) + 1; hit(s, e, (e.boss ? 24 : 18 + e.maxHp * 0.3) * s.eff.dmg, 9, true); fx(s, 'rollHit', { x: e.x, y: e.y, n: q.n }); }
+  }
+  s.rolls = s.rolls.filter(q => !q.dead);
+}
 function kill(s, e, by) {
-  const E = ENEMIES[e.id]; e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
+  const E = ENEMIES[e.id]; if (by === 'me' && (e.id === 'snail' || e.curl > 0) && !s.over) roll(s, e); e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id }); snd(s, E.boss ? 'bossdie' : 'squish');
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
@@ -179,7 +189,7 @@ function hero(s, b, aim) {
   if (P & K.E && s.musubi > 0 && s.lives < s.maxLives) { s.musubi--; s.lives = Math.min(s.maxLives, s.lives + 4); p.eatT = 30; snd(s, 'heal'); fx(s, 'musubi', { x: s.goalP.x, y: s.goalP.y, px: p.x, py: p.y }); }
   pick(s);
 }
-function hit(s, e, d, kb, big) { const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
+function hit(s, e, d, kb, big) { if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
@@ -214,6 +224,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   }
   for (const q of s.shots) { if (q.tgt && !q.tgt.dead) { q.tx = q.tgt.x; q.ty = q.tgt.y; } const dx = q.tx - q.x, dy = q.ty - q.y, dd = hyp(dx, dy); if (dd <= q.sp) { q.dead = true; for (const e of [...s.enemies]) if (!e.dead && hyp(e.x - q.tx, e.y - q.ty) < q.splash + e.r) damage(s, e, q.dmg, q.from); fx(s, 'sting', { x: q.tx, y: q.ty, r: q.splash }); snd(s, 'sting'); } else { q.x += dx / dd * q.sp; q.y += dy / dd * q.sp; } }
   s.shots = s.shots.filter(q => !q.dead);
+  if (s.rolls.length) rollStep(s);
   for (const q of s.bolts) {
     q.t++; if (!q.tgt || q.tgt.dead || q.tgt.under) q.tgt = nearest(s, q.x, q.y, 70); if (q.tgt) { const a = Math.atan2(q.tgt.y - q.y, q.tgt.x - q.x), c = Math.atan2(q.vy, q.vx), n = c + Math.max(-0.22, Math.min(0.22, wrap(a - c))); q.vx = Math.cos(n) * 3.8; q.vy = Math.sin(n) * 3.8; } q.x += q.vx; q.y += q.vy;
     const e = nearest(s, q.x, q.y, 5); if (e || q.t > 90) { q.dead = true; if (e) for (const o of [...s.enemies]) if (!o.dead && hyp(o.x - q.x, o.y - q.y) < 20 + o.r) hit(s, o, (o === e ? 26 : 15) * s.eff.dmg * (1 + 0.5 * (s.lv.fire || 0)), 5, o === e); fx(s, 'burst', { x: q.x, y: q.y }); snd(s, 'sting'); }

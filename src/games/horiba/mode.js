@@ -19,7 +19,7 @@ export function create(ctx, cfg, host) {
   setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let shown = null, lastMsg = '';
   const NUM = '一二三四五';
   function fx(e) {
-    if (e.t === 'snd') { host.snd(e.n); return; }
+    if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: 'worm', at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘を抱くもの', '大ミミズ'); }

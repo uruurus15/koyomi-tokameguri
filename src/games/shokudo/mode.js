@@ -20,13 +20,13 @@ export function toKeys(b) {
 export function create(ctx, cfg, host) {
   setShade(true);
   const night = !!cfg.night, feast = !!cfg.feast, one = night || feast, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [feast ? FEAST_ST : NIGHT] : [0, 1, 2];
-  const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; return e; };
+  const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; if (cfg.event) { e.wait *= cfg.event.wait || 1; e.gap *= cfg.event.gap || 1; } return e; };
   const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0;
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
-    host.banner('里の食堂', S.name);
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
   function fx(e) {

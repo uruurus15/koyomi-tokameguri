@@ -74,8 +74,8 @@ export const kindsOf = menu => [...new Set(menu.flatMap(id => DISHES[id].foods))
 export const MAX_KINDS = 8; // 台所に並べられる、里のほかの食材の種類
 
 // 今夜のおすすめ: まだ出していない料理を先に、作れる数の多いものから
-export function suggest(sv, n = 3) {
-  const L = DISH_KEYS.filter(id => known(sv, id) && servings(sv.stock, id) >= 1), v = id => (sv.dishes[id] ? 0 : 100) + Math.min(3, servings(sv.stock, id)) * 12 + DISHES[id].rank * 3; L.sort((a, b) => v(b) - v(a));
+export function suggest(sv, n = 3, like = {}) {
+  const L = DISH_KEYS.filter(id => known(sv, id) && servings(sv.stock, id) >= 1), v = id => (sv.dishes[id] ? 0 : 100) + Math.min(3, servings(sv.stock, id)) * 12 + DISHES[id].rank * 3 + (like[id] ? 20 : 0); L.sort((a, b) => v(b) - v(a));
   const out = [], left = Object.assign({}, sv.stock); for (const id of L) { if (out.length >= n) break; if (servings(left, id) < 1 || kindsOf([...out, id]).length > MAX_KINDS) continue; out.push(id); for (const k of DISHES[id].foods) if (!isStaple(k)) left[k]--; } return out;
 }
 
