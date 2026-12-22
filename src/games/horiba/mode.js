@@ -1,5 +1,5 @@
 // mode.js — もぐら掘り場を十日めぐりの一日に合わせる（三つの鈴 → 封 → 鐘と大ミミズ、日暮れまで）
-import { newGame, step, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
+import { newGame, step, offer, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
 import { cartNear } from './cart.js';
 import { POL, need, depthM, STAGES, H, SURF, T, Z } from './data.js';
 import { createRenderer } from './render.js';
@@ -20,6 +20,7 @@ const mmss = f => { const t = Math.max(0, Math.ceil(f / 60)); return `${Math.flo
 export function create(ctx, cfg, host) {
   setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let raged = false, shown = null, lastMsg = '';
   const NUM = '一二三四五';
+  if (cfg.rush) { const q = s.hall; for (const b of s.suzu) b.got = true; s.bells = 3; s.open = true; s.mobs.length = 0; s.rushPol = 3; s.p.x = (q.c0 + 4) * T; s.p.y = q.r1 * T + 8; s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; }
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
@@ -31,12 +32,12 @@ export function create(ctx, cfg, host) {
   }
   function choose() {
     const p = s.pend; shown = p;
-    host.choose({ title: p.free ? '休み処の石みがき' : '石がたまった', sub: '磨きをひとつ選ぶ（この日だけ効く）', cards: p.cards.map(k => { const q = POL[k], n = s.lv[k] || 0; return { head: q.name, text: q.text, img: polImg(k), color: q.col, tag: q.max < 9 ? `${NUM[n]}の磨き` : '', foot: '' }; }), pick: i => { choosePol(s, i); drain(); shown = null; } });
+    host.choose({ title: cfg.rush ? '鐘の間の支度' : p.free ? '休み処の石みがき' : '石がたまった', sub: '磨きをひとつ選ぶ（この日だけ効く）', cards: p.cards.map(k => { const q = POL[k], n = s.lv[k] || 0; return { head: q.name, text: q.text, img: polImg(k), color: q.col, tag: q.max < 9 ? `${NUM[n]}の磨き` : '', foot: '' }; }), pick: i => { choosePol(s, i); drain(); shown = null; } });
   }
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
   const api = {
     s, place: 'horiba',
-    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: 'worm' }); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
+    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: 'worm' }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },

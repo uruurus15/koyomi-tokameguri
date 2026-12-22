@@ -36,6 +36,7 @@ export function create(ctx, cfg, host) {
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
     best = Math.max(best, s.p.x); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`k${cfg.stage}.${i}`); }
   }
+  if (cfg.rush) { const L = s.L, w = s.w || L.w; let y = L.boss.y; while (y < s.h - 1 && !s.tiles[y * w + L.boss.x]) y++; s.p.x = (L.gateX + 2) * T; s.p.y = y * T - s.p.h - 1; s.p.vy = 0; s.p.hp = Math.max(2, Math.round(s.p.maxHp * cfg.rush.hp)); s.lives = cfg.tier === 'oni' ? 2 : 1; s.enemies.length = 0; s.musubi = cfg.rush.musubi ?? s.musubi; }
   const api = {
     s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },

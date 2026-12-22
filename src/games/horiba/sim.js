@@ -91,7 +91,7 @@ export const digTime = (s, r, v) => Math.max(4, Math.round(hardness(r, v) / dril
 
 // ---------- 磨き ----------
 export function gain(s, xp, x, y) { s.xp += xp * (1 + 0.3 * lvl(s, 'sense')); s.stones++; void x; void y; }
-function offer(s, free) {
+export function offer(s, free) {
   const ks = Object.keys(POL).filter(k => lvl(s, k) < POL[k].max && !(k === 'lantern' && s.eff.lamp && lvl(s, k) >= 1)), out = []; while (out.length < 3 && ks.length) out.push(ks.splice(Math.floor(rnd(s) * ks.length), 1)[0]);
   if (!free) { s.xp -= need(s.nPol); s.nPol++; } s.pend = { cards: out, free: !!free };
 }
