@@ -37,6 +37,7 @@ export const ENEMIES = {
   hachi:  { name: 'ハチ', hp: 24, spd: 0.98, fly: true, dew: 4, r: 4, bump: true },
   gold:   { name: '金色のチョウ', hp: 46, spd: 0.95, fly: true, dew: 30, r: 5, leak: 0, bonusBug: true },
   slug:   { name: 'なめくじ親分', hp: 1500, spd: 0.2, armor: 3, dew: 60, r: 11, boss: true },
+  mino:   { name: '蓑かぶりの浪人虫', hp: 1500, spd: 0.21, armor: 3, dew: 60, r: 11, boss: true, mino: true },
   kama:   { name: '鎌入道', hp: 2200, spd: 0.2, armor: 3, dew: 60, r: 11, boss: true, kama: true },
   queen:  { name: '女王バチ', hp: 2100, spd: 0.19, fly: true, dew: 60, r: 11, boss: true, summon: 'hachi' },
 };

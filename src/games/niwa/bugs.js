@@ -16,7 +16,7 @@ export { crown };
 // 小さな虫は、動きをひと回り36フレームにそろえた絵を使い回す（数が多くても軽い）
 const LOOP = 36, W1 = TAU / LOOP, cache = new Map(), R0 = 24;
 export function drawBug(g, e, frame, P) {
-  if (e.id === 'slug' || e.id === 'queen' || e.id === 'kama') return oyabun(g, e, frame);
+  if (e.id === 'slug' || e.id === 'queen' || e.id === 'kama' || e.id === 'mino') return oyabun(g, e, frame);
   if (e.boss || e.fly && e.id === 'batta') return paint(g, e, frame, P);
   const ph = Math.floor((((frame + (e.wob || 0)) % LOOP + LOOP) % LOOP) / 2), w = e.flash > 0, key = e.id + ph + (w ? 'w' : '') + (e.under ? 'u' : e.curl > 0 ? 'c' : '');
   let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
@@ -25,8 +25,11 @@ export function drawBug(g, e, frame, P) {
   if (e.id === 'tento' && ((e.hT || 0) % 240) > 210) glow(g, X, Y, 19, '#7cff9a', 0.9);
   g.save(); g.translate(X, Y); if (!e.under) g.rotate(e.ang); g.drawImage(m, -R0, -R0, R0 * 2, R0 * 2); g.restore();
 }
+function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.57 + i * 0.628, q = i % 2 ? r * 0.48 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = '#ffe070'; g.fill(); }
 // 親玉: 立ち姿のまま、のそのそ・ぶんぶん
 function oyabun(g, e, f) {
+  if (e.id === 'mino') { const x = snap(e.x), y = snap(e.y), t = e.act === 'tell', spin = t && e.how === 'mawari', bare = e.act === 'bare', dz = bare && e.at > 240, L = Math.cos(e.ang) < 0, q = Math.sin(f * 0.1); shadow(g, x, y + 8, bare ? 13 : 18, bare ? 4.6 : 6.4, 0.45); bossSprite(g, 'mino', x, y + 10, 0.27, f, { white: e.flash > 0, flip: spin ? Math.cos(f * (0.3 + (1 - e.at / 50) * 0.5)) < 0 : L, rot: spin ? Math.sin(f * 0.5) * 0.08 : bare ? Math.sin(f * 0.5) * 0.05 : q * 0.04, sx: spin ? 1.1 : 1, sy: dz ? 0.9 : t && !spin ? 1.06 : 1 + q * 0.02, k: { v: bare ? 'bare' : '' } });
+    if (e.coat > 0) for (let i = 0; i < 6; i++) { oval(g, x - 10 + i * 4, y + 15, 1.5); g.fillStyle = i < e.coat ? '#f0c860' : 'rgba(30,20,10,0.55)'; g.fill(); stroke(g, 'rgba(50,30,10,0.8)', 0.5); } if (dz) for (let i = 0; i < 3; i++) { const a = f * 0.12 + i * 2.09; star(g, x + Math.cos(a) * 11, y - 26 + Math.sin(a) * 3, 2.2); } return; }
   if (e.id === 'kama') { const x = snap(e.x), y = snap(e.y), t = e.act === 'tell', L = e.act === 'leap', z = e.oz || 0, left = t && e.how === 'cut' ? Math.cos(e.fa) < 0 : Math.cos(e.ang) < 0, q = Math.sin(f * 0.16); shadow(g, x, y + 8, 17 - z * 0.2, 6 - z * 0.07, 0.45); bossSprite(g, 'kama', x, y + 10 - z, 0.27, f, { white: e.flash > 0, flip: left, rot: t && e.how === 'cut' ? (left ? 0.2 : -0.2) * (e.back ? -1 : 1) : L ? (left ? -0.24 : 0.24) : q * 0.03, sx: t && e.how === 'leap' ? 1.12 : 1, sy: t && e.how === 'leap' ? 0.82 : L ? 1.1 : 1 + Math.abs(q) * 0.03 }); return; }
   const X = snap(e.x), Y = snap(e.y), Q = e.id === 'queen', tell = e.act === 'tell', dive = e.act === 'dive', flip = Math.cos(e.ang) < 0, w = e.flash > 0; shadow(g, X, Y + 8, Q ? 14 : 24, Q ? 5 : 7, 0.45);
   if (Q) { glow(g, X, Y - 14, 34, '#ffc83a', tell ? 0.6 : 0.3); bossSprite(g, 'queen', X, Y + 2 - (dive ? 0 : 6 + Math.sin(f * 0.1) * 2), 0.25, f * 2, { white: w, flip: !flip, rot: dive ? (Math.cos(Math.atan2(e.ly || 0, e.lx || 1)) > 0 ? 0.55 : -0.55) : tell ? Math.sin(f * 0.9) * 0.05 : Math.sin(f * 0.05) * 0.04, sy: dive ? 1.12 : 1 }); }

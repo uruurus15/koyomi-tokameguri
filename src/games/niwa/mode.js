@@ -39,6 +39,7 @@ export function create(ctx, cfg, host) {
     get hint() {
       if (s.over) return ''; if (s.fest) return s.fest.f > 90 && s.fest.f < 460 ? (s.eff.dash ? '光の列を{たどる}。{S} の疾駆なら、まとめて集まる' : '光の列を{たどる}。{A} で斬ると、少し遠くの光も集まる') : ''; if (s.lives <= s.maxLives * 0.4 && s.musubi > 0) return '{E} で{おむすび}を供える。社の守りが戻る';
       if (s.wave === 0) return s.towers.length < 1 + (s.eff.frog ? 1 : 0) ? '道のそばで{B}。足もとに{番人}を置く（{Q}か数字で切りかえ）' : '{J} で虫を早く呼べる。早いほど露がもらえる';
+      if (s.towers.some(t => t.web > 0) && !(s.boss && s.boss.act === 'tell')) return '糸で巻かれた{番人}は、そばで{A}。斬ればほどける'; if (s.boss && s.boss.id === 'mino' && s.boss.act !== 'tell' && s.boss.coat > 0) return '{蓑}があると番人の攻めが通りにくい。{A} で斬ってはがす'; if (s.boss && s.boss.id === 'mino' && s.boss.act === 'tell') return s.boss.how === 'ito' ? '糸が来る。足もとの{輪}から出る' : '蓑をまわす。{輪の外}へ';
       if (s.boss && s.boss.act === 'tell') return s.boss.id === 'kama' ? (s.boss.how === 'leap' ? '跳んでくる。落ちる{輪の外}へ' : '鎌の扇から出る。{うしろ}は安全') : s.boss.id === 'slug' ? '立ち上がったら輪の{外}へ' : 'まっすぐ来る。{横}へよける';
       if (!s.calm && s.kagura >= kaguraNeed(s)) return '{J} で{舞}。夕立が虫をまとめて打つ'; if (s.wave === 1) return '{A} で斬る。番人の{そば}にいると手が早くなる'; if (s.shi && s.shi.w >= 1 && !s.shi.n && !s.calm) return '{ししおどし}に水がたまった。斬って鳴らすと、まわりの虫がすくむ'; if (s.bridges && !s.fell && !s.calm && s.wave > 1) return '{橋の上}の虫は、三段目の斬りで川へ落とせる'; if (s.wave === 2 && s.calm) return '番人のそばで{B}を押すと{育つ}'; if (s.calm && !s.blooms && s.spot && s.spot.t && s.spot.t.lv === 3 && canGrow(s, s.spot.t)) return `{B} で{咲かせる}。${TOWERS[s.spot.t.id].bloom.name}になる（一種につき一体だけ）`; return '';
     },

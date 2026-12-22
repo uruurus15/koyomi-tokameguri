@@ -99,7 +99,7 @@ export function select(s, i) { if (i >= 0 && i < TOWER_KEYS.length && i !== s.se
 // ---------- 波 ----------
 function startWave(s) {
   const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
-  for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = id0 === 'queen' && s.alt ? 'kama' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
+  for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = s.alt && id0 === 'queen' ? 'kama' : s.alt && id0 === 'slug' ? 'mino' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
   if (w === s.st.gold || (s.endless && w % 5 === 3)) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
   s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
 }
@@ -123,6 +123,7 @@ function spawn(s, id, path, d, hm) {
 function damage(s, e, amt, by, pierce, quiet) {
   if (e.dead || e.under) return 0; const E = ENEMIES[e.id];
   if (!quiet && !e.curl && !e.curlCd && E.curl) { e.curl = 60; e.armor += 5; fx(s, 'curl', { x: e.x, y: e.y }); }
+  if (E.mino) amt *= e.coat > 0 ? (by === 'me' ? 0.8 : COAT_K) : BARE_K;
   const d = pierce ? amt : Math.max(1, amt - e.armor); e.hp -= d; if (!quiet) e.flash = 4;
   if (e.hp <= 0) kill(s, e, by); return d;
 }
@@ -187,6 +188,7 @@ function hero(s, b, aim) {
     const t = ATK_T[p.atkN] - p.atk, big = p.atkN === 2; p.atk--; sp *= 0.45;
     if (t >= 3 && t <= 7) { const R = reach(s) * (big ? 1.2 : 1), arc = big ? 2.2 : 1.35; let n = 0; for (const e of s.enemies) if (!e.dead && !p.hits.has(e.uid) && hyp(e.x - p.x, e.y - p.y) < R + e.r && Math.abs(wrap(Math.atan2(e.y - p.y, e.x - p.x) - p.atkA)) < arc) { p.hits.add(e.uid); hit(s, e, (big ? 19 : 11) * s.eff.dmg * (1 + 0.3 * (s.lv.blade || 0)), (big ? 11 : 4) * (1 + 0.4 * (s.lv.reach || 0)), big); n++; } if (n) fx(s, 'cut', { n, big });
       const w = s.shi; if (w && w.w >= 1 && !w.tip && !p.hits.has('shi') && hyp(w.x - p.x, w.y - p.y) < R + 8) { p.hits.add('shi'); const k = ring(s, w, true, IO(s)); if (k && !s.calm) s.kagura = Math.min(kaguraNeed(s), s.kagura + SHI.kag); }
+      for (const t of s.towers) if (t.web > 0 && hyp(t.x - p.x, t.y - p.y) < R + 12) { t.web = t.dizzy = 0; s.untied = (s.untied || 0) + 1; fx(s, 'untie', { x: t.x, y: t.y }); snd(s, 'ok'); }
       const q = s.bush; if (q && !p.hits.has('bush') && hyp(q.x - p.x, q.y - p.y) < R + 7) { p.hits.add('bush'); q.hp--; q.sh = 16; snd(s, 'peb'); fx(s, 'bush', { x: q.x, y: q.y }); if (q.hp <= 0) { s.grid[q.r][q.c] = 0; s.bush = null; s.have[0] = true; s.fruits.push({ x: q.x, y: q.y, i: 0, t: 0 }); snd(s, 'ok'); } } }
     if (!p.atk) p.comboT = 16;
   }
@@ -203,7 +205,7 @@ function hero(s, b, aim) {
 const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
 // 橋から川へ: 露はその場にこぼれる
 function plunge(s, e) { s.fell = (s.fell || 0) + 1; s.myKills++; fx(s, 'plunge', { x: e.x, y: e.y, e }); snd(s, 'plunge'); kill(s, e, null); }
-function hit(s, e, d, kb, big) { if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
+function hit(s, e, d, kb, big) { if (e.coat > 0) shed(s, e, big ? 2 : 1); if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
@@ -229,7 +231,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   // 番人
   for (const k of s.stinks) k.t--; s.stinks = s.stinks.filter(k => k.t > 0); const CR = cheerR(s), CK = cheerK(s);
   for (const t of s.towers) {
-    if (t.dizzy > 0) t.dizzy--; t.stunk = s.stinks.some(k => hyp(t.x - k.x, t.y - k.y) <= 36); t.cheer = hyp(t.x - p.x, t.y - p.y) < CR && !p.stun ? Math.min(1, t.cheer + 0.1) : Math.max(0, t.cheer - 0.1);
+    if (t.web > 0) { t.web--; t.dizzy = Math.max(t.dizzy, 2); } if (t.dizzy > 0) t.dizzy--; t.stunk = s.stinks.some(k => hyp(t.x - k.x, t.y - k.y) <= 36); t.cheer = hyp(t.x - p.x, t.y - p.y) < CR && !p.stun ? Math.min(1, t.cheer + 0.1) : Math.max(0, t.cheer - 0.1);
     const d = TOWERS[t.id]; if (d.kind === 'aura') continue; if (t.anim > 0) t.anim--; if (t.dizzy > 0) continue;
     if (t.cd > 0) { t.cd -= (t.stunk ? 0.5 : 1) * (t.cheer > 0.5 ? CK : 1); continue; }
     const S = stats(t, s), tg = target(s, t, S.range, d.air); if (!tg) continue; t.ang = Math.atan2(tg.y - t.y, tg.x - t.x); t.cd = S.rate; t.anim = 12;
@@ -298,9 +300,27 @@ function kama(s, e, rage) {
   }
   return 0;
 }
+// 蓑かぶりの浪人虫: 蓑があるあいだは番人の攻めが通りにくい。斬ってはがすと、あわてて集めなおすまで弱い
+export const COAT = 6, COAT_K = 0.62, BARE_K = 1.3, BARE_T = 330, ITO_T = 60, MAWARI_T = 50, MAWARI_R = 46, WEB_T = 420;
+function shed(s, e, n) { const k = Math.min(n, e.coat - (e.act === 'tell' || e.guard > 0 ? 1 : 0)); if (k <= 0) return; e.coat -= k; fx(s, 'straw', { x: e.x, y: e.y, n: k * 8 }); if (e.coat <= 0) { e.act = 'bare'; e.at = BARE_T; s.shed = (s.shed || 0) + 1; fx(s, 'bare', { x: e.x, y: e.y }); snd(s, 'stun'); } }
+function mino(s, e, rage) {
+  const p = s.p; if (e.coat === undefined) { e.coat = COAT; e.guard = 0; } e.at--; if (e.guard > 0) e.guard--;
+  if (e.act === 'bare') { if (e.at <= 0) { e.act = 'walk'; e.at = 26; e.guard = 60; e.coat = COAT; fx(s, 'straw', { x: e.x, y: e.y, n: 20, inn: true }); snd(s, 'throw'); } return e.at < BARE_T - 90 ? 0.7 : 0; } // はがれた直後はへたりこみ、それから裸で歩く
+  if (e.act === 'walk') {
+    if (e.at > 0) return 1; e.turn = (e.turn || 0) + 1; e.act = 'tell'; snd(s, 'buzz'); const L = s.towers.filter(t => !(t.web > 0) && hyp(t.x - e.x, t.y - e.y) < 130).sort((a, b) => hyp(a.x - e.x, a.y - e.y) - hyp(b.x - e.x, b.y - e.y)).slice(0, rage ? 3 : 2);
+    if (L.length && (e.turn % 3 !== 0 || hyp(p.x - e.x, p.y - e.y) > 90)) { e.how = 'ito'; e.at = ITO_T; e.aims = L.map(t => ({ x: t.x, y: t.y, uid: t.uid })); e.aims.push({ x: p.x, y: p.y, me: true }); } else { e.how = 'mawari'; e.at = MAWARI_T; } return 0;
+  }
+  if (e.how === 'ito' && e.at > 18) { const q = e.aims.find(a => a.me); if (q) { q.x = p.x; q.y = p.y; } }
+  if (e.act === 'tell' && e.at <= 0) {
+    if (e.how === 'ito') { snd(s, 'throw'); for (const q of e.aims) { fx(s, 'ito', { x: e.x, y: e.y - 8, x2: q.x, y2: q.y }); if (q.me) { if (hyp(p.x - q.x, p.y - q.y) < 13) stunMe(s, 46, e.x, e.y); } else { const t = s.towers.find(w => w.uid === q.uid); if (t) t.web = WEB_T; } } e.aims = null; e.at = rage ? 130 : 200; }
+    else { fx(s, 'slam', { x: e.x, y: e.y, r: MAWARI_R }); fx(s, 'straw', { x: e.x, y: e.y, n: 14 }); snd(s, 'throw'); if (hyp(p.x - e.x, p.y - e.y) < MAWARI_R) stunMe(s, 48, e.x, e.y); for (const w of s.towers) if (hyp(w.x - e.x, w.y - e.y) < MAWARI_R) w.dizzy = Math.max(w.dizzy, 110); e.at = rage ? 110 : 170; }
+    e.act = 'walk';
+  }
+  return 0;
+}
 function boss(s, e, E) {
   const p = s.p, rage = e.hp < e.maxHp / 2; if (rage && !e.rage) { e.rage = true; fx(s, 'rage', { x: e.x, y: e.y, name: E.name }); snd(s, 'boss'); }
-  if (E.kama) return kama(s, e, rage);
+  if (E.kama) return kama(s, e, rage); if (E.mino) return mino(s, e, rage);
   if (E.summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % (rage ? 260 : 340) === 0 && e.act === 'walk') { for (let i = 0; i < 3; i++) spawn(s, E.summon, e.path, Math.max(0, e.d - 6 - i * 9), s.st.hp * 1.4); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
   e.at--;
   if (e.act === 'walk') { if (e.at <= 0) { e.act = 'tell'; e.at = E.summon ? DIVE_T : SLAM_T; e.tx = p.x; e.ty = p.y; snd(s, 'buzz'); } return 1; }

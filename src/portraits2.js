@@ -207,6 +207,31 @@ export const ART2 = {
     if (!diz) for (let i = 0; i < 6; i++) { const t = (f * 0.007 + i / 6) % 1, r = 3 + i % 3 * 2; g.save(); g.globalAlpha = 0.85 * (1 - t); oval(g, S(i * 2.2) * 26 + S(f * 0.04 + i) * 5, 66 - t * 150, r); stroke(g, '#d8f6ff', 1.5); oval(g, S(i * 2.2) * 26 + S(f * 0.04 + i) * 5 - r * 0.3, 66 - t * 150 - r * 0.4, r * 0.25); g.fillStyle = '#fff'; g.fill(); g.restore(); }
     mote(g, f, 7, '#8af0c8', 100);
   },
+  // ---------- 蓑かぶりの浪人虫（v: bare は蓑をはがされた姿） ----------
+  mino(g, f, k = {}) {
+    const bare = k.v === 'bare', b = S(f * (bare ? 0.16 : 0.05)) * (bare ? 2.4 : 1.8), HD = '#8a5a3c', HL = '#e8c090', BD = '#cfe08a', ST = ['#d8b058', '#c0943c', '#e6c674', '#a87c34'];
+    // まるい足
+    both(g, () => { O(g, HD, 20, 93, 13, 7, 0, { lw: 2.2, rim: 0.3 }); });
+    if (bare) { // やわらかい、いも虫の胴
+      for (const [y, w, h] of [[74, 43, 24], [48, 45, 24], [22, 40, 22], [0, 33, 18]]) form(g, () => { g.beginPath(); g.ellipse(0, y + b * (1 - y / 100), w, h, 0, 0, TAU); g.closePath(); }, BD, [-w, y - h, w, y + h], { hi: 0.55, lo: 0.32, lw: 2.6, rw: 3.6, tex: () => { g.fillStyle = 'rgba(255,255,220,0.6)'; oval(g, 0, y + 6, w * 0.55, h * 0.6); g.fill(); for (const s of [-1, 1]) { g.fillStyle = 'rgba(210,130,60,0.6)'; oval(g, s * w * 0.72, y, 4, 4); g.fill(); } } });
+      both(g, q => { limb(g, HD, [30, 18 + b, 44, 34 + b, 18, 44 + b + S(f * 0.3 + q) * 2], 7, 5, { lw: 2.2 }); O(g, HD, 15, 45 + b + S(f * 0.3 + q) * 2, 7.4, 6.4, 0, { lw: 2, rim: 0.3 }); }); for (const [x, y, a] of [[-52, 88, 0.5], [54, 90, -0.3], [-66, 95, 0.1], [68, 96, 0.4]]) { g.save(); g.translate(x, y); g.rotate(a); Y(g, ST[0], [-12, -2, 12, -3, 12, 2, -12, 3], { lw: 1.4, rim: 0 }); g.restore(); }
+    } else {
+      // 蓑: わらと枝と落ち葉を、下から三段かさねる
+      limb(g, '#6a4428', [58, 40 + b, 78, 34 + b, 92, 22 + b], 6, 5, { lw: 2 }); g.save(); g.translate(92, 24 + b); g.rotate(0.22 + S(f * 0.05) * 0.04); limb(g, '#7a5030', [0, 26, 1, -30, 0, -96], 4.4, 2.4, { lw: 2 }); limb(g, '#7a5030', [0, -58, 9, -66, 15, -80], 2.6, 1.4, { lw: 1.6 }); B(g, '#e07a34', [15, -80, 28, -92, 33, -80, 22, -72], { lw: 1.6 }); Y(g, '#8a2c2c', [-6, -4, 6, -5, 6, 4, -6, 5], { lw: 1.6 }); g.restore();
+      for (const [y0, y1, w0, w1, n, sd] of [[34, 97, 46, 76, 19, 1], [-2, 62, 40, 68, 17, 2], [-34, 26, 26, 56, 15, 3]]) { B(g, '#7c5a26', [-w0, y0 + b, 0, y0 - 8 + b, w0, y0 + b, w1 - 6, y1 - 12 + b * 0.5, 0, y1 - 2, -w1 + 6, y1 - 12 + b * 0.5], { lw: 2.6, hi: 0.2 });
+        for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, j = S(i * 7.3 + sd * 2.1), sw = S(f * 0.05 + i * 0.6 + sd) * 2, x0 = t * w0, x1 = t * w1 + sw, yy = y1 + j * 7 - Math.abs(t) * 10 + b * 0.5, c = ST[(i * 3 + sd) % 4]; Y(g, c, [x0 - 4.6, y0 + 4 + b, x0 + 4.6, y0 + 4 + b, x1 + 5.4, yy - 8, x1 + j * 3, yy + 3, x1 - 5.4, yy - 8], { lw: 1.7, hi: 0.4, lo: 0.4, rw: 1.8 }); }
+        for (const [t, a, c, z] of sd === 1 ? [[-0.55, 0.3, '#d8602c', 1], [0.35, -0.4, '#7aa83c', 1.1], [0.8, 0.5, '#e0a030', 0.9]] : sd === 2 ? [[-0.2, -0.3, '#86b848', 1], [0.62, 0.3, '#c84a34', 1]] : [[-0.6, 0.5, '#e8b040', 0.8], [0.3, 0.2, '#d8602c', 0.8]]) { g.save(); g.translate(t * (w0 + w1) * 0.5, (y0 + y1) / 2 + 6 + b); g.rotate(a); B(g, c, [0, -14 * z, 10 * z, -4 * z, 8 * z, 8 * z, 0, 15 * z, -8 * z, 8 * z, -10 * z, -4 * z], { lw: 1.7, hi: 0.5 }); line(g, 'rgba(70,30,10,0.6)', 1.2, 0, -10 * z, 0, 12 * z); g.restore(); }
+        if (sd < 3) { g.save(); g.translate(sd === 1 ? -30 : 26, (y0 + y1) / 2 + b); g.rotate(sd === 1 ? 0.5 : -0.6); limb(g, '#6a4a30', [-26, 0, 0, -2, 28, 2], 4, 2.6, { lw: 1.8 }); g.restore(); } }
+      // えりの縄
+      for (let i = 0; i < 11; i++) { const t = i / 10 * 2 - 1; O(g, '#e8d49a', t * 30, -30 + b + (1 - t * t) * 11, 5, 4.2, 0.5 + t * 0.3, { lw: 1.4, rim: 0.2 }); } limb(g, '#6a4428', [-52, 30 + b, -64, 44 + b, -56, 56 + b], 6, 5, { lw: 2 }); O(g, HD, -55, 57 + b, 7, 6.4, 0, { lw: 2, rim: 0.3 });
+    }
+    // 顔: まるい頭に、ちょんまげの葉と、旅の口ひげ
+    const hy = -50 + b * 1.2; form(g, () => { g.beginPath(); g.ellipse(0, hy, 37, 33, 0, 0, TAU); g.closePath(); }, HD, [-37, hy - 33, 37, hy + 33], { hi: 0.55, lo: 0.4, lw: 2.8, rw: 4 }); B(g, HL, [-27, hy + 2, -16, hy - 12, 0, hy - 5, 16, hy - 12, 27, hy + 2, 20, hy + 21, 0, hy + 27, -20, hy + 21], { lw: 1.8, hi: 0.5, lo: 0.2 });
+    both(g, () => { limb(g, HD, [16, hy - 28, 26, hy - 42, 36, hy - 44 + S(f * 0.08) * 2], 3, 1.8, { lw: 1.6 }); O(g, '#e0a040', 37, hy - 45 + S(f * 0.08) * 2, 4, 4, 0, { lw: 1.4, rim: 0 }); }); B(g, '#3a2418', [-10, hy - 29, -7, hy - 40, 7, hy - 40, 10, hy - 29], { lw: 1.8 }); g.save(); g.translate(0, hy - 40); g.rotate((bare ? 0.5 : -0.35) + S(f * 0.06) * 0.08); B(g, '#7ab840', [0, 2, -9, -12, -4, -28, 4, -36, 10, -22, 8, -8], { lw: 1.8, hi: 0.55 }); line(g, '#3f6a1c', 1.4, 0, 0, 2, -30); g.restore(); O(g, '#c84a34', 0, hy - 39, 8, 4, 0, { lw: 1.6, rim: 0 });
+    if (bare) { both(g, () => { O(g, '#24141a', 12, hy + 1, 4.6, 5.4, 0, { lw: 1, hi: 0.1, rim: 0 }); g.fillStyle = 'rgba(255,90,80,0.6)'; oval(g, 21, hy + 11, 7, 4); g.fill(); }); for (const x of [-13.4, 10.6]) { g.fillStyle = '#fff'; oval(g, x, hy - 1, 1.7); g.fill(); } O(g, '#7a1c14', 0, hy + 15, 5, 4 + S(f * 0.3), 0, { lw: 1.6, rim: 0 }); for (const s of [-1, 1]) { const t = (f * 0.02 + (s > 0 ? 0.5 : 0)) % 1; g.save(); g.globalAlpha = 1 - t; B(g, '#a8e0ff', [s * (40 + t * 12), hy - 22 - t * 8, s * (44 + t * 12), hy - 13 - t * 8, s * (40 + t * 12), hy - 9 - t * 8, s * (36 + t * 12), hy - 13 - t * 8], { lw: 1.4 }); g.restore(); } }
+    else { both(g, () => { line(g, '#2a1610', 3, 5, hy - 1, 12, hy - 5, 20, hy - 3); O(g, '#24141a', 12, hy + 2, 4.2, 3.6, 0, { lw: 0.8, hi: 0.1, rim: 0 }); line(g, '#4a2a18', 2.6, 5, hy - 9, 13, hy - 15, 23, hy - 11); }); for (const x of [-13, 11]) { g.fillStyle = '#fff'; oval(g, x, hy + 1, 1.3); g.fill(); } both(g, () => B(g, '#4a2a18', [1, hy + 11, 9, hy + 9, 18, hy + 14, 10, hy + 15], { lw: 1 })); line(g, '#6a2a1c', 2, -5, hy + 19, 0, hy + 21, 6, hy + 18); limb(g, '#7ab840', [6, hy + 18, 16, hy + 22, 28, hy + 18 + S(f * 0.05) * 2], 1.6, 1, { lw: 1 }); }
+    mote(g, f, 7, bare ? '#fff0b0' : '#e8c060', 105);
+  },
   // ---------- 晶背の大山椒魚（v: side… は横から見た姿） ----------
   sansho(g, f, k = {}) {
     const v = k.v || '', SK = '#b87858', SD = '#8a5040', BL = '#f4d4a8', CR = ['#7ad4fa', '#a898ff', '#8af0e4', '#9cc0ff'], side = v.startsWith('side'), ko = v === 'sideko';
