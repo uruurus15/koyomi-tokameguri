@@ -1,6 +1,8 @@
 // hud.js — どの場所でも同じ計器（canvas に描く）。場所ごとの違いは mode.hud() が返す値だけ
 import { rr, stroke, glow, oval, poly, body, flame, css, lite, blob } from './core/art.js';
 import { newHero, drawHero } from './hero.js';
+import { drawItem } from './games/shokudo/food.js';
+import { FOODS } from './foods.js';
 import { keyName } from './core/input.js';
 export const SERIF = '"Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 export const SANS = '"BIZ UDPGothic", "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
@@ -53,6 +55,12 @@ export function drawHud(g, h, f, day, placeName) {
     const b = h.boss, w = 236, X = 122, Y = 244, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
     plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, '#e0342c'); lg.addColorStop(1, b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, 240, Y - 5, 9, '#ffe8bc', '#2a0a10', 'center');
   }
+}
+// きょう拾った食材のかご（右下）。拾ったばかりのものは、上から落ちてくる
+export function drawBasket(g, food, pops, f, touch) {
+  const ks = Object.keys(food); if (!ks.length) return; const w = ks.length * 23 + 5, X = (touch ? 300 : 452) - w, y = touch ? 262 : 258; plate(g, X, y - 9, w, 17, 4);
+  ks.forEach((k, i) => { const x = X + 9 + i * 23, p = pops.find(q => q.k === k && q.t < 26), z = p ? 1 + 0.45 * Math.sin(p.t / 26 * 3.14) : 1; if (FOODS[k].rare) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x + 1, y - 1, 11, '#ffe28a', 0.55 + 0.15 * Math.sin(f * 0.1)); g.restore(); } drawItem(g, { k, st: 'raw' }, x + 1, y - 1, 0.68 * z); label(g, String(food[k]), x + 13.4, y + 5, 7.2, p ? '#fff2a0' : '#fff4e0', '#160810', 'right', SANS); });
+  for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i], k = ++q.t / 70; if (k >= 1) { pops.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, (1 - k) * 3); label(g, `${FOODS[q.k].name} +${q.n}`, X + w - 2, y - 14 - k * 10 - (pops.length - 1 - i) * 9, 7.4, FOODS[q.k].rare ? '#ffe28a' : '#f0ffd8', '#160810', 'right', SANS); g.restore(); }
 }
 // 使える技の札（画面の下の左）。使えないあいだは暗くなる
 export function drawKeys(g, keys, f, a = 1) {

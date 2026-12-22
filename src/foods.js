@@ -85,11 +85,11 @@ export const bentoOf = id => ({ id, k: DISHES[id].pow, n: BENTO_N[DISHES[id].ran
 
 // ---------- 店の格（出した料理の評判が積もると上がる。周をまたいで残る） ----------
 export const SHOP_UP = [
-  { id: 'knife', need: 200, name: 'よく切れる包丁', text: '切る速さ +25%' },
-  { id: 'pot', need: 500, name: '厚手の鍋', text: '火の通り +15%' },
-  { id: 'slot', need: 900, name: '大きな品書き', text: '夜の品書きが 4品に' },
-  { id: 'zori', need: 1400, name: '軽い草履', text: '店での足 +10%' },
-  { id: 'noren', need: 2000, name: '新しいのれん', text: '客の気長さ +15%' },
+  { id: 'knife', need: 400, name: 'よく切れる包丁', text: '切る速さ +25%' },
+  { id: 'pot', need: 1000, name: '厚手の鍋', text: '火の通り +15%' },
+  { id: 'slot', need: 1700, name: '大きな品書き', text: '夜の品書きが 4品に' },
+  { id: 'zori', need: 2800, name: '軽い草履', text: '店での足 +10%' },
+  { id: 'noren', need: 4200, name: '新しいのれん', text: '客の気長さ +15%' },
 ];
 export const shopHas = (sv, id) => (sv.rep || 0) >= SHOP_UP.find(q => q.id === id).need;
 export const menuMax = (sv, day) => (day ? 5 : shopHas(sv, 'slot') ? 4 : 3);

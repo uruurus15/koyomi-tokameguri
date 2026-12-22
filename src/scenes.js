@@ -4,6 +4,7 @@ import { drawSky, moon, palOf } from './sky.js';
 import { newHero, drawHero } from './hero.js';
 import { drawFrog, drawFruit, drawGuideLamp, LAMP_COL } from './things.js';
 import { PLACE_KEYS } from './days.js';
+import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
 const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, hillM = null, H = newHero(), H2 = newHero();
 const V = (g, a = 1) => { vig = vig || vignette(VW, VH, '#0a0414', 0.72); g.save(); g.globalAlpha = a; g.drawImage(vig.c, 0, 0, VW, VH); g.restore(); };
@@ -49,7 +50,7 @@ export function artIcon(g, id, x, y, r, f = 0) {
   else if (id === 'claw') { for (let i = -1; i <= 1; i++) { g.save(); g.translate(i * 4.6, 0); g.rotate(i * 0.12); g.beginPath(); g.moveTo(-1.9, -7); g.quadraticCurveTo(2.8, -1, -0.4, 8); g.quadraticCurveTo(-1, 0, -1.9, -7); body(g, '#e4ecf8', -7, 8, { hi: 0.6, lw: 0.6 }); g.restore(); } } else { rr(g, -4.6, -4.6, 9.2, 10, 1.4); body(g, '#ffd870', -5, 6, { hi: 0.6, lw: 0.8 }); flame(g, 0, 4.4, 5, 8, f, ['#ff8a30', '#ffd070', '#ffffff']); rr(g, -5.6, -6.6, 11.2, 2.6, 0.8); body(g, '#5a3a24', -7, -4, { lw: 0.6 }); rr(g, -5.6, 4.6, 11.2, 2.4, 0.8); body(g, '#5a3a24', 4, 7, { lw: 0.6 }); g.beginPath(); g.arc(0, -6.6, 3, Math.PI, 0); stroke(g, '#e8c060', 1); }
   g.restore();
 }
-const icoMemo = {}; export function iconURL(kind, id) { const k = kind + id; if (!icoMemo[k]) { const m = mk(32, 32, 4); if (kind === 'art') artIcon(m.g, id, 16, 16, 12, 9); else drawFruit(m.g, 16, 17.4, 8.4, id, 0, { aura: false }); icoMemo[k] = m.c.toDataURL(); } return icoMemo[k]; }
+const icoMemo = {}; export function iconURL(kind, id) { const k = kind + id; if (!icoMemo[k]) { const m = mk(32, 32, 4); if (kind === 'art') artIcon(m.g, id, 16, 16, 12, 9); else if (kind === 'dish' || kind === 'food') { m.g.translate(16, 16); m.g.scale(1.55, 1.55); if (kind === 'dish') paintDish(m.g, id); else paintItem(m.g, { k: id, st: 'raw' }); } else drawFruit(m.g, 16, 17.4, 8.4, id, 0, { aura: false }); icoMemo[k] = m.c.toDataURL(); } return icoMemo[k]; }
 export function drawGain(g, f, art, place, arts) { // 左に主人公、右は画面（HTML）
   const c = LAMP_COL[place] || LAMP_COL.kairou, q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, dark(c[0], 0.78)); q.addColorStop(1, dark(c[0], 0.52)); g.fillStyle = q; g.fillRect(0, 0, VW, VH); g.save(); g.translate(128, 112); g.rotate(f * 0.0024); for (let i = 0; i < 16; i++) { g.rotate(TAU / 16); poly(g, [0, 0, 420, -30, 420, 30]); g.fillStyle = css(c[1], i % 2 ? 0.1 : 0.03); g.fill(); } g.restore(); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 128, 104, 150, c[1], 0.5); g.restore();
   oval(g, 128, 236, 78, 13); g.fillStyle = css(dark(c[0], 0.82), 0.65); g.fill(); drawHero(g, H, { x: 128, y: 236, scale: 4.7, f, cx: 0.25, sy: 1, pose: 'up', happy: true, arts });

@@ -3,7 +3,7 @@ export const DAYS = 10;
 
 export const PLACES = {
   shokudo: { name: 'まかない食堂', short: '食堂', lamp: '湯気のしるべ灯', stages: [
-    { name: '朝・昼・宵の三膳', give: 'musubi', need: [], goal: '三つの膳を出しきり、満足の星を集める' } ] },
+    { name: '朝・昼・宵の三膳', give: 'musubi', need: [], goal: '三つの膳を出しきり、里の評判を集める' } ] },
   kairou: { name: '狐火回廊', short: '回廊', lamp: '朱のしるべ灯', stages: [
     { name: '竹林の参道', give: 'dash', need: [], goal: '参道の主をしずめる' },
     { name: '夜の墓所と宵闇の本殿', give: null, need: ['frog', 'musubi'], goal: '本殿の宮司をしずめる' } ] },
