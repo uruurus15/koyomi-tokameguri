@@ -3,6 +3,7 @@
 import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
+import { beadStep } from './beads.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
@@ -29,7 +30,7 @@ export function newGame(stage, { endless = false, alt = false, map = 0, eff, see
   const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew }; if (map) { Object.assign(st, S0.ura); st.hp *= st.k; st.bossK /= st.k; } if (endless) Object.assign(st, { waves: makeWaves(seed), grow: 0.17, gold: -1, pure: -1 });
   const s = {
     endless, stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
-    alt, map, kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null,
+    alt, map, kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null, rs0: (seed * 7919 + 13) & 0x7fffffff, beads: null, beadAt: 150,
   };
   s.paths = st.paths.map(buildPath); s.grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0)); // 0 空き 1 道 2 飾り 3 番人
   for (const pts of st.paths) for (let i = 0; i < pts.length - 1; i++) {
@@ -105,7 +106,7 @@ function startWave(s) {
   s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
 }
 function endWave(s) {
-  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 14 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
+  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; s.beadAt = s.f + 20; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 13 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
   if (w === s.st.pure && !s.have[2]) { if (!s.leaks) { s.fruits.push({ x: s.goalP.x - 22, y: s.goalP.y, i: 2, t: 0 }); s.have[2] = true; msg(s, '一匹も通さなかった。社の灯から実がこぼれた'); } }
   if ((s.endless ? w % 2 === 1 : FUDA_AT.includes(w)) && s.wave < s.st.waves.length) {
     const pool = Object.keys(FUDA).filter(k => (s.lv[k] || 0) < FUDA[k].max && (k !== 'heal' || s.lives < s.maxLives)), cards = []; if (!pool.length) return;
@@ -222,6 +223,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   s.f++; if (s.map && s.f === 100) msg(s, '虫の来る道が変わっている。右の地図をたしかめよう'); if (digit) select(s, digit - 1);
   if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;
+  beadStep(s, { ...IO(s), gain: v => gain(s, v) });
   // 波
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }
   for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) spawn(s, q.id, q.path, 0, q.hm); }

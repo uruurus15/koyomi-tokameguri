@@ -30,6 +30,9 @@ export const SFX = {
   buddy: () => norm(mix(ring(mk(0.7), 1047, GLASS, 0.5, 0, 0.2), ring(mk(0.7), 1568, GLASS, 0.45, 0.09, 0.2)), 0.2),
   heal: () => norm(mix(ring(mk(0.5), 880, GLASS, 0.35, 0, 0.15), ring(mk(0.5), 1320, GLASS, 0.25, 0.06, 0.15)), 0.1), // テントウムシが治す
   drop: () => norm(mix(ring(mk(0.4), 1319, GLASS, 0.5, 0, 0.1), ring(mk(0.4), 1760, GLASS, 0.3, 0.04, 0.09)), 0.17), // 露を拾う
+  // 露の首飾り: ひろうたびに一段ずつ上がる玉の音と、そろったときの鈴
+  ...Object.fromEntries([784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349].map((q, i) => ['tama' + i, () => norm(mix(ring(mk(0.5), q, GLASS, 0.6, 0, 0.13), ring(mk(0.5), q * 2, GLASS, 0.2, 0.01, 0.08)), 0.19)])),
+  neck: () => norm(mix(...[0, 1, 2, 3].map(i => ring(mk(1.2), [1047, 1319, 1568, 2093][i], GLASS, 0.5, i * 0.06, 0.4)), ring(mk(1.2), 523, BELL, 0.3, 0, 0.5)), 0.3),
   dew: () => norm(mix(ring(mk(0.5), 1980, GLASS, 0.5, 0, 0.16), ring(mk(0.5), 2640, GLASS, 0.35, 0.05, 0.14)), 0.16),
   ok: () => norm(mix(ring(mk(0.5), 784, BELL, 0.6, 0, 0.2), ring(mk(0.5), 1175, BELL, 0.5, 0.06, 0.25)), 0.3),
   shishi: () => norm(mix(ring(mk(0.9), 392, WOOD, 1, 0, 0.09), ring(mk(0.9), 784, WOOD, 0.45, 0, 0.05), ring(mk(0.9), 392, WOOD, 0.25, 0.16, 0.12)), 0.34), // ししおどし
