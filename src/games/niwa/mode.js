@@ -16,7 +16,7 @@ const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; re
 
 export function create(ctx, cfg, host) {
   let bossId = '', bossSoon = false, onBar = false; // 札を押した指やボタンを離すまで、斬らない
-  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { endless: !!cfg.endless, alt: !!cfg.alt, eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: levelOf('niwa', cfg.stage, cfg.tier) }), R = createRenderer(ctx, cfg.fruits); let shown = null;
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { endless: !!cfg.endless, alt: !!cfg.alt, map: cfg.map ? 1 : 0, eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: levelOf('niwa', cfg.stage, cfg.tier) }), R = createRenderer(ctx, cfg.fruits); let shown = null;
   const NUM = '一二三四五六七八九十';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }

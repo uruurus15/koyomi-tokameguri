@@ -167,3 +167,4 @@
    - 2026.12.23k: 2026.12.23k: 金の印 src/kinin.js（主と出会ってからしずめるまで無傷なら、もののけ帖の印が金。のどかでは付かない。庭は stun と leak を host.hit で傷に数える。10で白梅の衣 hakubai）。node tests/kin.mjs [回数] で主ごとの無傷の割合を測る
    - 2026.12.23l: 2026.12.23l: 食堂の四季 src/games/shokudo/shiki.js（店の外・奥の壁・通り・寄せ植え・舞うもの）。朝と昼の膳の品・敷物・旗も yoi.js の HIRU で季節ごと。shots/shiki.js で並べて見る
    - 2026.12.23m: 2026.12.23m: 掘り場1の別の主 鐘負いヤドカリ（yado）src/games/horiba/yado.js・yadoview.js（転がる→壁で目を回す→斬る / 跳ぶ / 泡）。5日目の強さは大ミミズと同じ（48/48、残り74%と79%）。tests/yado.mjs、shots/yado.js
+   - 2026.12.23n: 2026.12.23n: 庭の裏の道（niwa/data.js の ura。偶数周は裏、朝をとり戻したあとは半々。1周目はいつも表なので決めた難しさは動かない）。k は虫の体力の倍率。道ぎわに木を置くと引っかかるので飾りは道から離す。tests/ura.mjs、shots/ura.js
