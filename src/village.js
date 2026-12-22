@@ -13,7 +13,8 @@ import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
 import { drawChibis, chibiNear, chibiSay, chibiX, CHIBI } from './chibi.js';
-import { luckyOf } from './calendar.js';
+import { luckyOf, nightOf } from './calendar.js';
+import { weatherBack, weatherFront, OWN } from './weather.js';
 import { STALLS, stallNear, stalls, ropes, wearToy, fireworks } from './matsuri.js';
 const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
 let talkTo = null;
@@ -139,7 +140,7 @@ const LIGHTS = [[-42, -30, 24, '#ffb050'], [42, -30, 24, '#ffb050'], [0, -20, 34
 const LANTERNS = [['shokudo', -30, -52, 0.86], ['shokudo', 30, -52, 0.86], ['shokudo', -66, -46, 0.8], ['shokudo', 66, -46, 0.8], ['kairou', -42, -30, 0.8], ['kairou', 42, -30, 0.8], ['okunoin', -52, -46, 0.9], ['okunoin', 52, -46, 0.9], ['horiba', -18, -44, 0.74], ['horiba', 20, -44, 0.74]];
 
 export function createVillage(sv, host) {
-  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null;
+  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv), sora = host.sora || nightOf(sv); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null;
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, day,
@@ -156,6 +157,7 @@ export function createVillage(sv, host) {
     click(mx, my) { const wx = mx + cam; { const q = stallNear(sv, wx); if (q && my > 150) { walkTo = null; walkX = STALLS[q].at; return; } } for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else { walkTo = p; walkX = null; } return; } },
     draw(g) {
       const P = drawSky(g, VW, GY, cam * 0.5, day, f), n = P.night, X = p => SPOT[p] - cam, m = tint(P, day); if (sv.won && n > 0.25) fireworks(g, f, cam);
+      weatherBack(g, sora, f, cam, n, GY);
       g.drawImage(m.c, Math.round(cam * SS), 0, VW * SS, (VH - TOP) * SS, 0, TOP, VW, VH - TOP);
       const vis = (p, w = 110) => X(p) > -w && X(p) < VW + w, lit = 0.35 + 0.65 * Math.max(n, (day - 3) / 9);
       g.save(); g.globalCompositeOperation = 'lighter'; for (const [p, a, b, r, c] of LIGHTS) if (vis(p, 150)) glow(g, X(p) + a, GY + b, r * (1 + sin(f * 0.06 + a) * 0.03), c, 0.5 * lit); g.restore();
@@ -175,7 +177,7 @@ export function createVillage(sv, host) {
       if (sv.arts.frog) { shadow(g, frog.x - cam, FY + 1, 8, 2.4, 0.4); drawFrog(g, frog.x - cam, FY + 1, { face: frog.face, hop: frog.hop / 22, f, scale: 1.1 }); }
       const hx = x - cam; shadow(g, hx, FY + 3, 13, 3.4, 0.5); if (n > 0.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, FY - 12, 46, '#ffb060', 0.28 * n); g.restore(); } wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, true); drawHero(g, H, { x: hx, y: FY + 3, scale: 1.6, f, cx: facing, sy: 0.35, run: Math.abs(vx) > 0.4, arts: sv.arts, happy: greet > 0, pace: 0.86 }); wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, false);
       // 花びら（後半は火の粉）
-      for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else { g.save(); g.translate(px, py); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.2, 1.2); g.fillStyle = `rgba(255,${178 + (i % 4) * 14},200,${sin(t * Math.PI) * 0.95})`; g.fill(); g.restore(); } }
+      weatherFront(g, sora, f, cam, n, GY, FY); if (!OWN[sora] || day > 6) for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else { g.save(); g.translate(px, py); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.2, 1.2); g.fillStyle = `rgba(255,${178 + (i % 4) * 14},200,${sin(t * Math.PI) * 0.95})`; g.fill(); g.restore(); } }
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
       if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) bubble(g, STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
       else if (mini && greet <= 0) bubble(g, chibiX(mini, f) - cam, FY - 40 - (CHIBI[mini].fly || 0), chibiSay(mini, Math.floor(f / 300)), CHIBI[mini].name);

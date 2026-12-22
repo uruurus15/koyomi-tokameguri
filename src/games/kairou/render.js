@@ -6,6 +6,7 @@ import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
+import { nightSky, wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { clashBack, clashFront, LAMPS5 } from './clashview.js';
@@ -23,7 +24,7 @@ const ENEMY_COL = { wari: '#b89aff', wisp: '#7ad0ff', boar: '#7a5a8a', kasa: '#d
 const SERIF = '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 
 // できごと → こよみの気持ち（顔と、その長さ）
-const FEELS = { toroLit: ['joy', 55], tsuzura: ['joy', 55], roomFin: ['happy', 80], eliteDie: ['happy', 50], bossdie: ['joy', 150], mikiriHit: ['wink', 40], moonUp: ['happy', 30], revive: ['fierce', 70], fruit: ['joy', 90], eclipse: ['wow', 60], lampOut: ['wow', 40], lampAll: ['joy', 70] };
+const FEELS = { help: ['joy', 70], wish: ['joy', 90], toroLit: ['joy', 55], tsuzura: ['joy', 55], roomFin: ['happy', 80], eliteDie: ['happy', 50], bossdie: ['joy', 150], mikiriHit: ['wink', 40], moonUp: ['happy', 30], revive: ['fierce', 70], fruit: ['joy', 90], eclipse: ['wow', 60], lampOut: ['wow', 40], lampAll: ['joy', 70] };
 export function createRenderer(ctx) {
   let H = newHero(), wasDash = 0;
   const LS = 0.5, light = document.createElement('canvas'); light.width = VW * LS; light.height = VH * LS;
@@ -57,7 +58,7 @@ export function createRenderer(ctx) {
     if (e.t === 'fruit') { burst(e.x, e.y - 6, 26, '#fff0b0', 2.6, 34, 2, true); P({ x: e.x, y: e.y - 6, life: 26, ring: true, size: 8, color: '#ffe9a0', add: true }); return; }
     if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
-    if (e.t === 'eclipse') { eclF = 60; return; }
+    wishEvent(e); if (e.t === 'eclipse') { eclF = 60; return; }
     if (e.t === 'lampAll') { eclF = 0; finFlash = 16; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
     feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
     switch (e.t) {
@@ -81,6 +82,9 @@ export function createRenderer(ctx) {
       case 'die': burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
       case 'eliteDie': burst(e.x, e.y, 40, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); P({ x: e.x, y: e.y, life: 36, ring: true, size: 4, color: '#fff6d0', add: true }); break;
       case 'kuji': burst(e.x, e.y - 8, e.res === '大吉' ? 26 : 12, e.res === '大吉' ? '#ffd040' : e.res === '凶' ? '#7a6a8a' : '#f0e0c0', e.res === '大吉' ? 2.6 : 1.6, 24, 2, e.res === '大吉'); if (e.res === '大吉') s.shake = Math.max(s.shake || 0, 6); break;
+      case 'petal': for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, life: 40, color: ['#ffb0cc', '#fff0f6', '#ff88b0'][i], size: 2, leaf: true }); break;
+      case 'healed': burst(e.x, e.y, 24, '#a8f0a0', 2, 36, 2, true); P({ x: e.x, y: e.y, ring: true, life: 26, size: 10, color: '#c8ffb0', grow: 2.4 }); break;
+      case 'help': burst(e.x, e.y - 10, 20, '#ffe0a0', 2.6, 30, 2, true); for (let i = 0; i < 2; i++) P({ x: e.x, y: e.y, ring: true, life: 22 + i * 6, size: 8 + i * 8, color: '#ffe0a0', grow: 3 }); break;
       case 'shadeLit': burst(e.x, e.y - 14, 22, '#ffe0a0', 2.6, 30, 2, true); for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, ring: true, life: 20 + i * 5, size: 8 + i * 10, color: '#ffe0a0', grow: 3 }); break;
       case 'bind': burst(e.x, e.y, 16, '#ffd070', 2, 26, 2, true); break;
       case 'drum': for (let i = 0; i < 5; i++) P({ x: e.x, y: e.y - 5, ring: true, life: 26 + i * 6, size: 10 + i * 8, color: i % 2 ? '#ffb060' : '#fff0d0', grow: 6 }); break;
@@ -155,6 +159,7 @@ export function createRenderer(ctx) {
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
     ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame);
+    if (s.room.bossId === 'yoko') nightSky(ctx, s, frame);
     drawAir(s, 0);
     drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
@@ -166,6 +171,7 @@ export function createRenderer(ctx) {
     // 影
     for (const e of s.enemies) if (!e.dead && e.spawnT <= 0) shadow(ctx, e.x, e.y + e.r * 0.85, (e.r + 3) * (e.z ? Math.max(0.6, 1 - e.z / 160) : 1), (e.r + 3) * 0.42, 0.5);
     shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
+    if (s.wish) wishBack(ctx, s, frame);
     // 奥から順に
     const list = [];
     for (const o of s.room.obs) list.push({ y: o.y + o.h, f: () => drawObs(o, s) });
@@ -194,6 +200,7 @@ export function createRenderer(ctx) {
     drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
+    if (s.wish && !s.clash) wishFront(ctx, s, frame);
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';

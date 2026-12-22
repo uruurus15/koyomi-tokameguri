@@ -6,6 +6,7 @@ import { bag } from '../../foods.js';
 
 import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
+import { grantWish, wishReady, callWish, wishStep } from './wish.js';
 import { setBossRoom, workHit, workStep } from './bosswork.js';
 export { K };
 
@@ -150,6 +151,7 @@ function toroStep(s) {
   }
 }
 function breakJar(s, o) {
+  if (o.lamp !== undefined && o.lit) { if (wishReady(s, o)) callWish(s, o, hit); return; }
   if (o.shade || o.drum) { workHit(s, o, hit); return; } if (o.home && (!s.boss || s.boss.dead)) return;
   if (o.toro) { lightToro(s, o); return; }
   o.dead = true; s.jars = (s.jars || 0) + 1;
@@ -362,8 +364,8 @@ export const ECL_K = 0.22, ECL_STUN = 150;
 function lampStep(s) {
   const b = s.boss; if (!b || b.dead) return;
   if (b.phase > (s.lampPh || 1)) { s.lampPh = b.phase; s.eclipse = 1; for (const o of s.props) { o.lit = false; fx(s, 'lampOut', { x: o.x, y: o.y }); } snd(s, 'fade'); fx(s, 'eclipse', {}); fx(s, 'toast', { text: 'しるべ灯が消された！ 五つともともし直せ' }); }
-  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); }
-  if (!s.eclipse) toroStep(s);
+  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '里のみんなの願いが灯に宿った！ 灯を斬ると、助太刀が来る' }); } }
+  if (!s.eclipse) toroStep(s); wishStep(s, hit);
   if (b.stunT > 0) b.stunT--;
 }
 
@@ -546,7 +548,7 @@ function swingHits(s) {
     if (el === 'thunder') chain(s, e, 1 + Math.floor(rk(b)), 6 * rk(b));
   }
   for (const o of s.props || []) {
-    if (o.dead || (o.toro && o.lit)) continue;
+    if (o.dead || (o.toro && o.lit && !wishReady(s, o))) continue;
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     if (d - o.r > range || (d > o.r && Math.abs(angDiff(p.atkAng, Math.atan2(o.y - p.y, o.x - p.x))) > half + o.r / d)) continue;
     breakJar(s, o);

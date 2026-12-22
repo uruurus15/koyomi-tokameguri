@@ -1,4 +1,6 @@
 // 検証用のボット（プレイヤーの代わりに入力を作る）
+import { wishReady } from '../../src/games/kairou/wish.js';
+import { PLACE_KEYS } from '../../src/days.js';
 import { K, buy } from '../../src/games/kairou/sim.js';
 import { B } from '../../src/core/input.js';
 import { circleRect, angDiff, blocked } from '../../src/games/kairou/core.js';
@@ -66,7 +68,9 @@ function native(rand) {
       if (d < 46) { const a = Math.atan2(p.y - q.y, p.x - q.x); vx += Math.cos(a) * (46 - d) / 30; vy += Math.sin(a) * (46 - d) / 30; if (d < 20) danger++; }
     }
     const out = s.eclipse ? s.props.filter(o => !o.lit).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] : null;
-    if (out) { aim = Math.atan2(out.y - p.y, out.x - p.x); const d = Math.hypot(out.x - p.x, out.y - p.y); if (!flee && d > 16) { const w = nextWaypoint(s, out.x, out.y); const a = Math.atan2(w.y - p.y, w.x - p.x); vx += Math.cos(a); vy += Math.sin(a); } if (d < 30) inp |= K.ATK; if ((danger > 0 || (flee && m.f % 4 === 0)) && p.dashN > 0) inp |= K.DASH; }
+    const W = s.wish && !s.eclipse && !out && enemies.length ? s.props.filter(o => wishReady(s, o)).sort((a, b) => (PLACE_KEYS[b.lamp] === 'shokudo' && p.hp < p.maxHp * 0.6 ? 1 : 0) - (PLACE_KEYS[a.lamp] === 'shokudo' && p.hp < p.maxHp * 0.6 ? 1 : 0) || Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).filter(o => PLACE_KEYS[o.lamp] !== 'shokudo' || p.hp < p.maxHp * 0.6)[0] : null;
+    if (W && !globalThis.process?.env?.NOWISH && !(s.boss && s.boss.stunT > 0)) { aim = Math.atan2(W.y - p.y, W.x - p.x); const d = Math.hypot(W.x - p.x, W.y - p.y); if (!flee && d > 16) { const w = nextWaypoint(s, W.x, W.y), a = Math.atan2(w.y - p.y, w.x - p.x); vx += Math.cos(a); vy += Math.sin(a); } if (d < 30) inp |= K.ATK; if (danger > 0 && p.dashN > 0) inp |= K.DASH; }
+    else if (out) { aim = Math.atan2(out.y - p.y, out.x - p.x); const d = Math.hypot(out.x - p.x, out.y - p.y); if (!flee && d > 16) { const w = nextWaypoint(s, out.x, out.y); const a = Math.atan2(w.y - p.y, w.x - p.x); vx += Math.cos(a); vy += Math.sin(a); } if (d < 30) inp |= K.ATK; if ((danger > 0 || (flee && m.f % 4 === 0)) && p.dashN > 0) inp |= K.DASH; }
     else if (enemies.length) {
       let e = null, bd = 1e9;
       for (const o of enemies) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd) { bd = d; e = o; } }
