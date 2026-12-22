@@ -11,7 +11,7 @@ export const LEVEL = {
   // hp 虫の体力 / boss 親玉の体力 / spd 虫の速さ / dew 落とす露
   niwa: [{ hp: 0.9, boss: 0.95, spd: 1, dew: 1 }, { hp: 1.55, boss: 2.15, spd: 1, dew: 1 }],
   // shell 鐘の殻 / hurt 受ける傷 / worm 大ミミズの速さ / limit 日暮れまでの長さ
-  horiba: [{ shell: 0.8, hurt: 0.7, worm: 0.88, limit: 1 }, { shell: 1.4, hurt: 1.4, worm: 1.1, limit: 1 }],
+  horiba: [{ shell: 0.8, hurt: 0.7, worm: 0.88, limit: 1 }, { shell: 1.52, hurt: 1.4, worm: 1.1, limit: 1 }],
   // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
   night: { wait: 1.15, gap: 1 },
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間

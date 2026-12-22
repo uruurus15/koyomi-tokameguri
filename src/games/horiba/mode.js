@@ -43,7 +43,7 @@ export function create(ctx, cfg, host) {
     get over() { return s.over; },
     get hint() {
       const p = s.p; if (s.over) return ''; if (p.cart) return p.cart.t < 120 ? '{J} で{上}、{↓} で{下}へ曲がる' : ''; if (cartNear(s)) return '{A} で{トロッコ}に乗る。土も岩もつきやぶる'; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
-      if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
+      if (s.boss && !s.weakN && s.weak && s.weak.age > 0 && s.f % 600 < 360) return s.weak.side ? '殻の{光る割れ目}へ回りこんで掘る。早く割れる' : '{J} で浮いて、上の{光る割れ目}を下へ掘る'; if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
       if (s.f < 420) return '横は{←→}、下は{↓}で掘る。{J} を押すあいだ浮く'; if (s.f < 900 && !s.bells) return '矢じるしの先に{鈴}がある。三つそろうと底の封が解ける'; return '';
     },
     where: () => (s.boss ? '鐘の間' : `鈴${s.bells} ${depthM(playerRow(s))}m`) + (s.over === 'dusk' ? '・日暮れ' : ''),
@@ -51,7 +51,7 @@ export function create(ctx, cfg, host) {
       const p = s.p, left = s.limit - s.f, low = left < 45 * 60, chips = []; for (let i = 0; i < 3; i++) chips.push({ t: '鈴', col: i < s.bells ? '#ffd45a' : '#5a4a48' }); chips.push({ t: '玉', col: s.nBomb ? '#ff9a5a' : '#5a4a48', n: s.nBomb }); chips.push({ t: '狐', col: p.zen > 0 || p.heat >= ZEN_MAX ? '#ffb45a' : '#6a5a58', n: p.zen > 0 ? '' : p.heat < ZEN_MAX ? `${Math.floor(p.heat / ZEN_MAX * 100)}` : '' });
       const t = target(s), side = [{ t: `日暮れまで ${mmss(left)}`, col: low ? (s.f % 40 < 20 ? '#ff8a70' : '#ffd0c0') : '#ffe9c0', px: 8 }, { t: `石 ${Math.floor(Math.min(1, s.xp / need(s.nPol)) * 100)}%`, col: '#d8e8ff', px: 7 }];
       void t; void ZEN_T;
-      return { hp: p.hp, max: p.maxHp, gauge: [p.oil, maxOil(s), '#ffb648', '油'], musubi: [s.musubi, s.eff.musubi], chips, side, happy: s.over === 'win', goal: s.bells < 3 ? `鈴 ${s.bells}/3　深さ ${depthM(playerRow(s))}m` : s.boss ? `${st.bell}の殻を割る` : `底の${st.bell}へ　深さ ${depthM(playerRow(s))}m`, prog: Math.min(1, (playerRow(s) - SURF) / (H - 6 - SURF)), boss: s.boss && !s.over ? { name: `${st.bell}の殻`, hp: s.shell, max: s.shellMax, phase: s.shell < s.shellMax / 2 ? 2 : 1 } : null };
+      return { hp: p.hp, max: p.maxHp, gauge: [p.oil, maxOil(s), '#ffb648', '油'], musubi: [s.musubi, s.eff.musubi], chips, side, happy: s.over === 'win', goal: !cfg.rush && s.bells < 3 ? `鈴 ${s.bells}/3　深さ ${depthM(playerRow(s))}m` : cfg.rush ? cfg.goal : s.boss ? `${st.bell}の殻　あと${Math.ceil(s.shell / s.shellMax * 100)}%` : `底の${st.bell}へ　深さ ${depthM(playerRow(s))}m`, prog: Math.min(1, (playerRow(s) - SURF) / (H - 6 - SURF)), boss: s.boss && !s.over ? { name: `${st.bell}の殻`, hp: s.shell, max: s.shellMax, phase: s.shell < s.shellMax / 2 ? 2 : 1 } : null };
     },
     keys: () => (s.p.cart ? [{ k: 'J', t: '上へ曲がる' }] : [{ k: 'A', t: cartNear(s) ? 'トロッコに乗る' : '斬る・掘る' }, { k: 'J', t: '浮く', off: s.p.oil <= 0 }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '花火玉', off: !s.nBomb }, { k: 'B', t: '狐掘り', off: s.p.heat < ZEN_MAX || s.p.zen > 0 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])]),
     report: () => (s.over === 'win' ? `掘ったます ${s.dug}　残り ${mmss(s.limit - s.f)}` : `${s.over === 'dusk' ? '日が暮れた。' : ''}深さ ${depthM(s.maxRow)}m・鈴 ${s.bells}/3 まで`),

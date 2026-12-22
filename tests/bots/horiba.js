@@ -4,6 +4,7 @@ import { digTime, playerRow, target, maxOil } from '../../src/games/horiba/sim.j
 import { B } from '../../src/core/input.js';
 import { cartNear } from '../../src/games/horiba/cart.js';
 const NOCART = typeof process !== 'undefined' && !!process.env.NOCART;
+const NOWEAK = typeof process !== 'undefined' && !!process.env.NOWEAK; // 光る割れ目をねらわない
 const NOFOOD = typeof process !== 'undefined' && !!process.env.NOFOOD; // 食材への寄り道をしない
 export function makeBot(rand, M) {
   let fd = null, cg = null, fg = null, fgN = 0; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
@@ -27,11 +28,11 @@ export function makeBot(rand, M) {
     if (!NOCART && cartNear(s)) { tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.hp < p.maxHp * 0.42 && s.musubi) tap(B.E);
     if (s.boss) { const q = s.boss, w = s.hall, bx = s.coreAt.c * T + 8, F = (w.r1 + 1) * T; const side = Math.sign(p.x - bx) || 1; if (p.heat >= 45) tap(B.B);
-      if (p.y < F - 30 && Math.abs(p.x - bx) < 30) { if (!wig) wig = 1, wd = rand() < 0.5 ? -1 : 1; b |= wd > 0 ? B.R : B.L; prevA = b; return { b, aim: null }; } wig = 0; let act = false; if (q.st === 'tell' || q.st === 'rush') { act = true; const seen = q.st === 'rush' || q.t < 34 + slow * 60;
+      if (p.y < F - 30 && Math.abs(p.x - bx) < 30 && !(!NOWEAK && s.weak && s.weak.age > 0)) { if (!wig) wig = 1, wd = rand() < 0.5 ? -1 : 1; b |= wd > 0 ? B.R : B.L; prevA = b; return { b, aim: null }; } wig = 0; let act = false; if (q.st === 'tell' || q.st === 'rush') { act = true; const seen = q.st === 'rush' || q.t < 34 + slow * 60;
         if (seen && q.kind === 'low') { const x = q.st === 'rush' ? q.x : q.tx, d = (p.x - x) * q.dir[0]; if (q.st === 'rush' && d > -84 && d < 86) { if (p.y > F - 44) b |= B.J; } else if (q.st === 'rush' && Math.hypot(q.x - p.x, q.y - p.y) < 30) tap(B.A); else act = false; }
-        else if (seen && q.kind === 'high') act = false;
+        else if (seen && q.kind === 'high' && !NOWEAK && p.y < F - 22) { if (Math.abs(p.x - bx) < 34) b |= p.x > bx ? B.R : B.L; else b |= 0; } else if (seen && q.kind === 'high') { act = !NOWEAK && Math.abs(p.x - bx) > 24 && s.weak && s.weak.side !== side; if (act) b |= side > 0 ? B.L : B.R; }
         else if (seen && q.kind === 'up') { const x = q.st === 'rush' ? q.x : q.tx; if (Math.abs(p.x - x) < 30) b |= p.x > x || (p.x === x && side > 0) ? B.R : B.L; else act = false; } else act = false; }
-      if (!act) { const f = s.falls.find(z => z.free && Math.abs(z.c * T + 8 - p.x) < 15 && z.y < p.y); if (f) b |= p.x > f.c * T + 8 ? B.R : B.L; else b |= side > 0 ? B.L : B.R; }
+      if (!act) { const f = s.falls.find(z => z.free && Math.abs(z.c * T + 8 - p.x) < 15 && z.y < p.y); if (f) b |= p.x > f.c * T + 8 ? B.R : B.L; else { const wk = !NOWEAK && s.weak && s.weak.age > 0 && s.weak.t > 60 + slow * 60 ? s.weak.side : side, T0 = (s.coreAt.r - 1) * T; if (wk === side) b |= side > 0 ? B.L : B.R; else if (p.y > T0 - 5) { b |= B.J; if (Math.abs(p.x - bx) < 33) b |= side > 0 ? B.R : B.L; } else if (wk === 0) b |= Math.abs(p.x - bx) > 6 ? (p.x > bx ? B.L : B.R) | B.J : B.D; else b |= (wk > 0 ? B.R : B.L) | (Math.abs(p.x - bx) < 36 && p.y > T0 - 12 ? B.J : 0); } }
       prevA = b; return { b, aim: null }; }
     // 近くのコウモリ・ミミズを払う
     for (const m of [...s.mobs.filter(m => !m.dead), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }

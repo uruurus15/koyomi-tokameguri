@@ -9,6 +9,7 @@ import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, draw
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { createBuried } from './buried.js';
+import { hallBack, drawWeak } from './bellhall.js';
 import { cartBack, cartFront, rails, fireRails, parked } from './cartview.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -74,6 +75,8 @@ export function createRenderer(g) {
       case 'bossTell': P(e.x + (e.d[1] ? (Math.random() - 0.5) * 20 : 0), e.y - (e.d[1] ? 3 : 0), 4, '#b89878', 1.6, 26, 0.06); P(e.x, e.y, 1, '#c8b098', 0.8, 34, -0.01, 'p'); shake(1.6); break;
       case 'bossOut': shake(6); P(e.x, e.y, 24, '#a08068', 3, 36, 0.1); P(e.x, e.y, 6, '#c8b098', 1.6, 40, -0.01, 'p'); break;
       case 'bossHit': shake(6); ringAt(e.x, e.y, '#ffffff', 24, 2.6); P(e.x, e.y, 20, '#ffd0c8', 2.8, 30, 0.06, 'g'); say(e.x, e.y - 14, 'ひるませた', '#ffe28a', true); break;
+      case 'weakChip': P(e.x, e.y, 3, '#ffe070', 2.2, 20, 0.06, 'g'); break;
+      case 'weakBreak': shake(8); flash = 6; flashC = '#ffe6a0'; for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i ? '#ffd45a' : '#ffffff', 22 + i * 12, 2.4 + i * 0.5); P(e.x, e.y, 22, '#94808a', 3.4, 46, 0.14); P(e.x, e.y, 22, '#ffe28a', 3, 34, 0.02, 'g'); say(e.x + (e.side || 0) * 14, e.y - 24, '割れた！', '#ffe28a', true); break;
       case 'chip': P(e.x, e.y, 3, '#c8a878', 1.8, 24, 0.12); P(e.x, e.y, 2, '#ffe6a0', 1.6, 14, 0, 'g'); break;
       case 'ring': shake(e.big ? 4 : 3); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 2 + i * 0.6); break;
       default:
@@ -222,14 +225,14 @@ export function createRenderer(g) {
   // ---------- 鐘の間 ----------
   function bellRoom(s, ox, oy, f) {
     const q = s.hall, x0 = q.c0 * T - ox, x1 = (q.c1 + 1) * T - ox, y0 = q.r0 * T - oy, yb = (q.r1 + 1) * T - oy; if (y0 > VH + 30 || yb < -20) return; const xm = (x0 + x1) / 2, won = s.over === 'win', k = s.shell / s.shellMax;
-    // 奥の石積みと注連縄
-    { const w = g.createLinearGradient(0, y0, 0, yb); w.addColorStop(0, 'rgba(30,20,48,0.92)'); w.addColorStop(1, 'rgba(66,44,66,0.92)'); g.fillStyle = w; g.fillRect(x0, y0, x1 - x0, yb - y0); g.strokeStyle = 'rgba(10,4,20,0.5)'; g.lineWidth = 0.8; g.beginPath(); for (let r = 0; r < 7; r++) { const y = y0 + r * 16; g.moveTo(x0, y); g.lineTo(x1, y); for (let x = x0 + (r % 2 ? 14 : 0); x < x1; x += 28) { g.moveTo(x, y); g.lineTo(x, y + 16); } } g.stroke(); }
-    for (const a of [0.13, 0.31, 0.69, 0.87]) { const x = x0 + (x1 - x0) * a; rr(g, x - 5, y0, 10, yb - y0, 0.6); body(g, '#5c4660', y0, yb, { hi: 0.25, lw: 0.8 }); const yy = yb - 40, fl = Math.sin(f * 0.2 + a * 20); add(() => glow(g, x, yy, 26 + fl, '#ffa040', 0.5)); poly(g, [x - 3.4, yy + 3, x + 3.4, yy + 3, x + 2, yy + 7, x - 2, yy + 7]); body(g, '#3a2c3c', yy + 3, yy + 7, { lw: 0.5 }); flame(g, x, yy + 4, 5.4, 10 + fl, f + a * 50); }
+    hallBack(g, s.stage, x0, y0, x1 - x0, yb - y0, f, add);
+    if (s.stage) {
     g.beginPath(); g.moveTo(x0, y0 + 8); g.quadraticCurveTo(xm, y0 + 24, x1, y0 + 8); stroke(g, '#6a5030', 4.4); g.beginPath(); g.moveTo(x0, y0 + 7.4); g.quadraticCurveTo(xm, y0 + 23.4, x1, y0 + 7.4); stroke(g, '#e8d4a0', 2.6);
     for (let i = 1; i < 8; i++) { const u = i / 8, x = x0 + (x1 - x0) * u, y = y0 + 8 + 32 * u * (1 - u), sw = Math.sin(f * 0.05 + i) * 1; poly(g, [x, y, x + 4, y, x + 2 + sw, y + 4, x + 5 + sw, y + 4, x + 1.4 + sw, y + 10, x + 2.6 + sw, y + 5.6, x - 0.6, y + 5.6]); g.fillStyle = '#fffaf0'; g.fill(); }
+    }
     // 鐘
     const j = s.p.scrape > 0 && !won ? Math.sin(f * 1.9) * 0.5 : 0, top = (s.coreAt.r - 1) * T - oy; g.save(); g.translate(xm + j, top - 1); g.scale(1.12, 1.05); if (won) g.rotate(Math.sin(f * 0.1) * 0.2);
-    drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); if (!won) shell(k); g.restore();
+    drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); if (!won) shell(k); g.restore(); if (!won && s.weak && s.weak.age > 0) drawWeak(g, s.weak, xm, top, f, add);
     if (won) add(() => { for (let i = 0; i < 4; i++) { const u = (f * 0.012 + i / 4) % 1; oval(g, xm, top + 16, 16 + u * 130); g.strokeStyle = `rgba(255,222,130,${(1 - u) * 0.6})`; g.lineWidth = 2; g.stroke(); } });
     // 予告: 土煙の口
     const b = s.boss; if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = 0.45 + 0.35 * Math.sin(f * 0.45); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
