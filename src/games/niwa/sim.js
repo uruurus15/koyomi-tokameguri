@@ -3,6 +3,7 @@
 import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
+import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
 export { KAGURA };
 export const HOP_P = 100, HOP_L = 18;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, J: 64, S: 128, F: 256, E: 512, Q: 1024 };
@@ -36,6 +37,8 @@ export function newGame(stage, { endless = false, eff, seed = 1, have = [], lv =
   s.goal = st.paths[0][st.paths[0].length - 1]; s.goalP = tileCenter(...s.goal);
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const r = s.goal[1] + y, c = s.goal[0] + x; if (s.grid[r] && s.grid[r][c] === 0) s.grid[r][c] = 4; } // 社のまわりは置けない（歩ける）
   for (const [c, r, kind] of st.deco) { const n = kind === 'pond' || kind === 'well' ? 2 : 1; for (let y = r; y < r + n; y++) for (let x = c; x < c + n; x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = kind === 'flower' ? 4 : 2; }
+  if (st.river) { const L = riverLine(st.river); s.bridges = bridgesOf(st, L); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (s.grid[r][c] === 0) { const q = tileCenter(c, r); if (riverDist(L, q.x, q.y) < RIVER_W + 4) s.grid[r][c] = 4; } } // 川の中は歩けるが、番人は置けない
+  s.shi = makeShi(st.shishi); if (s.shi) s.grid[st.shishi[1]][st.shishi[0]] = 2;
   s.bush = null; if (!s.have[0]) { const [c, r] = st.bush; s.grid[r][c] = 2; s.bush = Object.assign({ c, r, hp: 4, sh: 0 }, tileCenter(c, r)); }
   const p0 = tileCenter(...st.start);
   s.p = { x: p0.x, y: p0.y, vx: 0, vy: 0, face: 0, atk: 0, atkN: 0, atkA: 0, comboT: 0, buf: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, stun: 0, inv: 0, dance: 0, throwT: 0, eatT: 0, run: false, hits: null };
@@ -182,6 +185,7 @@ function hero(s, b, aim) {
   if (p.atk > 0) {
     const t = ATK_T[p.atkN] - p.atk, big = p.atkN === 2; p.atk--; sp *= 0.45;
     if (t >= 3 && t <= 7) { const R = reach(s) * (big ? 1.2 : 1), arc = big ? 2.2 : 1.35; let n = 0; for (const e of s.enemies) if (!e.dead && !p.hits.has(e.uid) && hyp(e.x - p.x, e.y - p.y) < R + e.r && Math.abs(wrap(Math.atan2(e.y - p.y, e.x - p.x) - p.atkA)) < arc) { p.hits.add(e.uid); hit(s, e, (big ? 19 : 11) * s.eff.dmg * (1 + 0.3 * (s.lv.blade || 0)), (big ? 11 : 4) * (1 + 0.4 * (s.lv.reach || 0)), big); n++; } if (n) fx(s, 'cut', { n, big });
+      const w = s.shi; if (w && w.w >= 1 && !w.tip && !p.hits.has('shi') && hyp(w.x - p.x, w.y - p.y) < R + 8) { p.hits.add('shi'); const k = ring(s, w, true, IO(s)); if (k && !s.calm) s.kagura = Math.min(kaguraNeed(s), s.kagura + SHI.kag); }
       const q = s.bush; if (q && !p.hits.has('bush') && hyp(q.x - p.x, q.y - p.y) < R + 7) { p.hits.add('bush'); q.hp--; q.sh = 16; snd(s, 'peb'); fx(s, 'bush', { x: q.x, y: q.y }); if (q.hp <= 0) { s.grid[q.r][q.c] = 0; s.bush = null; s.have[0] = true; s.fruits.push({ x: q.x, y: q.y, i: 0, t: 0 }); snd(s, 'ok'); } } }
     if (!p.atk) p.comboT = 16;
   }
@@ -195,7 +199,10 @@ function hero(s, b, aim) {
   if (P & K.E && s.musubi > 0 && s.lives < s.maxLives) { s.musubi--; s.lives = Math.min(s.maxLives, s.lives + 4); p.eatT = 30; snd(s, 'heal'); fx(s, 'musubi', { x: s.goalP.x, y: s.goalP.y, px: p.x, py: p.y }); }
   pick(s);
 }
-function hit(s, e, d, kb, big) { if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
+const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
+// 橋から川へ: 露はその場にこぼれる
+function plunge(s, e) { s.fell = (s.fell || 0) + 1; s.myKills++; fx(s, 'plunge', { x: e.x, y: e.y, e }); snd(s, 'plunge'); kill(s, e, null); }
+function hit(s, e, d, kb, big) { if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
@@ -208,7 +215,7 @@ function rain(s) { s.rainT = 300; const d = (26 + s.wave * 7) * (1 + 0.4 * (s.lv
 export function step(s, b = 0, aim = null, digit = 0) {
   if (s.pend) return; if (s.over) { pick(s); s.prev = b; return; }
   s.f++; if (digit) select(s, digit - 1);
-  s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
+  if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;
   // 波
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }

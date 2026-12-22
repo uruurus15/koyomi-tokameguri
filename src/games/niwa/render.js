@@ -5,6 +5,8 @@ import { bakeGarden, TH, maple, flower } from './garden.js';
 import { drawBug } from './bugs.js';
 import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
+import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.js';
+import { riverLine } from './works.js';
 import { canGrow, stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
@@ -26,9 +28,13 @@ export function createRenderer(ctx, kinds = []) {
   const burst = (x, y, n, col, sp = 1.8, life = 26, o = {}) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.4, v = sp * (0.6 + Math.random() * 0.6); P({ x, y, vx: cos(a) * v, vy: sin(a) * v - 0.3, life, color: Array.isArray(col) ? col[i % col.length] : col, size: 1.6, ...o }); } };
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
+  const falls = [];
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
+      case 'plunge': falls.push({ e: { ...e.e, dead: false, hp: 1, maxHp: 1, flash: 0 }, x: e.x, y: e.y, t: 0, d: flowNear(s.st, e.x, e.y) }); say(e.x + 24, e.y + 14, 'どぼん！', '#c0e8ff', true, 50); break;
+      case 'shiFull': burst(e.x, e.y - 4, 8, ['#a8e8ff', '#ffffff'], 1.2, 24, { add: true }); break;
+      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); say(e.x, e.y - 26, e.big ? 'コーン！' : 'コン', '#e8ffd8', e.big, e.big ? 60 : 40); if (e.big && e.n) say(e.x, e.y - 40, `${e.n}匹がすくんだ`, '#fff0a0', false, 60); break;
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
@@ -127,7 +133,8 @@ export function createRenderer(ctx, kinds = []) {
     if (!bg) { th = TH[s.st.theme]; bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
     const bs = s.boss, tx = bs ? Math.max(0, Math.min(WW - CW, bs.x - CW / 2)) : 0, ty = bs ? Math.max(0, Math.min(WH - CH, bs.y - CH / 2)) : 0; eye2.x = bs ? cam.x + (tx - cam.x) * cine : cam.x; eye2.y = bs ? cam.y + (ty - cam.y) * cine : cam.y; eye2.on = true; let ox = Math.round(eye2.x * RS) / RS, oy = Math.round(eye2.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(0, Math.min(WH - CH, oy));
     ctx.save(); ctx.scale(Z, Z); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, ox * RS, oy * RS, CW * RS, CH * RS, 0, 0, CW, CH); ctx.translate(-ox, -oy); ctx.lineCap = 'round';
-    drawGrass(s);
+    drawRiver(ctx, s.st, s.bridges || [], frame, !!th.dark, vis); drawGrass(s);
+    for (let i = falls.length - 1; i >= 0; i--) { const q = falls[i]; q.t++; if (q.t > 100) { falls.splice(i, 1); continue; } const [x, y] = flowAt(s.st, q.d + q.t * 0.55), k = Math.min(1, q.t / 14); ctx.save(); ctx.globalAlpha = Math.min(1, (100 - q.t) / 40); ctx.translate(q.x + (x - q.x) * k, q.y + (y - q.y) * k - sin(k * 3.14) * 9 + sin(q.t * 0.2) * 0.8); ctx.rotate(k * 6.28 + sin(q.t * 0.12) * 0.3); ctx.scale(0.86, 0.86); ctx.translate(-q.e.x, -q.e.y); drawBug(ctx, q.e, frame, () => {}); ctx.restore(); if (q.t === 14) { P({ ring: true, x, y, size: 3, grow: 0.9, life: 20, color: '#d8f0ff' }); burst(x, y, 12, ['#bfe4ff', '#ffffff'], 1.8, 24, { g: 0.09 }); } }
     for (const b of blooms) if (b.t > 0) { const k = Math.min(1, b.t / 12); flower(ctx, b.x, b.y, 1.9 * (k < 1 ? k * 1.25 : 1 + Math.max(0, 0.25 - (b.t - 12) * 0.03)), b.col); }
     if (!s.over) drawSpot(s);
     // 応援の輪
@@ -143,7 +150,7 @@ export function createRenderer(ctx, kinds = []) {
       if (q.ripe) { shadow(ctx, q.x, q.y + 3, 6, 2.2, 0.35); drawFood(ctx, q.x, q.y - 4 - (q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 8 : 0), 7, q.k, frame); } else for (const a of [-1, 1]) { ctx.beginPath(); ctx.moveTo(q.x, q.y + 3); ctx.quadraticCurveTo(q.x + a * 5 * k, q.y - 3 * k, q.x + a * 8 * k, q.y - 9 * k + sin(frame * 0.05 + q.x) * 0.5); ctx.quadraticCurveTo(q.x + a * 1.4, q.y - 5 * k, q.x, q.y + 3); body(ctx, '#7ac850', q.y - 9 * k, q.y + 3, { lw: 0.55 }); } }
     if (!s.uri.got) { const u = s.uri, full = s.kagura >= kaguraNeed(s) ? 1 : 0.35; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, u.x, u.y - 2, 15 + 3 * sin(frame * 0.05), '#ffe9a0', 0.42 * full); for (let i = 0; i < 4; i++) { const a = frame * 0.012 + i * 1.57, t = (frame * 0.008 + i * 0.25) % 1; glow(ctx, u.x + cos(a) * 9, u.y + 2 - t * 20, 2.6, '#fff6c8', full * sin(t * 3.14)); } ctx.restore(); if (full === 1) { ctx.save(); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -frame * 0.2; oval(ctx, u.x, u.y, 30, 30); ctx.strokeStyle = 'rgba(255,240,170,0.5)'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore(); } }
     // 縦の順に: 番人・社の灯・茂み・こよみ・実
-    const L = s.towers.map(t => [t.y, () => tower(s, t)]); L.push([p.y, () => hero(s)], [s.goalP.y + 4, () => goal(s)]); if (s.bush) L.push([s.bush.y, () => bush(s.bush)]);
+    const L = s.towers.map(t => [t.y, () => tower(s, t)]); L.push([p.y, () => hero(s)], [s.goalP.y + 4, () => goal(s)]); if (s.bush) L.push([s.bush.y, () => bush(s.bush)]); if (s.shi) L.push([s.shi.y + 4, () => drawShi(ctx, s.shi, frame)]);
     for (const q of s.foods) L.push([q.y, () => { const b = q.t < 0 ? 0 : q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 12 : 0, k = q.t < 0 ? (q.t + 40) / 40 : 1; shadow(ctx, q.x, q.y + 4, 5 * k, 2 * k, 0.4); drawFood(ctx, q.x, q.y - 4 - b, 7 * k + 0.1, q.k, frame); }]);
     for (const q of s.fruits) L.push([q.y, () => { const b = q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 12 : sin(frame * 0.07) * 1.6; shadow(ctx, q.x, q.y + 4, 6, 2.4, 0.4); drawFruit(ctx, q.x, q.y - 5 - b, 5.4, kinds[q.i] || 'ki', frame); }]);
     L.sort((a, b) => a[0] - b[0]); for (const q of L) q[1]();
@@ -262,7 +269,7 @@ export function createRenderer(ctx, kinds = []) {
   function drawLight(s, X, Y) {
     if (!th.dark) return; const p = s.p;
     lctx.setTransform(LS, 0, 0, LS, 0, 0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, CW, CH); lctx.fillStyle = `rgba(8,12,44,${th.dark + 0.16})`; lctx.fillRect(0, 0, CW, CH); lctx.globalCompositeOperation = 'destination-out';
-    const L = (x, y, r, a) => glow(lctx, X(x), Y(y), r, '#000000', a); L(p.x, p.y - 6, s.eff.lamp ? 92 : 54, 0.95); L(p.x, p.y - 6, 40, 0.6); for (const t of s.towers) L(t.x, t.y, t.id === 'lens' ? 60 : 44, 0.8); L(s.goalP.x, s.goalP.y - 8, 66, 0.95); for (const l of lines) if (l.kind === 'beam') L(l.x2, l.y2, 34, 0.8); for (const q of s.bolts) L(q.x, q.y, 30, 0.8); for (const q of s.fruits) L(q.x, q.y, 26, 0.8); if (s.boss) L(s.boss.x, s.boss.y, 46, 0.8); if (s.bush) L(s.bush.x, s.bush.y, 20, 0.5); if (p.dance > 0) L(p.x, p.y, 180, 0.8);
+    const L = (x, y, r, a) => glow(lctx, X(x), Y(y), r, '#000000', a); L(p.x, p.y - 6, s.eff.lamp ? 92 : 54, 0.95); L(p.x, p.y - 6, 40, 0.6); for (const t of s.towers) L(t.x, t.y, t.id === 'lens' ? 60 : 44, 0.8); L(s.goalP.x, s.goalP.y - 8, 66, 0.95); for (const l of lines) if (l.kind === 'beam') L(l.x2, l.y2, 34, 0.8); for (const q of s.bolts) L(q.x, q.y, 30, 0.8); for (const q of s.fruits) L(q.x, q.y, 26, 0.8); if (s.boss) L(s.boss.x, s.boss.y, 46, 0.8); if (s.bush) L(s.bush.x, s.bush.y, 20, 0.5); if (s.st.river) { for (let i = 0; i < LAMPN; i++) { const [x, y] = lampAt(s.st, frame, i); L(x, y, 34, 0.85); } for (const b of s.bridges) L(b.x, b.y, 40, 0.6); } if (p.dance > 0) L(p.x, p.y, 180, 0.8);
     ctx.drawImage(light, 0, 0, CW, CH);
     add(() => { glow(ctx, X(p.x), Y(p.y) - 8, 60, '#ffb060', 0.2); for (const t of s.towers) glow(ctx, X(t.x), Y(t.y) + 2, 26, t.id === 'lens' ? '#ffc850' : '#7ab0ff', 0.16); glow(ctx, X(s.goalP.x), Y(s.goalP.y) - 10, 52, '#a0e060', 0.3); });
   }
@@ -274,7 +281,7 @@ export function createRenderer(ctx, kinds = []) {
   }
   let mapM = null;
   function map(s, ox, oy) {
-    const k = 2.75, W = COLS * k, HH = ROWS * k, X = 474 - W, Y = 57; if (!mapM) { mapM = mk(W, HH); const g = mapM.g; g.fillStyle = css(th.g[0]); g.fillRect(0, 0, W, HH); g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[k * 1.15, th.s[0]], [k * 0.8, th.s[2]]]) for (const q of s.st.paths) { g.beginPath(); q.forEach(([c1, r], i) => g[i ? 'lineTo' : 'moveTo']((c1 + 0.5) * k, (r + 0.5) * k)); g.strokeStyle = css(c); g.lineWidth = w; g.stroke(); } }
+    const k = 2.75, W = COLS * k, HH = ROWS * k, X = 474 - W, Y = 57; if (!mapM) { mapM = mk(W, HH); const g = mapM.g; g.fillStyle = css(th.g[0]); g.fillRect(0, 0, W, HH); g.lineCap = g.lineJoin = 'round'; if (s.st.river) { g.beginPath(); riverLine(s.st.river).forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo']((x - OX) / T * k, (y - OY) / T * k)); g.strokeStyle = '#4c8cd0'; g.lineWidth = k * 0.9; g.stroke(); } for (const [w, c] of [[k * 1.15, th.s[0]], [k * 0.8, th.s[2]]]) for (const q of s.st.paths) { g.beginPath(); q.forEach(([c1, r], i) => g[i ? 'lineTo' : 'moveTo']((c1 + 0.5) * k, (r + 0.5) * k)); g.strokeStyle = css(c); g.lineWidth = w; g.stroke(); } }
     ctx.save(); ctx.globalAlpha = 0.86; rr(ctx, X - 2, Y - 2, W + 4, HH + 4, 2.4); ctx.fillStyle = 'rgba(20,10,18,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); ctx.drawImage(mapM.c, X, Y, W, HH); const mx = x => X + (x - OX) / T * k, my = y => Y + (y - OY) / T * k; ctx.globalAlpha = 1; ctx.beginPath(); ctx.rect(X, Y, W, HH); ctx.clip();
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.5; ctx.strokeRect(mx(ox), my(oy), CW / T * k, CH / T * k); const dot = (x, y, r, c) => { oval(ctx, mx(x), my(y), r); ctx.fillStyle = c; ctx.fill(); };
     for (const t of s.towers) dot(t.x, t.y, 1.1, '#b8f080'); dot(s.goalP.x, s.goalP.y, 2 + sin(frame * 0.1) * 0.3, goalShake && frame % 8 < 4 ? '#ff4030' : '#ffe060'); for (const e of s.enemies) if (e.id !== 'gold') dot(e.x, e.y, e.boss ? 2 : 0.9, '#ff5040'); else dot(e.x, e.y, 1.4, '#ffe860'); if (s.bush && frame % 60 < 40) dot(s.bush.x, s.bush.y, 1.2, '#ffa0c8'); dot(s.p.x, s.p.y, 1.8, '#ffffff'); dot(s.p.x, s.p.y, 1.2, '#ff8a30'); ctx.restore();

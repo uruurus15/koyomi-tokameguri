@@ -1,5 +1,6 @@
 // garden.js — 庭の地面を焼く。草地はひと続き、道はやわらかい縁の土、池・木・岩などの飾り
 import { T, COLS, ROWS, OX, OY, VW, VH } from './data.js';
+import { bakeRiver, bakeBridges } from './worksart.js';
 import { SS, mk, noise, relief, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke } from '../../core/art.js';
 
 export const TH = {
@@ -41,7 +42,7 @@ export function bakeGarden(st, ss = SS) {
   g.lineCap = 'round'; for (let i = 0; i < 13000; i++) { const x = h2(i, 6, sd) * VW, y = h2(i, 7, sd) * VH, d = dist(Math.max(0, Math.min(VW - 1, x)), Math.min(VH - 1, Math.max(0, y))); if (d < 7.2) continue; const edge = d < 11, L = (edge ? 3.4 : 2.3) * (0.6 + h2(i, 8, sd) * 0.9), a = -1.57 + (h2(i, 9, sd) - 0.5) * 1.5, k = clamp01(0.15 + h2(i, 10, sd) * 0.8 + (edge ? 0.12 : 0)); if (!edge && i % 3 === 0) continue; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.3, y - L * 0.6, x + Math.cos(a) * L, y + Math.sin(a) * L); g.strokeStyle = css(tones(th.g, k), edge ? 0.95 : 0.6); g.lineWidth = edge ? 0.62 : 0.5; g.stroke(); } g.lineCap = 'butt';
   const free = (x, y) => dist(x, y) > 11; for (let k = 0; k < 17; k++) { const cx = OX + h2(k, 11, sd) * 410, cy = OY + 6 + h2(k, 12, sd) * 246; for (let i = 0; i < 9; i++) { const x = cx + (h2(k, i, 13) - 0.5) * 34, y = cy + (h2(k, i, 14) - 0.5) * 22; if (x < OX + 2 || x > OX + 414 || y > OY + 253 || y < OY + 3 || !free(x, y)) continue; flower(g, x, y, 0.85 + h2(k, i, 15) * 0.6, th.fl[(k + (i % 5 === 0 ? 1 : 0)) % 3], th); } }
   if (th.fallen) for (let i = 0; i < 520; i++) { const x = h2(i, 21, sd) * 418, y = OY + h2(i, 22, sd) * 256; g.save(); g.translate(x, y); g.rotate(h2(i, 23, sd) * 6.3); g.scale(0.55 + h2(i, 24, sd) * 0.5, 0.55 + h2(i, 24, sd) * 0.5); maple(g, th.fallen[i % 4]); g.restore(); }
-  scenery(g, th, st, dist, sd);
+  bakeRiver(g, st, th, sd); bakeBridges(g, st); scenery(g, th, st, dist, sd);
   for (const [c, r, kind] of [...st.deco].sort((a, b) => a[1] - b[1])) drawDeco(g, OX + c * T, OY + r * T, kind, c * 7 + r, th);
   for (const pts of st.paths) { // 入口: 道しるべの札
     const [c0, r0] = pts[0], [c1, r1] = pts[1], cc = Math.max(0, Math.min(COLS - 1, c0)), r = Math.max(0, Math.min(ROWS - 1, r0)), x = OX + (cc + 0.5) * T, y = OY + (r + 0.5) * T, a = Math.atan2(r1 - r0, c1 - c0); g.save(); g.translate(x, y); g.rotate(a); for (const [q, k] of [[-3, 0.45], [2.4, 0.8]]) { poly(g, [q + 3.4, 0, q - 1.2, -4.4, q + 0.4, 0, q - 1.2, 4.4]); g.fillStyle = `rgba(255,252,226,${k})`; g.fill(); stroke(g, 'rgba(70,40,16,0.4)', 0.4); } g.restore(); }
