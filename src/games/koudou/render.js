@@ -1,7 +1,7 @@
 // render.js — canvas への描画（ドット絵ふう・手続き描画）
 import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } from './core.js';
 import { attackBox, SPIN_T } from './sim.js';
-import { SS, mk, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
+import { SS, mk, put, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
 import { fallLeaves } from './momiji.js';
 import { makeTerrain, crystals } from './terrain.js';
 import { drawHall, drawHangs } from './hangview.js';
@@ -160,6 +160,8 @@ export function createRenderer(ctx) {
       if (nm === 'forge') P({ x, y: cam.y + VH + 4, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.6, life: 200, color: '#ffa040', size: 1, add: true });
       else if (nm === 'moss') P({ x, y, vx: 0.15, vy: 0.1, life: 160, color: 'rgba(200,240,160,0.6)', size: 1, add: true });
       else if (nm === 'crystal') P({ x, y, vx: 0, vy: -0.08, life: 120, color: 'rgba(190,240,255,0.8)', size: 1, add: true, twinkle: true });
+      else if (nm === 'momiji') P({ x, y, vx: -0.12, vy: 0.12, life: 160, color: 'rgba(255,214,140,0.55)', size: 1, add: true });
+      else if (nm === 'dawn') P({ x, y, vx: 0.08, vy: -0.14, life: 170, color: 'rgba(255,210,160,0.6)', size: 1, add: true, twinkle: true });
       else P({ x, y, vx: (Math.random() - 0.5) * 0.2, vy: -0.15, life: 180, color: 'rgba(150,255,235,0.6)', size: 1, add: true });
     }
   }
@@ -209,6 +211,7 @@ export function createRenderer(ctx) {
     }
     lastHaz = p.hazT;
   }
+  let tieM = null; const tie = () => { if (!tieM) { tieM = mk(7, 5, 4); rr(tieM.g, 1, 0.8, 5, 2.8, 0.5); body(tieM.g, '#6a4a30', 1, 3.8, { lw: 0.4 }); } return tieM; }; // まくら木
   // ---------- 描画本体 ----------
   function draw(s, hud = true) {
     if (s.fest) { ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; rise.draw(s, H, frame, 'abyss'); ctx.drawImage(vig.c, 0, 0, VW, VH); return; }
@@ -224,8 +227,8 @@ export function createRenderer(ctx) {
     drawDynTiles(s, ox, oy);
     drawGrass(s, ox, oy);
     // 灯台・立て札
-    for (const b of s.beacons) drawBeacon(b, s);
-    for (const g of s.signs) drawSign(g, s);
+    for (const b of s.beacons) if (b.x > ox - 120 && b.x < ox + VW + 120) drawBeacon(b, s);
+    for (const g of s.signs) if (g.x > ox - 200 && g.x < ox + VW + 200) drawSign(g, s);
     // 予兆
     for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { const k = 0.55 + 0.3 * Math.sin(frame * 0.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, safe.x, safe.y - 14, 34, '#7fd0ff', k * 0.6); ctx.beginPath(); ctx.ellipse(safe.x, safe.y - 1, 24, 3.4, 0, 0, 6.2832); ctx.strokeStyle = `rgba(170,228,255,${k})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
     // 上昇気流（青白い柱と、上っていく筋）
@@ -263,7 +266,7 @@ export function createRenderer(ctx) {
     for (const c of s.carts || []) {
       const Y = Math.round(c.y + c.h), xa = Math.round(c.a) - 4, xb = Math.round(c.b + c.w) + 4;
       if (xb < ox || xa > ox + VW) continue;
-      for (let x = xa + 1; x < xb - 4; x += 8) { if (x < ox - 8 || x > ox + VW) continue; rr(ctx, x, Y - 0.2, 5, 2.8, 0.5); body(ctx, '#6a4a30', Y, Y + 2.8, { lw: 0.4 }); }
+      for (let x = xa + 1; x < xb - 4; x += 8) { if (x < ox - 8 || x > ox + VW) continue; put(ctx, tie(), x - 1, Y - 1); }
       ctx.fillStyle = '#23242e'; ctx.fillRect(xa, Y - 1.5, xb - xa, 1.8); ctx.fillStyle = '#a4a8b8'; ctx.fillRect(xa, Y - 1.4, xb - xa, 0.7);
       for (const x of [xa - 1, xb - 2]) { rr(ctx, x, Y - 10, 3.4, 10, 0.6); body(ctx, '#7a5030', Y - 10, Y, { lw: 0.5 }); rr(ctx, x - 0.6, Y - 10.6, 4.6, 2.6, 0.7); body(ctx, '#e0a840', Y - 10.6, Y - 8, { lw: 0.5 }); }
       const run = c.st === 'run', jig = run ? Math.sin(frame * 1.7) * 0.45 : 0, X = snap(c.x), y = c.y + jig; shadow(ctx, X + c.w / 2, Y, c.w * 0.56, 2, 0.4);
@@ -284,10 +287,10 @@ export function createRenderer(ctx) {
       for (const x of [X, X + m.w - 4]) { rr(ctx, x, Y - 0.5, 4, 7.4, 0.9); body(ctx, '#8c8498', Y - 0.5, Y + 7, { lw: 0.5 }); glow(ctx, x + 2, Y + 3.2, 6, '#ffc860', 0.8); ctx.fillStyle = '#fff0b0'; oval(ctx, x + 2, Y + 3.2, 0.95); ctx.fill(); }
     }
     // 拾い物
-    for (const k of s.picks) drawPick(k, s);
+    for (const k of s.picks) if (inView(k.x)) drawPick(k, s);
     drawRings(ctx, s, frame, false, inView);
     // 敵
-    for (const e of s.enemies) if (!e.dead) drawEnemy(e, s);
+    for (const e of s.enemies) if (!e.dead && e.x + e.w > ox - 60 && e.x < ox + VW + 60) drawEnemy(e, s);
     for (const q of s.flung) { // はじき飛ばした敵: くるくる回って飛ぶ
       const x = q.x + q.w / 2, y = q.y + q.h / 2, d = Math.sign(q.vx); for (let i = 5; i > 0; i--) glow(ctx, x - q.vx * i * 1.3, y - q.vy * i * 0.9, 9 - i, i % 2 ? '#ffb050' : '#fff0b0', 0.42 - i * 0.06);
       ctx.save(); ctx.translate(x, y); ctx.rotate(d * q.t * 0.5); ctx.translate(-x, -y); drawFoe(ctx, { ...q.e, x: q.x, y: q.y, onGround: false, flash: q.t < 5 ? 5 - q.t : 0 }, s, frame, theme); ctx.restore();

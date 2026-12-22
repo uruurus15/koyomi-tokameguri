@@ -7,7 +7,8 @@ import { drawFrog } from '../../things.js';
 import { moon } from '../../sky.js';
 import { crescent } from './actors.js';
 const TAU = Math.PI * 2, H = 540;
-const TH = { moss: { bg: ['#0c1a16', '#2c5c44'], rock: '#3c4a44', far: '#1c332a', edge: '#7cc04c', ray: '#d8ffb0', gem: '#8ae0a0' }, forge: { bg: ['#1c0806', '#8a3214'], rock: '#4a2a22', far: '#3a140c', edge: '#ff8a34', ray: '#ffd890', gem: '#ffb050' }, abyss: { bg: ['#080818', '#26346e'], rock: '#2c2a4a', far: '#141634', edge: '#46c8c0', ray: '#b8f4ff', gem: '#8ad8ff' } };
+const TH = { crystal: { bg: ['#0a1030', '#2c5694'], rock: '#33406c', far: '#18224a', edge: '#6ac8f4', ray: '#d0f0ff', gem: '#9ce4ff' }, dawn: { bg: ['#2a1836', '#a45c66'], rock: '#5c4054', far: '#3c2440', edge: '#e89a70', ray: '#ffe4b8', gem: '#ffc088' }, momiji: { bg: ['#1c2c40', '#a8623c'], rock: '#5a4646', far: '#4a3038', edge: '#e8642c', ray: '#ffe8b0', gem: '#ffb850' },
+  moss: { bg: ['#0c1a16', '#2c5c44'], rock: '#3c4a44', far: '#1c332a', edge: '#7cc04c', ray: '#d8ffb0', gem: '#8ae0a0' }, forge: { bg: ['#1c0806', '#8a3214'], rock: '#4a2a22', far: '#3a140c', edge: '#ff8a34', ray: '#ffd890', gem: '#ffb050' }, abyss: { bg: ['#080818', '#26346e'], rock: '#2c2a4a', far: '#141634', edge: '#46c8c0', ray: '#b8f4ff', gem: '#8ad8ff' } };
 const memo = {};
 // 縦につながる岩壁の一枚（左向き。右はうら返して使う）
 function wall(name, near) {

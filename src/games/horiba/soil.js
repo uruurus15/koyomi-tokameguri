@@ -78,12 +78,13 @@ const solid = v => v !== AIR && v !== LAVA && v !== CORE;
 const spriteMemo = new Map();
 function sprite(key, f) { key += '|' + ERA; let m = spriteMemo.get(key); if (!m) { m = mk(24, 24); m.g.translate(12, 12); f(m.g); spriteMemo.set(key, m); } return m; }
 export function rockSprite(v, d, geo) { return sprite('r' + v + (geo ? 'g' : '') + (d / 12 | 0), g => drawRock(g, v, soilAt(d)[1], geo, d)); }
-function bake(s, cx, cy, out) {
-  const G = (c, r) => (c < 0 || c >= W || r >= H ? WALL : r < SURF ? AIR : s.g[r * W + c]), g = out.getContext('2d'), X0 = cx * CP, Y0 = cy * CP, im = g.createImageData(P, P), D = im.data, F = strip(cy, false).px, B = strip(cy, true).px, off = (cx * P) % N, mid = nz.mid, fin = nz.fine;
+// store: そのかたまりの前の絵。まわり二升が変わらない升は、前の色をそのまま使う（掘るたびに全部を塗り直さない）
+function bake(s, cx, cy, out, store = {}) {
+  const G = (c, r) => (c < 0 || c >= W || r >= H ? WALL : r < SURF ? AIR : s.g[r * W + c]), g = out.getContext('2d'), X0 = cx * CP, Y0 = cy * CP, im = store.im || (store.im = g.createImageData(P, P)), old = store.cs || [], cs = (store.cs = []), D = im.data, F = strip(cy, false).px, B = strip(cy, true).px, off = (cx * P) % N, mid = nz.mid, fin = nz.fine;
   const S = new Uint8Array(9), L = new Uint8Array(64); for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) { const r = cy * CH + b - 2; L[b * 8 + a] = solid(G(cx * CH + a - 2, r)) ? 1 : 0; }
   const wide = (x, y) => { x += 2 * TP; y += 2 * TP; const c = (x / TP) | 0, r = (y / TP) | 0, a = W2[x - c * TP], b = W2[y - r * TP], q = r * 8 + c; return (L[q - 9] * a[0] + L[q - 8] * a[1] + L[q - 7] * a[2]) * b[0] + (L[q - 1] * a[0] + L[q] * a[1] + L[q + 1] * a[2]) * b[1] + (L[q + 7] * a[0] + L[q + 8] * a[1] + L[q + 9] * a[2]) * b[2]; };
   for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
-    const c = cx * CH + i, r = cy * CH + j; if (r < SURF) continue; let n = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) n += S[b * 3 + a] = r + b - 1 < SURF && r === SURF ? solid(G(c + a - 1, SURF)) : solid(G(c + a - 1, r + b - 1)) ? 1 : 0;
+    const c = cx * CH + i, r = cy * CH + j; if (r < SURF) continue; let sg = 7; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) sg = (Math.imul(sg, 31) + G(c + a, r + b)) | 0; cs[j * CH + i] = sg; if (old[j * CH + i] === sg) continue; let n = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) n += S[b * 3 + a] = r + b - 1 < SURF && r === SURF ? solid(G(c + a - 1, SURF)) : solid(G(c + a - 1, r + b - 1)) ? 1 : 0;
     const S9 = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, q) => G(c + q % 3 - 1, r + (q / 3 | 0) - 1) === LAVA), lx = S9.some(Boolean) && G(c, r) !== AIR, lava = G(c, r) === LAVA, warm = lite(soilAt(dep(r))[2], 0.2).match(/[\d.]+/g).map(Number);
     for (let y = 0; y < TP; y++) { const py = j * TP + y, a1 = W1[y], qy = j * TP + y, ny = ((cy * P + py) % N) * N; for (let x = 0; x < TP; x++) {
       const pxl = i * TP + x, X = (off + pxl) % N, si = (py * N + X) * 4, o = (py * P + pxl) * 4; if (n === 9) { D[o] = F[si]; D[o + 1] = F[si + 1]; D[o + 2] = F[si + 2]; D[o + 3] = 255; continue; }
@@ -113,9 +114,14 @@ function bake(s, cx, cy, out) {
 export function createSoil() {
   const map = new Map(); let tick = 0;
   const sig = (s, cx, cy) => { let h = 17; for (let r = cy * CH - 1; r <= cy * CH + CH; r++) for (let c = cx * CH - 1; c <= cx * CH + CH; c++) h = (Math.imul(h, 31) + (r < 0 || r >= H || c < 0 || c >= W ? 99 : s.g[r * W + c] * 16 + s.sub[r * W + c])) | 0; return h; };
+  const kept = []; // 前の絵を持っておくのは、さいきん焼いた 40 個だけ
+  const bakeAt = (m, s, cx, cy) => { bake(s, cx, cy, m.c, m.q); const i = kept.indexOf(m); if (i >= 0) kept.splice(i, 1); kept.push(m); if (kept.length > 40) kept.shift().q = {}; };
+  const fresh = key => { const m = { c: null, h: null, q: {}, t: tick }; if (map.size > 110) { let old = null; for (const [k, v] of map) if (!old || v.t < old[1].t) old = [k, v]; map.delete(old[0]); m.c = old[1].c; } else { m.c = document.createElement('canvas'); m.c.width = m.c.height = CP * SS; } map.set(key, m); return m; };
   function draw(g, s, ox, oy) {
     tick++; const c0 = Math.max(0, Math.floor(ox / CP)), c1 = Math.min(Math.ceil(W / CH) - 1, Math.floor((ox + VW) / CP)), r0 = Math.max(Math.floor(SURF / CH), Math.floor(oy / CP)), r1 = Math.min(Math.ceil(H / CH) - 1, Math.floor((oy + VH) / CP));
-    let n = 0; for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) { const key = cy * 64 + cx, h = sig(s, cx, cy); let m = map.get(key); if (!m) { m = { c: null, h: null }; if (map.size > 110) { let old = null; for (const [k, v] of map) if (!old || v.t < old[1].t) old = [k, v]; map.delete(old[0]); m.c = old[1].c; } else { m.c = document.createElement('canvas'); m.c.width = m.c.height = CP * SS; } map.set(key, m); } if (m.h !== h && (m.h === null || n < 2)) { bake(s, cx, cy, m.c); m.h = h; n++; } m.t = tick; g.drawImage(m.c, cx * CP - ox, cy * CP - oy, CP, CP); }
+    let n = 0; for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) { const key = cy * 64 + cx, h = sig(s, cx, cy); const m = map.get(key) || fresh(key); if (m.h !== h && (m.h === null || n < 1)) { bakeAt(m, s, cx, cy); m.h = h; n++; } m.t = tick; g.drawImage(m.c, cx * CP - ox, cy * CP - oy, CP, CP); }
+    // 画面のすぐ外のかたまりを、手のあいたコマに一つずつ先に焼いておく
+    if (!n) ring: for (let cy = Math.max(Math.floor(SURF / CH), r0 - 1); cy <= Math.min(Math.ceil(H / CH) - 1, r1 + 1); cy++) for (let cx = Math.max(0, c0 - 1); cx <= Math.min(Math.ceil(W / CH) - 1, c1 + 1); cx++) if (!map.has(cy * 64 + cx) && strips.has(cy * 2) && strips.has(cy * 2 + 1)) { const m = fresh(cy * 64 + cx); m.h = sig(s, cx, cy); bakeAt(m, s, cx, cy); m.t = tick; break ring; }
     // 次に入る段の帯を、少しずつ先に焼いておく
     if (tick % 6 === 0) for (const cy of [r1 + 1, r0 - 1]) if (cy >= 0 && cy < H / CH) { if (!strips.has(cy * 2)) { strip(cy, false); break; } if (!strips.has(cy * 2 + 1)) { strip(cy, true); break; } }
   }
