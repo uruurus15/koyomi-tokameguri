@@ -7,6 +7,7 @@ import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawB
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
+import { createBuried } from './buried.js';
 import { cartBack, cartFront, rails, fireRails, parked } from './cartview.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -16,7 +17,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const soil = createSoil(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const soil = createSoil(), buried = createBuried(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   const label = (t, x, y, px, col, al = 'center') => { g.font = `bold ${px}px ${FONT}`; g.textAlign = al; g.lineJoin = 'round'; g.strokeStyle = 'rgba(28,12,10,0.92)'; g.lineWidth = px * 0.3; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
@@ -62,6 +63,7 @@ export function createRenderer(g) {
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
       case 'soak': for (let i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 2, vx: 0, vy: -0.5, life: 34, max: 34, col: '#a8ffb8', grav: 0, k: 'g', r: 0.7, a: 0 }); break;
+      case 'dugout': say(e.x, e.y - 14, '発掘！', '#ffe080', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
       case 'cave': say(e.x, e.y - 12, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
       case 'popEnd': say(e.x, e.y - 10, `鉱脈くずし ×${e.n}`, e.col, e.n >= 5); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
@@ -100,7 +102,7 @@ export function createRenderer(g) {
     const r0 = Math.max(0, Math.floor(oy / T)), r1 = Math.min(H - 1, Math.floor((oy + VH) / T)), c0 = Math.max(0, Math.floor(ox / T)), c1 = Math.min(W - 1, Math.floor((ox + VW) / T)), rs = Math.max(r0, SURF);
     // 溶けた岩（土の下に敷く）
     { const L = lavaTile(); for (let r = Math.max(SURF, r0 - 1); r <= Math.min(H - 1, r1 + 1); r++) for (let c = c0; c <= c1; c++) if (s.g[r * W + c] === LAVA) { const x = c * T - ox, y = r * T - oy, u = ((c * T + Math.sin(f * 0.008 + r) * 5) % L.w + L.w) % L.w, v = ((r * T + f * 0.03) % L.h + L.h) % L.h, up = s.g[(r - 1) * W + c] === AIR ? 0 : 4; g.save(); g.beginPath(); g.rect(x - 4, y - up, T + 8, T + 4 + up); g.clip(); for (const a of [-L.w, 0, L.w]) for (const b of [-L.h, 0, L.h]) if (a - u < T + 4 && b - v < T + 4 && a - u > -L.w - 4 && b - v > -L.h - 4) g.drawImage(L.c, x + a - u, y + b - v, L.w, L.h); g.restore(); if (!up) { g.beginPath(); for (let i = 0; i <= 8; i++) g[i ? 'lineTo' : 'moveTo'](x + i * 2, y + 0.8 + Math.sin(f * 0.07 + c * 2 + i) * 0.7); stroke(g, '#fff0a0', 1.4); } } }
-    soil.draw(g, s, ox, oy);
+    soil.draw(g, s, ox, oy); buried(g, s, ox, oy, VW, VH, f);
     const star = (x, y, L, col, a) => { glow(g, x, y, L * 1.7, col, a); g.fillStyle = '#ffffff'; poly(g, [x, y - L, x + 0.5, y - 0.5, x + L, y, x + 0.5, y + 0.5, x, y + L, x - 0.5, y + 0.5, x - L, y, x - 0.5, y - 0.5]); g.fill(); };
     for (let r = rs; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const v = s.g[r * W + c], x = c * T - ox, y = r * T - oy; if (v === AIR) { const dk = deco(s, c, r); if (dk) drawHoleDeco(g, dk, x, y, hash(c + 5, r + 7), f, c); continue; }
@@ -119,6 +121,7 @@ export function createRenderer(g) {
     for (const b of s.fruits) { const x = b.c * T + 8 - ox, y = (b.r + 1) * T - oy; if (!vis(x, y, 40)) continue; glow(g, x, y, 14, '#9adf6a', b.got ? 0.15 : 0.4); for (const q of [-1, 1]) { blob(g, [x, y, x + q * 5, y - 4.4, x + q * 10, y - 1.8, x + q * 5, y + 0.4]); body(g, '#5ca048', y - 4, y, { lw: 0.6 }); } if (!b.got) drawFruit(g, x, y - 9 + Math.sin(f * 0.06) * 1.2, 4.4, b.kind, f); }
     for (const q of s.carts) { const x = q.c0 * T - ox, y = (q.r + 1) * T - oy; if (!vis(x + 32, y, 60)) continue; rails(g, x + 1, x + T * 4 - 1, y); if (!q.used) parked(g, q, q.c * T + 8 - ox, y, f); }
     fireRails(g, track, ox, oy, f);
+    for (const v of s.caves) if (v.found && !v.done && v.got > 0.02) { const x = (v.c0 + v.w / 2) * T - ox, y = v.r0 * T + 5 - oy; if (!vis(x, y, 60)) continue; rr(g, x - 25, y - 3, 50, 6, 3); g.fillStyle = 'rgba(24,12,20,0.8)'; g.fill(); stroke(g, '#e0b060', 0.8); rr(g, x - 23.4, y - 1.5, Math.max(2, 46.8 * v.got), 3, 1.5); g.fillStyle = '#ffd45a'; g.fill(); label(`発掘 ${Math.floor(v.got * 100)}%`, x, y - 6, 7, '#ffe9b0'); }
     bellRoom(s, ox, oy, f);
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
@@ -176,6 +179,7 @@ export function createRenderer(g) {
     hole(lx, ly, rad, 1); const dn = p.drill && p.drill.r * T > p.drill.y0; hole(lx + (dn ? 0 : p.face * rad * 0.4), ly + (dn ? rad * 0.4 : 0), rad * 0.6, 0.55); warm.push([lx - p.face * 8, ly - 8, rad * 0.75, '#ffb860', 0.17 * Math.min(1, a * 1.6)]);
     { const d = s.spring; hole(d.c0 * T + 40 - ox, d.r * T - oy, 70, 0.85); } { const d = s.depot, x = d.c0 * T + 56 - ox, y = d.r * T - 6 - oy; hole(x, y, 90, 0.98); warm.push([x, y, 80, '#ffa040', 0.18]); } if (s.camp) { const x = (s.camp.c0 + s.camp.w / 2) * T - ox, y = s.camp.r * T - oy; hole(x, y, 110, 0.9); warm.push([x, y, 90, '#ffa040', 0.16]); }
     for (const q of s.carts) if (!q.used) { const x = (q.c0 + 2) * T - ox, y = q.r * T - oy; hole(x, y, 48, 0.85); warm.push([x, y, 34, '#ffb050', 0.18]); } if (p.cart) hole(lx + p.face * 50, ly, 80, 0.8);
+    for (const v of s.caves) if (v.found) { const x = (v.c0 + v.w / 2) * T - ox, y = (v.r0 + 1.4) * T - oy; hole(x, y, v.done ? 104 : 74, v.done ? 0.95 : 0.62); }
     if (s.pond) hole((s.pond.c + 0.5) * T - ox, s.pond.r * T - oy, 40, 0.8);
     for (const b of s.suzu) if (!b.got) { hole(b.c * T + 8 - ox, b.r * T - oy, 46, 0.95); warm.push([b.c * T + 8 - ox, b.r * T - 4 - oy, 34, '#ffd45a', 0.3]); } for (const b of s.fruits) if (!b.got) hole(b.c * T + 8 - ox, b.r * T + 2 - oy, 30, 0.9);
     if (s.boss || s.over === 'win') { const q = s.hall; hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.95); hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.6); }

@@ -9,6 +9,7 @@ import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { levelOf } from '../../balance.js';
+import { landmarkAt } from './landmark.js';
 bank('koudou', SFX);
 
 export const NATIVE = [0, 2, 3]; // 段 → もとの坑道の番号
@@ -33,7 +34,7 @@ export function create(ctx, cfg, host) {
     if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
     if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); if (lastBoss) host.bossDown?.(lastBoss.type); }
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
-    best = Math.max(best, s.p.x);
+    best = Math.max(best, s.p.x); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`k${cfg.stage}.${i}`); }
   }
   const api = {
     s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },

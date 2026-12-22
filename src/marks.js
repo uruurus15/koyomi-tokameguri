@@ -3,6 +3,7 @@
 // 目安は tests/marks.mjs の実測から。守り・早さは二、三割の挑戦で届くところ、技は狙えば届くところに置く
 import { foeCount } from './album.js';
 import { allHearts } from './najimi.js';
+import { sightCount, SIGHT_N } from './sights.js';
 
 const S = f => M => f(M.s) || 0, sec = (M, t) => Math.round(t.f / 60), mmss = n => (n >= 60 ? `${Math.floor(n / 60)}分` : '') + (n % 60 ? `${n % 60}秒` : '');
 const hurt = n => ({ k: 'mamori', t: n ? `受けた傷を${n}つまでに` : '傷ひとつ受けずに', cap: n, u: 'つ', val: (M, t) => t.hurts });
@@ -60,6 +61,7 @@ export const WEARS = {
   sumi: { name: '墨の衣', need: sv => foeCount(sv) >= 12, how: 'もののけ帖の主をみなしずめる', c: { red: '#454a62', redL: '#727a98', redD: '#2c3046', redDD: '#181a2a', lnRed: '#0c0e1a', obi: '#a8322c', obiL: '#d85a48', obiD: '#701c1a' } },
   yuge: { name: '湯気の衣', need: sv => allHearts(sv), how: '里の五人と、いちばんのなじみになる', c: { red: '#e88a4a', redL: '#ffc48a', redD: '#b85e2a', redDD: '#743414', lnRed: '#52200a', obi: '#2f7a78', obiL: '#5cb4ac', obiD: '#1a4a4a' } },
   kitsunebi: { name: '狐火の衣', need: sv => ougiCount(sv) >= MARK_KEYS.length, how: '奥義の印をすべて', c: { red: '#1f8fa8', redL: '#6fe0ea', redD: '#14607c', redDD: '#0c3850', lnRed: '#082638', obi: '#f08a2c', obiL: '#ffc070', obiD: '#a4501a' } },
+  tabi: { name: '旅路の衣', need: sv => sightCount(sv) >= SIGHT_N, how: '名所帖の二十四景をすべて', c: { red: '#a87c4c', redL: '#e0b880', redD: '#7c5630', redDD: '#4c321c', lnRed: '#342010', obi: '#2f6a5c', obiL: '#5ca890', obiD: '#1a4038' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
 export const WEAR_KEYS = Object.keys(WEARS);

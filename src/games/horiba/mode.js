@@ -10,6 +10,7 @@ import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { levelOf } from '../../balance.js';
+import { sightOf } from '../../sights.js';
 bank('horiba', SFX);
 
 const MAP = [[B.L, K.L], [B.R, K.R], [B.D, K.D], [B.J | B.U, K.FLY], [B.A, K.A], [B.B, K.B], [B.S, K.S], [B.F, K.F], [B.E, K.E]];
@@ -23,6 +24,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
+    if (e.t === 'dugout') { host.sight?.(`h${s.stage}.${e.k}`); host.toast(`${sightOf(`h${s.stage}.${e.k}`).name}を掘り出した！ 油が満ち、体力が戻った`); }
     if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: 'worm', at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘を抱くもの', '大ミミズ'); }
     if (e.t === 'win') { host.slow(1.6); host.bossDown?.('worm'); }
     R.onFx(s, e);

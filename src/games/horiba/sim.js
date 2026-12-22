@@ -7,6 +7,7 @@ export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 export function fx(s, t, o = {}) { o.t = t; s.fx.push(o); }
 export function snd(s, n) { s.fx.push({ t: 'snd', n }); }
+export const DIG_OUT = 0.85, buriedCell = v => v === DIRT || v === ORE || v === TREASURE; // 埋もれた名所: 掘れるますの八割五分で全身が出たとみなす
 export function msg(s, text) { fx(s, 'msg', { text }); }
 
 // ---------- 世界 ----------
@@ -36,13 +37,17 @@ function genWorld(s) {
   const side = rnd(s) < 0.5 ? 0 : 1, sx = (q, w) => (q ? W - 2 - w - Math.floor(rnd(s) * 3) : 2 + Math.floor(rnd(s) * 3));
   s.suzu = [0.22, 0.49, 0.77].map((k, i) => { const c0 = sx((i + side) % 2, 5), r = at(k); room(c0, r, 5, 3); return { c: c0 + 2, r, got: false }; });
   s.fruits = [0.27, 0.55, 0.88].map((k, i) => { const c0 = i === 2 ? sx(side, 3) : sx((i + 1 + side) % 2, 3), r = at(k) + (i === 1 ? 1 : 0); room(c0, r, 3, 2); return { i, c: c0 + 1, r, kind: s.kinds[i], got: !!s.have[i], shown: false }; });
-  { const c0 = 12 + Math.floor(rnd(s) * 5), r = at(0.41); s.spring = room(c0, r, 5, 3); for (let y = r - 1; y <= r; y++) { set(c0 - 1, y, ROCK); set(c0 + 5, y, ROCK); } }
-  { const c0 = 10 + Math.floor(rnd(s) * 6), r = at(0.65); s.depot = room(c0, r, 7, 3); }
+  // 湯と休み処は、埋もれた名所をよけて置く
+  const dodge = (c0, w, r) => { for (const v of s.caves) if (r + 1 >= v.r0 - 3 && r - 3 <= v.r0 + 4 && c0 + w >= v.c0 - 2 && c0 - 1 <= v.c0 + v.w + 1) return v.c0 - 3 - w >= 2 ? v.c0 - 3 - w : Math.min(W - 2 - w, v.c0 + v.w + 3); return c0; };
+  { const r = at(0.41), c0 = dodge(12 + Math.floor(rnd(s) * 5), 5, r); s.spring = room(c0, r, 5, 3); for (let y = r - 1; y <= r; y++) { set(c0 - 1, y, ROCK); set(c0 + 5, y, ROCK); } }
+  { const r = at(0.65), c0 = dodge(10 + Math.floor(rnd(s) * 6), 7, r); s.depot = room(c0, r, 7, 3); }
   // 鐘の間: かべで囲まれ、天井のまん中の封からだけ入れる
   const cc = W >> 1, fr = H - 5; s.hall = { c0: cc - 8, c1: cc + 8, r0: fr - 6, r1: fr }; const q = s.hall;
   for (let r = q.r0 - 2; r <= fr + 2; r++) for (let c = q.c0 - 2; c <= q.c1 + 2; c++) if (c > 0 && c < W - 1) set(c, r, r >= q.r0 && r <= fr && c >= q.c0 && c <= q.c1 ? AIR : WALL);
   for (let r = q.r0 - 2; r < q.r0; r++) for (let c = cc - 1; c <= cc + 1; c++) set(c, r, SEAL);
   for (let r = fr - 1; r <= fr; r++) for (let c = cc - 1; c <= cc + 1; c++) set(c, r, CORE); s.coreAt = { c: cc, r: fr };
+  // 埋もれた名所: ほら穴のまわりの七段。岩や溜まりは置かず、土と鉱石だけにする
+  for (const v of s.caves) { v.box = { c0: Math.max(1, v.c0 - 2), c1: Math.min(W - 2, v.c0 + v.w + 1), r0: v.r0 - 2, r1: v.r0 + 4 }; const B = v.box; v.n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) { const i = r * W + c; if (keep.has(i)) continue; if (g[i] === ROCK || g[i] === GAS || g[i] === LAVA) { g[i] = DIRT; sub[i] = 0; } if (buriedCell(g[i])) v.n++; } v.got = 0; v.done = false; }
   // はじまり: 地上の入口、または縦穴の底の野営地
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
@@ -99,7 +104,7 @@ export function choosePol(s, i) {
 // ---------- 毎フレーム ----------
 export function step(s, inp) {
   const P = inp & ~s.prevIn; s.prevIn = inp; if (s.over || s.pend) return;
-  const p = s.p, eff = s.eff; s.f++; if (!s.pops.length && !p.cart && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
+  const p = s.p, eff = s.eff; s.f++; if (s.dugT > 0) s.dugT--; if (!s.pops.length && !p.cart && !(s.dugT > 0) && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
   if (p.hurt > 0) p.hurt--; if (p.safe > 0) p.safe--; if (p.atk > 0) p.atk--; if (p.atkCd > 0) p.atkCd--; if (p.dashCd > 0) p.dashCd--; if (p.eat > 0) p.eat--; if (p.land > 0) p.land -= 0.12;
   if (!p.drill && p.comboT > 0 && --p.comboT <= 0) p.combo = 0;
   if (p.zen > 0 && --p.zen === 0) fx(s, 'zenEnd', {});
@@ -318,7 +323,8 @@ function rooms(s) {
   const inn = (d, y0) => p.x > d.c0 * T && p.x < (d.c0 + d.w) * T && playerRow(s) <= d.r && playerRow(s) > d.r - y0;
   p.soak = inn(s.spring, 1); if (p.soak) { if (!s.springSeen) { s.springSeen = true; msg(s, '地の底の湯だ。つかると体力が戻る'); snd(s, 'rare'); } if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.0016); if (s.f % 40 === 0) fx(s, 'soak', { x: p.x, y: p.y }); } }
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
-  if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
+  if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
+  if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
   const q = s.hall; if (!s.boss && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = { st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
 }
 // 次にめざす所（しるしの矢）

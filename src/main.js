@@ -11,8 +11,9 @@ import { hearts, visitHtml, byeHtml, folkPage, paintFaces, setRead, drawTale } f
 import { drawEvening, resetEvening, dishCell, bentoText, listDishes, dishPage, vowPage, lackText } from './evening.js';
 import { DAYS, PLACES, PLACE_KEYS, ARTS, ART_KEYS, FRUITS, FRUIT_AT, newSave, nextStage, stageCount, missing, isFinal, fruitId, fruitCount, fruitTotal, gainFruit, endDay, inTime, litCount, allLit, daysNeeded } from './days.js';
 import { effOf, FRUIT_GAIN } from './effects.js';
+import { sightOf, hasSight, sightCount, SIGHT_N, sightPic } from './sights.js';
 import { MARKS, KIND, WEARS, WEAR_KEYS, markKey, gainMarks, hasMark } from './marks.js';
-import { foePage, bindFoes, drawFoe, nextFoe, paintWears, markPage, wearPage, markTags, pickAlt } from './album.js';
+import { foePage, bindFoes, drawFoe, nextFoe, paintWears, markPage, wearPage, sightPage, paintSights, markTags, pickAlt } from './album.js';
 import { setWear } from './hero.js';
 import { NIGHTS, nightOf, likes, luckyOf } from './calendar.js';
 import { drawHud, drawKeys, drawBasket, resetHud, KAN } from './hud.js';
@@ -99,8 +100,11 @@ const hostOf = place => ({
   rage(o) { if (!bot && !introOn()) startCut(o); },
   bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); },
   food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
+  sight,
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },
 });
+// 名所帖: はじめて見た景色を書きとめる
+function sight(id) { const q = sightOf(id); if (!q || hasSight(sv, q)) return; const had = clearedWears(); (sv.sights ||= {})[id] = 1; store(sv); if (cur) (cur.sights ||= []).push(id); if (bot) return; audio.ui('fruit', 0.7); const full = clearedWears().length > had.length; popGain(sightPic(q).toDataURL(), q.name, full ? '名所帖がすべて埋まった！ 旅路の衣がひらいた' : `名所帖に書きとめた（${sightCount(sv)} / ${SIGHT_N}）`); }
 let toastT = 0; function toast(t) { $('toast').innerHTML = t; $('toast').classList.add('on'); toastT = 130; }
 function banner(a, b) { const e = $('banner'); e.innerHTML = `<small>${a}</small><b>${b}</b>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function popGain(img, a, b) { const e = $('gain'); e.innerHTML = `<img src="${img}" alt=""><div><b>${a}</b><span>${b}</span></div>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
@@ -125,7 +129,7 @@ $('b-pause').addEventListener('click', () => { audio.unlock(); pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !bot) pause(); });
 
 // ---------- 帳面 ----------
-const TABS = ['十日めぐり', '術と実', 'お品書き', '満願帳', 'もののけ帖', '里の人', '腕だめし', '操作'];
+const TABS = ['十日めぐり', '術と実', 'お品書き', '満願帳', 'もののけ帖', '里の人', '腕だめし', '名所帖', '操作'];
 let bookFrom = 'title', tab = 0;
 function book(from) { bookFrom = from; renderBook(); setMode('book'); screen('book'); }
 function renderBook() {
@@ -134,8 +138,9 @@ function renderBook() {
   if (tab === 1) h = `<div class="cols"><section><h3>術</h3>${ART_KEYS.map(a => `<div class="artrow ${s.arts[a] ? '' : 'no'}">${ico('art', a)}<div><b>${ARTS[a].name}</b>　${s.arts[a] ? ARTS[a].how : PLACES[ARTS[a].from].name + 'で覚える'}<br>${ARTS[a].eff.map(e => `${e[0]}：${e[1]}`).join('／')}</div></div>`).join('')}</section><section><h3>実（拾えば、しくじっても残る）</h3>${Object.keys(FRUITS).map(k => `<div class="artrow">${ico('fruit', k)}<div><b>${FRUITS[k].name}</b>　${n[k]} / ${FRUITS[k].max}<br>${PLACE_KEYS.map(q => `${PLACES[q].short}：${FRUIT_GAIN[k][q]}`).join('／')}</div></div>`).join('')}</section></div>`;
   if (tab === 2) h = dishPage(s, ico); if (tab === 3) h = vowPage(s, ico);
   if (tab === 4) h = foePage(s); if (tab === 5) h = folkPage(s, ico); if (tab === 6) h = markPage(s) + wearPage(s);
-  if (tab === 7) { const R = [['動く', p ? '左スティック' : '矢印 / W A S D', 'どこでも'], ['斬る・持つ・置く', p ? 'X' : 'J / Z / 左クリック', '食堂では持つ・置く'], ['技', p ? 'Y' : 'K / X / 右クリック', '薙ぎ払い・包丁・番人の世話'], ['跳ぶ・浮く', p ? 'A' : 'Space', '回廊では身かわし'], ['疾駆', p ? 'B / RB' : 'L / Shift / C', '回廊で覚えると、どこでも'], ['狐火・投げる', p ? 'LB' : 'I / V', ''], ['おむすび', p ? 'RT' : 'E / H', '一日に二つ'], ['切りかえ・九尾の舞', p ? 'LT' : 'Q / 数字', '庭の番人・回廊の大技'], ['ひと休み', p ? 'START' : 'Esc / P', '']]; h = `<table class="keys">${R.map(r => `<tr><th>${r[0]}</th><td><kbd>${r[1]}</kbd></td><td>${r[2]}</td></tr>`).join('')}</table><p>マウスを動かすと、狙いはマウスの方へ。ゲームパッドは右スティックで狙う。</p><h3>連ねて倒す</h3><table class="keys">${CHAINS.map(r => `<tr><th>${PLACES[r[0]].short}</th><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join('')}</table>`; }
-  box.innerHTML = `<div class="tabs">${T.map((t, i) => `<button class="${i === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${h}`; [...box.querySelectorAll('.tabs button')].forEach((b, i) => b.addEventListener('click', () => { tab = i; audio.ui('page'); renderBook(); })); if (tab === 4) bindFoes(box, s, renderBook, () => audio.ui('move')); if (tab === 5) { paintFaces(box); for (const b of box.querySelectorAll('[data-read]')) b.addEventListener('click', () => { const k = b.dataset.read, y = box.scrollTop; setRead(k); audio.ui('page'); renderBook(); box.scrollTop = y; const n = box.querySelector(`[data-read="${k}"]`); n.focus({ preventScroll: true }); (box.querySelector('.tale') || n).scrollIntoView({ block: 'center' }); }); } if (tab === 6) paintWears(box, s); for (const b of box.querySelectorAll('[data-wear]')) b.addEventListener('click', () => { if (!sv) return; sv.wear = b.dataset.wear; store(sv); setWear(WEARS[sv.wear].c); audio.ui('ok'); const y = box.scrollTop; renderBook(); box.scrollTop = y; }); menu(box, [{ t: 'とじる', back: 1, fn: closeBook }], 1); const b = box.querySelector('.menu button'); shownAt = performance.now() - 300; b.focus({ preventScroll: true });
+  if (tab === 7) h = sightPage(s);
+  if (tab === 8) { const R = [['動く', p ? '左スティック' : '矢印 / W A S D', 'どこでも'], ['斬る・持つ・置く', p ? 'X' : 'J / Z / 左クリック', '食堂では持つ・置く'], ['技', p ? 'Y' : 'K / X / 右クリック', '薙ぎ払い・包丁・番人の世話'], ['跳ぶ・浮く', p ? 'A' : 'Space', '回廊では身かわし'], ['疾駆', p ? 'B / RB' : 'L / Shift / C', '回廊で覚えると、どこでも'], ['狐火・投げる', p ? 'LB' : 'I / V', ''], ['おむすび', p ? 'RT' : 'E / H', '一日に二つ'], ['切りかえ・九尾の舞', p ? 'LT' : 'Q / 数字', '庭の番人・回廊の大技'], ['ひと休み', p ? 'START' : 'Esc / P', '']]; h = `<table class="keys">${R.map(r => `<tr><th>${r[0]}</th><td><kbd>${r[1]}</kbd></td><td>${r[2]}</td></tr>`).join('')}</table><p>マウスを動かすと、狙いはマウスの方へ。ゲームパッドは右スティックで狙う。</p><h3>連ねて倒す</h3><table class="keys">${CHAINS.map(r => `<tr><th>${PLACES[r[0]].short}</th><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join('')}</table>`; }
+  box.innerHTML = `<div class="tabs">${T.map((t, i) => `<button class="${i === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${h}`; [...box.querySelectorAll('.tabs button')].forEach((b, i) => b.addEventListener('click', () => { tab = i; audio.ui('page'); renderBook(); })); if (tab === 7) paintSights(box, s); if (tab === 4) bindFoes(box, s, renderBook, () => audio.ui('move')); if (tab === 5) { paintFaces(box); for (const b of box.querySelectorAll('[data-read]')) b.addEventListener('click', () => { const k = b.dataset.read, y = box.scrollTop; setRead(k); audio.ui('page'); renderBook(); box.scrollTop = y; const n = box.querySelector(`[data-read="${k}"]`); n.focus({ preventScroll: true }); (box.querySelector('.tale') || n).scrollIntoView({ block: 'center' }); }); } if (tab === 6) paintWears(box, s); for (const b of box.querySelectorAll('[data-wear]')) b.addEventListener('click', () => { if (!sv) return; sv.wear = b.dataset.wear; store(sv); setWear(WEARS[sv.wear].c); audio.ui('ok'); const y = box.scrollTop; renderBook(); box.scrollTop = y; }); menu(box, [{ t: 'とじる', back: 1, fn: closeBook }], 1); const b = box.querySelector('.menu button'); shownAt = performance.now() - 300; b.focus({ preventScroll: true });
 }
 function closeBook() { if (bookFrom === 'title') { setMode('title'); screen('title'); } else { setMode('pause'); screen('pause'); } }
 

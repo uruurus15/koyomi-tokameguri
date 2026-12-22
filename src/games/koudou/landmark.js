@@ -60,3 +60,7 @@ export function drawLandmarks(g, name, ox, dy, vw, f) {
   });
 }
 void lite; void dark;
+// 名所帖の小さな絵
+export function landmarkThumb(g, name, i, w, h) { const P = T[name], q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, css(mix(P.d, P.fog, 0.25))); q.addColorStop(1, css(P.fog)); g.fillStyle = q; g.fillRect(0, 0, w, h); const k = h / 244, x = w / 2 - W / 2 * k; for (const [n, a, b, r, c] of LIT[name]) if (n === i) glow(g, x + a * k, (b + 6) * k, r * 1.4 * k, c, 0.5); g.drawImage(get(name)[i].c, x, 6 * k, W * k, (H + 20) * k); }
+// いま画面のまん中あたりにある名所の番号（なければ -1）
+export const landmarkAt = (name, ox, vw) => (T[name] ? T[name].at.findIndex(lx => { const x = lx - ox * PAR; return x > vw * 0.3 && x < vw * 0.72; }) : -1);

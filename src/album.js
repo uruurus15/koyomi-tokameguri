@@ -3,6 +3,7 @@ import { BOSSES, BOSS_KEYS } from './foes.js';
 import { BOSS_ART } from './portraits2.js';
 import { PLACES, PLACE_KEYS } from './days.js';
 import { MARKS, MARK_KEYS, MARK_TOTAL, KIND, markKey, markCount, ougiCount, hasMark, oniCount, WEARS, WEAR_KEYS } from './marks.js';
+import { SIGHTS, SIGHT_N, hasSight, sightCount, sightPic } from './sights.js';
 import { keyName } from './core/input.js';
 import { newHero, drawHero, setWear } from './hero.js';
 
@@ -38,3 +39,9 @@ export function markPage(sv) {
 // 衣ごとのこよみ。描くあいだだけ色を替え、終わったら今の衣へもどす
 export function paintWears(box, sv) { for (const b of box.querySelectorAll('[data-wear]')) { const W = WEARS[b.dataset.wear], c = b.querySelector('canvas'), g = c.getContext('2d'); setWear(W.c); const H = newHero(); g.setTransform(3, 0, 0, 3, 96, 184); for (let i = 0; i < 24; i++) { g.clearRect(-60, -80, 120, 120); drawHero(g, H, { x: 0, y: 0, scale: 1.85, f: i, cx: 0.2, sy: 1, staff: false, happy: true }); } if (!W.need(sv)) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#4a3440'; g.fillRect(0, 0, 190, 200); g.globalCompositeOperation = 'source-over'; } } setWear((WEARS[sv.wear] || WEARS.aka).c); }
 export function wearPage(sv) { const w = sv.wear || 'aka'; return `<h3>衣</h3><div class="wears">${WEAR_KEYS.map(k => { const W = WEARS[k], ok = W.need(sv); return `<button class="wear ${w === k ? 'on' : ''}" data-wear="${k}" ${ok ? '' : 'disabled'}><canvas width="190" height="200"></canvas><b>${ok ? W.name : '？？？'}</b><small>${ok ? (w === k ? '着ている' : '着がえる') : W.how}</small></button>`; }).join('')}</div>`; }
+
+// ---------- 名所帖 ----------
+export function sightPage(sv) {
+  return `<p class="mlead">道中で見つけた景色を書きとめる。二十四景がそろうと、旅路の衣がひらく。　<b>${sightCount(sv)}</b> / ${SIGHT_N}</p><div class="sgrid">${SIGHTS.map(q => { const ok = hasSight(sv, q); return `<figure class="${ok ? '' : 'un'}"><canvas data-sight="${q.id}" width="256" height="144"></canvas><figcaption><b>${ok ? q.name : '？？？'}</b><small>${ok ? q.say : `${PLACES[q.place].short}　${q.st === 9 ? '' : PLACES[q.place].stages[q.st].name + '。'}${q.how}`}</small></figcaption></figure>`; }).join('')}</div>`;
+}
+export function paintSights(box, sv) { for (const c of box.querySelectorAll('[data-sight]')) { const q = SIGHTS.find(z => z.id === c.dataset.sight), g = c.getContext('2d'); if (!hasSight(sv, q)) { g.fillStyle = '#cdb68c'; g.fillRect(0, 0, 256, 144); g.fillStyle = 'rgba(110,70,40,0.35)'; g.font = 'bold 64px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.fillText('景', 128, 95); continue; } g.drawImage(sightPic(q), 0, 0); } }

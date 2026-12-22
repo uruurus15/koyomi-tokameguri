@@ -10,6 +10,8 @@ import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { levelOf } from '../../balance.js';
+import { dressOf } from './ground.js';
+import { roomSight } from '../../sights.js';
 bank('kairou', SFX);
 
 const c = (a, n, fr) => ({ a, n, k: 'combat', fr }), shop = a => ({ a, n: 5, k: 'shop' }), boss = (a, fr) => ({ a, n: 6, k: 'boss', fr });
@@ -32,7 +34,7 @@ const CNUM = '一二三四五六七八九';
 
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); let lastBanner = null, lastBoss = null, shown = null, hint = '';
+  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
   R.resetRoom(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
@@ -53,6 +55,7 @@ export function create(ctx, cfg, host) {
     step(s, toKeys(bits), aim(s.p.x, s.p.y)); drain(); R.tick(s);
     if (s.pend && s.pend !== shown) choose();
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
+    if (s.room && s.room !== lastRoom && s.room.theme) { lastRoom = s.room; const q = roomSight(s.room.theme, dressOf(s.room, s.roomNo)); if (q) host.sight?.(q.id); }
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => [s.boss.x, s.boss.y - 6] }); else host.banner(q.sub, q.name); }
     hint = ''; const r = s.room; if (s.clash) { hint = '{A} を連打して、狐火で月の光を押し返す（押しつづけてもよい）'; return; }
     if (r.kind === 'shop') { for (const it of r.shop) { if (it.sold || Math.hypot(s.p.x - it.x, s.p.y - it.y) > 20) continue; const nm = it.item === 'heal' ? '回復の団子（体力を半分）' : it.item === 'stone' ? '力の石（与える傷 +10%）' : it.item === 'hpUp' ? '長寿の札（最大体力 +12）' : it.item === 'kuji' ? `おみくじ（大吉ならお守り。あと ${3 - it.n} 回）` : `${SPIRITS[it.spirit].name}のお守り`; hint = `{A} で買う： ${nm}　${it.price}銭`; } if (!hint && r.t < 600) hint = '品の前に立つと買える。奥の鳥居の先が主の間'; }
