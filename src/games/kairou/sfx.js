@@ -1,6 +1,9 @@
 // sfx.js — この場所の効果音の作り方（道具は core/audio.js）
 import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
 export const SFX = {
+  giveBack: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.12), ring(mk(0.5), 2349, BELL, 0.4, 0.02, 0.16), env(bp(noise(mk(0.2), 61), 2600, 0.7), 0.002, 0.14, 2)), 0.3), // 弾返し: 澄んだ音と風切り
+  tails: () => norm(mix(...[0, 1, 2, 3].map(i => ring(mk(1.4), [784, 988, 1175, 1568][i], BELL, 0.45, i * 0.07, 0.5))), 0.34), // 九つそろった
+  nine: () => norm(mix(sine(mk(1.6), 58, 0.9, 0, 0.4), env(bp(noise(mk(1.6), 62), 900, 0.5), 0.12, 1.2, 1.4), ring(mk(1.6), 523, BELL, 0.5, 0.05, 0.8), ring(mk(1.6), 1047, BELL, 0.4, 0.2, 0.8), ring(mk(1.6), 1568, GLASS, 0.3, 0.32, 0.6)), 0.55), // 九尾の舞
   elite: () => norm(mix(ring(mk(1.4), 880, BELL, 0.5, 0, 0.45), ring(mk(1.4), 1320, BELL, 0.45, 0.06, 0.45), ring(mk(1.4), 1760, BELL, 0.4, 0.12, 0.5), env(hp(noise(mk(0.4), 77), 3000), 0.002, 0.3)), 0.3),
   spike: () => norm(mix(env(bp(noise(mk(0.14), 93), 4200, 0.9), 0.001, 0.07, 2), env(bp(noise(mk(0.14), 94), 1500, 0.6), 0.001, 0.05, 2)), 0.22), // 針がせり上がる: 短い金属のこすれ
   obs: () => norm(mix(ring(mk(0.2), 340, WOOD, 1, 0, 0.06), env(bp(noise(mk(0.08), 51), 1200, 0.8), 0.001, 0.04)), 0.34), // 障害物に刃が当たる

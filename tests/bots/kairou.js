@@ -40,7 +40,7 @@ function inWarn(w, x, y, pad = 8) {
   return false;
 }
 
-const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['ATK', 'A'], ['SP', 'B'], ['DASH', 'S'], ['CAST', 'F'], ['EAT', 'E']]) if (k & K[a]) b |= B[q]; return b; };
+const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['ATK', 'A'], ['SP', 'B'], ['DASH', 'S'], ['CAST', 'F'], ['EAT', 'E'], ['NINE', 'Q']]) if (k & K[a]) b |= B[q]; return b; };
 export function makeBot(rand) { const bot = native(rand); return M => { const o = bot(M.s); return { b: toB(o.inp), aim: o.aim }; }; }
 function native(rand) {
   const m = { stuck: 0, lx: 0, ly: 0, push: 0, pang: 0, door: null, roomRef: null, f: 0 };
@@ -79,6 +79,7 @@ function native(rand) {
       if (bd < 30) inp |= K.ATK;
       const near = enemies.filter(o => Math.hypot(o.x - p.x, o.y - p.y) - o.r < 36).length;
       if (near >= 2 && p.spCd === 0) inp |= K.SP;
+      if ((s.tails || 0) >= 9 && !(globalThis.process && process.env.NO_NINE) && (enemies.length >= 4 || enemies.some(o => o.isBoss)) && bd < 150) inp |= K.NINE;
       if (p.castN > 0 && bd > 50 && m.f % 25 === 0) inp |= K.CAST;
       if (p.hp < p.maxHp * 0.55 && s.musubi > 0 && m.f % 30 === 0) inp |= K.EAT;
       if ((danger > 0 || (flee && m.f % 4 === 0)) && p.dashN > 0) inp |= K.DASH;

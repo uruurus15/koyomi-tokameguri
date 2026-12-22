@@ -4,6 +4,7 @@ import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DU
 
 import { bag } from '../../foods.js';
 
+import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
 export { K };
 
 const LAYOUTS = [
@@ -300,8 +301,8 @@ export function step(s, input, aim) {
   if (s.banner && --s.banner.t <= 0) s.banner = null;
   for (let i = s.later.length - 1; i >= 0; i--) { const l = s.later[i]; if (--l.t <= 0) { s.later.splice(i, 1); l.f(); } }
   const r = s.room; r.t++;
-  if (P & K.EAT) eat(s);
-  updatePlayer(s, input, P, aim);
+  if (P & K.EAT) eat(s); if (P & K.NINE && startNine(s)) return;
+  if (s.p.nine > 0) { nineStep(s); updatePlayer(s, input & (K.L | K.R | K.U | K.D), 0, aim); } else updatePlayer(s, input, P, aim);
   if (s.frog) frogStep(s);
   if (r.kind === 'boss' && !r.cleared && s.props.length) lampStep(s);
   // 波
@@ -548,7 +549,7 @@ function swingHits(s) {
   }
   if (s.obsSwing !== p.swingId) { s.obsSwing = p.swingId; swingObs(s, p.atkAng, range, half, p.combo === 3 ? 2 : 1); }
   // 弾を斬る（術の弾ではなく敵の弾）
-  for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - p.x, q.y - p.y) < range && Math.abs(angDiff(p.atkAng, Math.atan2(q.y - p.y, q.x - p.x))) < half) { q.dead = true; fx(s, 'pop', { x: q.x, y: q.y }); }
+  for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - p.x, q.y - p.y) < range && Math.abs(angDiff(p.atkAng, Math.atan2(q.y - p.y, q.x - p.x))) < half) { q.dead = true; giveBack(s, q, p.combo === 3); }
 }
 
 function specialHits(s) {
@@ -642,6 +643,7 @@ function hit(s, e, base, src, kb) {
   if (src === 'wind') { if (s.duo.fubuki) frost(e, 1); if (s.duo.fuurai && e.hp > 0) chain(s, e, 1, 10); }
   if (kb && !e.heavy) { const a = angTo(s.p, e); e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb; }
   if (src === 'atk' || src === 'sp') { s.hitstop = Math.max(s.hitstop, e.isBoss ? 2 : 3); snd(s, e.isBoss ? 'bosshit' : 'hit'); fx(s, 'hit', { x: e.x, y: e.y }); }
+  if (e.isBoss && (src === 'atk' || src === 'sp')) gain(s, 'boss');
   if (e.hp <= 0) killEnemy(s, e);
 }
 
@@ -652,7 +654,7 @@ export const NECK_L = 130, NECK_T = 40, NECK_K = 1.5;
 export const CHAIN_F = 150;
 function killEnemy(s, e) {
   e.dead = true; e.gone = !e.isBoss;
-  s.kills++;
+  s.kills++; if (!e.isBoss) gain(s, e.elite ? 'elite' : 'kill');
   // 連討: CHAIN_F フレームのうちに続けて倒すと数がのびる。5の倍数ごとに銭（連討÷5×2）
   if (s.timeF - (s.lastKillF ?? -9999) <= CHAIN_F) s.chain = (s.chain || 0) + 1; else s.chain = 1;
   s.lastKillF = s.timeF; s.lastKillAt = { x: e.x, y: e.y }; s.bestChain = Math.max(s.bestChain || 0, s.chain);
@@ -677,7 +679,7 @@ export function hurtPlayer(s, dmg, sx, sy, atk) {
   dmg *= s.opt.hurtK || 1;
   const p = s.p;
   if (atk && p.dashT > 0 && !s.over && p.mikiriDash !== p.dashId) {
-    p.mikiriDash = p.dashId; p.mikiri = MIKIRI_T; s.mikiris = (s.mikiris || 0) + 1; s.hitstop = Math.max(s.hitstop, 5);
+    p.mikiriDash = p.dashId; p.mikiri = MIKIRI_T; s.mikiris = (s.mikiris || 0) + 1; gain(s, 'mikiri'); s.hitstop = Math.max(s.hitstop, 5);
     fx(s, 'mikiri', { x: p.x, y: p.y, sx, sy }); snd(s, 'mikiri');
     return false;
   }
@@ -809,8 +811,9 @@ function collect(s, k) {
 // ---------------- 術・弾・場 ----------------
 function updateShots(s) {
   for (const q of s.shots) {
+    if (q.fox) steer(s, q);
     q.x += q.vx; q.y += q.vy;
-    let end = --q.life <= 0 || blocked(s, q.x, q.y, 2);
+    let end = --q.life <= 0 || (!q.fox && blocked(s, q.x, q.y, 2));
     if (!end) for (const e of s.enemies) {
       if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
       if (q.blade) { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'wind', 1.4); fx(s, 'windCut', { x: e.x, y: e.y, ang: q.ang }); } continue; }
@@ -823,6 +826,7 @@ function updateShots(s) {
   s.shots = s.shots.filter(q => !q.dead);
 }
 function castBurst(s, q) {
+  if (q.fox) { fx(s, 'foxPop', { x: q.x, y: q.y, big: q.big }); return; }
   const b = s.boons.cast;
   fx(s, 'castPop', { x: q.x, y: q.y, el: q.el });
   if (!b) return;
@@ -1375,4 +1379,4 @@ const BOSS_AI = {
 export function summary(s) {
   return { area: s.area, roomNo: s.roomNo, rooms: s.roomsCleared, kills: s.kills, bestChain: s.bestChain || 0, time: s.timeF / 60, bells: s.bells, boons: s.boonLog.length, over: s.over };
 }
-export { AREAS, ROOMS_PER_AREA, spawnEnemy, spawnBoss };
+export { hit, AREAS, ROOMS_PER_AREA, spawnEnemy, spawnBoss };

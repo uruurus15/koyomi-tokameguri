@@ -7,6 +7,7 @@ import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getGround, groundLive, dressOf, wetAt } from './ground.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
+import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 
 const TH = {
@@ -31,7 +32,7 @@ export function createRenderer(ctx) {
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの「討ち取った」と白い光
-  let frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
+  let nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
   function resetRoom(s) { dv = dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
@@ -110,9 +111,14 @@ export function createRenderer(ctx) {
       case 'dash': { const n = 10; for (let i = 0; i <= n; i++) { const k = i / n; P({ x: e.x1 + (e.x2 - e.x1) * k, y: e.y1 + (e.y2 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, life: 14 + i, color: i % 2 ? '#d8fff0' : '#8ad8b8', size: 1, add: true }); } P({ kind: 'beam', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, w: 4, life: 10, color: '#e8fff4' }); break; }
       case 'warnHit': { const w = e.w; if (w.kind === 'circle') burst(w.x, w.y, 10, '#ffd0b0', 2.4, 16, 2); else if (w.kind === 'line') P({ kind: 'beam', x: w.x1, y: w.y1, x2: w.x2, y2: w.y2, w: w.w, life: 14, color: w.dmg ? '#e8d0ff' : 'rgba(0,0,0,0)' }); else if (w.kind === 'rect') P({ kind: 'rectFlash', x: w.x, y: w.y, w: w.w, h: w.h, life: 12 }); else if (w.kind === 'arc') P({ kind: 'arcFlash', x: w.x, y: w.y, r: w.r, ang: w.ang, half: w.half, life: 10 }); break; }
       case 'swing': break;
+      case 'giveBack': P({ x: e.x, y: e.y, ring: true, life: 12, size: 4, color: '#bfe8ff', grow: 1.8, add: true }); burst(e.x, e.y, 7, '#8fd0ff', 2.2, 16, 2, true); break;
+      case 'foxPop': P({ x: e.x, y: e.y, ring: true, life: e.big ? 18 : 12, size: e.big ? 7 : 4, color: '#9fd8ff', grow: e.big ? 2.2 : 1.5, add: true }); burst(e.x, e.y, e.big ? 16 : 8, '#8fd0ff', e.big ? 3 : 2, 20, 2, true); break;
+      case 'tailsFull': P({ x: e.x, y: e.y, ring: true, life: 26, size: 8, color: '#ffd890', grow: 1.8, add: true }); for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.36; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 2, vy: Math.sin(a) * 2, life: 30, size: 2, color: '#8fd0ff', add: true }); } break;
+      case 'nine': nineV = 0; for (const r of [2.4, 3.6]) P({ x: e.x, y: e.y, ring: true, life: 30, size: 12, color: r > 3 ? '#6ab4ff' : '#fff0c0', grow: r, add: true }); burst(e.x, e.y, 30, '#8fd0ff', 3.4, 34, 2, true); break;
     }
   }
   function tick(s) {
+    if (s.p.nine > 0) nineV++;
     frame++;
     if (finT > 0 && ++finT > 150) finT = 0;
     if (rfT > 0 && ++rfT > 70) rfT = 0;
@@ -146,6 +152,7 @@ export function createRenderer(ctx) {
     for (const w of s.warns) drawWarn(w);
     for (const o of s.spikes || []) drawSpikes(o, s);
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
+    if (s.p.nine > 0) { ctx.fillStyle = `rgba(8,12,44,${0.5 * Math.min(1, nineV / 12, s.p.nine / 14)})`; ctx.fillRect(0, 0, VW, VH); }
     // 影
     for (const e of s.enemies) if (!e.dead && e.spawnT <= 0) shadow(ctx, e.x, e.y + e.r * 0.85, (e.r + 3) * (e.z ? Math.max(0.6, 1 - e.z / 160) : 1), (e.r + 3) * 0.42, 0.5);
     shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
@@ -177,6 +184,7 @@ export function createRenderer(ctx) {
     drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
+    if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF);
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const n of s.nums) { const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14); label(n.v, n.x, n.y - Math.min(12, n.t * 0.7), (big ? 10.5 : 9.5) * pop, n.c); }
@@ -302,12 +310,12 @@ export function createRenderer(ctx) {
     const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha, low: p.hp <= p.maxHp * 0.3 };
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
-    if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
+    if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
   }
   const X0 = v => snap(v), frogAt = { x: 0, y: 0, side: -1 };
   function drawPlayer(s) {
-    const p = s.p;
+    const p = s.p; if (p.nine > 0) nineBack(ctx, snap(p.x), snap(p.y) - 1, nineV, p.nine, frame);
     if (p.mikiri > 0) { // 見切りのあいだ: 足もとに青白い光の輪と、のぼる光
       const k = Math.min(1, p.mikiri / 40), X0 = Math.round(p.x), Y0 = Math.round(p.y);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -382,6 +390,7 @@ export function createRenderer(ctx) {
   }
 
   function drawShot(q) {
+    if (q.fox) { drawFox(ctx, q, frame); if (frame % 2) P({ x: q.x, y: q.y, life: 12, color: '#6ab4ff', size: 2, add: true }); return; }
     const col = q.el ? ELEM_COL[q.el] : '#ff9a40', a = q.vx || q.vy ? Math.atan2(q.vy, q.vx) : q.ang || 0;
     if (q.blade) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, q.x, q.y, 17, '#a0ffd0', 0.6); ctx.restore(); crescent(ctx, q.x - Math.cos(q.ang) * 6, q.y - Math.sin(q.ang) * 6, 12, q.ang - 1.35, q.ang + 1.35, 9, 0.7, '#90ecc0'); crescent(ctx, q.x - Math.cos(q.ang) * 6, q.y - Math.sin(q.ang) * 6, 11.4, q.ang - 1.2, q.ang + 1.2, 4.6, 1, '#ffffff'); P({ x: q.x, y: q.y, life: 8, color: col, size: 1.5, add: true }); return; }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, q.x, q.y, q.r * 4.6, col, 0.7); ctx.restore(); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(a - Math.PI / 2 + Math.PI); flame(ctx, 0, q.r * 1.3, q.r * 2.8, q.r * 5.2, frame * 1.6 + q.x, [dark(col, 0.1), lite(col, 0.45), '#ffffff']); ctx.restore();

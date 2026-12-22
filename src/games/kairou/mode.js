@@ -4,6 +4,7 @@ import { K } from './core.js';
 import { SPIRITS, SLOT_NAME, RARITY, BOSSES, DUOS, boonText } from './data.js';
 import { createRenderer } from './render.js';
 import { SFX } from './sfx.js';
+import { TAILS } from './nine.js';
 import { B } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
@@ -25,7 +26,7 @@ export function optOf(cfg) {
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
-  if (b & B.A) k |= K.ATK; if (b & B.B) k |= K.SP; if (b & (B.S | B.J)) k |= K.DASH; if (b & B.F) k |= K.CAST; if (b & B.E) k |= K.EAT; return k;
+  if (b & B.A) k |= K.ATK; if (b & B.B) k |= K.SP; if (b & (B.S | B.J)) k |= K.DASH; if (b & B.F) k |= K.CAST; if (b & B.E) k |= K.EAT; if (b & B.Q) k |= K.NINE; return k;
 }
 const CNUM = '一二三四五六七八九';
 
@@ -55,16 +56,16 @@ export function create(ctx, cfg, host) {
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => [s.boss.x, s.boss.y - 6] }); else host.banner(q.sub, q.name); }
     hint = ''; const r = s.room;
     if (r.kind === 'shop') { for (const it of r.shop) { if (it.sold || Math.hypot(s.p.x - it.x, s.p.y - it.y) > 20) continue; const nm = it.item === 'heal' ? '回復の団子（体力を半分）' : it.item === 'stone' ? '力の石（与える傷 +10%）' : it.item === 'hpUp' ? '長寿の札（最大体力 +12）' : it.item === 'kuji' ? `おみくじ（大吉ならお守り。あと ${3 - it.n} 回）` : `${SPIRITS[it.spirit].name}のお守り`; hint = `{A} で買う： ${nm}　${it.price}銭`; } if (!hint && r.t < 600) hint = '品の前に立つと買える。奥の鳥居の先が主の間'; }
-    else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび';
+    else if ((s.tails || 0) >= TAILS && s.enemies.some(e => !e.dead) && (s.nines || 0) < 3) hint = '{Q} 九尾の舞。九つの狐火が妖を追い、舞うあいだは傷を受けない'; else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび';
   }
   const api = {
     where: () => (s.boss && !s.boss.dead ? BOSSES[s.boss.id].name : `${s.step + 1}の間`), s, place: 'kairou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyOpt(s, optOf(cfg)); }, get over() { return s.over; }, get hint() { return hint; }, get modal() { return !!s.pend; },
     fail: () => { if (!s.over) s.over = 'quit'; },
     hud() {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
-      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: cfg.goal, prog: s.step / (s.plan.length - 1), side: [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
+      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: cfg.goal, prog: s.step / (s.plan.length - 1), side: [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
     },
-    keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: s.opt.dashFull ? '疾駆' : '身かわし', off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : [])],
+    keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: s.opt.dashFull ? '疾駆' : '身かわし', off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
     area: () => AREAS[s.area].name,
   };
   return api;

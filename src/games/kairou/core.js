@@ -2,7 +2,7 @@
 export const VW = 480, VH = 270;
 // 部屋の内側（壁の内側）
 export const RX0 = 24, RX1 = 456, RY0 = 40, RY1 = 254;
-export const K = { L: 1, R: 2, U: 4, D: 8, ATK: 16, SP: 32, DASH: 64, CAST: 128, USE: 256, EAT: 512 };
+export const K = { L: 1, R: 2, U: 4, D: 8, ATK: 16, SP: 32, DASH: 64, CAST: 128, USE: 256, EAT: 512, NINE: 1024 };
 
 export function rnd(s) {
   let t = (s.seed += 0x6D2B79F5) | 0;
