@@ -2,8 +2,9 @@
 import { SS } from './core/art.js';
 import { B, read, readAim, onKey, bindPointer, bindTouch, clearInput, mouse, keyName, setTouchNames, usingPad, KEYNAME } from './core/input.js';
 import * as audio from './core/audio.js';
-import { load, store, wipe, loadOpt, storeOpt } from './core/save.js';
+import { load, store, wipe, prevSave, restore, loadOpt, storeOpt } from './core/save.js';
 import { startLoop } from './core/loop.js';
+import { seasonOf } from './season.js';
 import { startIntro, startCut, stepIntro, skipIntro, introOn, resetIntro, camOn, camOff, introK, drawIntro, startSeal, stepSeal, drawSeal } from './intro.js';
 import { GATHER, known, FOODS, DISHES, RANK, PLACE_FOOD, SECRET_HINT, FEAST, SHOP_UP, MAX_KINDS, kindsOf, servings, suggest, stockAdd, secretId, menuMax, shopEff, bentoOf, completion } from './foods.js';
 import { GRADES, thanks, festGift } from './games/shokudo/grade.js';
@@ -53,9 +54,9 @@ const ico = (k, id, c = '') => `<img class="ico ${c}" src="${iconURL(k, id)}" al
 
 // ---------- 表紙 ----------
 function title() {
-  setMode('title'); resetHeroes(); const box = $('title-menu'); box.innerHTML = ''; sv = load(); const has = sv && !sv.fresh;
-  const d = menu(box, [has && { t: 'つづきから', fn: () => wipeTo(resume) }, { t: has ? 'はじめから' : '暦をめくる', fn: b => { if (has && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = '記録を消して始める'; return; } wipe(); sv = newSave(); sv.salt = Math.floor(Math.random() * 1e6); vx = 700; wipeTo(() => { talkScene('title', PROLOGUE, () => wipeTo(() => dayCard(0, 1))); }); } }, { t: 'あそびかた', fn: () => book('title') }, { t: soundT(), fn: b => { audio.setOn(!audio.isOn()); b.textContent = soundT(); } }]); d.style.cssText = ''; while (d.firstChild) box.appendChild(d.firstChild); d.remove();
-  $('title-info').innerHTML = has ? (sv.full ? '★★ 満願成就の里<br>' : sv.won ? '★ 朝をとり戻した里<br>' : '') + (sv.eve ? `${KAN(sv.eve.day)}日目の夕方` : isFinal(sv) ? '十一日目の夜' : `${sv.loop > 1 ? sv.loop + '周目　' : ''}${KAN(sv.day)}日目`) + `　灯 ${litCount(sv)}/5<br>満願帳 ${completion(sv).got}/${completion(sv).total}` : ''; $('ver').textContent = 'v' + VERSION; screen('title');
+  setMode('title'); resetHeroes(); const box = $('title-menu'); box.innerHTML = ''; sv = load(); const has = sv && !sv.fresh, early = !has || (sv.loop === 1 && sv.day === 1 && !sv.won);
+  const d = menu(box, [has && { t: 'つづきから', fn: () => wipeTo(resume) }, { t: has ? 'はじめから' : '暦をめくる', fn: b => { if (has && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = '記録を消して始める'; return; } wipe(); sv = newSave(); sv.salt = Math.floor(Math.random() * 1e6); vx = 700; wipeTo(() => { talkScene('title', PROLOGUE, () => wipeTo(() => dayCard(0, 1))); }); } }, early && prevSave() && { t: '前の記録にもどす', fn: () => { if (restore()) title(); } }, { t: 'あそびかた', fn: () => book('title') }, { t: soundT(), fn: b => { audio.setOn(!audio.isOn()); b.textContent = soundT(); } }]); d.style.cssText = ''; while (d.firstChild) box.appendChild(d.firstChild); d.remove();
+  $('title-info').innerHTML = has ? (sv.full ? '★★ 満願成就の里<br>' : sv.won ? '★ 朝をとり戻した里<br>' : '') + (sv.eve ? `${KAN(sv.eve.day)}日目の夕方` : isFinal(sv) ? '十一日目の夜' : `${sv.loop > 1 ? sv.loop + '周目（' + seasonOf(sv).name + '）　' : ''}${KAN(sv.day)}日目`) + `　灯 ${litCount(sv)}/5<br>満願帳 ${completion(sv).got}/${completion(sv).total}` : ''; $('ver').textContent = 'v' + VERSION; screen('title');
 }
 const soundT = () => '音：' + (audio.isOn() ? 'あり' : 'なし');
 function resume() { setWear((WEARS[sv.wear] || WEARS.aka).c); if (sv.eve) evening(); else village(); }
@@ -277,7 +278,7 @@ import { paintDish } from './games/shokudo/food.js';
 import { FOLK, FOLK_ART } from './folk.js';
 function drawNpc() { const c = document.getElementById('npc'); if (!c) return; const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(1.36, 0, 0, 1.36, 142, 168); q.fillStyle = 'rgba(90,40,30,0.22)'; q.beginPath(); q.ellipse(0, 98, 52, 8, 0, 0, 6.2832); q.fill(); FOLK_ART[FOLK[c.dataset.p].id](q, f, { happy: f % 330 > 290 }); }
 function topbar() { // 里での暦の帯: 十日ぶんの丸と、覚えた術
-  const fin = isFinal(sv); rr(g, 8, 7, 178, 27, 4); const q = g.createLinearGradient(0, 7, 0, 34); q.addColorStop(0, 'rgba(48,18,30,0.9)'); q.addColorStop(1, 'rgba(20,8,18,0.9)'); g.fillStyle = q; g.fill(); stroke(g, 'rgba(226,180,96,0.85)', 0.7); label(g, fin ? '最後の夜' : `${KAN(sv.day)}日目`, 15, 21.6, 11.5, fin ? '#ff9a80' : '#ffe6b0'); if (sv.loop > 1) label(g, `${sv.loop}周目`, 15, 30.4, 6, '#d8b8a0'); else label(g, `灯 ${litCount(sv)} / 5`, 15, 30.4, 6, '#d8b8a0');
+  const fin = isFinal(sv); rr(g, 8, 7, 178, 27, 4); const q = g.createLinearGradient(0, 7, 0, 34); q.addColorStop(0, 'rgba(48,18,30,0.9)'); q.addColorStop(1, 'rgba(20,8,18,0.9)'); g.fillStyle = q; g.fill(); stroke(g, 'rgba(226,180,96,0.85)', 0.7); label(g, fin ? '最後の夜' : `${KAN(sv.day)}日目`, 15, 21.6, 11.5, fin ? '#ff9a80' : '#ffe6b0'); if (sv.loop > 1) label(g, `${sv.loop}周目・${seasonOf(sv).name}`, 15, 30.4, 6, '#d8b8a0'); else label(g, `灯 ${litCount(sv)} / 5`, 15, 30.4, 6, '#d8b8a0');
   for (let i = 1; i <= 10; i++) { const x = 66 + i * 10.8 - 5, y = 18, L = sv.log.find(l => l.d === i); g.beginPath(); g.arc(x, y, 4.2, 0, 6.2832); g.fillStyle = L ? (L.win ? '#d8452c' : '#4a4058') : i === sv.day && !fin ? '#ffe6a0' : 'rgba(255,240,210,0.14)'; g.fill(); stroke(g, i === sv.day && !fin ? '#fff6d8' : 'rgba(226,180,96,0.6)', 0.6); label(g, L ? { shokudo: '食', kairou: '廊', koudou: '坑', niwa: '庭', horiba: '掘' }[L.p] : String(i), x, y + 2.1, 5.4, L ? '#fff6e4' : i === sv.day && !fin ? '#5a2a18' : '#d8c4a8', L ? '#30080c' : 'rgba(0,0,0,0)', 'center'); if (L && L.win) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 7, '#ff7a40', 0.4); g.restore(); } }
   const n = Object.keys(sv.fruits).length; label(g, `術 ${ART_KEYS.filter(a => sv.arts[a]).length}/6　実 ${n}/${fruitTotal()}`, 66, 30.4, 6, '#f0dcc0'); void body; void onigiri; void SERIF;
   if (sv.bento) { const D = DISHES[sv.bento.id], t = `弁当　${D.name}`; g.font = `bold 6.6px ${SERIF}`; const w = Math.max(92, g.measureText(t).width + 40); rr(g, 8, 37, w, 17, 4); g.fillStyle = 'rgba(32,12,22,0.86)'; g.fill(); stroke(g, 'rgba(226,180,96,0.7)', 0.6); g.save(); g.translate(18, 45.4); g.scale(0.78, 0.78); paintDish(g, sv.bento.id); g.restore(); label(g, t, 29, 43.8, 6.6, '#ffe6b0'); label(g, `きょうだけ ${FRUITS[sv.bento.k].name} ${sv.bento.n}つ分`, 29, 51.2, 5.8, '#c8f0b0'); }

@@ -65,6 +65,7 @@ export function readAim(px, py) { if (padAim !== null) return padAim; return mou
 export const mouseActive = () => mouseOn;
 
 function pollPad() {
+  if (document.hasFocus && !document.hasFocus()) { padAim = null; padPrev = -1; return 0; } // ほかの窓で遊んでいるときのパッドは拾わない。戻った直後の押しっぱなしも数えない
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; let b = 0, st = false; padAim = null;
   for (const p of pads) {
     if (!p || p.mapping !== 'standard') continue; const t = i => p.buttons[i] && p.buttons[i].pressed, ax = p.axes || [];
