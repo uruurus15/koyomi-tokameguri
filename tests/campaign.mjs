@@ -1,0 +1,29 @@
+// 十日めぐりを通しで遊ぶ: node tests/campaign.mjs [組数] … 実と術を持ち越して 1日目から最終夜まで
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+import { spawn } from 'child_process';
+import os from 'os';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const D = await import('../src/days.js'), { effOf } = await import('../src/effects.js');
+const { PLACES, PLACE_KEYS, FRUIT_AT, DAYS } = D, N = +process.argv[2] || 10, JOB = process.argv[3];
+const rng = seed => { let x = seed & 0x7fffffff; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; };
+const mods = {}, bots = {}; const need = async p => { mods[p] ||= await import(`../src/games/${p}/mode.js`); bots[p] ||= (await import(`./bots/${p}.js`)).makeBot; };
+async function play(sv, p, r) { // 1日ぶん。返り値: 勝ったか・分
+  const final = !p, place = p || 'kairou'; await need(place); const st = final ? 0 : D.nextStage(sv, p), kinds = final ? [] : FRUIT_AT[p][st], pend = []; let M = null;
+  const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(i) { if (D.gainFruit(sv, D.fruitId(p, st, i)) && M && M.refresh) M.refresh(effOf(sv)); }, choose: o => pend.push(o) };
+  M = mods[place].create(fakeCtx(), { stage: st, final, eff: effOf(sv), seed: Math.floor(r() * 1e9), have: kinds.map((k, i) => !!sv.fruits[D.fruitId(p, st, i)]), fruits: kinds, goal: '', alt: r() < 0.5 }, host);
+  const bot = bots[place](r, M); let f = 0; while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; }
+  return { win: M.over === 'win', min: f / 3600 };
+}
+// 行き先: この周で五つに間に合う順のうち、早く術が増えるもの。間に合わなくなったら術と段をかせぐ
+const copy = s => JSON.parse(JSON.stringify(s));
+function reach(sv, memo) { if (D.isFinal(sv)) return D.allLit(sv); const k = sv.day + JSON.stringify([sv.clear, sv.lit, Object.keys(sv.arts).sort()]); if (memo.has(k)) return memo.get(k); let ok = false; for (const p of PLACE_KEYS) { if (sv.lit[p] || !D.canEnter(sv, p)) continue; const t = copy(sv); const o = D.endDay(t, p, true); if (o.rewind) continue; if (reach(t, memo)) { ok = true; break; } } memo.set(k, ok); return ok; }
+function pickPlace(sv, r) { const memo = new Map(), open = PLACE_KEYS.filter(p => !sv.lit[p] && D.canEnter(sv, p)), good = open.filter(p => { const t = copy(sv), o = D.endDay(t, p, true); return !o.rewind && reach(t, memo); }), L = good.length ? good : open; const gives = L.filter(p => { const g = PLACES[p].stages[D.nextStage(sv, p)].give; return g && !sv.arts[g]; }), Q = gives.length ? gives : L.length ? L : PLACE_KEYS.filter(p => D.canEnter(sv, p)); return Q[Math.floor(r() * Q.length)]; }
+if (JOB) {
+  const r = rng(+JOB * 9973 + 17), sv = D.newSave(), log = []; let min = 0, tries = 0;
+  while (sv.loop <= 4) { if (D.isFinal(sv)) { const o = await play(sv, null, r); min += o.min; tries++; if (o.win || tries >= 12) break; continue; } const p = pickPlace(sv, r), l = sv.loop, d = sv.day, st = D.nextStage(sv, p), o = await play(sv, p, r); min += o.min; log.push([l, d, p, st, o.win ? 1 : 0, +o.min.toFixed(1)]); D.endDay(sv, p, o.win); }
+  console.log(JSON.stringify({ loop: sv.loop, final: D.isFinal(sv), tries, min, fruits: Object.keys(sv.fruits).length, log })); process.exit(0);
+}
+let nx = 0; const out = []; const run = async () => { while (nx < N) { const j = nx++; await new Promise(q => { const c = spawn(process.execPath, [process.argv[1], N, String(j + 1)]); let t = '', e = ''; c.stdout.on('data', x => t += x); c.stderr.on('data', x => e += x); c.on('close', k => { if (k) { console.log('NG', e.slice(0, 600)); process.exitCode = 1; } else out.push(JSON.parse(t)); q(); }); }); } };
+await Promise.all(Array.from({ length: Math.min(10, Math.max(2, os.cpus().length - 5)) }, run));
+const S = {}, first = out.map(o => o.log.filter(l => l[0] === 1)); for (const o of out) { console.log(`${o.loop}周目 ${o.final ? `最終夜 ${o.tries}回` : '届かず'}　${o.min.toFixed(0)}分　実${o.fruits}/30　`, o.log.map(l => `${l[1] === 1 && l[0] > 1 ? '｜' : ''}${{ shokudo: '食', kairou: '廊', koudou: '坑', niwa: '庭', horiba: '掘' }[l[2]]}${l[3] + 1}${l[4] ? '' : '×'}`).join(' ')); for (const l of o.log) { const k = `${l[2]}${l[3] + 1}`; S[k] ||= [0, 0]; S[k][0] += l[4]; S[k][1]++; } }
+console.log('1周目で届いた', out.filter(o => o.loop === 1 && o.final).length, '/', out.length, '　1周目に越えた段の平均', (first.reduce((a, l) => a + l.filter(x => x[4]).length, 0) / out.length).toFixed(1), '　段ごとの勝ち', Object.entries(S).sort().map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join('  '));

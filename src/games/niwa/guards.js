@@ -1,7 +1,8 @@
 // guards.js — 番人たち（ボタンの絵・タイトルにも使う）。足もとは t.y+6 あたり
 import { TOWERS } from './data.js';
-import { snap, css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke, puff } from '../../core/art.js';
+import { css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke, puff } from '../../core/art.js';
 
+const RS = 4, snap = v => Math.round(v * RS) / RS;
 const line = (g, c, w, ...p) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
 const two = (g, c, w, ...p) => { line(g, dark(c, 0.62), w + 0.9, ...p); line(g, css(c), w, ...p); };
 const leaf = (g, x, y, a, L, W, c) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.4, -W, L, 0); g.quadraticCurveTo(L * 0.4, W, 0, 0); g.closePath(); body(g, c, -W, W, { lw: 0.5 }); g.beginPath(); g.moveTo(L * 0.1, 0); g.lineTo(L * 0.85, 0); stroke(g, 'rgba(255,255,255,0.35)', 0.35); g.restore(); };

@@ -20,7 +20,7 @@ if (JOB) {
     const eff = JSON.parse(JSON.stringify(cfg.eff)), kinds = cfg.final ? [] : FRUIT_AT[place][cfg.stage], r = rng(i * 7 + 5), got = new Set(); let M = null; const pend = [];
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; if (M.refresh) M.refresh(eff); }, choose(o) { pend.push(o); } };
     M = mod.create(fakeCtx(), { ...cfg, eff, seed: 100 + i * 77, have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1 }, host); const bot = makeBot(r, M); let f = 0;
-    while (!M.over && f < 60 * 60 * 10) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (f % 600 === 0) { M.hud(); M.keys(); void M.hint; } }
+    while (!M.over && f < 60 * 60 * 10) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (f % 600 === 0) { M.hud(); M.keys(); void M.hint; } if (f % 97 === 0 && i === a) M.draw(); }
     out.push({ w: M.over === 'win' ? 1 : 0, to: M.over ? 0 : 1, f, fr: [...got], rest: M.bossRest, at: M.over === 'win' ? '' : M.over ? (M.where ? M.where() : '?') : '時間切れ' });
   }
   console.log(JSON.stringify(out)); process.exit(0);

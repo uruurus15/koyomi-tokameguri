@@ -1,0 +1,46 @@
+// bots/niwa.js — 庭守の庭を遊ぶ相手（鍵盤だけ。ときどき迷う、ふつうの腕前）
+import { K, posAt, spotCost, kaguraNeed, SLAM_R } from '../../src/games/niwa/sim.js';
+import { TOWERS, TOWER_KEYS, T, COLS, ROWS, OX, OY, upCost } from '../../src/games/niwa/data.js';
+import { B } from '../../src/core/input.js';
+const hyp = Math.hypot;
+export function makeBot(rng, M) {
+  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'up', 'up', 'hive', 'up', 'up', 'up', 'lens', 'up', 'up', 'up']; let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
+  // 道がよく見えるマス
+  function best(id) {
+    const R = TOWERS[id].range; let b = null, bv = -1;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (s.grid[r][c] !== 0) continue; const x = OX + c * T + 8, y = OY + r * T + 8; let n = 0; for (const p of s.paths) for (let d = 40; d < p.total; d += 12) { const q = posAt(p, d); if (hyp(q.x - x, q.y - y) < R) n += d < p.total * 0.8 ? 1 : 0.6; } for (const t of s.towers) if (t.id === id && hyp(t.x - x, t.y - y) < 46) n *= 0.6; n -= hyp(x - s.p.x, y - s.p.y) * 0.02; n *= 0.93 + rng() * 0.14; if (n > bv) { bv = n; b = { c, r, x, y }; } }
+    return b;
+  }
+  const go = (x, y, near) => { const p = s.p, dx = x - p.x, dy = y - p.y; if (hyp(dx, dy) < near) return 0; const a = Math.atan2(dy, dx); let b = 0; if (Math.cos(a) > 0.38) b |= B.R; if (Math.cos(a) < -0.38) b |= B.L; if (Math.sin(a) > 0.38) b |= B.D; if (Math.sin(a) < -0.38) b |= B.U; return b; };
+  return () => {
+    const p = s.p; let b = 0; think--; const press = k => { if (!(prev & k)) b |= k; };
+    const want = PLAN[pi], pressing = s.enemies.filter(e => e.d > s.paths[e.path].total * 0.62 && !e.under).length;
+    const danger = s.boss && !s.boss.dead && s.boss.act === 'tell';
+    if (danger && lag++ > 16) { const q = s.boss, d = hyp(p.x - q.x, p.y - q.y); if (q.id === 'slug' ? d < SLAM_R + 8 : true) { const a = q.id === 'slug' ? Math.atan2(p.y - q.y, p.x - q.x) : Math.atan2(p.y - q.y, p.x - q.x) + 1.57; b = go(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 2); if (s.eff.dash && p.dashCd <= 0 && q.at < 14) press(B.S); prev = b; return { b }; } } else if (!danger) lag = 0;
+    // 置く・育てる
+    if (want && pressing < 3 && !s.over) {
+      if (want === 'up') { if (!spot) { const c = s.towers.filter(t => t.lv < 3).sort((a, q) => upCost(a.id, a.lv) - upCost(q.id, q.lv) - (a.kills - q.kills) * 3)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; } }
+      else if (!spot && s.dew >= TOWERS[want].cost) spot = best(want);
+      if (spot) {
+        if (spot.up ? spot.up.lv !== spot.lv : s.grid[spot.r][spot.c] !== 0) { spot = null; pi++; }
+        else {
+          const i = TOWER_KEYS.indexOf(want); if (!spot.up && s.sel !== i) press(B.Q); const q = s.spot;
+          if (q && q.c === spot.c && q.r === spot.r) { if ((spot.up || s.sel === i) && s.dew >= spotCost(s)) press(B.B); } else { const m = go(spot.x, spot.y, 3); b |= m || [B.L, B.R, B.U, B.D][Math.floor(rng() * 4)]; }
+          spot.n = (spot.n || 0) + 1; if (spot.n > 600) { spot = null; } prev = b; return { b };
+        }
+      }
+    }
+    if (s.lives < s.maxLives - 4 && s.musubi > 0) press(B.E);
+    if (!s.calm && s.kagura >= kaguraNeed(s) && (s.enemies.length > 7 || s.boss)) press(B.J);
+    // 実
+    if (s.fruits.length) { const q = s.fruits[0]; b |= go(q.x, q.y, 2); prev = b; return { b }; }
+    if (s.calm && s.bush && s.wave >= 1) { const q = s.bush; b |= go(q.x, q.y, 20); if (hyp(q.x - p.x, q.y - p.y) < 26) press(B.A); prev = b; return { b }; }
+    // 斬る相手: 灯に近い虫。金のチョウは先に
+    if (think <= 0 || !tgt || tgt.dead) { think = 24 + rng() * 24; tgt = null; let bv = -1e9; for (const e of s.enemies) { if (e.under) continue; const rest = s.paths[e.path].total - e.d, v = -hyp(e.x - p.x, e.y - p.y) - rest * 0.35 + (e.id === 'gold' ? 260 : 0) + (e.boss ? 60 : 0); if (v > bv) { bv = v; tgt = e; } } }
+    if (tgt) {
+      const d = hyp(tgt.x - p.x, tgt.y - p.y) - tgt.r; b |= go(tgt.x, tgt.y, 14 + tgt.r); if (d < 24) b |= B.A; if (d < 90 && s.fire > 0 && rng() < 0.03) press(B.F); if (d > 90 && s.eff.dash && p.dashCd <= 0) press(B.S);
+    } else if (s.drops.length) { const q = s.drops[0]; b |= go(q.x, q.y, 4); } else { const e = posAt(s.paths[0], s.paths[0].total * 0.45); b |= go(e.x, e.y, 20); }
+    if (s.calm && s.wave > 0 && !s.fruits.length && (!want || s.dew < 45)) press(B.J);
+    prev = b; return { b };
+  };
+}

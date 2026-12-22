@@ -1,7 +1,8 @@
 // bugs.js — 虫たち（真上から見た絵。前が +x）。中心と向きは sim のまま
 import { HOP_P, HOP_L } from './sim.js';
-import { SS, snap, css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke } from '../../core/art.js';
+import { css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke } from '../../core/art.js';
 
+const RS = 4, snap = v => Math.round(v * RS) / RS;
 const TAU = 6.2832, INK = '#2a1a14';
 const line = (g, c, w, ...p) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
 function legs(g, xs, r, len, f, c, w = 0.9, sp = 4) { xs.forEach((x, i) => { for (const s of [-1, 1]) { const q = Math.sin(f * sp * 0.174533 + i * 2.1 + (s > 0 ? 3.14 : 0)) * 1.3, bx = (i - (xs.length - 1) / 2) * 1.1; line(g, c, w, x, s * r * 0.6, x + bx * 0.5 + q * 0.6, s * (r + len * 0.5), x + bx + q, s * (r + len)); } }); }
@@ -16,7 +17,7 @@ const LOOP = 36, W1 = TAU / LOOP, cache = new Map(), R0 = 24;
 export function drawBug(g, e, frame, P) {
   if (e.boss || e.fly && e.id === 'batta') return paint(g, e, frame, P);
   const ph = Math.floor((((frame + (e.wob || 0)) % LOOP + LOOP) % LOOP) / 2), w = e.flash > 0, key = e.id + ph + (w ? 'w' : '') + (e.under ? 'u' : e.curl > 0 ? 'c' : '');
-  let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * SS; const c = m.getContext('2d'); c.scale(SS, SS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
+  let m = cache.get(key); if (!m) { m = document.createElement('canvas'); m.width = m.height = R0 * 2 * RS; const c = m.getContext('2d'); c.scale(RS, RS); c.translate(R0, R0); paint(c, { id: e.id, x: 0, y: 0, r: e.r, fly: true, under: e.under, curl: e.curl, flash: e.flash, ang: 0, wob: 0 }, ph * 2, null); cache.set(key, m); }
   const X = snap(e.x), Y = snap(e.y); if (!e.fly) shadow(g, X + 0.6, Y + e.r * 0.62, e.r * 1.5, e.r * 0.72, 0.42);
   if (e.id === 'gold') { glow(g, X, Y, 19, '#ffd84a', 0.75); if (frame % 4 === 0) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: 0.3, life: 26, color: '#ffe070', size: 1.4, add: true }); }
   if (e.id === 'tento' && ((e.hT || 0) % 240) > 210) glow(g, X, Y, 19, '#7cff9a', 0.9);

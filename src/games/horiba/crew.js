@@ -1,5 +1,6 @@
 // crew.js — 掘り場のもぐらたち・地中の生き物・休み処と湯・鐘・飾り
 import { css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, eye, stroke, flame } from '../../core/art.js';
+import { gem } from './soil.js';
 
 const line = (g, c, w, ...p) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
 const FUR = '#7a5644', PINK = '#ff9e94';
