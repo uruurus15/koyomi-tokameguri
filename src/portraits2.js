@@ -207,6 +207,33 @@ export const ART2 = {
     if (!diz) for (let i = 0; i < 6; i++) { const t = (f * 0.007 + i / 6) % 1, r = 3 + i % 3 * 2; g.save(); g.globalAlpha = 0.85 * (1 - t); oval(g, S(i * 2.2) * 26 + S(f * 0.04 + i) * 5, 66 - t * 150, r); stroke(g, '#d8f6ff', 1.5); oval(g, S(i * 2.2) * 26 + S(f * 0.04 + i) * 5 - r * 0.3, 66 - t * 150 - r * 0.4, r * 0.25); g.fillStyle = '#fff'; g.fill(); g.restore(); }
     mote(g, f, 7, '#8af0c8', 100);
   },
+  // ---------- やまびこ蝙蝠（v: fold は羽をたたんだ姿・sing は歌う・diz は目を回した） ----------
+  komori(g, f, k = {}) {
+    const v = k.v || '', fold = v === 'fold', sing = v === 'sing', diz = v === 'diz', b = S(f * 0.07) * 2, FUR = '#6a54a6', DK = '#42336e', MEM = '#8a4a8e', IN = '#f0a0b8', fl = fold ? 0 : diz ? -0.35 : S(f * 0.13) * 0.3; if (!diz) add(g, () => glow(g, 0, -10, 120, sing ? '#ff9ad8' : '#8a6aff', sing ? 0.4 : 0.26));
+    // 羽（ひろげた姿）: 骨三本のあいだに膜を張る
+    if (!fold) both(g, () => { g.save(); g.translate(24, -4 + b); g.rotate(diz ? 0.55 : -fl * 0.6); g.scale(1, 1 - fl * 0.35);
+      form(g, () => { g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(20, -44, 48, -54); g.quadraticCurveTo(70, -40, 78, 2); g.quadraticCurveTo(66, -4, 60, 24); g.quadraticCurveTo(46, 10, 36, 36); g.quadraticCurveTo(24, 20, 2, 34); g.closePath(); }, MEM, [0, -54, 78, 36], { hi: 0.42, lo: 0.46, lw: 2.6, rw: 3.4, tex: () => { for (const [x, y] of [[78, 2], [60, 24], [36, 36]]) line(g, 'rgba(255,190,230,0.32)', 6, 46, -48, (46 + x) / 2 + 3, (y - 48) / 2, x, y); } });
+      for (const [x, y] of [[76, 1], [58, 21], [35, 33]]) limb(g, DK, [47, -52, (47 + x) / 2 + 5, (y - 52) / 2, x, y], 2.8, 1.2, { lw: 1.4 }); limb(g, FUR, [0, -4, 20, -36, 48, -53], 6.4, 3.4, { lw: 2.2 }); Y(g, '#f4e6c4', [45, -54, 47, -68, 53, -55], { lw: 1.4, rim: 0 }); g.restore(); });
+    // 足
+    both(g, () => { limb(g, DK, [13, 58 + b, 17, 74, 15, 86], 5, 3.6, { lw: 2 }); for (let i = -1; i < 2; i++) limb(g, '#f0dcb0', [15 + i * 3, 86, 15 + i * 7, 92, 14 + i * 9, 97], 2.6, 1, { lw: 1.3 }); });
+    // 毛むくじゃらの胴
+    form(g, () => { g.beginPath(); const n = 26; for (let i = 0; i <= n; i++) { const a = i / n * TAU - 1.57, z = i % 2 ? 1.07 : 0.98, x = C(a) * 36 * z, y = 24 + b + S(a) * 43 * z; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }, FUR, [-36, -20, 36, 68], { hi: 0.5, lo: 0.44, lw: 2.6, rw: 3.8, tex: () => { g.fillStyle = 'rgba(214,190,255,0.7)'; oval(g, 0, 34 + b, 21, 29); g.fill(); for (let i = 0; i < 9; i++) line(g, 'rgba(90,64,150,0.5)', 1.6, -13 + (i % 3) * 13, 20 + b + Math.floor(i / 3) * 13, -10 + (i % 3) * 13, 25 + b + Math.floor(i / 3) * 13, -7 + (i % 3) * 13, 20 + b + Math.floor(i / 3) * 13); } });
+    if (fold) both(g, q => { form(g, () => { g.beginPath(); g.moveTo(40, -22 + b); g.quadraticCurveTo(58, 20, 34, 74 + b); g.quadraticCurveTo(20, 66, 12, 76 + b); g.quadraticCurveTo(4, 60, -7, 64 + b); g.quadraticCurveTo(-3, 16, 14, -14 + b); g.closePath(); }, q ? MEM : '#7c4082', [-7, -22, 58, 76], { hi: 0.42, lo: 0.46, lw: 2.6, rw: 3.4 }); limb(g, DK, [36, -16 + b, 30, 26, 33, 70 + b], 2.8, 1.4, { lw: 1.4 }); limb(g, DK, [34, -16 + b, 16, 24, 12, 70 + b], 2.8, 1.4, { lw: 1.4 }); Y(g, '#f4e6c4', [34, -18 + b, 42, -30 + b, 43, -14 + b], { lw: 1.4, rim: 0 }); });
+    // ふわふわの襟と、のど自慢の小鐘
+    for (let i = 0; i < 9; i++) { const t = i / 8 * 2 - 1; O(g, i % 2 ? '#fff2d4' : '#f2dcae', t * 30, -11 + b + (1 - t * t) * 9, 9.4, 8.4, 0, { lw: 1.8, hi: 0.6, lo: 0.25, rim: 0.3 }); }
+    g.save(); g.translate(0, 6 + b); g.rotate(S(f * 0.1) * 0.12); B(g, '#ffc83c', [-5, 0, -9, 13, -13, 20, 0, 23, 13, 20, 9, 13, 5, 0], { lw: 1.9, hi: 0.65 }); line(g, '#a86a10', 1.6, -9, 14, 0, 16, 9, 14); O(g, '#8a4a10', 0, 23, 4, 3.6, 0, { lw: 1.3, rim: 0 }); O(g, '#c84a5a', 0, -1, 6, 3.6, 0, { lw: 1.4, rim: 0 }); g.restore();
+    // 耳
+    const hy = -40 + b * 1.1; both(g, q => { const e = S(f * 0.09 + q) * 3 + (sing ? 6 : 0); g.save(); g.translate(20, hy - 16); g.rotate((diz ? 0.75 : 0.2) + e * 0.012); B(g, FUR, [-14, 8, -13, -18, 2, -46, 18, -20, 17, 8], { lw: 2.5, hi: 0.5 }); B(g, IN, [-7, 4, -7, -16, 2, -34, 11, -16, 10, 4], { lw: 1.4, hi: 0.5, lo: 0.3 }); g.restore(); });
+    // 頭
+    form(g, () => { g.beginPath(); g.ellipse(0, hy, 38, 30, 0, 0, TAU); g.closePath(); }, FUR, [-38, hy - 30, 38, hy + 30], { hi: 0.56, lo: 0.4, lw: 2.8, rw: 4 }); B(g, '#e6d6ff', [-27, hy + 4, -19, hy - 11, 0, hy - 5, 19, hy - 11, 27, hy + 4, 18, hy + 20, 0, hy + 24, -18, hy + 20], { lw: 1.6, hi: 0.4, lo: 0.2 }); for (const [x, a] of [[-5, -0.4], [1, 0], [7, 0.4]]) { g.save(); g.translate(x, hy - 28); g.rotate(a); B(g, DK, [-4, 5, -1, -11, 5, 5], { lw: 1.5 }); g.restore(); }
+    B(g, '#c86a8e', [-6, hy + 2, 0, hy - 3, 6, hy + 2, 3, hy + 6, -3, hy + 6], { lw: 1.5, hi: 0.5 }); g.fillStyle = 'rgba(255,110,150,0.45)'; for (const s of [-1, 1]) { oval(g, s * 22, hy + 9, 6, 3.6); g.fill(); }
+    if (diz) both(g, () => { g.beginPath(); for (let i = 0; i < 26; i++) { const a = i * 0.5 + f * 0.12, r = i * 0.24; g[i ? 'lineTo' : 'moveTo'](14 + C(a) * r, hy - 2 + S(a) * r); } stroke(g, '#2a1a44', 1.8); });
+    else if (sing) both(g, () => { g.beginPath(); g.arc(14, hy + 1, 6, 3.5, 5.95); stroke(g, '#2a1a44', 2.6); line(g, '#42336e', 2.4, 7, hy - 12, 14, hy - 15, 21, hy - 11); });
+    else { both(g, () => { O(g, '#ffe080', 14, hy - 2, 6.2, 5.4, 0, { lw: 1.8, hi: 0.5, rim: 0 }); O(g, '#2a1430', 13.4, hy - 1.6, 2.6, 3.8, 0, { lw: 0.4, hi: 0.1, rim: 0 }); line(g, '#2a1a44', 3, 6, hy - 6, 14, hy - 9.4, 22, hy - 5); }); for (const x of [-15, 12]) { g.fillStyle = '#fff'; oval(g, x, hy - 3.4, 1.4); g.fill(); } }
+    if (sing) { const o = 8 + S(f * 0.35) * 2; O(g, '#7a1c3a', 0, hy + 16, 9, o, 0, { lw: 1.9, rim: 0 }); O(g, '#ff8aa0', 0, hy + 16 + o * 0.45, 5.4, o * 0.4, 0, { lw: 0, rim: 0 }); both(g, () => Y(g, '#ffffff', [3, hy + 17 - o * 0.9, 7, hy + 17 - o * 0.7, 5, hy + 15], { lw: 0.9, rim: 0 })); for (let i = 0; i < 3; i++) { const t = (f * 0.012 + i / 3) % 1, x = (i % 2 ? -1 : 1) * (44 + t * 30), y = hy - 6 - t * 34; g.save(); g.globalAlpha = Math.min(1, (1 - t) * 2); O(g, '#ffd0ee', x, y, 5, 3.8, -0.4, { lw: 1.4, rim: 0 }); line(g, '#ffd0ee', 2.4, x + 4, y - 1, x + 5, y - 10, x + 5, y - 18); line(g, '#ffd0ee', 2.4, x + 5, y - 18, x + 10, y - 15, x + 11, y - 10); g.restore(); } }
+    else { g.beginPath(); g.moveTo(-9, hy + 12); g.quadraticCurveTo(0, hy + (diz ? 9 : 18), 9, hy + 12); stroke(g, '#5a2a50', 2); if (!diz) both(g, () => Y(g, '#ffffff', [4, hy + 13.6, 8, hy + 12.6, 6.6, hy + 19], { lw: 1, rim: 0 })); }
+    mote(g, f, 7, '#d0b0ff', 105);
+  },
   // ---------- 蓑かぶりの浪人虫（v: bare は蓑をはがされた姿） ----------
   mino(g, f, k = {}) {
     const bare = k.v === 'bare', b = S(f * (bare ? 0.16 : 0.05)) * (bare ? 2.4 : 1.8), HD = '#8a5a3c', HL = '#e8c090', BD = '#cfe08a', ST = ['#d8b058', '#c0943c', '#e6c674', '#a87c34'];

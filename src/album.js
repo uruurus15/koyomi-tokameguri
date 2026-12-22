@@ -12,7 +12,7 @@ import { SIGHTS, URA, uraCount, sightOf, SIGHT_N, hasSight, sightCount, sightPic
 import { keyName } from './core/input.js';
 import { newHero, drawHero, setWear } from './hero.js';
 
-const PAIR = { mino: 'slug', sansho: 'golem', worm: 'yado', yado: 'worm', kama: 'queen', moth: 'beetle', shade: 'eater', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
+const PAIR = { komori: 'mukade', mino: 'slug', sansho: 'golem', worm: 'yado', yado: 'worm', kama: 'queen', moth: 'beetle', shade: 'eater', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
 // 記録がつく前の保存では、越えた段の主（一人だけの段）をしずめたことにして読む
 export function foeOf(sv, id) {
   const q = (sv.foes || {})[id], b = BOSSES[id]; if (q && q.won) return q; const past = b.place === 'final' ? sv.won : !PAIR[id] && (sv.clear[b.place] > b.st || sv.lit[b.place]);
@@ -20,7 +20,7 @@ export function foeOf(sv, id) {
 }
 export const foeCount = sv => BOSS_KEYS.filter(id => foeOf(sv, id).won).length;
 // 二人のどちらかが出る段で、まだしずめていない方を先に。どちらも同じなら半々
-export function pickAlt(sv, st, place = 'kairou', map = 0) { if (place === 'koudou' && st === 1 && map && foeOf(sv, 'golem').won) return true; if (place !== 'kairou') { const q = { niwa0: ['slug', 'mino'], niwa1: ['queen', 'kama'], koudou0: ['beetle', 'moth'], koudou1: ['golem', 'sansho'], koudou2: ['eater', 'shade'], horiba0: ['worm', 'yado'] }[place + st]; return !!(q && foeOf(sv, q[0]).won && (!foeOf(sv, q[1]).won || Math.random() < 0.5)); } const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
+export function pickAlt(sv, st, place = 'kairou', map = 0) { if (place === 'koudou' && st === 1 && map && foeOf(sv, 'golem').won) return true; if (place !== 'kairou') { const q = { niwa0: ['slug', 'mino'], niwa1: ['queen', 'kama'], koudou0: ['beetle', 'moth'], koudou1: ['golem', 'sansho'], koudou2: ['eater', 'shade'], horiba0: ['worm', 'yado'], horiba1: ['mukade', 'komori'] }[place + st]; return !!(q && foeOf(sv, q[0]).won && (!foeOf(sv, q[1]).won || Math.random() < 0.5)); } const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
 
 let sel = 'beetle';
 const placeName = b => (b.place === 'final' ? '奥の院' : `${PLACES[b.place].short}　${PLACES[b.place].stages[b.st].name}`);
