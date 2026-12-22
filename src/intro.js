@@ -2,15 +2,19 @@
 import { glow, poly, rr, stroke, lite, dark, clamp01 } from './core/art.js';
 import { SERIF } from './hud.js';
 import { BOSSES } from './foes.js';
+import { drawHero, newHero } from './hero.js';
+import { FOE_WORDS, WORD_KIND } from './foewords.js';
 import { BOSS_ART } from './portraits2.js';
 
 const VW = 480, VH = 270;
 const out = k => 1 - (1 - k) ** 3, back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2, seg = (t, a, b) => clamp01((t - a) / (b - a));
 const IN = 26, BAND = 34; // 寄りおわる・帯がひらく
-let it = null, seal = null;
+let it = null, seal = null, H = null;
+const MOOD = { back: 'fierce', re: 'fierce', old: 'happy', oni: 'fierce' };
 
 export const introOn = () => !!it;
-export function startIntro(o, again) { const F = BOSSES[o.id]; if (!F) return false; it = { ...o, F, t: 0, len: again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again }; return true; }
+// kind: first 初めて / back・re・old・oni 再会のひとこと / '' 短い登場。oni は鬼の段の色
+export function startIntro(o, kind = 'first', oni = false) { const F = BOSSES[o.id]; if (!F) return false; const again = kind !== 'first', word = again && kind ? FOE_WORDS[o.id][kind] : ''; it = { ...o, F, t: 0, len: word ? 150 : again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again, kind, oni, say: again ? word : F.say }; return true; }
 // 体力が半分を切ったときの、目元の大写し
 export function startCut(o) { const F = BOSSES[o.id]; if (F) it = { ...o, F, t: 0, len: 74, cut: true }; }
 export function skipIntro() { if (it && it.calm) { if (it.t > 26 && it.t < it.len - 14) it.t = it.len - 14; return; } if (it && it.cut) { if (it.t > 16 && it.t < it.len - 9) it.t = it.len - 9; return; } if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }
@@ -45,24 +49,34 @@ export function drawIntro(g) {
     g.save(); g.translate(338, 138); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832 + (i * 7 % 5) * 0.03 + t * 0.002, w = 0.02 + (i * 13 % 7) * 0.006, r0 = 78 + (i * 29 % 40) + Math.sin(t * 0.2 + i) * 6; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a - w) * 420, Math.sin(a - w) * 420); g.lineTo(Math.cos(a + w) * 420, Math.sin(a + w) * 420); g.closePath(); g.fillStyle = F.c; g.globalAlpha = 0.16 + 0.1 * (i % 3); g.fill(); } g.globalAlpha = 1; glow(g, 0, 0, 150, F.c, 0.5); g.restore();
     // 走る横すじ
     g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const x = ((i * 97 - t * (5 + i % 4 * 2.4)) % 620 + 620) % 620 - 70, y = 52 + i * 11.3; g.globalAlpha = 0.12 + (i % 3) * 0.06; g.fillStyle = lite(F.c, 0.5); poly(g, [x, y, x + 60 + i % 5 * 20, y - 6 - i % 3, x + 60 + i % 5 * 20, y - 5 - i % 3]); g.fill(); } g.restore();
+    if (it.oni) oniFire(g, t, my, h, sl, 1 - close);
     // 帯のふち
     for (const q of [-1, 1]) { g.beginPath(); g.moveTo(-10, my + q * h + sl * 1); g.lineTo(VW + 10, my + q * h - sl); stroke(g, lite(F.c, 0.55), 1.4); }
     // 立ち姿
     const p = back(seg(t, IN + 3, IN + 19)), drift = u * 0.05; g.save(); g.globalAlpha = seg(t, IN + 3, IN + 9) * (1 - close); g.translate(344 + (1 - p) * 190 - drift + close * 60, 146 + (F.y || 0) + Math.sin(t * 0.04) * 1.2); const z = (1.2 + u * 0.0005) * (F.z || 1); g.scale(z, z); BOSS_ART[it.id](g, t + 40, {}); g.restore();
+    // 向かいあう、こよみ（ひとことのある再会だけ）
+    if (it.again && it.say) { const a = back(seg(t, IN + 6, IN + 22)), x = 62 - (1 - a) * 170 + drift - close * 60; H ||= newHero(); g.save(); g.globalAlpha = seg(t, IN + 6, IN + 12) * (1 - close); glow(g, x, 158, 74, it.oni ? '#ff6a3c' : '#ffb060', 0.34); drawHero(g, H, { x, y: 229, scale: 3.7, f: t, cx: 0.85, sy: 0.5, mood: MOOD[it.kind], happy: it.kind === 'old', alpha: 1, every: 1 }); g.restore(); }
     // 名
     const n = [...F.name].length, px = Math.min(36, 150 / n), gap = px * 1.08, y0 = 128 - (n - 1) * gap / 2, st = it.again ? 1 : 3; g.save(); g.globalAlpha = 1 - close; g.translate(-close * 50, 0);
     vtext(g, F.name, 150, y0, px, gap, '#fffaf0', dark(F.d, 0.3), IN + 8, st, t); vtext(g, F.sub, 191, 62, 10.4, 12, lite(F.c, 0.55), dark(F.d, 0.3), IN + 14, 1, t);
     { const k = out(seg(t, IN + 10, IN + 34)); g.fillStyle = F.c; g.fillRect(173.4, 52, 0.9, 172 * k); }
     // 角印
-    { const k = seg(t, IN + 12 + n * st, IN + 20 + n * st); if (k) { g.save(); g.translate(191, 205); g.rotate(-0.06); g.scale(1.8 - 0.8 * out(k), 1.8 - 0.8 * out(k)); g.globalAlpha *= k; rr(g, -10, -10, 20, 20, 2.4); g.fillStyle = '#c42a22'; g.fill(); stroke(g, '#ffd8c0', 0.8); g.font = `800 14px ${SERIF}`; g.textAlign = 'center'; g.fillStyle = '#fff0e0'; g.fillText('主', 0, 5); g.restore(); } }
+    { const k = seg(t, IN + 12 + n * st, IN + 20 + n * st); if (k) { g.save(); g.translate(191, 205); g.rotate(-0.06); g.scale(1.8 - 0.8 * out(k), 1.8 - 0.8 * out(k)); g.globalAlpha *= k; rr(g, -10, -10, 20, 20, 2.4); g.fillStyle = '#c42a22'; g.fill(); stroke(g, '#ffd8c0', 0.8); g.font = `800 14px ${SERIF}`; g.textAlign = 'center'; g.fillStyle = '#fff0e0'; g.fillText(it.oni ? '鬼' : '主', 0, 5); g.restore(); } }
     // ひとこと
-    if (!it.again) { const k = out(seg(t, IN + 40, IN + 56)); if (k) { g.globalAlpha = k * (1 - close); g.font = `700 9.6px ${SERIF}`; g.textAlign = 'left'; const w = g.measureText(F.say).width; g.fillStyle = 'rgba(8,4,12,0.72)'; poly(g, [16, 224, 34 + w, 224 - w * 0.0, 26 + w, 241, 8, 241]); g.fill(); g.fillStyle = '#fff4e0'; g.fillText(F.say, 20 + (1 - k) * 10, 236); } }
+    if (it.say) { const a0 = it.again ? 22 : 40, k = out(seg(t, IN + a0, IN + a0 + 16)); if (k) { g.globalAlpha = k * (1 - close); g.font = `700 9.6px ${SERIF}`; g.textAlign = 'left'; const tag = it.again ? WORD_KIND[it.kind] : '', tw = tag ? tag.length * 8 + 12 : 0, w = g.measureText(it.say).width + tw; g.fillStyle = 'rgba(8,4,12,0.72)'; poly(g, [16, 224, 34 + w, 224 - w * 0.0, 26 + w, 241, 8, 241]); g.fill(); const x0 = 20 + (1 - k) * 10; if (tag) { g.fillStyle = it.oni ? '#c42a22' : dark(F.c, 0.35); rr(g, x0 - 2, 227, tw - 6, 11.4, 2.4); g.fill(); g.font = `800 7.6px ${SERIF}`; g.fillStyle = '#fff4e0'; g.fillText(tag, x0 + 1.4, 235.6); g.font = `700 9.6px ${SERIF}`; } g.fillStyle = '#fff4e0'; g.fillText(it.say, x0 + tw, 236); } }
     g.restore();
     // 出だしの白い光
     const fl = 1 - seg(t, IN, IN + 9); if (fl > 0 && t >= IN) { g.globalAlpha = fl * 0.75; g.fillStyle = '#fff'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   }
   // 上下の帯
   g.fillStyle = '#08040c'; if (bar > 0) { g.fillRect(0, 0, VW, bar * 0.8); g.fillRect(0, VH - bar * 0.8, VW, bar); }
+  g.restore();
+}
+
+// 鬼の段: 帯の上下から赤い火がのぼる
+function oniFire(g, t, my, h, sl, al) {
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const q of [-1, 1]) for (let i = 0; i < 26; i++) { const x = i * 20 - 10, y = my + q * h + sl * (1 - x / VW * 2), k = 0.5 + 0.5 * Math.sin(t * 0.17 + i * 2.1 + q), len = (13 + (i * 37 % 17)) * (0.65 + 0.5 * k), w = 8 + i % 3 * 2.5; for (const [c, s, a] of [['#d8201a', 1, 0.5], ['#ff7a2c', 0.62, 0.6], ['#ffe08a', 0.3, 0.6]]) { g.globalAlpha = a * al; g.fillStyle = c; const tx = x + Math.sin(t * 0.12 + i) * 6, ty = y - len * s * 1.6; g.beginPath(); g.moveTo(x - w * s, y); g.bezierCurveTo(x - w * s * 1.5, y - len * s * 0.7, x + w * s * 0.1, y - len * s * 0.8, tx, ty); g.bezierCurveTo(tx + w * s * 0.1, y - len * s * 0.95, x + w * s * 1.7, y - len * s * 0.6, x + w * s, y); g.quadraticCurveTo(x, y + 6 * s, x - w * s, y); g.fill(); } }
+  for (let i = 0; i < 22; i++) { const p = ((t * (0.7 + i % 4 * 0.25) + i * 31) % 120) / 120; g.globalAlpha = (1 - p) * 0.8 * al; g.fillStyle = i % 3 ? '#ff8a3c' : '#ffe08a'; g.beginPath(); g.arc((i * 83 + Math.sin(t * 0.05 + i) * 9) % VW, my + h * 1.05 - p * h * 2.3, 0.8 + i % 3 * 0.5, 0, 6.3); g.fill(); }
   g.restore();
 }
 

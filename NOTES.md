@@ -159,3 +159,4 @@
    - 四季を場所の中へ: main が enter で setSeason。庭は `garden.js` の themeOf（色・落ち葉・雪・木の替え）、回廊は外の部屋（竹林・墓）だけ `trim.js` で縁と床の色。道・当たり・番人を置ける所は変えない。
    - 花まる `src/fests.js` / 目あて `src/festgoals.js`（ここだけ直せば五か所と帳面が変わる）。十の段×3＝30、25で花火の衣。tests/fests.mjs。
    - 残る候補: 掘り場と坑道の入口あたりの季節、主の二度目からのせりふ、食堂の客の新顔。
+   - 2026.12.23f: 主の再会のひとこと `src/foewords.js`（first/back/re/old/oni を wordFor が選ぶ。sv.foes[id].heard に残り、もののけ帖に出る）。鬼の段は角印が「鬼」で赤い火。こよみと向かいあう構図は intro.js。tests/foewords.mjs
