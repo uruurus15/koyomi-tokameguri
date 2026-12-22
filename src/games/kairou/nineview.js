@@ -28,12 +28,12 @@ export function drawFox(g, q, f) {
 // こよみの大写し: 画面を斜めに横切る帯。字は右
 const HC = newHero(); const T0 = 32;
 export const CUT_T = T0;
-export function nineCut(g, v, f, SERIF) {
+export function nineCut(g, v, f, SERIF, text = '九尾の舞') {
   if (v >= T0) return; const op = out(seg(v, 0, 7)), cl = out(seg(v, T0 - 7, T0)), h = 45 * op * (1 - cl), my = 132, sl = 15; g.save(); g.globalAlpha = 0.5 * seg(v, 0, 5) * (1 - cl); g.fillStyle = '#04081c'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; if (h < 0.5) { g.restore(); return; }
   const P = q => poly(g, [-10, my - q + sl, VW + 10, my - q - sl, VW + 10, my + q - sl, -10, my + q + sl]); g.save(); P(h + 2.6); g.fillStyle = '#ffe2a0'; g.fill(); P(h); const q = g.createLinearGradient(0, 0, VW, 0); q.addColorStop(0, '#12245c'); q.addColorStop(0.5, '#2c62c0'); q.addColorStop(1, '#0e1a48'); g.fillStyle = q; g.fill(); g.clip();
   g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const x = VW - ((i * 83 + v * (15 + i % 4 * 6)) % 700) + 100, y = 76 + i * 4.5; g.globalAlpha = 0.16 + (i % 3) * 0.1; g.fillStyle = i % 3 ? '#6ab8ff' : '#fff0c0'; g.fillRect(x, y - (x - 240) * 0.0625, 80 + i % 5 * 26, 0.8 + i % 3 * 0.5); }
   for (let i = 0; i < 9; i++) { const k = (v * 0.03 + i / 9) % 1; g.globalAlpha = 0.8 * (1 - k); flame(g, 20 + i * 54 + h2(i, 1) * 20, my + 60 - k * 70, 10, 20, f + i * 7, ['#2a7ae0', '#7cc8ff', '#ffffff']); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const s = out(seg(v, 3, 12)); g.save(); glow(g, 150, my, 80, '#ffd8a0', 0.5); drawHero(g, HC, { x: 150 - (1 - s) * 90 + v * 0.25, y: 244, scale: 7.4, f, cx: 0.6, sy: 0.8, mood: 'happy', happy: true, staff: false, every: 1 }); g.restore();
-  g.font = `900 34px ${SERIF}`; g.textAlign = 'center'; const N = [...'九尾の舞']; N.forEach((c, i) => { const k = out(seg(v, 6 + i * 2, 13 + i * 2)); if (!k) return; g.save(); g.globalAlpha = k; g.translate(276 + i * 42, my + 10 - (i - 1) * 2.4); g.scale(2 - k, 2 - k); g.lineJoin = 'round'; g.strokeStyle = '#0a1438'; g.lineWidth = 6; g.strokeText(c, 0, 0); g.fillStyle = '#fffaf0'; g.fillText(c, 0, 0); g.restore(); });
+  g.font = `900 34px ${SERIF}`; g.textAlign = 'center'; const N = [...text], n0 = 339 - (N.length - 1) * 21; N.forEach((c, i) => { const k = out(seg(v, 6 + i * 2, 13 + i * 2)); if (!k) return; g.save(); g.globalAlpha = k; g.translate(n0 + i * 42, my + 10 - (i - 1) * 2.4); g.scale(2 - k, 2 - k); g.lineJoin = 'round'; g.strokeStyle = '#0a1438'; g.lineWidth = 6; g.strokeText(c, 0, 0); g.fillStyle = '#fffaf0'; g.fillText(c, 0, 0); g.restore(); });
   g.restore(); g.restore();
 }

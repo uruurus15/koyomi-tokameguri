@@ -41,7 +41,7 @@ function inWarn(w, x, y, pad = 8) {
 }
 
 const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['ATK', 'A'], ['SP', 'B'], ['DASH', 'S'], ['CAST', 'F'], ['EAT', 'E'], ['NINE', 'Q']]) if (k & K[a]) b |= B[q]; return b; };
-export function makeBot(rand) { const bot = native(rand); return M => { const o = bot(M.s); return { b: toB(o.inp), aim: o.aim }; }; }
+export function makeBot(rand) { const bot = native(rand); let hd = 0; return M => { if (M.s.clash) return { b: ++hd % 11 < 4 ? B.A : 0, aim: null }; const o = bot(M.s); return { b: toB(o.inp), aim: o.aim }; }; }
 function native(rand) {
   const m = { stuck: 0, lx: 0, ly: 0, push: 0, pang: 0, door: null, roomRef: null, f: 0 };
   return function bot(s) {

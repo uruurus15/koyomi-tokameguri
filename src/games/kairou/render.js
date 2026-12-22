@@ -7,6 +7,7 @@ import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getGround, groundLive, dressOf, wetAt } from './ground.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
+import { clashBack, clashFront, LAMPS5 } from './clashview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 
@@ -114,6 +115,9 @@ export function createRenderer(ctx) {
       case 'giveBack': P({ x: e.x, y: e.y, ring: true, life: 12, size: 4, color: '#bfe8ff', grow: 1.8, add: true }); burst(e.x, e.y, 7, '#8fd0ff', 2.2, 16, 2, true); break;
       case 'foxPop': P({ x: e.x, y: e.y, ring: true, life: e.big ? 18 : 12, size: e.big ? 7 : 4, color: '#9fd8ff', grow: e.big ? 2.2 : 1.5, add: true }); burst(e.x, e.y, e.big ? 16 : 8, '#8fd0ff', e.big ? 3 : 2, 20, 2, true); break;
       case 'tailsFull': P({ x: e.x, y: e.y, ring: true, life: 26, size: 8, color: '#ffd890', grow: 1.8, add: true }); for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.36; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 2, vy: Math.sin(a) * 2, life: 30, size: 2, color: '#8fd0ff', add: true }); } break;
+      case 'clash': for (const r of [2.4, 3.8]) P({ x: e.x, y: e.y, ring: true, life: 34, size: 14, color: '#a8c4ff', grow: r, add: true }); break;
+      case 'clashLamp': { const [, col, x, y] = LAMPS5[e.i]; P({ x, y, ring: true, life: 24, size: 8, color: col, grow: 2.4, add: true }); burst(x, y, 20, col, 3, 30, 2, true); break; }
+      case 'clashWin': finFlash = 16; for (const r of [3, 4.6, 6.4]) P({ x: e.x, y: e.y, ring: true, life: 44, size: 16, color: r > 5 ? '#ffffff' : '#ffd070', grow: r, add: true }); for (const [, col] of LAMPS5) burst(e.x, e.y, 26, col, 4.6, 60, 2, true); break;
       case 'nine': nineV = 0; for (const r of [2.4, 3.6]) P({ x: e.x, y: e.y, ring: true, life: 30, size: 12, color: r > 3 ? '#6ab4ff' : '#fff0c0', grow: r, add: true }); burst(e.x, e.y, 30, '#8fd0ff', 3.4, 34, 2, true); break;
     }
   }
@@ -169,14 +173,14 @@ export function createRenderer(ctx) {
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
-    list.sort((a, b) => a.y - b.y);
+    list.sort((a, b) => a.y - b.y); if (s.clash) { clashBack(ctx, s, frame); list.length = 0; list.push({ y: 0, f: () => drawEnemy(s.boss, s) }, { y: 1, f: () => drawPlayer(s) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f();
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
     ctx.restore();
-    drawLight(s);
+    if (!s.clash) drawLight(s);
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
@@ -184,7 +188,7 @@ export function createRenderer(ctx) {
     drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
-    if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF);
+    if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const n of s.nums) { const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14); label(n.v, n.x, n.y - Math.min(12, n.t * 0.7), (big ? 10.5 : 9.5) * pop, n.c); }
@@ -310,6 +314,7 @@ export function createRenderer(ctx) {
     const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha, low: p.hp <= p.maxHp * 0.3 };
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
+    if (s.clash) { o.pose = s.clash.t < 58 ? 'up' : 'cast'; o.aim = -Math.PI / 2; o.cx = 0.3; o.sy = s.clash.t < 58 ? 0.9 : -0.6; o.mood = 'fierce'; o.run = false; o.low = false; }
     if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
   }

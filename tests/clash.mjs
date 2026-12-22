@@ -1,0 +1,10 @@
+// 結びの狐火: 連打でも押しっぱなしでも勝て、何もしなければ押し負けるが命は取られず、やり直せる: node tests/clash.mjs
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const mod = await import('../src/games/kairou/mode.js'), { killEnemy } = await import('../src/games/kairou/sim.js'), { B } = await import('../src/core/input.js'); let ng = 0;
+const run = (name, inp, want) => { const M = mod.create(fakeCtx(), { final: true, stage: 0, eff: { inochi: 6, chikara: 6, ashi: 6, ki: 6, a: { musubi: 1, dash: 1 } }, seed: 7, have: [], fruits: [], goal: '' }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, food() {}, choose(o) { o.pick(0); } }), s = M.s;
+  const st = b => { M.step(b, () => null); }; for (let i = 0; i < 5; i++) st(0); s.pend = null; s.step = s.plan.length - 2; s.room.cleared = s.room.open = s.room.rewardTaken = true; s.enemies = []; s.room.waves = []; s.room.doors = [{ x: 240, kind: 'boss' }]; s.p.x = 240; s.p.y = 46; for (let i = 0; i < 900 && !(s.boss && s.boss.spawnT <= 0); i++) { st(B.U); s.p.hp = s.p.maxHp; }
+  s.p.hp = 5; s.boss.hp = 0; killEnemy(s, s.boss); let n = 0; while (s.clash && n++ < 3000) { st(inp(n)); if (n % 20 === 0) M.draw(); } const got = s.clashWon ? 'win' : 'lose'; const ok = got === want && !s.over && s.p.hp > 0 && (want === 'win' ? s.boss.dead : !s.boss.dead && s.boss.hp > 1); if (!ok) ng++; console.log(ok ? 'OK' : 'NG', name, got, (n / 60).toFixed(1) + '秒', '体力', s.p.hp);
+  if (want === 'lose') { s.p.hp = 5; s.p.inv = 0; killEnemy(s, s.boss); n = 0; while (s.clash && n++ < 3000) st(n % 8 < 4 ? B.A : 0); if (!s.clashWon) { ng++; console.log('NG やり直せない'); } } else { for (let i = 0; i < 400 && !s.over; i++) st(0); if (s.over !== 'win') { ng++; console.log('NG 終わらない', s.over); } } };
+run('連打（毎秒7回）', n => (n % 9 < 4 ? B.A : 0), 'win'); run('ゆっくり（毎秒4回）', n => (n % 15 < 4 ? B.A : 0), 'win'); run('押しっぱなし', () => B.A, 'win'); run('何もしない', () => 0, 'lose');
+console.log(ng ? ng + ' NG' : 'clash OK'); if (ng) process.exitCode = 1;

@@ -4,6 +4,7 @@ import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DU
 
 import { bag } from '../../foods.js';
 
+import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
 export { K };
 
@@ -300,7 +301,7 @@ export function step(s, input, aim) {
   if (s.shake > 0) s.shake--;
   if (s.banner && --s.banner.t <= 0) s.banner = null;
   for (let i = s.later.length - 1; i >= 0; i--) { const l = s.later[i]; if (--l.t <= 0) { s.later.splice(i, 1); l.f(); } }
-  const r = s.room; r.t++;
+  const r = s.room; r.t++; if (s.clash) { clashStep(s, input, P); return; }
   if (P & K.EAT) eat(s); if (P & K.NINE && startNine(s)) return;
   if (s.p.nine > 0) { nineStep(s); updatePlayer(s, input & (K.L | K.R | K.U | K.D), 0, aim); } else updatePlayer(s, input, P, aim);
   if (s.frog) frogStep(s);
@@ -652,7 +653,8 @@ const NURI_WEAK = new Set(['cast', 'wind', 'zap', 'frost']); // 火の壺・灯�
 export const WHEEL_EVERY = 210, WHEEL_REV = 40, WHEEL_RUSH = 3.0;
 export const NECK_L = 130, NECK_T = 40, NECK_K = 1.5;
 export const CHAIN_F = 150;
-function killEnemy(s, e) {
+export function killEnemy(s, e) {
+  if (e.id === 'yoko' && e.isBoss && !s.clashWon && !s.over) { if (!s.clash) startClash(s, e); return; } // さいごは結びの狐火で決める
   e.dead = true; e.gone = !e.isBoss;
   s.kills++; if (!e.isBoss) gain(s, e.elite ? 'elite' : 'kill');
   // 連討: CHAIN_F フレームのうちに続けて倒すと数がのびる。5の倍数ごとに銭（連討÷5×2）
