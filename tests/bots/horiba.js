@@ -18,7 +18,12 @@ export function makeBot(rand, M) {
       for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const pc2 = c + dc, pr2 = r + dr; if (pc2 < 1 || pc2 >= W - 1 || pr2 < 0 || pr2 >= H) continue; const j = pr2 * W + pc2; let w; if (dr === 1) { if (s.g[i] !== AIR) continue; w = 11; } else if (dr === -1) w = 5 + e; else w = 7 + e + (e > 0 && s.g[(pr2 + 1) * W + pc2] === AIR ? 40 : 0); if (D[i] + w < D[j]) { D[j] = D[i] + w; N[j] = i; push(j, D[j]); } } }
     return { N, me, ok: N[me] >= 0 || me === st, d: D[me] };
   }
+  let ax = 0, ay = 0, an = 0, only = 0, down = 0; // 同じ所を行き来していたら、しばらく寄り道をやめる
   function goalNow() {
+    if (Math.hypot(p.x - ax, p.y - ay) > 44) { ax = p.x; ay = p.y; an = 0; } else if (++an > 360) { an = 0; only = 420; plan = null; down = 70; wd = rand() < 0.5 ? -1 : 1; } if (only > 0) { only--; const t = target(s); return belt || (t && t.k !== 'bell' ? t : (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 })); }
+    return goal0();
+  }
+  function goal0() {
     const pr = playerRow(s), left = (s.limit - s.f) / 60; if (cg && (cg.used || cg.skip || --cg.n < 0)) cg = null; if (cg) { const d = Math.abs(cg.c - p.x / T) + Math.abs(cg.r - pr); if (!(cg.bd <= d)) { cg.bd = d; cg.bn = 0; } else if (++cg.bn > 480) { cg.skip = true; cg = null; } if (cg) return cg; } if (!NOCART && left > 60) for (const q of s.carts) if (!q.used && !q.skip && q.n === undefined && q.r > pr - 4 && q.r < pr + 12 && Math.abs(q.c - p.x / T) < 26) { cg = q; q.n = 1500; return q; } if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } if (fd && (s.sub[fd.r * W + fd.c] < 20 || fd.r < pr - 2 || --fd.n < 0)) fd = null; if (!fd && left > 80 && !NOFOOD) { let bd = 6.5; for (let r = pr - 1; r < pr + 6; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] >= 20 && !bad.has(r * W + c) && (s.basket[s.sub[r * W + c] === 20 ? 'daikon' : 'yamaimo'] || 0) < 5) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; fd = { c, r, n: 400 }; } } if (fd) bad.add(fd.r * W + fd.c); } if (fd) return fd; if (fg && !fg.got && !fg.skip && left > 70 && --fgN > 0) return fg; fg = null; for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && !s.suzu.some(b => !b.got && b.r < f.r - 3) && f.r > pr - 6 && f.r < pr + 14 && !f.skip) { fg = f; fgN = 1500; return f; }
     const t = target(s); if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
   }
@@ -45,6 +50,7 @@ export function makeBot(rand, M) {
     if (p.heat >= 45) tap(B.B);
     if (Math.hypot(p.x - lx, p.y - ly) < 1) stuck++; else { stuck = 0; lx = p.x; ly = p.y; }
     if (stuck > 70) { stuck = 0; wig = 26; wd = rand() < 0.5 ? -1 : 1; plan = null; if (rand() < 0.5 && s.nBomb) tap(B.F); }
+    if (down > 0) { down--; b |= down > 50 ? (wd > 0 ? B.R : B.L) : B.D; prevA = b; return { b, aim: null }; }
     if (wig > 0) { wig--; b |= (wd > 0 ? B.R : B.L) | (wig % 2 ? B.J : 0); prevA = b; return { b, aim: null }; }
     const pc = Math.floor(p.x / T), pr = playerRow(s), me = pr * W + pc; const g = goalNow();
     if (!plan || --planT <= 0 || plan.g !== g || plan.N[me] < 0) { plan = route(g); plan.g = g; planT = 90; if (!plan.ok) { if (g.kind) g.skip = true; plan = null; if (s.nBomb) tap(B.F); b |= rand() < 0.5 ? B.L : B.R; prevA = b; return { b, aim: null }; } }

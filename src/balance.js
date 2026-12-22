@@ -9,7 +9,7 @@ export const LEVEL = {
   // boss 主の体力 / foe 敵の体力 / lives 倒れてよい回数 / heart ハートの落ちやすさ / hit 主の間で減るハートの数 / refill 倒れたとき主が取り戻す体力 / altK 別の主の体力の割合
   koudou: [{ boss: 0.55, altK: 0.9, foe: 1, lives: 3, heart: 0.7, hit: 1, refill: 0.25 }, { boss: 1.1, altK: 1.2, foe: 1.5, lives: 3, heart: 0.3, hit: 2, refill: 0.1 }, { boss: 1.64, altK: 1, foe: 1.5, lives: 3, heart: 0.25, hit: 2, refill: 0.1 }],
   // hp 虫の体力 / boss 親玉の体力 / spd 虫の速さ / dew 落とす露
-  niwa: [{ hp: 0.9, boss: 0.95, spd: 1, dew: 1 }, { hp: 1.55, boss: 2.15, spd: 1, dew: 1 }],
+  niwa: [{ hp: 0.9, boss: 0.95, spd: 1, dew: 1 }, { hp: 1.55, boss: 2.15, spd: 1, dew: 1, ura: 1 }],
   // shell 鐘の殻 / hurt 受ける傷 / worm 大ミミズの速さ / limit 日暮れまでの長さ
   horiba: [{ shell: 0.8, hurt: 0.7, worm: 0.88, limit: 1 }, { shell: 1.52, hurt: 1.4, worm: 1.1, limit: 1 }],
   // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
@@ -32,7 +32,7 @@ export const TIERS = {
   oni: {
     kairou: [{ hp: 2.1, hurt: 3.2, num: 1.4, boss: 3.1, alt: 3.1 }, { hp: 1.6, hurt: 1.9, num: 1.25, boss: 2.1 }],
     koudou: [{ boss: 5, foe: 3, heart: 0.2, hit: 2, lives: 0.67 }, { boss: 2.3, foe: 2, heart: 0.3, hit: 1.5 }, { boss: 1.7, foe: 1.6, heart: 0.5, hit: 1.5 }],
-    niwa: [{ hp: 3, boss: 4.4, spd: 1.2 }, { hp: 1.55, boss: 1.6, spd: 1.08 }],
+    niwa: [{ hp: 3, boss: 4.4, spd: 1.2 }, { hp: 1.55, boss: 1.6, spd: 1.08, ura: 0.82 }],
     horiba: [{ shell: 3.6, hurt: 3.6, worm: 1.4, limit: 0.55 }, { shell: 1.6, hurt: 1.7, worm: 1.2, limit: 0.85 }],
     shokudo: [{ goal: 3.1, wait: 0.75, gap: 0.85 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
   },

@@ -21,7 +21,7 @@ if (JOB) {
   }
   console.log(JSON.stringify(out)); process.exit(0);
 }
-const jobs = [], res = {}; for (const d of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]) for (const alt of d === 11 ? [0] : [0, 1]) for (const map of d === 11 ? [0] : [0, 1]) { const k = Math.max(3, Math.ceil(N / 4)); for (let a = 0; a < N; a += k) jobs.push([d, alt, map, a, Math.min(N, a + k)]); }
+const jobs = [], res = {}; for (const d of (process.env.DAYS || "1,2,3,5,6,7,8,9,10,11").split(",").map(Number)) for (const alt of d === 11 ? [0] : [0, 1]) for (const map of d === 11 ? [0] : [0, 1]) { const k = Math.max(3, Math.ceil(N / 4)); for (let a = 0; a < N; a += k) jobs.push([d, alt, map, a, Math.min(N, a + k)]); }
 let nx = 0; const run = async () => { while (nx < jobs.length) { const j = jobs[nx++]; await new Promise(q => { const p = spawn(process.execPath, [process.argv[1], N, OV, j.join(':')]); let t = '', e = ''; p.stdout.on('data', x => t += x); p.stderr.on('data', x => e += x); p.on('close', c => { if (c) { console.log('NG', j, e.slice(0, 500)); process.exitCode = 1; } else for (const q of JSON.parse(t)) ((res[q.id] ||= {})[j[2]] ||= []).push({ ...q, day: j[0] }); q(); }); }); } };
 await Promise.all(Array.from({ length: +process.env.P || 12 }, run));
 const av = (A, k) => A.reduce((a, q) => a + q[k], 0) / (A.length || 1), pad = (s, n) => { s = String(s); return s + ' '.repeat(Math.max(0, n - [...s].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 2 : 1), 0))); };

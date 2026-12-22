@@ -28,7 +28,7 @@ export function posAt(path, d) {
 }
 
 export function newGame(stage, { endless = false, alt = false, map = 0, eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
-  const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew }; if (map) { Object.assign(st, S0.ura); st.hp *= st.k; st.bossK /= st.k; } if (endless) Object.assign(st, { waves: makeWaves(seed), grow: 0.17, gold: -1, pure: -1 });
+  const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew }; if (map) { Object.assign(st, S0.ura); st.hp *= st.k; st.bossK *= (lv.ura || 1) / st.k; } if (endless) Object.assign(st, { waves: makeWaves(seed), grow: 0.17, gold: -1, pure: -1 });
   const s = {
     endless, stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
     alt, map, kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null, rs0: (seed * 7919 + 13) & 0x7fffffff, beads: null, beadAt: 150,
