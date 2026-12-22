@@ -44,7 +44,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'dish') { if (host.dish && !feast && !bustle) host.dish(e.id); }
     if (e.t === 'offer') host.toast(`お供えの客が来た！ 待たせず「${e.name}」を出すと、実をくれる`);
     if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
-    if (e.t === 'pop' && !furiSaid) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
+    if (e.t === 'pop' && !furiSaid && !s.teach) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
     if (e.t === 'outage' && e.on) host.toast(e.bolt ? 'ぴかっ、ごろごろ……雷で明かりが落ちた。狐火だけがたより' : 'ふっと明かりが消えた。狐火だけがたより');
     if (e.t === 'show' && SAY[e.ev]) host.toast(e.ev === 'yama' ? (e.k ? `山の衆の差し入れ！ ${ING[e.k].name}を${'〇一二三'[e.n]}つもらった` : `山の衆の差し入れ話で、店が沸いた。評判 +${e.pts}`) : SAY[e.ev]);
