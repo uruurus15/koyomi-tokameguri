@@ -105,6 +105,23 @@ export function drawObstacle(g, o, theme) {
   if (!m) { m = mk(o.w + px * 2, o.h + py + 10); m.g.translate(px, py); ({ bamboo: obBamboo, grave: obGrave, moon: obMoon, shrine: obShrine })[theme](m.g, o, Math.round(o.x * 3 + o.y)); obsMemo.set(o, m); }
   put(g, m, o.x - px, o.y - py);
 }
+// くずれていくところ（t: 0〜1）。斬った向きへ倒れ、沈んで消える
+export function drawFalling(g, o, theme, t) {
+  const m = obsMemo.get(o); if (!m || t >= 1) return; const e = t * t, cx = o.x + o.w / 2, by = o.y + o.h; g.save(); g.globalAlpha = Math.min(1, (1 - t) * 2.4);
+  if (theme === 'bamboo') { g.translate(cx, by); if (o.dx) { g.transform(1, 0, 0, 1, o.dx * e * 24, 0); g.rotate(o.dx * e * 1.35); } else { g.translate(0, o.dy * e * 34); g.scale(1, 1 - (o.dy < 0 ? 0.3 : 0.55) * e); } g.translate(-cx, -by); }
+  else { g.translate((Math.random() - 0.5) * 2.4 * (1 - t), e * 7); g.translate(cx, by); g.scale(1 + e * 0.12, 1 - e * 0.7); g.translate(-cx, -by); }
+  put(g, m, o.x - 10, o.y - 26); g.restore();
+}
+// くずれたあと（通れる）
+const rubMemo = new WeakMap();
+export function drawRubble(g, o, theme) {
+  let m = rubMemo.get(o); if (!m) { const { w, h } = o, n = Math.max(5, Math.round(w * h / 60)), sd = Math.round(o.x + o.y * 3); m = mk(w + 20, h + 20); const q = m.g; q.translate(10, 10); shadow(q, w / 2, h * 0.55, w * 0.55, h * 0.4, 0.35);
+    for (let i = 0; i < n; i++) { const x = h2(sd, i, 1) * w, y = h * 0.12 + h2(sd, i, 2) * h * 0.8, r = 1.6 + h2(sd, i, 3) * 2.2;
+      if (theme === 'bamboo') { if (i % 3) { oval(q, x, y + 1.6, 2, 1.3); q.fillStyle = '#2c4a22'; q.fill(); oval(q, x, y, 1.9, 1.15); q.fillStyle = '#e4ecb0'; q.fill(); stroke(q, '#4a7430', 0.5); } else { const a = h2(sd, i, 4) * 3.14; q.beginPath(); q.moveTo(x - Math.cos(a) * 5, y - Math.sin(a) * 2.6); q.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 2.6); stroke(q, '#2c4a22', 2.6); q.beginPath(); q.moveTo(x - Math.cos(a) * 5, y - Math.sin(a) * 2.6 - 0.4); q.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 2.6 - 0.4); stroke(q, '#8ab84c', 1.5); } }
+      else { const c = theme === 'grave' ? '#7a8098' : theme === 'moon' ? '#a8bce8' : i % 2 ? '#a8321c' : '#6a1812'; poly(q, [x - r, y + r * 0.5, x - r * 0.7, y - r * 0.6, x + r * 0.2, y - r * 0.9, x + r, y - r * 0.1, x + r * 0.7, y + r * 0.7]); body(q, c, y - r, y + r, { hi: 0.35, lo: 0.4, lw: 0.5 }); } }
+    rubMemo.set(o, m); }
+  put(g, m, o.x - 10, o.y - 10);
+}
 function obBamboo(g, o, sd) {
   const { w, h } = o; shadow(g, w / 2, h - 1, w * 0.62, h * 0.42, 0.45); const n = Math.max(3, Math.round(w * h / 34)), L = []; for (let i = 0; i < n; i++) L.push([2.4 + h2(sd, i, 1) * (w - 4.8), 4 + h2(sd, i, 2) * (h - 6)]); L.sort((a, b) => a[1] - b[1]);
   rr(g, -0.4, h * 0.18, w + 0.8, h * 0.82, 3); g.fillStyle = '#1c2c18'; g.fill();

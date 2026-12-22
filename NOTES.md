@@ -26,6 +26,10 @@
 - 掘り場2 の負けは日暮れが多い。人は自動プレイより掘るのが遅いので、きついと言われたら balance.js の limit を上げる
 - 坑道の蛙の舌は、主には 0.3（FROG_BOSS）。1 だと蛙のあるなしで坑道3の勝率が 93% と 10% に割れた
 
+- 難しさの段（balance.js の TIERS。`TIER=oni node tests/marks.mjs 12`）: のどかはどの段もほぼ全勝。鬼は「全部」の装いで 一の段 8〜9割・後の段 4〜7割・奥の院 2〜3割。いつもの値は LEVEL そのもの（days.mjs が見張る）
+- 腕だめしの目安（src/marks.js）は `node tests/marks.mjs 12` の分布から。ふだんのボットが使わない技（地ならし・花火玉・火の壺）は `AIM=1 node tests/marks.mjs 9 <場所>` で届くことを確かめる
+- 音をさわったら tests/sfx.mjs（全部の音を実際に作ってみる。即時）
+
 ## 公開
 - `node tools/bump.mjs 2026.12.22a` で版を上げ、コミットして main へ push（GitHub Pages が 1〜2分で切りかわる）
 - コミットの名義は uruurus15（メールは users.noreply.github.com のもの）

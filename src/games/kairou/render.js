@@ -6,7 +6,7 @@ import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getGround, groundLive, dressOf, wetAt } from './ground.js';
-import { drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
+import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 
 const TH = {
@@ -61,6 +61,14 @@ export function createRenderer(ctx) {
       case 'after': if (ghostN++ % 3 === 0) P({ x: e.x, y: e.y, life: 13, kind: 'ghost', face: p.face }); break;
       case 'hit': burst(e.x, e.y, 5, '#fff', 2.2, 12, 2); P({ x: e.x, y: e.y, ring: true, life: 8, size: 3, color: '#fff' }); break;
       case 'split': burst(e.x, e.y, 16, '#b89aff', 2.4, 24, 2, true); P({ x: e.x, y: e.y, life: 16, ring: true, size: 5, color: '#d8c8ff', add: true }); break;
+      case 'obsHit': { const c = { bamboo: '#c8e080', grave: '#c0c8dc', shrine: '#ffb070', moon: '#e4efff' }[e.th]; burst(e.x, e.y - 6, 7, c, 1.6, 18, 0.08, 2); break; }
+      case 'soul': { const q = e.e; for (let i = 0; i <= 10; i++) { const k = i / 10, b = Math.sin(k * 3.14) * 22; P({ x: e.x + (q.x - e.x) * k, y: e.y + (q.y - e.y) * k - b, vy: -0.15, life: 10 + i * 2.4, color: i % 2 ? '#bfe8ff' : '#6ab4ff', size: 3.4, add: true }); } break; }
+      case 'fell': {
+        const c = { bamboo: ['#a8cc5c', '#6a9a3c', '#dceaa0'], grave: ['#8a90a8', '#6a7088', '#b8bed0'], shrine: ['#ff9a40', '#ffd070', '#d2401f'], moon: ['#eaf4ff', '#a8c8f4', '#ffffff'] }[e.th];
+        for (let i = 0; i < 34; i++) { const x = e.x + (Math.random() - 0.5) * e.w, y = e.y + (Math.random() - 0.5) * e.h; P({ x, y: y - 8, vx: e.dx * (0.8 + Math.random() * 2.6) + (Math.random() - 0.5) * 1.6, vy: e.dy * (0.8 + Math.random() * 2) + (Math.random() - 0.5) * 1.6 - 0.8, g: 0.06, life: 26 + Math.random() * 18, color: c[i % 3], size: 2 + (i % 2), add: e.th === 'shrine', leaf: e.th === 'bamboo' && i % 2 === 0 }); }
+        if (e.th === 'bamboo') P({ kind: 'rectFlash', x: e.x - e.w / 2 + Math.min(0, e.dx * 62), y: e.y - e.h / 2 + Math.min(0, e.dy * 62), w: e.w + Math.abs(e.dx) * 62, h: e.h + Math.abs(e.dy) * 62, life: 9 });
+        if (e.th === 'shrine' || e.th === 'moon') P({ x: e.x, y: e.y, ring: true, life: 18, size: 16, grow: 3.2, color: e.th === 'moon' ? '#bfe4ff' : '#ff9a4a', add: true });
+        for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * e.w, y: e.y + e.h * 0.3, vx: (Math.random() - 0.5) * 1.4, vy: -0.3, life: 34, color: 'rgba(210,205,190,0.4)', size: 7 }); break; }
       case 'jar': {
         if (e.fire) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; P({ x: e.x, y: e.y - 3, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, life: 24, color: i % 2 ? '#ffd060' : '#ff6a2a', size: 2, add: true }); }
         for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + Math.random() * 0.5; P({ x: e.x, y: e.y - 3, vx: Math.cos(a) * (1 + Math.random() * 1.4), vy: Math.sin(a) * (1 + Math.random()) - 1.4, g: 0.12, life: 26, color: i % 3 ? '#a8603a' : '#e0b088', size: 2 }); }
@@ -137,12 +145,14 @@ export function createRenderer(ctx) {
     for (const z of s.zones) drawZone(z);
     for (const w of s.warns) drawWarn(w);
     for (const o of s.spikes || []) drawSpikes(o, s);
+    for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
     // 影
     for (const e of s.enemies) if (!e.dead && e.spawnT <= 0) shadow(ctx, e.x, e.y + e.r * 0.85, (e.r + 3) * (e.z ? Math.max(0.6, 1 - e.z / 160) : 1), (e.r + 3) * 0.42, 0.5);
     shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
     // 奥から順に
     const list = [];
     for (const o of s.room.obs) list.push({ y: o.y + o.h, f: () => drawObs(o, s) });
+    for (const o of s.room.fallen || []) if (s.timeF - o.t0 < 22) list.push({ y: o.y + o.h + 1, f: () => drawFalling(ctx, o, s.room.theme, (s.timeF - o.t0) / 22) });
     for (const it of s.room.shop) list.push({ y: it.y + 6, f: () => drawShopItem(it, s) });
     if (s.room.kind === 'shop') list.push({ y: 126, f: () => drawShopKeeper(ctx, 86, 122, frame) });
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
@@ -236,7 +246,7 @@ export function createRenderer(ctx) {
       ctx.textAlign = 'left';
     }
   }
-  function drawObs(o, s) { drawObstacle(ctx, o, s.room.theme); }
+  function drawObs(o, s) { const k = o.hitF === undefined ? 99 : s.timeF - o.hitF; if (k < 12) { ctx.save(); ctx.translate(Math.sin(k * 1.9) * (12 - k) * 0.22, 0); drawObstacle(ctx, o, s.room.theme); ctx.restore(); } else drawObstacle(ctx, o, s.room.theme); }
 
   function drawShopItem(it, s) {
     const X = it.x, Y = it.y, ok = s.gold >= it.price; shadow(ctx, X, Y + 9, 17, 5, 0.5);

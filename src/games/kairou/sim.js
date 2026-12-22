@@ -15,6 +15,11 @@ const LAYOUTS = [
   [[112, 80, 16, 76], [352, 80, 16, 76]],
   [[196, 96, 88, 12], [196, 180, 88, 12]],
   [[60, 120, 40, 40], [380, 120, 40, 40], [224, 84, 32, 20]],
+  [[104, 92, 20, 20], [168, 124, 20, 20], [292, 124, 20, 20], [356, 92, 20, 20]],
+  [[172, 96, 16, 60], [292, 96, 16, 60], [224, 182, 32, 16]],
+  [[92, 96, 60, 14], [328, 96, 60, 14], [92, 184, 60, 14], [328, 184, 60, 14]],
+  [[232, 84, 16, 16], [184, 116, 16, 16], [280, 116, 16, 16], [184, 164, 16, 16], [280, 164, 16, 16]],
+  [[76, 104, 48, 20], [356, 176, 48, 20], [210, 134, 60, 20]],
 ];
 const DOOR_X2 = [168, 312];
 
@@ -491,6 +496,31 @@ function startSwing(s, sp) {
   if (p.combo === 3 && wb && SPIRITS[wb.spirit].elem === 'wind') s.shots.push({ x: p.x + Math.cos(p.face) * 10, y: p.y + Math.sin(p.face) * 10, vx: Math.cos(p.face) * 5, vy: Math.sin(p.face) * 5, r: 6, dmg: 14 * rk(wb), life: 34, el: 'wind', blade: true, ang: p.face });
 }
 
+// ---------- こわれる障害物 ----------
+// 三度当てると、斬った向きへくずれて妖を巻きこむ。竹 = 倒れて下敷き / 墓石 = 人魂が三つ飛ぶ / 燭台 = 燃えひろがる / 雪岩 = 砕けて凍る
+export const OBS_HP = 3, FELL = 62;
+const nearRect = (o, x, y) => [Math.max(o.x, Math.min(o.x + o.w, x)), Math.max(o.y, Math.min(o.y + o.h, y))];
+function swingObs(s, ang, range, half, n) {
+  const p = s.p;
+  for (const o of [...s.room.obs]) {
+    if (o.solid === false) continue; const [x, y] = nearRect(o, p.x, p.y), d = Math.hypot(x - p.x, y - p.y);
+    if (d > range - 4 || (half && d > 2 && Math.abs(angDiff(ang, Math.atan2(y - p.y, x - p.x))) > half)) continue;
+    o.hp = (o.hp ?? OBS_HP) - n; o.hitF = s.timeF; fx(s, 'obsHit', { x, y, th: s.room.theme }); if (o.hp <= 0) fellObs(s, o, half ? ang : Math.atan2(o.y + o.h / 2 - p.y, o.x + o.w / 2 - p.x)); else snd(s, 'obs');
+  }
+}
+function fellObs(s, o, ang) {
+  const th = s.room.theme, cx = o.x + o.w / 2, cy = o.y + o.h / 2, hz = Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang)), dx = hz ? Math.sign(Math.cos(ang)) || 1 : 0, dy = hz ? 0 : Math.sign(Math.sin(ang)) || 1, dmg = 20 + s.area * 7;
+  s.room.obs.splice(s.room.obs.indexOf(o), 1); (s.room.fallen ||= []).push(Object.assign(o, { t0: s.timeF, dx, dy })); s.felled = (s.felled || 0) + 1; s.shake = Math.max(s.shake, 7); s.hitstop = Math.max(s.hitstop, 4);
+  snd(s, { bamboo: 'fellTake', grave: 'fellIshi', shrine: 'boom', moon: 'frost' }[th]); if (th === 'moon') snd(s, 'fellIshi');
+  fx(s, 'fell', { x: cx, y: cy, w: o.w, h: o.h, dx, dy, th });
+  const alive = s.enemies.filter(e => !e.dead && e.spawnT <= 0), near = e => { const [x, y] = nearRect(o, e.x, e.y); return Math.hypot(x - e.x, y - e.y) - e.r; };
+  if (th === 'bamboo') { const X = o.x + (dx < 0 ? -FELL : 0), Y = o.y + (dy < 0 ? -FELL : 0), W = o.w + Math.abs(dx) * FELL, Hh = o.h + Math.abs(dy) * FELL; for (const e of alive) if (e.x > X - e.r && e.x < X + W + e.r && e.y > Y - e.r && e.y < Y + Hh + e.r) hit(s, e, dmg * 1.3, 'blast', 3); for (const q of s.bullets) if (q.cut !== false && q.x > X && q.x < X + W && q.y > Y && q.y < Y + Hh) q.dead = true; }
+  if (th === 'grave') alive.map(e => [near(e), e]).filter(q => q[0] < 170).sort((a, b) => a[0] - b[0]).slice(0, 3).forEach(([, e], i) => { fx(s, 'soul', { x: cx + (i - 1) * 8, y: cy - 6, e, n: 18 + i * 6 }); s.later.push({ t: 18 + i * 6, f: () => { if (!e.dead) hit(s, e, dmg, 'toro', 1.6); } }); });
+  if (th === 'shrine') for (const e of alive) if (near(e) < 48) { hit(s, e, dmg * 0.8, 'blast', 3); if (!e.dead) burn(e, 7); }
+  if (th === 'moon') for (const e of alive) if (near(e) < 54) { hit(s, e, dmg * 0.8, 'blast', 2); if (!e.dead) frost(e, 2); }
+  for (let i = 0; i < 2; i++) s.picks.push({ kind: 'coin', x: cx, y: cy, r: 4, t: 0, vx: (i ? 1 : -1) * 1.3, vy: 1 });
+  if (s.felled === 1) fx(s, 'toast', { text: { bamboo: '竹が倒れた。斬った向きの妖を下敷きにできる', grave: '墓石から人魂が飛び、近くの妖へ向かった', shrine: '燭台が倒れ、まわりへ燃えひろがった', moon: '雪岩が砕け、まわりの妖が凍った' }[th] });
+}
 function swingHits(s) {
   const p = s.p, range = p.combo === 3 ? 36 : 30, half = p.combo === 3 ? 1.25 : 1.05;
   const base = p.combo === 3 ? 18 : 10;
@@ -516,6 +546,7 @@ function swingHits(s) {
     if (d - o.r > range || (d > o.r && Math.abs(angDiff(p.atkAng, Math.atan2(o.y - p.y, o.x - p.x))) > half + o.r / d)) continue;
     breakJar(s, o);
   }
+  if (s.obsSwing !== p.swingId) { s.obsSwing = p.swingId; swingObs(s, p.atkAng, range, half, p.combo === 3 ? 2 : 1); }
   // 弾を斬る（術の弾ではなく敵の弾）
   for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - p.x, q.y - p.y) < range && Math.abs(angDiff(p.atkAng, Math.atan2(q.y - p.y, q.x - p.x))) < half) { q.dead = true; fx(s, 'pop', { x: q.x, y: q.y }); }
 }
@@ -530,7 +561,7 @@ function specialHits(s) {
   if (el === 'moon') dmg *= 1 + 0.2 * rk(b);
   if (el === 'wind') dmg *= 1 + 0.1 * rk(b);
   fx(s, 'spin', { x: p.x, y: p.y, el, big: el === 'wind' });
-  let moonN = 0;
+  let moonN = 0; swingObs(s, 0, R, 0, 2);
   for (const e of s.enemies) {
     if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
     if (dist(p, e) - e.r > R) continue;

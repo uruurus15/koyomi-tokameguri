@@ -3,6 +3,9 @@ import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, MET
 export const SFX = {
   elite: () => norm(mix(ring(mk(1.4), 880, BELL, 0.5, 0, 0.45), ring(mk(1.4), 1320, BELL, 0.45, 0.06, 0.45), ring(mk(1.4), 1760, BELL, 0.4, 0.12, 0.5), env(hp(noise(mk(0.4), 77), 3000), 0.002, 0.3)), 0.3),
   spike: () => norm(mix(env(bp(noise(mk(0.14), 93), 4200, 0.9), 0.001, 0.07, 2), env(bp(noise(mk(0.14), 94), 1500, 0.6), 0.001, 0.05, 2)), 0.22), // 針がせり上がる: 短い金属のこすれ
+  obs: () => norm(mix(ring(mk(0.2), 340, WOOD, 1, 0, 0.06), env(bp(noise(mk(0.08), 51), 1200, 0.8), 0.001, 0.04)), 0.34), // 障害物に刃が当たる
+  fellTake: () => norm(mix(ring(mk(0.5), 520, WOOD, 0.8, 0, 0.07), ring(mk(0.5), 390, WOOD, 0.8, 0.07, 0.07), ring(mk(0.6), 300, WOOD, 0.9, 0.15, 0.09), env(bp(noise(mk(0.6), 52), 2600, 0.5), 0.05, 0.42, 1.4)), 0.5), // 竹がばさりと倒れる
+  fellIshi: () => norm(mix(sine(mk(0.5), 62, 1, 0, 0.14), env(lp(noise(mk(0.45), 53), 900), 0.002, 0.3, 2), ring(mk(0.3), 240, WOOD, 0.5, 0.05, 0.08)), 0.55), // 石がくずれる
   slash: () => norm(env(bp(noise(mk(0.16), 6), 2600, 0.7), 0.012, 0.13, 2), 0.4),
   slash3: () => norm(mix(env(bp(noise(mk(0.22), 40), 2000, 0.6), 0.015, 0.18, 2), env(bp(noise(mk(0.22), 41), 3600, 0.9), 0.02, 0.12, 2)), 0.46),
   spin: () => { const d = bp(noise(mk(0.3), 42), 1400, 0.5); for (let i = 0; i < d.length; i++) d[i] *= Math.sin(Math.PI * i / d.length) * (0.7 + 0.3 * Math.sin(i / SR * 2 * Math.PI * 28)); return norm(d, 0.42); },
