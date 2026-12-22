@@ -1,5 +1,6 @@
 // mode.js — もぐら掘り場を十日めぐりの一日に合わせる（三つの鈴 → 封 → 鐘と大ミミズ、日暮れまで）
 import { newGame, step, offer, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
+import { keyName } from '../../core/input.js';
 import { cartNear } from './cart.js';
 import { festLeft, GOALS } from './fest.js';
 import { POL, need, depthM, STAGES, H, SURF, T, Z } from './data.js';
@@ -25,10 +26,11 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
+    if (e.t === 'coil' && e.first) host.toast('百足が鐘に巻きついた！ 殻が削れない。{A} で三度斬ってはがす'.replace('{A}', keyName('A')));
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'dugout') { host.sight?.(`h${s.stage}.${e.k}`); host.toast(`${sightOf(`h${s.stage}.${e.k}`).name}を掘り出した！ 油が満ち、体力が戻った`); }
-    if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: 'worm', at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘を抱くもの', '大ミミズ'); }
-    if (e.t === 'win') { host.slow(1.6); host.bossDown?.('worm'); }
+    if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: st.lord, at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘の間', '主があらわれた'); }
+    if (e.t === 'win') { host.slow(1.6); host.bossDown?.(st.lord); }
     R.onFx(s, e);
   }
   function choose() {
@@ -38,13 +40,13 @@ export function create(ctx, cfg, host) {
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
   const api = {
     s, place: 'horiba',
-    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: 'worm' }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
+    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: st.lord }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; }, get fest() { return !!s.fest; },
     get hint() {
       const p = s.p; if (s.over) return ''; if (s.fest) return s.fest.f > 60 && s.fest.f < 420 ? '石は{つながったまま}はじける。横にも下にも掘りまくろう' : ''; if (p.cart) return p.cart.t < 120 ? '{J} で{上}、{↓} で{下}へ曲がる' : ''; if (cartNear(s)) return '{A} で{トロッコ}に乗る。土も岩もつきやぶる'; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
-      if (s.boss && !s.weakN && s.weak && s.weak.age > 0 && s.f % 600 < 360) return s.weak.side ? '殻の{光る割れ目}へ回りこんで掘る。早く割れる' : '{J} で浮いて、上の{光る割れ目}を下へ掘る'; if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
+      if (s.boss && s.boss.st === 'coil') return '鐘に巻きついた百足を{斬ってはがす}。三度でほどける'; if (s.boss && !s.weakN && s.weak && s.weak.age > 0 && s.f % 600 < 360) return s.weak.side ? '殻の{光る割れ目}へ回りこんで掘る。早く割れる' : '{J} で浮いて、上の{光る割れ目}を下へ掘る'; if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
       if (s.f < 420) return '横は{←→}、下は{↓}で掘る。{J} を押すあいだ浮く'; if (s.f < 900 && !s.bells) return '矢じるしの先に{鈴}がある。三つそろうと底の封が解ける'; return '';
     },
     where: () => (s.boss ? '鐘の間' : `鈴${s.bells} ${depthM(playerRow(s))}m`) + (s.over === 'dusk' ? '・日暮れ' : ''),

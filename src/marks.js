@@ -1,6 +1,7 @@
 // marks.js — 腕だめし（段ごとに三つの印）と、鬼の段、衣。どれも十日めぐりの進み具合には関わらない
 // val(M, tally) = いまの数。cap は「n 以下で越える」、need は「n 以上」。tally = { hurts, f }（main の host が数える）
 // 目安は tests/marks.mjs の実測から。守り・早さは二、三割の挑戦で届くところ、技は狙えば届くところに置く
+import { BOSS_KEYS } from './foes.js';
 import { foeCount } from './album.js';
 import { kaoDone } from './kao.js';
 import { festTotal, FEST_NEED } from './fests.js';
@@ -61,7 +62,7 @@ export const WEARS = {
   fuji: { name: '藤の衣', need: sv => markCount(sv) >= 18, how: '腕だめしの印 18', c: { red: '#9a5fd0', redL: '#c795f2', redD: '#6c3aa4', redDD: '#40206c', lnRed: '#2a1248', obi: '#3a5a8a', obiL: '#6488bc', obiD: '#22385c' } },
   sakura: { name: '桜の衣', need: sv => markCount(sv) >= 25, how: '腕だめしの印 25', c: { red: '#f07aa0', redL: '#ffaec4', redD: '#c84f7c', redDD: '#8a2c54', lnRed: '#6a1c40', obi: '#4a7a5a', obiL: '#78aa84', obiD: '#2c5038' } },
   yuki: { name: '白銀の衣', need: sv => oniCount(sv) >= 6, how: '鬼の段を6つ越える', c: { red: '#b4c4e6', redL: '#e6eeff', redD: '#8496c4', redDD: '#53628e', lnRed: '#36426a', obi: '#2f4c8c', obiL: '#5a7cc4', obiD: '#1c2e5a' } },
-  sumi: { name: '墨の衣', need: sv => foeCount(sv) >= 12, how: 'もののけ帖の主をみなしずめる', c: { red: '#454a62', redL: '#727a98', redD: '#2c3046', redDD: '#181a2a', lnRed: '#0c0e1a', obi: '#a8322c', obiL: '#d85a48', obiD: '#701c1a' } },
+  sumi: { name: '墨の衣', need: sv => foeCount(sv) >= BOSS_KEYS.length, how: 'もののけ帖の主をみなしずめる', c: { red: '#454a62', redL: '#727a98', redD: '#2c3046', redDD: '#181a2a', lnRed: '#0c0e1a', obi: '#a8322c', obiL: '#d85a48', obiD: '#701c1a' } },
   yuge: { name: '湯気の衣', need: sv => allHearts(sv), how: '里の五人と、いちばんのなじみになる', c: { red: '#e88a4a', redL: '#ffc48a', redD: '#b85e2a', redDD: '#743414', lnRed: '#52200a', obi: '#2f7a78', obiL: '#5cb4ac', obiD: '#1a4a4a' } },
   kitsunebi: { name: '狐火の衣', need: sv => ougiCount(sv) >= MARK_KEYS.length, how: '奥義の印をすべて', c: { red: '#1f8fa8', redL: '#6fe0ea', redD: '#14607c', redDD: '#0c3850', lnRed: '#082638', obi: '#f08a2c', obiL: '#ffc070', obiD: '#a4501a' } },
   tabi: { name: '旅路の衣', need: sv => sightCount(sv) >= SIGHT_N, how: '名所帖の二十四景をすべて', c: { red: '#a87c4c', redL: '#e0b880', redD: '#7c5630', redDD: '#4c321c', lnRed: '#342010', obi: '#2f6a5c', obiL: '#5ca890', obiD: '#1a4038' } },

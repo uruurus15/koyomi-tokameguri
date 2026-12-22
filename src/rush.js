@@ -1,7 +1,7 @@
 // rush.js — 主めぐり。奥の院を越えたあと、八つの間の主だけを続けて相手にする。体力は持ちこし、合間に半分戻る（鬼では全部もどり、倒れた間からやり直せる。時間は続く）。おむすびは合間に一つもらえる
 export const RUSH = [
   { p: 'koudou', st: 0, foe: ['beetle'], name: '苔むす入口' }, { p: 'kairou', st: 0, foe: ['tengu', 'gama'], name: '竹林の参道' }, { p: 'horiba', st: 0, foe: ['worm'], name: '小鐘の間' }, { p: 'koudou', st: 1, foe: ['golem'], name: '溶鉱の炉' },
-  { p: 'kairou', st: 1, foe: ['gasha', 'kage'], name: '月の墓所と宮' }, { p: 'horiba', st: 1, foe: ['worm'], name: '眠り鐘の間' }, { p: 'koudou', st: 2, foe: ['eater'], name: '深淵の灯台' }, { p: null, st: 0, foe: ['yoko'], name: '奥の院' },
+  { p: 'kairou', st: 1, foe: ['gasha', 'kage'], name: '月の墓所と宮' }, { p: 'horiba', st: 1, foe: ['mukade'], name: '眠り鐘の間' }, { p: 'koudou', st: 2, foe: ['eater'], name: '深淵の灯台' }, { p: null, st: 0, foe: ['yoko'], name: '奥の院' },
 ];
 export const restOf = oni => (oni ? 1 : 0.5), carry = (s, oni) => ({ hp: Math.min(1, Math.max(0, s.p.hp / s.p.maxHp) + restOf(oni)), musubi: Math.min(2, (s.musubi || 0) + 1) }), mmss = f => { const t = Math.round(f / 60); return `${Math.floor(t / 60)}分${String(t % 60).padStart(2, '0')}秒`; };
 // 記録: n = いちばん遠くまで越えた数、t = 通しきった最短のコマ数、h = そのときの傷

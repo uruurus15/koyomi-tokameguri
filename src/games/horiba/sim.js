@@ -1,4 +1,5 @@
 // sim.js — 掘り場の中身（60Hz 固定・DOM 非依存）: 三つの鈴をさがし、封を解いて、鐘を掘り出す
+import { born, stepMukade, slashMukade, coiled } from './mukade.js';
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
 import { bag } from '../../foods.js';
 import { startFest, festStep } from './fest.js';
@@ -327,7 +328,7 @@ function rooms(s) {
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
   if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
   if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
-  const q = s.hall; if (!s.boss && !s.fest && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = { st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
+  const q = s.hall; if (!s.boss && !s.fest && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = s.st.lord === 'mukade' ? born(s) : { lord: 'worm', st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
 }
 // 次にめざす所（しるしの矢）
 export function target(s) { const b = s.suzu.find(q => !q.got); if (b) return { c: b.c, r: b.r, k: 'suzu' }; return s.boss ? null : { c: s.coreAt.c, r: s.hall.r0 - 2, k: 'bell' }; }
@@ -337,7 +338,7 @@ function slash(s) {
   const p = s.p; p.atk = 14; p.atkCd = 20; snd(s, 'slash'); fx(s, 'slash', { x: p.x, y: p.y, d: p.face });
   for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - p.x - p.face * 9, m.y - p.y) < 20) batDie(s, m);
   for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
-  const b = s.boss; if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
+  const b = s.boss; if (b && b.lord === 'mukade') slashMukade(s, ACT); else if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
 export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
 function throwBomb(s, inp) {
@@ -365,7 +366,7 @@ function moveWeak(s, gap) { const o = s.weak ? s.weak.side : 0, L = [-1, 0, 1].f
 function stepWeak(s) { const w = s.weak; if (!w) { moveWeak(s, 60); return; } w.age++; if (w.age > 0 && --w.t <= 0) moveWeak(s, 20); }
 export const digSide = s => { const p = s.p, x = s.coreAt.c * T + 8; return p.y < (s.coreAt.r - 1) * T && Math.abs(p.x - x) < 26 ? 0 : Math.sign(p.x - x) || 1; };
 function scrape(s, c) { // 鐘の殻をけずる（押しつけているあいだ）
-  const p = s.p; p.scrape = 3; if (!s.boss) return; const w = s.weak, on = w && w.age > 0 && digSide(s) === w.side, d = 0.62 * drillPow(s) * (p.zen > 0 ? 2 : 1) * (on ? WEAK_K : 1); shellHit(s, d);
+  const p = s.p; p.scrape = 3; if (!s.boss) return; const w = s.weak, on = w && w.age > 0 && digSide(s) === w.side, d = 0.62 * drillPow(s) * (p.zen > 0 ? 2 : 1) * (on ? WEAK_K : 1) * (coiled(s) ? 0.25 : 1); shellHit(s, d);
   if (on && !s.over) { w.hp -= d; if (s.f % 5 === 0) fx(s, 'weakChip', { x: p.x + (w.side ? p.face * 9 : 0), y: p.y + (w.side ? 0 : 8) }); if (w.hp <= 0) { s.weakN = (s.weakN || 0) + 1; fx(s, 'weakBreak', { x: s.coreAt.c * T + 8 + w.side * 22, y: (s.coreAt.r - (w.side ? 0 : 1)) * T, side: w.side }); snd(s, 'boom'); moveWeak(s, 36); if (s.boss.st === 'wait') s.boss.t = Math.max(s.boss.t, 110); shellHit(s, s.shellMax * WEAK_BONUS, true); } } if (s.f % 7 === 0) fx(s, 'chip', { x: p.x + p.face * 9, y: p.y }); if (s.f % 16 === 0) snd(s, 'clank'); void c;
 }
 function shellHit(s, d, big) {
@@ -374,9 +375,10 @@ function shellHit(s, d, big) {
   if (b < a && b > 0) { const q = s.hall, pc = Math.floor(s.p.x / T); for (let i = 0; i < (s.st.hard ? 4 : 3); i++) { const c = i === 0 ? pc : q.c0 + Math.floor(rnd(s) * (q.c1 - q.c0 + 1)); s.falls.push({ c, r: q.r0, t: -i * 14, y: q.r0 * T, vy: 0, fall: false, free: true }); } snd(s, 'creak'); }
   if (s.shell <= 0) { if (s.noFest) s.over = 'win'; else startFest(s); s.g.fill(AIR, 0, 0); for (let r = s.coreAt.r - 1; r <= s.coreAt.r; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; snd(s, 'win'); fx(s, 'win', {}); }
 }
+const ACT = { hurt: (...a) => hurt(...a), snd: (...a) => snd(...a), fx: (...a) => fx(...a), rnd: s => rnd(s), shellHit };
 function updateBoss(s) {
   const b = s.boss, p = s.p, w = s.st.worm, q = s.hall, L = q.c0 * T, R = (q.c1 + 1) * T, F = (q.r1 + 1) * T, C = q.r0 * T, k = 1 + 0.25 * (1 - s.shell / s.shellMax);
-  b.t--; stepWeak(s);
+  stepWeak(s); if (b.lord === 'mukade') { stepMukade(s, ACT); return; } b.t--;
   if (b.st === 'wait' && b.t <= 0) {
     b.st = 'tell'; b.t = Math.round(w.tell / k); b.n++; b.hit = false; const m = rnd(s); b.kind = b.n === 1 || m < 0.45 ? 'low' : m < 0.62 ? 'high' : 'up';
     if (b.kind === 'up') { b.dir = [0, -1]; b.tx = Math.max(L + 14, Math.min(R - 14, p.x)); if (Math.abs(b.tx - (s.coreAt.c * T + 8)) < 34) b.tx = s.coreAt.c * T + 8 + Math.sign(b.tx - s.coreAt.c * T - 8 || 1) * 36; b.ty = F; } else { const d = p.x < (L + R) / 2 ? (rnd(s) < 0.7 ? 1 : -1) : (rnd(s) < 0.7 ? -1 : 1); b.dir = [d, 0]; b.tx = d > 0 ? L : R; b.ty = b.kind === 'low' ? F - 10 : Math.max(C + 20, Math.min(F - 38, p.y)); if (b.kind === 'low' && p.y < F - 30 && Math.abs(p.x - s.coreAt.c * T - 8) < 26) { b.kind = 'high'; b.ty = F - 38; } } snd(s, 'rumble');

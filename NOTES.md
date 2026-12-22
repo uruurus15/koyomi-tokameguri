@@ -161,3 +161,4 @@
    - 残る候補: 掘り場と坑道の入口あたりの季節、主の二度目からのせりふ、食堂の客の新顔。
    - 2026.12.23f: 主の再会のひとこと `src/foewords.js`（first/back/re/old/oni を wordFor が選ぶ。sv.foes[id].heard に残り、もののけ帖に出る）。鬼の段は角印が「鬼」で赤い火。こよみと向かいあう構図は intro.js。tests/foewords.mjs
    - 2026.12.23g: 食堂の客を十二の種に（狸・鹿・うり坊・ふくろう・羊を追加、guests.js の extraEars/extraFace）。顔ぶれ帳 `src/kao.js`（sv.kao、どの種にも5皿で抹茶の衣）。客の番号は日の種から始まる。tests/kao.mjs
+   - 2026.12.23h: 掘り場二段目の主を「鈴鳴り百足」に（`mukade.js` 動き・`mukadeview.js` 絵。STAGES の lord で主を選ぶ。落ちて走る/火の玉/巻きつき=三度斬ってはがす）。主は十三人。墨の衣は BOSS_KEYS.length。tests/mukade.mjs
