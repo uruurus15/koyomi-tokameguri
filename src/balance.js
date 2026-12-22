@@ -19,6 +19,12 @@ export const LEVEL = {
   // 奥の院（回廊の値と同じ読み方）
   final: { hp: 1, hurt: 1.35, num: 1, boss: 2.4 },
 };
+// 主ひとりずつの手直し（段の値にさらに掛ける）。hp 体力 / hurt その主から受ける傷。tests/lords.mjs で、同じ段の主どうしの手ごたえをそろえる
+export const LORD = {
+  beetle: { hp: 1.35 }, gama: { hp: 1.1, hurt: 1.6 }, priest: { hp: 1.1, hurt: 1.7 }, kage: { hurt: 1.6 },
+  worm: { hp: 1.35 }, komori: { hurt: 0.7 }, golem: { hp: 0.88 }, kama: { hp: 0.9 },
+};
+export const lordK = (id, k) => (LORD[id] && LORD[id][k]) || 1;
 // 難しさの段。LEVEL に掛ける倍率（いつもの = 何もかけない。十日の釣り合いは「いつもの」で測る）
 // nodoka のどか: いつでも選べる / oni 鬼: 十一日目に、越えた段へもう一度挑むときだけ
 export const TIERS = {

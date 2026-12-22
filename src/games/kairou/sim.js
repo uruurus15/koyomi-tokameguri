@@ -3,6 +3,7 @@ import { RX0, RX1, RY0, RY1, K, rnd, rint, pick, shuffle, clamp, dist, angTo, an
 import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DUOS, DUO_P } from './data.js';
 
 import { bag } from '../../foods.js';
+import { lordK } from '../../balance.js';
 import { startFest, festStep, festSwing } from './fest.js';
 
 import { startClash, clashStep } from './clash.js';
@@ -266,9 +267,9 @@ function spawnBoss(s) {
   const A = AREAS[s.area];
   let id = A.boss;
   if (A.alt) { const alts = s.alts || (s.alts = {}); if (alts[s.area] == null) alts[s.area] = !!s.opt.alt; if (alts[s.area]) id = A.alt; }
-  const d = BOSSES[id], bk = (id === A.alt && s.opt.altK) || s.opt.bossK || 1;
+  const d = BOSSES[id], bk = (id === A.alt && s.opt.altK) || s.opt.bossK || 1, hp = Math.round(d.hp * bk * lordK(id, 'hp'));
   const e = {
-    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp: Math.round(d.hp * bk), maxHp: Math.round(d.hp * bk), spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
+    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp, maxHp: hp, spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
     burn: 0, burnDps: 0, burnAcc: 0, frost: 0, frostK: 0, hitSwing: -1, hitSp: -1, heavy: true, gold: 0, alpha: 1, phase: 1,
   };
   s.enemies.push(e);
@@ -689,7 +690,7 @@ export function killEnemy(s, e) {
 // 見切り: ダッシュの最中に弾や予兆の攻撃をかわすと、MIKIRI_T フレームのあいだ斬りと大技の傷が MIKIRI_K 倍（ダッシュ1回につき1度）
 export const MIKIRI_T = 100, MIKIRI_K = 1.3;
 export function hurtPlayer(s, dmg, sx, sy, atk) {
-  dmg *= s.opt.hurtK || 1;
+  dmg *= (s.opt.hurtK || 1) * (s.boss ? lordK(s.boss.id, 'hurt') : 1);
   const p = s.p;
   if (atk && p.dashT > 0 && !s.over && p.mikiriDash !== p.dashId) {
     p.mikiriDash = p.dashId; p.mikiri = MIKIRI_T; s.mikiris = (s.mikiris || 0) + 1; gain(s, 'mikiri'); s.hitstop = Math.max(s.hitstop, 5);

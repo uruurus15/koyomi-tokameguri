@@ -3,6 +3,7 @@
 import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
+import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
 export { KAGURA };
@@ -115,7 +116,7 @@ export function chooseFuda(s, i) { const k = s.pend.cards[i]; s.pend = null; s.l
 export const maxFire = s => 3 + (s.lv.fire || 0), kaguraNeed = s => Math.round(KAGURA * (1 - 0.22 * (s.lv.kagura || 0)));
 
 function spawn(s, id, path, d, hm) {
-  const E = ENEMIES[id], hp = Math.round(E.hp * hm * (E.boss ? s.st.bossK || 1 : 1)), p = posAt(s.paths[path], d);
+  const E = ENEMIES[id], hp = Math.round(E.hp * hm * (E.boss ? (s.st.bossK || 1) * lordK(id, 'hp') : 1)), p = posAt(s.paths[path], d);
   const e = { uid: s.uid++, id, path, d, x: p.x, y: p.y, ang: p.ang, hp, maxHp: hp, spd: E.spd * (E.boss || E.bonusBug ? 1 : s.st.spd), armor: E.armor || 0, fly: !!E.fly, boss: !!E.boss, r: E.r, poison: 0, pdps: 0, slowNow: 0, flash: 0, hm, kb: 0, kbCd: 0, ox: 0, oy: 0, wob: (s.uid * 37) % 100 };
   if (E.boss) { e.act = 'walk'; e.at = 200; s.boss = e; fx(s, 'bossIn', { id }); }
   s.enemies.push(e); return e;

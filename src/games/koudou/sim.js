@@ -2,6 +2,7 @@
 import { T, VW, K, PHYS, TL, CH, tileAt, isSolid, overlap, moveX, moveY, touchesHazard, boxSolid, rnd, fx, snd, cx, cy, approach, clamp, shoot, groundBelow, BLINK_P } from './core.js';
 import { LEVELS, RUSH } from './levels.js';
 import { bag } from '../../foods.js';
+import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
@@ -802,7 +803,7 @@ function checkArena(s) {
     const kind = (s.alt && ALT[s.def.boss]) || s.def.boss, def = BOSS[kind];
     const b = { type: kind, isBoss: true, name: def.name, hp: Math.round(def.hp * (s.hard ? 1.4 : 1)), maxHp: Math.round(def.hp * (s.hard ? 1.4 : 1)), w: def.w, h: def.h, x: (L.boss.x + 0.5) * T - def.w / 2, y: (L.boss.y + 1) * T - def.h, vx: 0, vy: 0, face: -1, t: 0, flash: 0, hitId: -1, dead: false, harm: false };
     if (def.fly) b.y = (L.boss.y + 0.5) * T - def.h / 2;
-    b.hp = b.maxHp = Math.round(b.maxHp * s.lv.boss * (kind !== s.def.boss && s.lv.altK || 1));
+    b.hp = b.maxHp = Math.round(b.maxHp * lordK(kind, 'hp') * s.lv.boss * (kind !== s.def.boss && s.lv.altK || 1));
     if (s.bossKeep) b.hp = Math.min(b.maxHp, s.bossKeep); // やり直しでは、与えた傷がおおかた残っている
     def.init(s, b);
     s.boss = b;

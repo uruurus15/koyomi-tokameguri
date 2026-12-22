@@ -4,6 +4,7 @@ import { bornKomori, stepKomori, slashKomori } from './komori.js';
 import { born, stepMukade, slashMukade, coiled } from './mukade.js';
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, WIND_TEXT, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
 import { bag } from '../../foods.js';
+import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
@@ -380,7 +381,7 @@ function scrape(s, c) { // 鐘の殻をけずる（押しつけているあい�
   if (on && s.boss && !s.over) { w.hp -= d; if (s.f % 5 === 0) fx(s, 'weakChip', { x: p.x + (w.side ? p.face * 9 : 0), y: p.y + (w.side ? 0 : 8) }); if (w.hp <= 0) { s.weakN = (s.weakN || 0) + 1; fx(s, 'weakBreak', { x: s.coreAt.c * T + 8 + w.side * 22, y: (s.coreAt.r - (w.side ? 0 : 1)) * T, side: w.side }); snd(s, 'boom'); moveWeak(s, 36); if (s.boss.st === 'wait') s.boss.t = Math.max(s.boss.t, 110); shellHit(s, s.shellMax * WEAK_BONUS, true); } } if (s.f % 7 === 0) fx(s, 'chip', { x: p.x + p.face * 9, y: p.y }); if (s.f % 16 === 0) snd(s, 'clank'); void c;
 }
 function shellHit(s, d, big) {
-  if (s.shell <= 0) return; const a = Math.ceil(s.shell / s.shellMax * 4); s.shell = Math.max(0, s.shell - d); const b = Math.ceil(s.shell / s.shellMax * 4);
+  if (s.shell <= 0) return; d /= lordK(s.st.lord, 'hp'); const a = Math.ceil(s.shell / s.shellMax * 4); s.shell = Math.max(0, s.shell - d); const b = Math.ceil(s.shell / s.shellMax * 4);
   if (b < a || big) { fx(s, 'ring', { x: s.coreAt.c * T + 8, y: s.coreAt.r * T, big }); snd(s, 'ring'); }
   if (b < a && b > 0) { const q = s.hall, pc = Math.floor(s.p.x / T); for (let i = 0; i < (s.st.hard ? 4 : 3); i++) { const c = i === 0 ? pc : q.c0 + Math.floor(rnd(s) * (q.c1 - q.c0 + 1)); s.falls.push({ c, r: q.r0, t: -i * 14, y: q.r0 * T, vy: 0, fall: false, free: true }); } snd(s, 'creak'); }
   if (s.shell <= 0) { if (s.noFest) s.over = 'win'; else startFest(s); s.g.fill(AIR, 0, 0); for (let r = s.coreAt.r - 1; r <= s.coreAt.r; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; snd(s, 'win'); fx(s, 'win', {}); }
@@ -477,7 +478,7 @@ function updateMobs(s) {
   }
 }
 function hurt(s, dmg, why, quiet) {
-  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over || s.fest || (p.safe > 0 && !quiet)) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
+  const p = s.p; dmg = Math.round(dmg * s.hurtK * (s.boss ? lordK(s.st.lord, 'hurt') : 1)); if (dmg <= 0 || s.over || s.fest || (p.safe > 0 && !quiet)) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
   if (p.hp <= 0) { p.hp = 0; p.drill = null; s.over = 'dead'; s.why = why; snd(s, 'rescue'); fx(s, 'down', { x: p.x, y: p.y }); }
 }
 
