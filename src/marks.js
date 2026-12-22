@@ -19,7 +19,7 @@ export const MARKS = {
   niwa0: [lamp, time(140), waza('続けて10匹追い払う', 10, s => s.bestMulti, '番人が弱らせた列を、薙ぎ払いで一度に')],
   niwa1: [lamp, time(230), waza('続けて8匹追い払う', 8, s => s.bestMulti, '舞の雨は庭じゅうにとどく。虫がかたまったときに')],
   horiba0: [hurt(2), time(60), waza('花火玉を鐘に3回当てる', 3, s => s.bombHits, '花火玉は鐘の殻を大きくけずる。鐘の間まで取っておく')],
-  horiba1: [hurt(5), time(110), waza('無心に4回なる', 4, s => s.zens, '掘りつづけて熱がたまったら {B}。しばらく掘るのが速くなる')],
+  horiba1: [hurt(5), time(110), waza('無心に3回なる', 3, s => s.zens, '掘りつづけて熱がたまったら {B}。しばらく掘るのが速くなる')],
   final0: [hurt(5), time(130), waza('見切りを5回きめる', 5, s => s.mikiris, '当たるすれすれで身をかわすと「見切り」')],
 };
 export const markState = (q, M, t) => (q.cap !== undefined ? q.val(M, t) <= q.cap : q.val(M, t) >= q.need);

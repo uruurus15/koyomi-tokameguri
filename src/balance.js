@@ -17,7 +17,7 @@ export const LEVEL = {
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間
   shokudo: [{ goal: 240, wait: 1.1, gap: 1 }],
   // 奥の院（回廊の値と同じ読み方）
-  final: { hp: 1, hurt: 1.3, num: 1, boss: 2.2 },
+  final: { hp: 1, hurt: 1.35, num: 1, boss: 2.4 },
 };
 // 難しさの段。LEVEL に掛ける倍率（いつもの = 何もかけない。十日の釣り合いは「いつもの」で測る）
 // nodoka のどか: いつでも選べる / oni 鬼: 十一日目に、越えた段へもう一度挑むときだけ

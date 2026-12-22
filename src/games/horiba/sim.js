@@ -199,7 +199,7 @@ function zenAfter(s, c, r, v0, horiz) {
     return;
   }
   if (v0 !== DIRT && v0 !== ORE) return;
-  if (p.heat < ZEN_MAX && ++p.heat === ZEN_MAX) { fx(s, 'ready', { x: p.x, y: p.y }); snd(s, 'rare'); }
+  if (p.heat < ZEN_MAX && (p.heat = Math.min(ZEN_MAX, p.heat + 1)) === ZEN_MAX) { fx(s, 'ready', { x: p.x, y: p.y }); snd(s, 'rare'); }
 }
 // 落石
 export const FALL_SHAKE = 50, FALL_P = 0.5;

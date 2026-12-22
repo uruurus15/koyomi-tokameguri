@@ -1,6 +1,6 @@
 // cart.js — 暴れトロッコ: 地の底の古い線路に残ったトロッコ。乗ると土も岩もつきやぶって走り、上下で曲がれる。山の端に当たると折り返す
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, dep } from './data.js';
-import { K, tileAt, breakTile, batDie, gasBlast, gain, fx, snd, msg, playerRow } from './sim.js';
+import { K, tileAt, breakTile, batDie, gasBlast, gain, fx, snd, msg, playerRow, ZEN_MAX } from './sim.js';
 
 export const CART_AT = [0.13, 0.52], RIDE_T = 190, CART_V = 4.5, STEER = 0.44, CART_XP = 0.5;
 const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -21,12 +21,14 @@ export function placeCarts(s, g, sub, bot, keep) {
 export const cartNear = s => (s.p.drill || s.p.cart || s.boss ? null : s.carts.find(q => !q.used && Math.abs(s.p.x - q.c * T - 8) < 15 && Math.abs(s.p.y - q.r * T - 8) < 13));
 export function board(s, q) {
   const p = s.p; q.used = true; q.seen = true; s.rides = (s.rides || 0) + 1; p.face = q.dir; p.vx = p.vy = 0; p.dash = 0;
-  p.cart = { x: q.c * T + 8, y: q.r * T + 8, dir: q.dir, ang: 0, v: 0.6, t: 0, n: 0, dug: 0, x0: s.xp }; fx(s, 'cartOn', { x: p.x, y: p.y, d: q.dir }); snd(s, 'cartOn');
+  p.cart = { x: q.c * T + 8, y: q.r * T + 8, dir: q.dir, ang: 0, v: 0.6, t: 0, n: 0, dug: 0, r0: q.r }; fx(s, 'cartOn', { x: p.x, y: p.y, d: q.dir }); snd(s, 'cartOn');
 }
 export function cartHints(s) { for (const q of s.carts) if (!q.used && !q.seen && Math.abs(s.p.x - q.c * T) < 84 && Math.abs(s.p.y - q.r * T) < 60) { q.seen = true; msg(s, '古い線路の音がする。近くにトロッコがある'); snd(s, 'rare'); } }
 
 export function cartStep(s, inp) {
-  const p = s.p, q = p.cart, lo = (SURF + 2) * T, hi = (s.hall.r0 - 5) * T; q.t++; p.safe = 30; // 乗っているあいだは傷つかない
+  const p = s.p, q = p.cart, lo = (SURF + 2) * T, bell = s.suzu.find(b => !b.got), hi = Math.min(s.hall.r0 - 5, bell ? Math.max(bell.r, q.r0) : 999) * T + 6;
+  q.t++; p.safe = 30; // 乗っているあいだは傷つかない。次の鈴より深くへは行かない（掘っては上れないため）
+ 
   const end = q.t > RIDE_T, want = ((inp & K.D) ? 1 : 0) - ((inp & K.FLY) ? 1 : 0); q.v += ((end ? 0.4 : CART_V) - q.v) * (end ? 0.12 : 0.06); q.ang += (want * STEER - q.ang) * 0.13;
   q.x += Math.cos(q.ang) * q.v * q.dir; q.y += Math.sin(q.ang) * q.v; if (q.y < lo) { q.y = lo; q.ang = Math.max(0, q.ang); } if (q.y > hi) { q.y = hi; q.ang = Math.min(0, q.ang); }
   // 前とまわりのマスをつきやぶる。こわせないものは、よけるか、はね返る
@@ -37,7 +39,7 @@ export function cartStep(s, inp) {
     q.dug++;
     if (v === GAS || v === LAVA) { s.g[r * W + c] = AIR; s.sub[r * W + c] = 0; fx(s, 'break', { c, r, v, k: 0 }); if (v === GAS) { fx(s, 'boom', { x: c * T + 8, y: r * T + 8 }); snd(s, 'boom'); gasBlast(s, c, r, 1); } else { fx(s, 'lava', { x: c * T + 8, y: r * T + 8 }); snd(s, 'sizzle'); } continue; }
     if (v === ROCK && s.sub[r * W + c] === 1) { s.geodes = (s.geodes || 0) + 1; fx(s, 'geode', { c, r }); snd(s, 'treasure'); gain(s, 45 * CART_XP, c * T + 8, r * T + 8); }
-    if (v === ORE || v === TREASURE) q.n++; const xp = s.xp; breakTile(s, c, r); if (v === ORE || v === TREASURE) s.xp = xp + (s.xp - xp) * CART_XP;
+    if (v === ORE || v === TREASURE) q.n++; const xp = s.xp; if (v !== ROCK && !p.zen && p.heat < ZEN_MAX && (p.heat = Math.min(ZEN_MAX, p.heat + 0.7)) === ZEN_MAX) { fx(s, 'ready', { x: p.x, y: p.y }); snd(s, 'rare'); } breakTile(s, c, r); if (v === ORE || v === TREASURE) s.xp = xp + (s.xp - xp) * CART_XP;
   }
   if (turn && q.t > 4) { q.dir *= -1; q.x += q.dir * 6; q.v *= 0.55; fx(s, 'cartTurn', { x: q.x - q.dir * 14, y: q.y }); snd(s, 'clank'); }
   for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - q.x, m.y - q.y) < 22) { batDie(s, m); q.n++; }
