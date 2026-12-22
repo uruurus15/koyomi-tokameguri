@@ -24,6 +24,8 @@ export function makeBot(rand, M) {
   }
   return () => {
     let b = 0; const tap = k => { if (!(prevA & k)) b |= k; };
+    // 鐘の余韻: 左右に往復しながら掘る
+    if (s.fest) { const q = s.hall; if (p.x < (q.c0 + 1.2) * T) wd = 1; if (p.x > (q.c1 - 0.2) * T) wd = -1; b = wd > 0 ? B.R : B.L; if (s.f % 90 < 26) b |= B.J; prevA = b; return { b, aim: null }; }
     if (p.cart) { const t = target(s), dy = (t ? t.r : playerRow(s) + 5) - p.y / T; b = dy > 2 ? B.D : dy < -2 ? B.J : 0; plan = null; prevA = b; return { b, aim: null }; }
     if (!NOCART && cartNear(s)) { tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.hp < p.maxHp * 0.42 && s.musubi) tap(B.E);

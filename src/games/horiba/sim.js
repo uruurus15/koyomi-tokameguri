@@ -1,6 +1,7 @@
 // sim.js — 掘り場の中身（60Hz 固定・DOM 非依存）: 三つの鈴をさがし、封を解いて、鐘を掘り出す
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
 import { bag } from '../../foods.js';
+import { startFest, festStep } from './fest.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
@@ -104,10 +105,11 @@ export function choosePol(s, i) {
 // ---------- 毎フレーム ----------
 export function step(s, inp) {
   const P = inp & ~s.prevIn; s.prevIn = inp; if (s.over || s.pend) return;
-  const p = s.p, eff = s.eff; s.f++; if (s.dugT > 0) s.dugT--; if (!s.pops.length && !p.cart && !(s.dugT > 0) && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
+  const p = s.p, eff = s.eff; s.f++; if (s.dugT > 0) s.dugT--; if (!s.pops.length && !p.cart && !(s.dugT > 0) && !s.fest && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
   if (p.hurt > 0) p.hurt--; if (p.safe > 0) p.safe--; if (p.atk > 0) p.atk--; if (p.atkCd > 0) p.atkCd--; if (p.dashCd > 0) p.dashCd--; if (p.eat > 0) p.eat--; if (p.land > 0) p.land -= 0.12;
   if (!p.drill && p.comboT > 0 && --p.comboT <= 0) p.combo = 0;
   if (p.zen > 0 && --p.zen === 0) fx(s, 'zenEnd', {});
+  if (s.fest && festStep(s, fx, snd, msg)) { s.over = 'win'; return; }
   // 日暮れと油
   if (s.f >= s.limit) { s.over = 'dusk'; snd(s, 'rescue'); return; }
   for (const t of [90, 30]) if (s.limit - s.f === t * 60) { msg(s, t === 90 ? '日が傾いてきた。日暮れまで あと1分半' : 'まもなく日が暮れる。あと30秒'); snd(s, 'low'); }
@@ -119,7 +121,7 @@ export function step(s, inp) {
   if (s.f % 12 === 0) cartHints(s); { const q = P & K.A && cartNear(s); if (q) { board(s, q); p.atkCd = 30; } }
   if (P & K.A && p.atkCd <= 0 && !p.cart) slash(s);
   if (s.pup) pupStep(s);
-  if (s.quakeT > 0) s.quakeT--; else if (s.f % QUAKE_F === QUAKE_F / 2 && playerRow(s) > SURF + 8 && !s.boss) startQuake(s);
+  if (s.quakeT > 0) s.quakeT--; else if (s.f % QUAKE_F === QUAKE_F / 2 && playerRow(s) > SURF + 8 && !s.boss && !s.fest) startQuake(s);
   if (s.pops.length) updatePops(s); updateBombs(s); updateFuses(s); updateMobs(s); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
   if (s.over) return;
   if (p.cart) { cartStep(s, inp); return; }
@@ -307,7 +309,7 @@ export function breakTile(s, c, r, pop) {
   if (v === DIRT && k === OIL_K) { const a = Math.min(30, maxOil(s) - p.oil); p.oil += a; fx(s, 'oil', { x, y, add: Math.round(a) }); snd(s, 'fuelup'); }
   if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); }
   if (v === ORE) {
-    s.fx.push({ t: 'snd', n: 'ore', r: pop ? 1 + pop.n * 0.09 : 1 }); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y); popNext(s, c, r, k, pop || { n: 1, wait: 0 });
+    if (s.fest) s.fest.n++; s.fx.push({ t: 'snd', n: 'ore', r: pop ? 1 + pop.n * 0.09 : 1 }); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y); popNext(s, c, r, k, pop || { n: 1, wait: 0 });
     if (!pop && rnd(s) < VEIN_P) { const tiles = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) + Math.abs(b) > 2 || (!a && !b)) continue; const cc = c + a, rr = r + b; if (cc < 0 || cc >= W || rr <= SURF || rr >= H) continue; const j = rr * W + cc; if (s.g[j] === DIRT && rnd(s) < 0.65) { s.g[j] = ORE; s.sub[j] = k; tiles.push([cc, rr]); } } if (tiles.length >= 2) { fx(s, 'vein', { x, y, tiles, col: ORES[k].color, name: ORES[k].name, n: tiles.length }); snd(s, 'rare'); } }
   } else if (v === TREASURE) { snd(s, 'treasure'); fx(s, 'got', { x, y, col: '#ffe080', k: 9, n: 4, name: TREASURES[k].name }); gain(s, TREASURES[k].xp, x, y); }
   else if (v === GAS) { hurt(s, (8 + dep(r) * 0.07) * s.soft, 'ガスの爆発'); fx(s, 'boom', { x, y }); snd(s, 'boom'); gasBlast(s, c, r, 1); }
@@ -325,7 +327,7 @@ function rooms(s) {
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
   if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
   if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
-  const q = s.hall; if (!s.boss && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = { st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
+  const q = s.hall; if (!s.boss && !s.fest && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = { st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
 }
 // 次にめざす所（しるしの矢）
 export function target(s) { const b = s.suzu.find(q => !q.got); if (b) return { c: b.c, r: b.r, k: 'suzu' }; return s.boss ? null : { c: s.coreAt.c, r: s.hall.r0 - 2, k: 'bell' }; }
@@ -370,7 +372,7 @@ function shellHit(s, d, big) {
   if (s.shell <= 0) return; const a = Math.ceil(s.shell / s.shellMax * 4); s.shell = Math.max(0, s.shell - d); const b = Math.ceil(s.shell / s.shellMax * 4);
   if (b < a || big) { fx(s, 'ring', { x: s.coreAt.c * T + 8, y: s.coreAt.r * T, big }); snd(s, 'ring'); }
   if (b < a && b > 0) { const q = s.hall, pc = Math.floor(s.p.x / T); for (let i = 0; i < (s.st.hard ? 4 : 3); i++) { const c = i === 0 ? pc : q.c0 + Math.floor(rnd(s) * (q.c1 - q.c0 + 1)); s.falls.push({ c, r: q.r0, t: -i * 14, y: q.r0 * T, vy: 0, fall: false, free: true }); } snd(s, 'creak'); }
-  if (s.shell <= 0) { s.over = 'win'; s.g.fill(AIR, 0, 0); for (let r = s.coreAt.r - 1; r <= s.coreAt.r; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; snd(s, 'win'); fx(s, 'win', {}); }
+  if (s.shell <= 0) { if (s.noFest) s.over = 'win'; else startFest(s); s.g.fill(AIR, 0, 0); for (let r = s.coreAt.r - 1; r <= s.coreAt.r; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; snd(s, 'win'); fx(s, 'win', {}); }
 }
 function updateBoss(s) {
   const b = s.boss, p = s.p, w = s.st.worm, q = s.hall, L = q.c0 * T, R = (q.c1 + 1) * T, F = (q.r1 + 1) * T, C = q.r0 * T, k = 1 + 0.25 * (1 - s.shell / s.shellMax);
@@ -463,7 +465,7 @@ function updateMobs(s) {
   }
 }
 function hurt(s, dmg, why, quiet) {
-  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over || (p.safe > 0 && !quiet)) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
+  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over || s.fest || (p.safe > 0 && !quiet)) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
   if (p.hp <= 0) { p.hp = 0; p.drill = null; s.over = 'dead'; s.why = why; snd(s, 'rescue'); fx(s, 'down', { x: p.x, y: p.y }); }
 }
 

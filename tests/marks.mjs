@@ -20,7 +20,7 @@ if (JOB) {
     const eff = E(lv, all), kinds = final ? [] : FRUIT_AT[place][st], r = rng(i * 7 + 5), got = new Set(), pend = [], tally = { hurts: 0, f: 0 }; let M = null;
     const host = { snd(n) { if (n === 'hurt') tally.hurts++; }, toast() {}, slow() {}, banner() {}, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; M.refresh && M.refresh(eff); }, choose(o) { pend.push(o); } };
     M = mod.create(fakeCtx(), { stage: st, final, eff, seed: 100 + i * 77, have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1, tier: process.env.TIER || '' }, host); const bot = makeBot(r, M);
-    while (!M.over && tally.f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } let o = bot(M); if (AIMED && AIM[key]) o = AIM[key](o, M); M.step(o.b, () => o.aim ?? null); tally.f++; }
+    while (!M.over && tally.f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } let o = bot(M); if (AIMED && AIM[key]) o = AIM[key](o, M); M.step(o.b, () => o.aim ?? null); if (!M.fest) tally.f++; }
     if (M.over === 'win') out.push(MARKS[key].map(q => [q.val(M, tally), markState(q, M, tally) ? 1 : 0]));
   }
   console.log(JSON.stringify(out)); process.exit(0);
