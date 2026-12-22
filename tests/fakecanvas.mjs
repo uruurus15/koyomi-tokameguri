@@ -15,7 +15,7 @@ export function fakeCtx() {
     set(t, k, v) { t[k] = v; return true; },
   });
 }
-export const fakeCanvas = () => ({ width: 480, height: 270, getContext: () => fakeCtx(), style: {}, addEventListener: noop, getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }) });
+export const fakeCanvas = () => ({ width: 480, height: 270, getContext: () => fakeCtx(), toDataURL: () => '', style: {}, addEventListener: noop, getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }) });
 export function installDom() {
   globalThis.document = { createElement: () => fakeCanvas(), fonts: { ready: Promise.resolve() } };
   if (!globalThis.performance) globalThis.performance = { now: () => Date.now() };

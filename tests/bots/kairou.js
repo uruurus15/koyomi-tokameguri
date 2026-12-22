@@ -1,5 +1,6 @@
 // 検証用のボット（プレイヤーの代わりに入力を作る）
-import { K, chooseBoon, buy } from '../../src/games/kairou/sim.js';
+import { K, buy } from '../../src/games/kairou/sim.js';
+import { B } from '../../src/core/input.js';
 import { circleRect, angDiff, blocked } from '../../src/games/kairou/core.js';
 
 // 12px の格子で幅優先探索して、次に向かう点を返す
@@ -39,12 +40,13 @@ function inWarn(w, x, y, pad = 8) {
   return false;
 }
 
-export function makeBot(rand) {
+const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['ATK', 'A'], ['SP', 'B'], ['DASH', 'S'], ['CAST', 'F'], ['EAT', 'E']]) if (k & K[a]) b |= B[q]; return b; };
+export function makeBot(rand) { const bot = native(rand); return M => { const o = bot(M.s); return { b: toB(o.inp), aim: o.aim }; }; }
+function native(rand) {
   const m = { stuck: 0, lx: 0, ly: 0, push: 0, pang: 0, door: null, roomRef: null, f: 0 };
   return function bot(s) {
     m.f++;
     const p = s.p;
-    if (s.pend) { if (s.pend.kind === 'boon') chooseBoon(s, Math.floor(rand() * s.pend.opts.length)); return { inp: 0, aim: null }; }
     if (m.roomRef !== s.room) { m.roomRef = s.room; m.door = null; m.bought = false; }
     let tx = null, ty = null, inp = 0, aim = null, flee = false;
     const enemies = s.enemies.filter(e => !e.dead && e.spawnT <= 0 && !(e.alpha < 0.5));

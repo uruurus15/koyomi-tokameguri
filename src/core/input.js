@@ -48,9 +48,9 @@ export function bindTouch(box) {
   for (const b of box.querySelectorAll('[data-b]')) { const v = B[b.dataset.b]; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); touchBits |= v; touchTap |= v; b.classList.add('on'); e.preventDefault(); if (b.dataset.b === 'A') emit('PadOk', null); }); const up = () => { touchBits &= ~v; b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); }
 }
 
-export function read() { // 1コマに1度
+export function read(noMouse) { // 1コマに1度
   let b = 0; for (const c of held) b |= MAP[c] || 0; for (const c of tapped) b |= MAP[c] || 0; tapped.clear();
-  b |= mouseBits | mouseTap | touchBits | touchTap; mouseTap = touchTap = 0;
+  b |= (noMouse ? 0 : mouseBits | mouseTap) | touchBits | touchTap; mouseTap = touchTap = 0;
   return b | pollPad();
 }
 export function clearInput() { tapped.clear(); mouseTap = touchTap = 0; digits.length = 0; }

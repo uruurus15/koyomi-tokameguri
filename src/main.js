@@ -73,7 +73,7 @@ function enter(p) {
   if (V) vx = V.x; audio.ui('bell'); wipeTo(async () => {
     screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : nextStage(sv, p); audio.use(place); resetHud();
     let mod; try { mod = await LOADERS[place](); } catch (e) { console.error(e); village(); toast('まだ支度ができていない'); fadeDir = -1; return; }
-    cur = { place, stage: st, final, got: [], name: final ? '奥の院' : PLACES[p].name, t0: 0 };
+    cur = { place, stage: st, final, day: sv.day, got: [], name: final ? '奥の院' : PLACES[p].name, t0: 0 };
     const cfg = { stage: st, final, eff: effOf(sv), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, have: final ? [] : FRUIT_AT[p][st].map((k, i) => !!sv.fruits[fruitId(p, st, i)]), fruits: final ? [] : FRUIT_AT[p][st], goal: final ? '月下の妖狐をしずめる' : PLACES[p].stages[st].goal, alt: Math.random() < 0.5 };
     M = mod.create(g, cfg, hostOf(place)); window.__ky.M = M; clearInput(); prevBits = -1; overT = 0; playF = 0; keyA = 1; setMode('play'); loop.reset(); fadeDir = -1;
   });
@@ -91,7 +91,7 @@ let hintNow = ''; function hintSet(h) { if (h === hintNow) return; hintNow = h; 
 let ch = null;
 function choose(o) { ch = Object.assign({ sel: 0, at: performance.now() }, o); $('ch-title').innerHTML = `${o.img ? `<img src="${o.img}" alt="">` : ''}<span>${o.title}</span><small>${o.sub || ''}</small>`; const box = $('ch-cards'); box.innerHTML = ''; o.cards.forEach((c, i) => { const b = document.createElement('button'); b.className = 'card' + (c.duo ? ' duo' : ''); b.style.setProperty('--c', c.color || '#ffb050'); b.style.setProperty('--r', c.rare || '#a88'); b.innerHTML = `${c.img ? `<img src="${c.img}" alt="">` : ''}<div class="hd">${c.head}</div>${c.tag ? `<div class="tg">${c.tag}</div>` : ''}<div class="tx">${c.text}</div><div class="ft">${c.foot || ''}</div>`; b.addEventListener('click', () => pick(i)); b.addEventListener('mouseenter', () => { if (ch) { ch.sel = i; mark(); } }); box.appendChild(b); }); mark(); $('choose').classList.add('on'); audio.ui('page'); }
 function mark() { [...$('ch-cards').children].forEach((c, i) => c.classList.toggle('sel', i === ch.sel)); }
-function pick(i, force) { if (!ch || (!force && performance.now() - ch.at < 420)) return; const c = ch; ch = null; $('choose').classList.remove('on'); audio.ui('ok'); clearInput(); c.pick(i); }
+function pick(i, force) { if (!ch || (!force && performance.now() - ch.at < 420)) return; const c = ch; ch = null; $('choose').classList.remove('on'); audio.ui('ok'); clearInput(); prevBits = -1; c.pick(i); }
 
 // ---------- ひと休み ----------
 function pause() {
@@ -125,7 +125,7 @@ function finish() {
     + (win ? '' : r.rewind ? '' : r.final ? '' : `<p class="${inTime(sv) ? '' : 'warn'}">${inTime(sv) ? 'まだ間に合う。明日も同じ段から挑める。' : 'この周では、もう十日に間に合わない。けれど術と実と越えた段は、つぎの周にも残る。いまのうちに集めておこう。'}</p>`);
   const go = () => { if (r.art) return gainArt(r.art, cur.place, () => after(r, day)); if (r.lit) return gainLamp(cur.place, () => after(r, day)); after(r, day); }; menu(box, [{ t: 'つぎへ', fn: go }], 1); screen('result'); void had;
 }
-function gainArt(a, place, cb) { const A = ARTS[a]; wipeTo(() => { gain = { art: a, place }; setMode('gain'); audio.ui('art'); const box = $('gain-body'); box.innerHTML = `<h2>${A.name}<small>新しい術</small></h2><p><b>${A.how.replace(/\bE\b/, keyName('E')).replace('Space', keyName('J')).replace('L / Shift / C', keyName('S'))}</b></p><h3>どこで役に立つ？</h3><div class="eff">${A.eff.map(e => `<b>${e[0]}</b><span>${e[1]}</span>`).join('')}</div>${opens(a)}`; menu(box, [{ t: '身につけた', fn: cb }], 1); screen('gain'); }); }
+function gainArt(a, place, cb) { const A = ARTS[a]; wipeTo(() => { gain = { art: a, place }; setMode('gain'); audio.ui('art'); const box = $('gain-body'); box.innerHTML = `<h2>${A.name}<small>新しい術</small></h2><p>${A.how.replace(/\bE\b/, K('E')).replace('Space', K('J')).replace('L / Shift / C', `${K('S')}（または Shift・C）で駆ける`)}</p><h3>どこで役に立つ？</h3><div class="eff">${A.eff.map(e => `<b>${e[0]}</b><span>${e[1]}</span>`).join('')}</div>${opens(a)}`; menu(box, [{ t: '身につけた', fn: cb }], 1); screen('gain'); }); }
 const opens = a => { const o = []; for (const p of PLACE_KEYS) if (!sv.lit[p] && sv.arts[a]) { const S = PLACES[p].stages[nextStage(sv, p)]; if (S.need.includes(a)) o.push(`${PLACES[p].short}「${S.name}」${missing(sv, p).length ? `（あと ${missing(sv, p).map(x => ARTS[x].name).join('・')}）` : 'に挑めるようになった！'}`); } return o.length ? `<h3>道がひらく</h3><p>${o.join('<br>')}</p>` : ''; };
 function gainLamp(place, cb) { wipeTo(() => { gain = { art: null, place }; setMode('gain'); audio.ui('lamp'); const box = $('gain-body'), n = allLit(sv) ? 5 : litCount(sv); box.innerHTML = `<h2>${PLACES[place].lamp}<small>踏破</small></h2><p>${PLACES[place].name}に、しるべ灯がともった。</p><div class="row">${PLACE_KEYS.map(q => `<span class="tag ${sv.lit[q] ? 'ok' : 'no'}">　${PLACES[q].short} ${sv.lit[q] ? '○' : '―'}</span>`).join('')}</div><p>${n >= 5 ? '<b>五つの灯がすべてそろった！</b>' : `あと ${5 - n} つ。`}</p>`; menu(box, [{ t: 'つぎへ', fn: cb }], 1); screen('gain'); }); }
 function after(r, day) {
@@ -151,19 +151,18 @@ onKey((c, e) => {
 function step() {
   f++; if (toastT > 0 && --toastT === 0) $('toast').classList.remove('on');
   if (fadeDir > 0) { fade += 1 / 22; if (fade >= 1) { fade = 1; fadeDir = -1; const cb = fadeCb; fadeCb = null; cb && cb(); } } else if (fadeDir < 0) { fade -= 1 / 24; if (fade <= 0) { fade = 0; fadeDir = 0; } }
-  if (mode === 'village') { const b = fadeDir > 0 ? 0 : read(), tap = prevBits < 0 ? 0 : b & ~prevBits; prevBits = b; V.step(b & (mouse.seen ? ~0 : ~0), tap & ~(mouseTap() ? B.A : 0)); }
+  if (mode === 'village') { const b = fadeDir > 0 ? 0 : read(true), tap = prevBits < 0 ? 0 : b & ~prevBits; prevBits = b; V.step(b, tap); }
   else if (mode === 'place') { read(); V.step(0, 0); }
   else if (mode === 'play') {
     if (ch) { read(); return; } const b0 = read(), b = prevBits < 0 ? (prevBits = b0, 0) : (prevBits = prevBits & b0, b0 & ~prevBits); if (fade > 0.6 && fadeDir < 0) return; playF++;
     M.step(bot ? bot(M) : b, readAim); hintSet(M.hint || ''); keyA += ((playF < 1500 || (M.keysOn && M.keysOn()) ? 1 : 0.42) - keyA) * 0.03; if (M.over && ++overT === (M.over === 'win' ? 120 : 84)) finish();
   } else { read(); if (mode === 'card') { if (card.t < 1) { card.t += card.back ? 1 / 90 : 1 / 62; if (card.t >= 1) audio.ui('bell', 0.5); } else if (++card.wait > (card.skip ? 6 : 80) && !fadeDir) { const to = card.to; wipeTo(() => { if (to > 10) talkScene('final', FINALE, () => wipeTo(village)); else { village(); if (to === 1 && sv.loop === 1) toast('← → で歩き、札の前で <b>J</b>（↑）。まずは一か所えらぼう'); } }); card.wait = -999; } if (card && card.skip && card.t < 1) card.t = Math.min(1, card.t + 0.05); } }
 }
-const mouseTap = () => false;
 function draw() {
   g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const m = mode === 'place' ? 'village' : mode === 'pause' ? back : mode === 'book' ? (bookFrom === 'title' ? 'title' : back) : mode;
   if (m === 'title') drawTitle(g, f0++, mode !== 'title'); else if (m === 'village') { V.draw(g); topbar(); } else if (m === 'card') drawDayCard(g, f, card.t, card.from, card.to, card.back); else if (m === 'gain') drawGain(g, f, gain.art, gain.place, sv.arts); else if (m === 'credits') drawEnding(g, 900 + f, sv.arts);
-  else if (m === 'talk') { if (tscene === 'title') drawTitle(g, f0++, true); else if (tscene === 'rewind') drawRewind(g, f); else if (tscene === 'ending') drawEnding(g, f, sv.arts); else drawDayCard(g, f, 1, 10, 11); } else if ((m === 'play' || m === 'result') && M) { M.draw(); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (!M.noHud) { drawHud(g, M.hud(), f0, cur.final ? '最後の夜' : `${KAN(m === 'result' ? (sv.log.at(-1) || { d: sv.day }).d || sv.day : sv.day)}日目`, cur.name); drawKeys(g, M.keys(), f0, keyA); } f0++; } else { g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); }
+  else if (m === 'talk') { if (tscene === 'title') drawTitle(g, f0++, true); else if (tscene === 'rewind') drawRewind(g, f); else if (tscene === 'ending') drawEnding(g, f, sv.arts); else drawDayCard(g, f, 1, 10, 11); } else if ((m === 'play' || m === 'result') && M) { M.draw(); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (!M.noHud) { drawHud(g, M.hud(), f0, cur.final ? '最後の夜' : `${KAN(cur.day)}日目`, cur.name); drawKeys(g, M.keys(), f0, keyA); } f0++; } else { g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); }
   if (fade > 0) iris(fade);
 }
 let f0 = 0;

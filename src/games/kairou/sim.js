@@ -250,7 +250,7 @@ function spawnBoss(s) {
   if (A.alt) { const alts = s.alts || (s.alts = {}); if (alts[s.area] == null) alts[s.area] = !!s.opt.alt; if (alts[s.area]) id = A.alt; }
   const d = BOSSES[id];
   const e = {
-    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp: Math.round(d.hp * (s.opt.bossMul || 1)), maxHp: Math.round(d.hp * (s.opt.bossMul || 1)), spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
+    uid: s.uid++, id, isBoss: true, x: 240, y: 100, r: d.r, hp: Math.round(d.hp * (s.opt.bossMul[id] || 1)), maxHp: Math.round(d.hp * (s.opt.bossMul[id] || 1)), spd: 0, dmg: d.dmg, ai: id, t: 60, state: 'idle', spawnT: 60, flash: 0, kx: 0, ky: 0,
     burn: 0, burnDps: 0, burnAcc: 0, frost: 0, frostK: 0, hitSwing: -1, hitSp: -1, heavy: true, gold: 0, alpha: 1, phase: 1,
   };
   s.enemies.push(e);
