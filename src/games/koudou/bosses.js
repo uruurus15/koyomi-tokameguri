@@ -212,6 +212,47 @@ export const BOSS = {
     },
   },
 
+  // 坑道2のもうひとり: 晶背の大山椒魚。舌ではらい、背の水晶を打ちあげ、床にもぐって足もとから跳び出す
+  sansho: {
+    name: '晶背の大山椒魚', sub: '水脈にねむる主', hp: 32, w: 50, h: 26,
+    init(s, b) { b.state = 'crawl'; b.t = 60; b.face = -1; b.sink = 0; b.last = ''; },
+    update(s, b) {
+      const A = s.arena, p = s.p, ph2 = b.hp <= b.maxHp / 2, dx = cx(p) - cx(b), rest = t => { b.state = 'rest'; b.t = t; };
+      b.t--; b.harm = true; b.boxes = null; b.hittable = b.state !== 'under';
+      switch (b.state) {
+        case 'crawl':
+          b.face = sign(dx) || b.face; b.vx = Math.abs(dx) > 44 ? b.face * (ph2 ? 0.95 : 0.7) : 0;
+          if (b.t <= 0) {
+            const L = Math.abs(dx) < 120 ? ['lick', 'lick', 'dive', 'quill'] : ['dive', 'dive', 'quill']; let k = pick(s, L); if (k === b.last) k = pick(s, L); b.last = k; b.vx = 0;
+            if (k === 'lick') { b.state = 'lickPrep'; b.t = 32; snd(s, 'growl'); } else if (k === 'quill') { b.state = 'quillPrep'; b.t = 36; snd(s, 'chime'); } else { b.state = 'divePrep'; b.t = 26; snd(s, 'rumble'); }
+          }
+          break;
+        case 'lickPrep': b.vx = 0; if (b.t === 30) warn(s, b.face > 0 ? b.x + b.w : b.x - 112, A.floor - 15, 112, 15, 28, 'floor'); if (b.t <= 0) { b.state = 'lick'; b.t = 26; snd(s, 'whoosh'); } break;
+        case 'lick': { // 舌はのびて、もどる。低いので跳べばかわせる
+          b.vx = 0; const k = Math.sin(Math.min(1, (26 - b.t) / 24) * Math.PI); b.tongue = k * 112; if (b.tongue > 10) b.boxes = [{ x: b.face > 0 ? b.x + b.w : b.x - b.tongue, y: A.floor - 13, w: b.tongue, h: 9 }];
+          if (b.t <= 0) { b.tongue = 0; if (ph2 && !b.twice) { b.twice = true; b.face = sign(dx) || b.face; b.state = 'lickPrep'; b.t = 24; warn(s, b.face > 0 ? b.x + b.w : b.x - 112, A.floor - 15, 112, 15, 22, 'floor'); } else { b.twice = false; rest(34); } } break; }
+        case 'quillPrep': b.vx = 0; b.arch = 1 - b.t / 36;
+          if (b.t <= 0) {
+            b.state = 'quill'; b.t = 74; b.arch = 0; s.shake = 6; snd(s, 'spit'); fx(s, 'shards', { x: cx(b), y: b.y }); const n = ph2 ? 6 : 4, X = [cx(p)]; for (let i = 1; i < n; i++) X.push(clamp(cx(p) + (i % 2 ? 1 : -1) * (34 + 34 * Math.floor((i - 1) / 2)) + (rnd(s) - 0.5) * 8, A.x0 + 20, A.x1 - 20));
+            X.forEach((x, i) => { const t = 40 + i * 6; s.later.push({ t: t - 34, f: () => warn(s, x - 5, A.top, 10, A.floor - A.top, 34, 'drop') }); s.later.push({ t, f: () => shoot(s, { x: x - 4, y: A.top + 6, w: 8, h: 14, vy: 1.4, grav: 0.3, kind: 'icicle', life: 120 }) }); });
+          }
+          break;
+        case 'quill': b.vx = 0; if (b.t <= 0) rest(30); break;
+        case 'divePrep': b.vx = 0; b.sink = 1 - b.t / 26; if (b.t % 6 === 0) fx(s, 'rubble', { x: cx(b) + (rnd(s) - 0.5) * 40, y: A.floor }); if (b.t <= 0) { b.state = 'under'; b.t = ph2 ? 52 : 64; b.sink = 1; } break;
+        case 'under': // 土煙が追ってくる。止まったら跳び出す合図
+          b.harm = false; b.hittable = false; b.sink = 1; b.vx = b.t > 30 ? clamp(dx * 0.09, -3.4, 3.4) : 0; if (b.t > 30 && b.t % 5 === 0) fx(s, 'dust', { x: cx(b), y: A.floor });
+          if (b.t === 30) { warn(s, cx(b) - 24, A.floor - 74, 48, 74, 30, 'floor'); snd(s, 'rumble'); }
+          if (b.t <= 0) { b.state = 'leap'; b.sink = 0; b.hittable = true; b.vy = -6.6; b.vx = clamp(dx / 60, -1.4, 1.4); b.air = true; s.shake = 8; snd(s, 'jump'); fx(s, 'rubble', { x: cx(b), y: A.floor }); }
+          break;
+        case 'leap':
+          if (b.onGround && b.air && b.vy >= 0) { b.air = false; b.vx = 0; s.shake = 12; snd(s, 'slam'); fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); for (const d of [-1, 1]) shoot(s, { x: cx(b) + d * 26, y: b.y + b.h - 6, w: 12, h: 12, vx: d * (ph2 ? 3 : 2.5), kind: 'wave', life: 120 }); if (ph2 && !b.twice && rnd(s) < 0.5) { b.twice = true; b.state = 'divePrep'; b.t = 18; } else { b.twice = false; rest(ph2 ? 36 : 44); } }
+          break;
+        case 'rest': b.vx = 0; b.sink = 0; b.tongue = 0; b.arch = 0; if (b.t <= 0) { b.state = 'crawl'; b.t = ph2 ? 22 : 38; } break;
+      }
+      ground(s, b);
+    },
+  },
+
   // ステージ4: 闇喰らい
   eater: {
     name: '闇喰らい', sub: '深淵の灯台に巣くうもの', hp: 32, w: 36, h: 36, fly: true,

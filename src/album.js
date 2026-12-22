@@ -8,11 +8,11 @@ import { kinCount } from './kinin.js';
 import { BOSS_ART } from './portraits2.js';
 import { PLACES, PLACE_KEYS } from './days.js';
 import { MARKS, MARK_KEYS, MARK_TOTAL, KIND, markKey, markCount, ougiCount, hasMark, oniCount, WEARS, WEAR_KEYS } from './marks.js';
-import { SIGHTS, SIGHT_N, hasSight, sightCount, sightPic } from './sights.js';
+import { SIGHTS, URA, uraCount, sightOf, SIGHT_N, hasSight, sightCount, sightPic } from './sights.js';
 import { keyName } from './core/input.js';
 import { newHero, drawHero, setWear } from './hero.js';
 
-const PAIR = { worm: 'yado', yado: 'worm', kama: 'queen', moth: 'beetle', shade: 'eater', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
+const PAIR = { sansho: 'golem', worm: 'yado', yado: 'worm', kama: 'queen', moth: 'beetle', shade: 'eater', tengu: 'gama', gama: 'tengu', gasha: 'kage', kage: 'gasha' };
 // 記録がつく前の保存では、越えた段の主（一人だけの段）をしずめたことにして読む
 export function foeOf(sv, id) {
   const q = (sv.foes || {})[id], b = BOSSES[id]; if (q && q.won) return q; const past = b.place === 'final' ? sv.won : !PAIR[id] && (sv.clear[b.place] > b.st || sv.lit[b.place]);
@@ -20,7 +20,7 @@ export function foeOf(sv, id) {
 }
 export const foeCount = sv => BOSS_KEYS.filter(id => foeOf(sv, id).won).length;
 // 二人のどちらかが出る段で、まだしずめていない方を先に。どちらも同じなら半々
-export function pickAlt(sv, st, place = 'kairou') { if (place !== 'kairou') { const q = { niwa1: ['queen', 'kama'], koudou0: ['beetle', 'moth'], koudou2: ['eater', 'shade'], horiba0: ['worm', 'yado'] }[place + st]; return !!(q && foeOf(sv, q[0]).won && (!foeOf(sv, q[1]).won || Math.random() < 0.5)); } const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
+export function pickAlt(sv, st, place = 'kairou', map = 0) { if (place === 'koudou' && st === 1 && map && foeOf(sv, 'golem').won) return true; if (place !== 'kairou') { const q = { niwa1: ['queen', 'kama'], koudou0: ['beetle', 'moth'], koudou1: ['golem', 'sansho'], koudou2: ['eater', 'shade'], horiba0: ['worm', 'yado'] }[place + st]; return !!(q && foeOf(sv, q[0]).won && (!foeOf(sv, q[1]).won || Math.random() < 0.5)); } const [a, b] = st === 0 ? ['tengu', 'gama'] : ['gasha', 'kage'], A = foeOf(sv, a).won, B = foeOf(sv, b).won; return !A === !B ? Math.random() < 0.5 : !!A; }
 
 let sel = 'beetle';
 const placeName = b => (b.place === 'final' ? '奥の院' : `${PLACES[b.place].short}　${PLACES[b.place].stages[b.st].name}`);
@@ -50,6 +50,6 @@ export function wearPage(sv) { const w = sv.wear || 'aka'; return `<h3>衣</h3><
 
 // ---------- 名所帖 ----------
 export function sightPage(sv) {
-  return `<p class="mlead">道中で見つけた景色を書きとめる。二十四景がそろうと、旅路の衣がひらく。　<b>${sightCount(sv)}</b> / ${SIGHT_N}</p><div class="sgrid">${SIGHTS.map(q => { const ok = hasSight(sv, q); return `<figure class="${ok ? '' : 'un'}"><canvas data-sight="${q.id}" width="256" height="144"></canvas><figcaption><b>${ok ? q.name : '？？？'}</b><small>${ok ? q.say : `${PLACES[q.place].short}　${q.st === 9 ? '' : PLACES[q.place].stages[q.st].name + '。'}${q.how}`}</small></figcaption></figure>`; }).join('')}</div>`;
+  return `<p class="mlead">道中で見つけた景色を書きとめる。二十四景がそろうと、旅路の衣がひらく。　<b>${sightCount(sv)}</b> / ${SIGHT_N}</p>${[SIGHTS, URA].map((L, i) => `${i ? `<h3 class="ura">裏八景<small>二周目から、偶数の周だけ通れる道の景色。そろうと翡翠の衣がひらく。　<b>${uraCount(sv)}</b> / ${URA.length}</small></h3>` : ''}<div class="sgrid">${L.map(q => { const ok = hasSight(sv, q); return `<figure class="${ok ? '' : 'un'}"><canvas data-sight="${q.id}" width="256" height="144"></canvas><figcaption><b>${ok ? q.name : '？？？'}</b><small>${ok ? q.say : `${PLACES[q.place].short}　${q.st === 9 ? '' : PLACES[q.place].stages[q.st].name + '。'}${q.how}`}</small></figcaption></figure>`; }).join('')}</div>`).join('')}`;
 }
-export function paintSights(box, sv) { for (const c of box.querySelectorAll('[data-sight]')) { const q = SIGHTS.find(z => z.id === c.dataset.sight), g = c.getContext('2d'); if (!hasSight(sv, q)) { g.fillStyle = '#cdb68c'; g.fillRect(0, 0, 256, 144); g.fillStyle = 'rgba(110,70,40,0.35)'; g.font = 'bold 64px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.fillText('景', 128, 95); continue; } g.drawImage(sightPic(q), 0, 0); } }
+export function paintSights(box, sv) { for (const c of box.querySelectorAll('[data-sight]')) { const q = sightOf(c.dataset.sight), g = c.getContext('2d'); if (!hasSight(sv, q)) { g.fillStyle = '#cdb68c'; g.fillRect(0, 0, 256, 144); g.fillStyle = 'rgba(110,70,40,0.35)'; g.font = 'bold 64px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.fillText('景', 128, 95); continue; } g.drawImage(sightPic(q), 0, 0); } }

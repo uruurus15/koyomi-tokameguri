@@ -21,6 +21,7 @@ export function toKeys(b) {
 }
 export function create(ctx, cfg, host) {
   setShade(false);
+  if (!cfg.rush && cfg.stage && (cfg.map || cfg.alt)) cfg.goal = cfg.map ? ['', '水晶の鉱脈の主を倒す', '夜明けの坂の主を倒す'][cfg.stage] : cfg.stage === 1 ? '炉の奥の主を倒す' : cfg.goal;
   const NO = (cfg.map ? NATIVE2 : NATIVE)[cfg.stage], s = newGame(NO, { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {
@@ -36,7 +37,7 @@ export function create(ctx, cfg, host) {
     if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => (s.boss ? [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] : [240, 135]) }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
     if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); if (lastBoss) host.bossDown?.(lastBoss.type); }
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
-    best = Math.max(best, s.p.x); if (NO !== NATIVE[cfg.stage] && s.f === 90) host.toast(`分かれ道の先は「${s.def.name}」。いつもと違う坑道だ`); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0 && NO === NATIVE[cfg.stage]) host.sight?.(`k${cfg.stage}.${i}`); }
+    best = Math.max(best, s.p.x); if (NO !== NATIVE[cfg.stage] && s.f === 90) host.toast(`分かれ道の先は「${s.def.name}」。いつもと違う坑道だ`); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`${NO === NATIVE[cfg.stage] ? 'k' : 'u'}${cfg.stage}.${i}`); }
   }
   s.noFest = !!cfg.rush; if (cfg.rush) { const L = s.L, w = s.w || L.w; let y = L.boss.y; while (y < s.h - 1 && !s.tiles[y * w + L.boss.x]) y++; s.p.x = (L.gateX + 2) * T; s.p.y = y * T - s.p.h - 1; s.p.vy = 0; s.p.hp = Math.max(2, Math.round(s.p.maxHp * cfg.rush.hp)); s.lives = cfg.tier === 'oni' ? 2 : 1; s.enemies.length = 0; s.musubi = cfg.rush.musubi ?? s.musubi; }
   const api = {

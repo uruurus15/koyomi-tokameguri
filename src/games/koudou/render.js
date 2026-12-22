@@ -129,6 +129,8 @@ export function createRenderer(ctx) {
       case 'food': burst(e.x, e.y, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#fff0c8', e.rare ? 2.6 : 1.5, 32, -0.02, 2, true); break;
       case 'sparkle': burst(e.x, e.y, e.big ? 30 : 10, e.color, e.big ? 2.4 : 1.6, 30, -0.02, 2, true); break;
       case 'mote': break;
+      case 'shards': for (let i = 0; i < 16; i++) { const a = -Math.PI * (0.15 + Math.random() * 0.7), v = 2 + Math.random() * 3; P({ x: e.x + (Math.random() - 0.5) * 22, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.14, life: 24 + Math.random() * 18, color: ['#a0e8ff', '#ffffff', '#b8a8ff'][i % 3], size: 1.4 + Math.random() * 1.8, add: true }); } break;
+      case 'dust': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 30, y: e.y - 2, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 1.4, g: 0.06, life: 20 + Math.random() * 14, color: i % 2 ? '#c8d8f0' : '#8aa4d0', size: 2 + Math.random() * 2.4 }); break;
       case 'rubble': for (let i = 0; i < 8; i++) P({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5, g: 0.2, life: 30, color: theme.rock2, size: 3 }); break;
       case 'ring': case 'ringAll': case 'ringOut': { const all = e.t === 'ringAll', out = e.t === 'ringOut', n = all ? 60 : out ? 8 : 16; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = all ? 1 + Math.random() * 3 : 1.6; P({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (all ? 0.8 : 0), g: all ? 0.05 : 0, life: all ? 50 + Math.random() * 20 : 24, color: out ? '#7a8ab0' : ['#ffd45a', '#ff8a3a', '#fff4c8', '#8ad8ff'][i % 4], size: 2, add: !out }); } if (all) { flashL.push({ x: e.x, y: e.y, t: 60 }); banners.push({ text: `輪くぐり ×${e.n}！`, t: 0 }); } break; }
       case 'crumbleBreak': case 'breakWall': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, vx: (Math.random() - 0.5) * 2.5, vy: -Math.random() * 2, g: 0.2, life: 34, color: i % 2 ? theme.rock : theme.spot, size: 3 }); break;
@@ -559,6 +561,7 @@ export function createRenderer(ctx) {
     if (s.boss && !s.boss.dead && s.arenaT > 40) {
       const b = s.boss;
       if (b.type === 'golem') L(cx(b), b.y + 19, 70, 0.8);
+      else if (b.type === 'sansho') { if (!(b.sink >= 1)) L(cx(b), b.y + 6, 62, 0.7); }
       else if (b.type === 'moth') L(cx(b), cy(b), 60, 0.6);
       else if (b.type === 'eater') L(cx(b), cy(b), 72, 0.75 * (b.alpha || 0));
       else if (b.type === 'shade') L(cx(b), cy(b), 70, 0.8);

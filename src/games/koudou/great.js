@@ -1,13 +1,13 @@
 // great.js — 坑道の主の大技。体力が半分を切ると出し、しのぐと「崩れ」て大きな隙ができる（DOM 非依存）
 import { cx, cy, clamp, shoot, snd, fx, rnd } from './core.js';
 
-export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光', moth: '銀粉の渦', shade: '影の早駆け' };
+export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光', moth: '銀粉の渦', shade: '影の早駆け', sansho: '水晶ばしら' };
 export const BREAK_T = 105, BREAK_DMG = 1, GREAT_CD = 660; // 崩れの長さ・崩れのあいだに増える傷・次の大技まで
-const REST = { beetle: 'idle', golem: 'walk', eater: 'hover', moth: 'move', shade: 'move' }; // この構えのときに入る
+const REST = { beetle: 'idle', golem: 'walk', eater: 'hover', moth: 'move', shade: 'move', sansho: 'crawl' }; // この構えのときに入る
 const warn = (s, x, y, w, h, t, kind) => s.warns.push({ x, y, w, h, t, t0: t, kind });
 
 function fall(s, b) { // 崩れる
-  b.great = { k: 'broken', t: BREAK_T }; b.broken = true; b.tired = b.type === 'golem'; b.state = b.type === 'beetle' ? 'dizzy' : 'rest'; b.harm = false; b.hittable = true; b.vx = b.vy = 0; b.arm = 0; b.alpha = 1; s.shake = Math.max(s.shake, 12); snd(s, 'thud'); fx(s, 'broken', { x: cx(b), y: b.y });
+  b.great = { k: 'broken', t: BREAK_T }; b.broken = true; b.tired = b.type === 'golem'; b.state = b.type === 'beetle' ? 'dizzy' : 'rest'; b.sink = 0; b.harm = false; b.hittable = true; b.vx = b.vy = 0; b.arm = 0; b.alpha = 1; s.shake = Math.max(s.shake, 12); snd(s, 'thud'); fx(s, 'broken', { x: cx(b), y: b.y });
 }
 // 吊り物が当たったときの短い崩れ。次の大技までの間は変えない
 export function breakBoss(s, b, t, cd) { fall(s, b); b.great.t = t; b.great.cd = cd; b.boxes = null; b.squash = 0; b.wobble = 0; }
@@ -54,6 +54,18 @@ const MOVE = {
       for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, 58, 'floor'); s.later.push({ t: 58, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
       fx(s, 'safe', { x: G.x, y: A.floor, n: 58 }); snd(s, 'rumble');
     }
+  },
+  // もぐっては足もとから跳び出すのを四度。跳び出した所に水晶の柱が残って道をせばめる。さいごは腹から落ちて伸びる
+  sansho(s, b, G, A) {
+    b.tongue = 0; b.vx = 0;
+    if (G.k === 'prep') { b.state = 'divePrep'; b.sink = 1 - G.t / 46; if (G.t % 6 === 0) fx(s, 'rubble', { x: cx(b) + (rnd(s) - 0.5) * 40, y: A.floor }); if (G.t <= 0) { G.k = 'chase'; G.n = 0; G.t = 60; } }
+    else if (G.k === 'chase') {
+      b.state = 'under'; b.harm = false; b.hittable = false; b.sink = 1; b.y = A.floor - b.h; if (G.t > 30) { b.x = clamp(b.x + clamp((cx(s.p) - cx(b)) * 0.12, -4, 4), A.x0 + 18, A.x1 - 18 - b.w); if (G.t % 4 === 0) fx(s, 'dust', { x: cx(b), y: A.floor }); }
+      if (G.t === 30) { warn(s, cx(b) - 24, A.floor - 92, 48, 92, 30, 'floor'); snd(s, 'rumble'); } if (G.t <= 0) { G.k = 'jump'; G.n++; G.v = -8.2; b.state = 'leap'; s.shake = 10; snd(s, 'jump'); fx(s, 'rubble', { x: cx(b), y: A.floor }); G.x = cx(b); }
+    } else if (G.k === 'jump') {
+      b.sink = 0; b.harm = true; b.hittable = true; G.v += 0.4; b.y += G.v; if (b.y + b.h >= A.floor && G.v > 0) {
+        b.y = A.floor - b.h; if (G.n >= 4) { for (const d of [-1, 1]) shoot(s, { x: cx(b) + d * 26, y: A.floor - 12, w: 12, h: 12, vx: d * 2.7, kind: 'wave', life: 120 }); return fall(s, b); }
+        const q = shoot(s, { x: G.x - 8, y: A.floor - 30, w: 16, h: 30, kind: 'crystal', life: 190, solid: false }); q.noHit = true; snd(s, 'chime'); fx(s, 'shards', { x: G.x, y: A.floor - 10 }); G.k = 'chase'; G.t = 58; } }
   },
   // 高い光と低い光が続けざまに走る。低い光は跳び、高い光は地に伏せる。吐ききると床に落ちる
   eater(s, b, G, A) {
