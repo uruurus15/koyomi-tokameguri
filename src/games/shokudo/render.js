@@ -16,7 +16,8 @@ const CHIPCOL = { tofu: '#fffdf4', onion: '#6cc850', aona: '#5cc048', yamaimo: '
 const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif', MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', LS = 0.5;
 
 // できごと → こよみの気持ち（顔と、その長さ）
-const FEELS = { furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
+const FEELS = { juuDone: ['joy', 100], hot: ['happy', 40], asa: ['happy', 60], furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
+import { mealBack, mealFront } from './mealview.js';
 import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 export function createRenderer(g) {
   const H = newHero();
@@ -45,6 +46,7 @@ export function createRenderer(g) {
       if (e.t === 'furiEnd' && !e.n && e.why) floats.push({ x: OX + e.c * T + 26, y: OY + e.r * T - 6, text: e.why, col: '#d8c8d8', life: 36, big: 0 });
       if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '火柱！ 絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
       if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品！', col: '#ffe070', life: 60, big: 1, fu: 1 });
+      if (e.t === 'juuPut' || e.t === 'juuDone' || e.t === 'hot') { const x = OX + (e.t === 'hot' ? e.c * T + 12 : (e.c + 1) * T), y = OY + 6 * T + 6, big = e.t === 'juuDone'; for (let i = 0; i < (big ? 36 : 9); i++) { const a = i / (big ? 36 : 9) * 6.28, v = big ? 1.4 + Math.random() * 2 : 1.2; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: big ? 46 : 20, col: i % 2 ? '#fff0a0' : '#ff9a50' }); } floats.push({ x, y: y - 18, text: big ? `お重ができた！ +${e.pts}` : e.t === 'hot' ? (e.id === 'yakko' ? '湯どうふ' : 'あつあつ') : `${'〇一二三'[e.n]}の品`, col: big ? '#ffe070' : '#ffd0a0', life: big ? 90 : 44, big: big ? 1 : 0 }); }
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'tap') { for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tap) floats.splice(i, 1); const x = Math.max(OX + 30, OX + e.c * T + 12), y = OY + e.r * T - 4; floats.push({ x, y, tap: true, text: e.n >= 5 ? `トントン ×${e.n}` : 'トン', col: e.n >= 5 ? '#ffe070' : '#ffffff', life: 22, big: e.n >= 5 ? 1 : 0 }); }
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
@@ -53,11 +55,12 @@ export function createRenderer(g) {
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
-        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.show || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1, sv: 1 });
+        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.hot || 0) + (e.show || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1, sv: 1 });
         if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0, sv: 1 });
         if (e.naj) floats.push({ x: x - 44, y: y + 2, text: '♥', col: '#ff7aa8', life: 80, big: 1 });
         if (e.like) floats.push({ x: x - 26, y: y + 2, text: '好', col: '#ffb0c8', life: 70, big: 0 });
         if (e.zep) floats.push({ x, y: y + 24, text: '絶品 +' + e.zep, col: '#fff0a0', life: 70, big: 0, sv: 1 });
+        if (e.hot) floats.push({ x: x - 30, y: y + 14, text: 'あつあつ +' + e.hot, col: '#ffb070', life: 70, big: 0 });
         if (e.tsuu > 0) { floats.push({ x: x - 78, y: y + 2, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
         else if (e.tsuu < 0) floats.push({ x, y: y - 14, text: 'ふむ…', col: '#b8b0c8', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
@@ -80,7 +83,7 @@ export function createRenderer(g) {
     events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
-    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); yoiBack(g, s, add);
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); yoiBack(g, s, add); mealBack(g, s, add, label);
     // 設備の中身
     const ft0 = s.over ? null : facing(s);
     for (const t of s.tiles) {
@@ -107,7 +110,7 @@ export function createRenderer(g) {
     if (ft) { const x = OX + ft.c * T, y = OY + ft.r * T - 1.6, w = T, h = T - 3.6, p = Math.sin(f * 0.12) * 0.7 + 0.4; add(() => { g.fillStyle = 'rgba(255,240,190,0.13)'; rr(g, x, y, w, h, 2); g.fill(); }); for (const [lw, c] of [[2.8, 'rgba(70,24,10,0.9)'], [1.4, '#fff2b8']]) { g.beginPath(); for (const [a, b, sx, sy] of [[x - p, y - p, 1, 1], [x + w + p, y - p, -1, 1], [x - p, y + h + p, 1, -1], [x + w + p, y + h + p, -1, -1]]) { g.moveTo(a, b + sy * 5.4); g.lineTo(a, b); g.lineTo(a + sx * 5.4, b); } g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
     if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
     if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
-    yoiMid(g, s, add); chef(s);
+    yoiMid(g, s, add); chef(s); mealFront(g, s, add);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
     drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); g.restore();
@@ -209,7 +212,7 @@ export function createRenderer(g) {
     if (K.night > 0.05 || out) { // 夜・雨・停電: 明かりのまわりだけ明るい
       const el = out ? 600 - s.outT : 0, fl = out && (el < 24 ? (el >> 2) % 2 === 0 : s.outT < 24 ? (s.outT >> 2) % 2 === 1 : false), a = out ? (fl ? 0.25 : 0.86) : K.night;
       dg.setTransform(LS, 0, 0, LS, 0, 0); dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, VW, VH); dg.fillStyle = `rgba(14,6,34,${a})`; dg.fillRect(out ? 0 : OX, 0, out ? VW : VW - OX, VH); dg.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, k) => { const q = dg.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(0.5, `rgba(0,0,0,${k * 0.62})`); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.fillRect(x - r, y - r, r * 2, r * 2); }, warm = [];
-      hole(OX + s.p.x, OY + s.p.y, out ? 62 + Math.sin(f * 0.21) * 2 : 80, 0.96); for (const t of s.tiles) { const x = OX + t.c * T + 12, y = OY + t.r * T; if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') { hole(x, y + 9, 38 + Math.sin(f * 0.3 + t.c) * 2, 0.85); warm.push([x, y + 9, 30, 0.3]); } else if (t.kind === 'serve') { hole(x, y + 10, 46, 0.72); if (!out) warm.push([x, y + 8, 34, 0.18]); } } if (!out) { hole(OX + 96, 130, 120, 0.6); hole(OX + 288, 130, 120, 0.6); hole(VW - 22, 130, 90, 0.6); } g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, k] of warm) glow(g, x, y, r, '#ff9c40', k); });
+      hole(OX + s.p.x, OY + s.p.y, out ? 62 + Math.sin(f * 0.21) * 2 : 80, 0.96); for (const t of s.tiles) { const x = OX + t.c * T + 12, y = OY + t.r * T; if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') { hole(x, y + 9, 38 + Math.sin(f * 0.3 + t.c) * 2, 0.85); warm.push([x, y + 9, 30, 0.3]); } else if (t.kind === 'irori') { hole(x, y + 7, 44 + Math.sin(f * 0.2 + t.c) * 2, 0.8); warm.push([x, y + 8, 30, 0.22]); } else if (t.kind === 'serve') { hole(x, y + 10, 46, 0.72); if (!out) warm.push([x, y + 8, 34, 0.18]); } } if (!out) { hole(OX + 96, 130, 120, 0.6); hole(OX + 288, 130, 120, 0.6); hole(VW - 22, 130, 90, 0.6); } g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, k] of warm) glow(g, x, y, r, '#ff9c40', k); });
       if (out) { const x = OX + s.p.x, y = OY + s.p.y - 8; L(g, '#5a3a20', 1, x + 8, y - 4, x + 10, y); lantern(g, x + 10, y + 5, 4, '#ffb060', '', f); }
     }
     if (s.rush) { const k = 0.4 + 0.2 * Math.sin(f * 0.12); add(() => { for (const [x, y] of [[0, VH * 0.5], [VW, VH * 0.5], [VW * 0.3, VH], [VW * 0.7, VH]]) glow(g, x, y, 130, '#ff4820', k * 0.55, 90); }); }
