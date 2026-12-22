@@ -35,9 +35,10 @@ export function makeTerrain(s, themeName, th) {
   const edgeN = noise(N, 28, 77, 3), edgeB = noise(N, 9, 78, 2);
   const rim = rgb(th.top2);
 
-  function bakeRock(m, x0) {
-    const w = m.c.width, hh = m.c.height, im = m.g.createImageData(w, hh), d = im.data;
-    for (let py = 0; py < hh; py++) {
+  // 絵は job.im へ。rows 行ずつ進め、終わったら true（先の分は数コマに分けて焼く）
+  function bakeRock(job, x0, rows) {
+    const m = job.m, w = m.c.width, hh = m.c.height, im = job.im ||= m.g.createImageData(w, hh), d = im.data, end = Math.min(hh, job.py + rows);
+    for (let py = job.py; py < end; py++) {
       const ly = (py + 0.5) / SS, ty = Math.floor(ly / T), fy = ly - ty * T;
       for (let px = 0; px < w; px++) {
         const lx = x0 + (px + 0.5) / SS, tx = Math.floor(lx / T), fx = lx - tx * T, k = (ty + 1) * (W + 2) + tx + 1, me = solid[k];
@@ -67,7 +68,7 @@ export function makeTerrain(s, themeName, th) {
         const o = (py * w + px) * 4; d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = clamp01(e * 2.4 + 0.15) * 255;
       }
     }
-    m.g.putImageData(im, 0, 0);
+    job.py = end; if (end < hh) return false; m.g.putImageData(im, 0, 0); return true;
   }
 
   // ---- 上の面の飾り（草・水晶・灰・朝の草・光る苔）と、小物 ----
@@ -124,13 +125,16 @@ export function makeTerrain(s, themeName, th) {
     }
     g.restore();
   }
-  function bake(i) { const m = mk(CW, H * T); bakeRock(m, i * CW); deco(m, i * CW); chunks[i] = m; return m; }
+  let job = null; const PARTS = 5, start = i => ({ i, m: mk(CW, H * T), im: null, py: 0 });
+  function go(j, rows) { if (!bakeRock(j, j.i * CW, rows)) return false; deco(j.m, j.i * CW); chunks[j.i] = j.m; return true; }
+  function bake(i) { const j = job && job.i === i ? job : start(i); go(j, 1e9); if (j === job) job = null; return j.m; }
   const total = Math.ceil(W * T / CW);
   return {
     draw(g, ox, oy, vw, vh) {
       const a = Math.max(0, Math.floor(ox / CW)), b = Math.min(total - 1, Math.floor((ox + vw) / CW));
       for (let i = a; i <= b; i++) { const m = chunks[i] || bake(i); g.drawImage(m.c, i * CW, 0, CW, H * T); }
-      for (let q = 1; q < total; q++) { const i = b + q < total && !chunks[b + q] ? b + q : a - q >= 0 && !chunks[a - q] ? a - q : -1; if (i >= 0) { bake(i); break; } } // 先の分を1フレームにひとつずつ焼いておく
+      for (let q = 1; q < total; q++) { const i = b + q < total && !chunks[b + q] ? b + q : a - q >= 0 && !chunks[a - q] ? a - q : -1; if (i >= 0) { if (!job || chunks[job.i]) job = start(i); break; } }
+      if (job && !chunks[job.i] && go(job, Math.ceil(job.m.c.height / PARTS))) job = null; // 先の分は一枚を数コマに分けて焼いておく
       void oy; void vh;
     },
   };

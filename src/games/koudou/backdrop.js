@@ -93,10 +93,10 @@ function shafts(g, bd, ox, f, k) { // 上からさす光の筋
   }
   g.restore();
 }
-// いちばん手前: ぼけた影の岩と葉
+// いちばん手前: ぼけた影の岩と葉（横につなげて使うので、端をまたぐ絵は反対側にも描く）
 export function makeFront(name) {
   const B = BD[name], m = mk(1200, VH + 20, 0.75), g = m.g, c = css(mix(B.cols[2], '#04030a', 0.72));
-  for (let i = 0; i < 9; i++) { const x = h2(i, 3, 41) * 1200, w = 46 + h2(i, 3, 42) * 80, h = 14 + h2(i, 3, 43) * 30, up = i % 2; g.save(); g.translate(x, up ? 0 : VH + 20); if (!up) g.scale(1, -1); blob(g, [-w, -20, -w * 0.7, h * 0.3, -w * 0.3, h * 0.75, 0, h, w * 0.3, h * 0.55, w * 0.7, h * 0.35, w, -20]); g.fillStyle = c; g.fill();
+  for (let i = 0; i < 9; i++) for (const lap of [-1200, 0, 1200]) { const x = h2(i, 3, 41) * 1200 + lap, w = 46 + h2(i, 3, 42) * 80, h = 14 + h2(i, 3, 43) * 30, up = i % 2; if (x < -170 || x > 1370) continue; g.save(); g.translate(x, up ? 0 : VH + 20); if (!up) g.scale(1, -1); blob(g, [-w, -20, -w * 0.7, h * 0.3, -w * 0.3, h * 0.75, 0, h, w * 0.3, h * 0.55, w * 0.7, h * 0.35, w, -20]); g.fillStyle = c; g.fill();
     if ((name === 'moss' || name === 'dawn') && !up) for (let k = 0; k < 5; k++) { const d = k % 2 ? 1 : -1, L = 26 + h2(i, k, 44) * 22, x0 = d * k * 3, y0 = h * 0.6, ax = x0 + d * L, ay = y0 + L * (0.5 - k * 0.07); g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + d * L * 0.35, ay + 7, ax, ay); g.stroke(); for (let q = 0.15; q < 1; q += 0.09) { const px = x0 * (1 - q) * (1 - q) + 2 * q * (1 - q) * (x0 + d * L * 0.35) + q * q * ax, py = y0 * (1 - q) * (1 - q) + 2 * q * (1 - q) * (ay + 7) + q * q * ay, z = 7 * (1 - q * 0.8); for (const e of [-1, 1]) { oval(g, px + d * z * 0.25, py + e * z * 0.5, z * 0.2, z * 0.62, -d * e * 0.5); g.fill(); } } }
     if (name === 'crystal') for (let k = 0; k < 3; k++) { g.save(); g.translate((k - 1) * 10, h * 0.4); g.rotate((k - 1) * -0.4); poly(g, [-4, 0, -4, 20, 0, 28 + k * 5, 4, 20, 4, 0]); g.fill(); g.restore(); }
     g.restore(); }
