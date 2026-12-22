@@ -10,7 +10,7 @@ export const NIGHTS = {
   shizuka: { name: '静かな夜', say: 'いつもの顔ぶれ。落ちついて出せる。', k: 1 },
   ame:     { name: '雨の夜', say: '客足はまばら。冷えた体に、{汁もの}がしみる。', cue: '途中で雷が鳴る。明かりが落ちても、あわてずに', k: 1.5, wait: 1.15, gap: 1.2, like: id => soup(id) },
   kodomo:  { name: '子どもの寄り合い', say: '里の子がそろってやって来る。{玉子と、甘いもの}に目がない。', cue: 'のら猫も、ついてくるらしい', k: 1.5, like: id => has(id, 'egg:cook', 'mitsu:raw') },
-  daiku:   { name: '大工の打ち上げ', say: '腹をすかせた大工たち。{米の飯}がよく出る。', cue: '終わりぎわに太鼓が来る。そこで出せば点が1.5倍', cue: '途中で棟梁が火を見てくれる。こんろを使う品が得', k: 1.5, gap: 0.9, like: id => has(id, 'rice:cook') },
+  daiku:   { name: '大工の打ち上げ', say: '腹をすかせた大工たち。{米の飯}がよく出る。', cue: '途中で棟梁が火を見てくれる。こんろを使う品が得', k: 1.5, gap: 0.9, like: id => has(id, 'rice:cook') },
   tsukimi: { name: '月見の夜', say: '縁側で月をながめる客。{白くてまるい豆腐}が似合う。', cue: '月が出たら、みんなしばらく待ってくれる', k: 1.5, like: id => has(id, 'tofu:chop', 'uri:chop') },
   yama:    { name: '山の衆の集い', say: '山から下りてきた一団。{焼きもの・揚げもの}と聞いて、そわそわ。', cue: '食材の差し入れがあるかも', k: 1.5, like: id => has(id, 'kinoko:cook', 'iwana:cook', 'sansai:cook', 'renkon:cook') && !has(id, 'rice:cook') },
   matsuri: { name: '祭り囃子の夜', say: '通りがにぎわい、客がつぎつぎに来る。{どの料理も}よく出る。', cue: '終わりぎわに太鼓が来る。そこで出せば点が1.5倍', k: 1.25, gap: 0.8, like: () => true },

@@ -8,6 +8,7 @@ import { bossSprite } from './bossart.js';
 import { FOLK } from './folk.js';
 import { guestSprite } from './guests.js';
 import { chatOf } from './story.js';
+import { omenOf } from './omen.js';
 import { drawCat } from './games/shokudo/people.js';
 import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
@@ -184,7 +185,7 @@ export function createVillage(sv, host) {
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
       if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) bubble(g, STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
       else if (mini && greet <= 0) bubble(g, chibiX(mini, f) - cam, FY - 40 - (CHIBI[mini].fly || 0), chibiSay(mini, Math.floor(f / 300)), CHIBI[mini].name);
-      else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
+      else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, (Math.floor(f / 420) % 2 === 0 && omenOf(sora, talkTo)) || chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
