@@ -106,6 +106,13 @@ export const fruitLeft = (sv, p, st) => FRUIT_AT[p][st].map((k, i) => ({ k, i, s
 // 四か所の「かご」。拾うと知らせ（food）を出し、蔵へ入るのは一日の終わり
 export function bag(s, k, n, x, y) { s.basket[k] = (s.basket[k] || 0) + n; s.fx.push({ t: 'food', k, n, x, y, rare: !!FOODS[k].rare }); }
 export const stockAdd = (sv, got) => { const out = {}; for (const k in got) { const n = gainFood(sv, k, got[k]); if (n) out[k] = n; } return out; };
+// 満願の膳に足りない食材（みなそろって、まだこしらえていないとき）
+export const feastLack = sv => (sv.feast || sv.full || !completion(sv).full ? [] : [...new Set(FEAST.flatMap(id => DISHES[id].foods))].filter(k => !(sv.stock[k] > 0) && FOODS[k].from !== 'sato'));
+// 場所（段）ごとに、完全踏破までに残っている物の数
+export function leftAt(sv, p, st = null) {
+  let fruits = 0, secrets = 0; PLACES[p].stages.forEach((_, i) => { if (st !== null && i !== st) return; fruits += FRUIT_AT[p][i].filter((k, j) => !sv.fruits[fruitId(p, i, j)]).length; if (PLACE_FOOD[p] && !(sv.secrets || {})[secretId(p, i)]) secrets++; });
+  const dishes = p === 'shokudo' ? unserved(sv).length : 0; return { fruits, secrets, dishes, n: fruits + secrets + dishes };
+}
 export function completion(sv) {
   const has = (o, L) => L.filter(k => o && o[k]).length, q = { lamps: [litCount(sv), PLACE_KEYS.length], fruits: [Object.keys(sv.fruits).length, fruitTotal()], dishes: [has(sv.dishes, DISH_KEYS), DISH_KEYS.length], secrets: [has(sv.secrets, SECRETS), SECRETS.length] };
   q.got = q.fruits[0] + q.dishes[0] + q.secrets[0]; q.total = q.fruits[1] + q.dishes[1] + q.secrets[1]; q.full = q.got === q.total; return q; // full = 満願の膳がこしらえられる

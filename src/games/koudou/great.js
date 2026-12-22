@@ -71,7 +71,7 @@ const MOVE = {
   eater(s, b, G, A) {
     const mx = (A.x0 + A.x1) / 2 - b.w / 2, my = A.top + 34; b.state = 'beamPrep'; b.harm = false; b.alpha = 1; if (G.k !== 'sink') { b.x += (mx - b.x) * 0.09; b.y += (my - b.y) * 0.09; }
     if (G.k === 'prep') { if (G.t <= 0) { G.k = 'beam'; G.n = 0; G.t = 0; } }
-    else if (G.k === 'beam') { if (G.t <= 0) { if (G.n >= 5) { G.k = 'sink'; return; } const low = G.n % 2 === 0, y = A.floor - (low ? 9 : 50); G.n++; G.t = 58; warn(s, A.x0, y - 6, A.x1 - A.x0, 12, 44, 'beam'); s.later.push({ t: 44, f: () => { const q = shoot(s, { x: (A.x0 + A.x1) / 2, y, w: A.x1 - A.x0, h: low ? 9 : 16, kind: 'beam', life: 13, solid: false }); q.noHit = true; s.shake = Math.max(s.shake, 6); snd(s, 'beam'); } }); snd(s, 'charge'); } }
+    else if (G.k === 'beam') { if (G.t <= 0) { if (G.n >= 5) { G.k = 'sink'; return; } const low = G.n % 2 === 0, y = A.floor - (low ? 9 : 50); G.n++; G.t = 58; warn(s, A.x0, y - (low ? 5 : 8), A.x1 - A.x0, low ? 10 : 16, 44, 'beam'); s.later.push({ t: 44, f: () => { const q = shoot(s, { x: (A.x0 + A.x1) / 2, y, w: A.x1 - A.x0, h: low ? 9 : 16, kind: 'beam', life: 13, solid: false }); q.noHit = true; s.shake = Math.max(s.shake, 6); snd(s, 'beam'); } }); snd(s, 'charge'); } }
     else { b.y += 2 + (b.y - my) * 0.06; if (b.y + b.h >= A.floor) { b.y = A.floor - b.h; fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); fall(s, b); } }
   },
 };

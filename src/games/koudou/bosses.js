@@ -334,7 +334,7 @@ BOSS.shade = {
         b.face = sign(cx(p) - cx(b)) || 1;
         if (b.t <= 0) {
           const r = rnd(s);
-          if (r < 0.38) { b.state = 'dashPrep'; b.t = 42; b.dy = clamp(p.y + 2, A.top + 30, A.floor - b.h - 2); const left = cx(p) > (A.x0 + A.x1) / 2; b.side = left ? -1 : 1; warn(s, A.x0, b.dy + b.h / 2 - 5, A.x1 - A.x0, 10, 42, 'beam'); snd(s, 'charge'); }
+          if (r < 0.38) { b.state = 'dashPrep'; b.t = 42; b.dy = clamp(p.y + 2, A.top + 30, A.floor - b.h - 2); const left = cx(p) > (A.x0 + A.x1) / 2; b.side = left ? -1 : 1; warn(s, A.x0, b.dy + 2, A.x1 - A.x0, b.h - 4, 42, 'beam'); snd(s, 'charge'); }
           else if (r < 0.7) { b.state = 'fanPrep'; b.t = 26; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
           else { b.state = 'march'; b.t = 64; b.side = cx(p) < cx(b) ? 1 : -1; snd(s, 'growl'); }
         }

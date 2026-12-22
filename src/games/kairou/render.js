@@ -15,6 +15,7 @@ import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShop
 import { clashBack, clashFront, LAMPS5 } from './clashview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
+import { BODY } from './sim.js';
 
 const TH = {
   fuji: { dark: 0.2, tint: '18,12,34', glow: [240, 214, 255], beam: '#ecd8ff', fog: '#c0a8ec' },
@@ -40,7 +41,7 @@ export function createRenderer(ctx) {
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの「討ち取った」と白い光
-  let nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
+  let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
   function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
@@ -198,6 +199,7 @@ export function createRenderer(ctx) {
     list.sort((a, b) => a.y - b.y); if (s.clash) { clashBack(ctx, s, frame); list.length = 0; list.push({ y: 0, f: () => drawEnemy(s.boss, s) }, { y: 1, f: () => drawPlayer(s) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f();
+    if (s.boss && !s.clash) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
@@ -440,10 +442,15 @@ export function createRenderer(ctx) {
     if (frame % 6 === 0) P({ x: z.x + (Math.random() - 0.5) * 10, y: z.y, vy: -0.5, life: 12, color: '#ff9a40', size: 1, add: true, drag: 1 });
   }
   // 危ない場所の印: 朱の地に、外から満ちてくる光（形と大きさは当たり判定どおり）
+  // 主の体に触れると痛い範囲。こよみが近づくと浮かぶ。体当たりの技のあいだは濃い赤
+  function bodyRing(s, e) {
+    const d = Math.hypot(e.x - s.p.x, e.y - s.p.y) - e.r - s.p.r, on = !e.dead && e.spawnT <= 0 && !(e.z > 4) && (e.alpha ?? 1) > 0.6 && !(e.bindT > 0), hot = BODY.has(e.state); ringV += ((on ? clamp01((44 - d) / 30) : 0) - ringV) * 0.2; if (ringV < 0.04) return;
+    const c = ctx, r = e.r + 1, n = 8, a0 = frame * 0.012; c.save(); c.globalAlpha = ringV; c.lineCap = 'round'; for (const [col, w] of [['rgba(24,4,14,0.8)', hot ? 4.4 : 3.6], [hot ? '#ff4a34' : '#ff8a6a', hot ? 2.2 : 1.6]]) { c.strokeStyle = col; c.lineWidth = w; for (let i = 0; i < n; i++) { const a = a0 + i * 6.2832 / n; c.beginPath(); c.arc(e.x, e.y, r, a, a + 0.5); c.stroke(); } } c.restore();
+  }
   function drawWarn(w, red) { // red: 朱塗りの床。赤がまぎれるので、下に影を敷いてふちを明るく太くする
-    const base = red && w.dmg > 0 ? () => { ctx.fillStyle = 'rgba(16,4,20,0.42)'; ctx.fill(); } : () => {}, ew = red ? 1.5 : 0.8;
-    const k = 1 - w.t / w.t0, pul = 0.5 + 0.5 * Math.sin(frame * 0.5), col = w.dmg > 0 ? [255, 64, 40] : [255, 255, 255], fillK = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, 0.06)); g.addColorStop(0.75, rgba(col, 0.2 + 0.08 * pul)); g.addColorStop(1, rgba(col, 0.42 + 0.12 * pul)); return g; };
-    const edge = () => { ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = w.dmg > 0 ? `rgba(255,210,170,${0.7 + 0.3 * pul})` : 'rgba(255,255,255,0.8)'; ctx.lineWidth = ew; ctx.stroke(); };
+    const base = red ? () => { ctx.fillStyle = 'rgba(16,4,20,0.42)'; ctx.fill(); } : () => {}, ew = red ? 1.5 : 0.8;
+    const k = 1 - w.t / w.t0, pul = 0.5 + 0.5 * Math.sin(frame * 0.5), col = [255, 64, 40], fillK = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, 0.06)); g.addColorStop(0.75, rgba(col, 0.2 + 0.08 * pul)); g.addColorStop(1, rgba(col, 0.42 + 0.12 * pul)); return g; };
+    const edge = () => { ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = `rgba(255,210,170,${0.7 + 0.3 * pul})`; ctx.lineWidth = ew; ctx.stroke(); };
     if (w.kind === 'circle') { oval(ctx, w.x, w.y, w.r); base(); ctx.fillStyle = fillK(w.x, w.y, w.r); ctx.fill(); edge(); oval(ctx, w.x, w.y, w.r * k); ctx.fillStyle = rgba(col, 0.26); ctx.fill(); ctx.strokeStyle = rgba([255, 230, 200], 0.6); ctx.lineWidth = 0.6; ctx.stroke(); }
     else if (w.kind === 'rect') { ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); base(); ctx.fillStyle = rgba(col, 0.17 + 0.08 * pul); ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = rgba(col, 0.2); ctx.lineWidth = 3; ctx.beginPath(); for (let x = w.x - w.h - 14 + (frame * 0.4) % 14; x < w.x + w.w; x += 14) { ctx.moveTo(x, w.y + w.h); ctx.lineTo(x + w.h, w.y); } ctx.stroke(); ctx.fillStyle = rgba(col, 0.2); ctx.fillRect(w.x, w.y, w.w * k, w.h); ctx.restore(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); edge(); }
     else if (w.kind === 'line') { const a = Math.atan2(w.y2 - w.y1, w.x2 - w.x1), L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); ctx.save(); ctx.translate(w.x1, w.y1); ctx.rotate(a); const h = w.w / 2, g = ctx.createLinearGradient(0, -h, 0, h); g.addColorStop(0, rgba(col, 0.45)); g.addColorStop(0.5, rgba(col, 0.12)); g.addColorStop(1, rgba(col, 0.45)); ctx.beginPath(); ctx.rect(0, -h, L, h * 2); base(); ctx.fillStyle = g; ctx.fillRect(0, -h, L, h * 2); ctx.fillStyle = rgba(col, 0.32); ctx.fillRect(0, -h * k, L, h * 2 * k); ctx.fillStyle = 'rgba(255,214,180,0.85)'; ctx.fillRect(0, -h - ew * 0.4, L, ew * 0.8); ctx.fillRect(0, h - ew * 0.4, L, ew * 0.8); ctx.restore(); }
