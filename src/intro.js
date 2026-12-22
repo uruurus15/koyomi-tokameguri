@@ -13,18 +13,18 @@ export const introOn = () => !!it;
 export function startIntro(o, again) { const F = BOSSES[o.id]; if (!F) return false; it = { ...o, F, t: 0, len: again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again }; return true; }
 // 体力が半分を切ったときの、目元の大写し
 export function startCut(o) { const F = BOSSES[o.id]; if (F) it = { ...o, F, t: 0, len: 74, cut: true }; }
-export function skipIntro() { if (it && it.cut) { if (it.t > 16 && it.t < it.len - 9) it.t = it.len - 9; return; } if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }
+export function skipIntro() { if (it && it.calm) { if (it.t > 26 && it.t < it.len - 14) it.t = it.len - 14; return; } if (it && it.cut) { if (it.t > 16 && it.t < it.len - 9) it.t = it.len - 9; return; } if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }
 // 一こま進める。返り値: 鳴らす音の名
-export function stepIntro() { if (!it) return ''; it.t++; const t = it.t; if (t >= it.len) { it = null; return 'end'; } if (it.cut) return t === 1 ? 'hush' : t === 7 ? 'slam' : t === it.len - 9 ? 'whoosh' : ''; return t === 1 ? 'hush' : t === IN ? 'slam' : t === it.len - 18 ? 'whoosh' : ''; }
+export function stepIntro() { if (!it) return ''; it.t++; const t = it.t; if (t >= it.len) { const c = it.calm; it = null; return c ? 'calmed' : 'end'; } if (it.calm) return t === 1 ? 'hush' : t === 40 ? 'bell' : ''; if (it.cut) return t === 1 ? 'hush' : t === 7 ? 'slam' : t === it.len - 9 ? 'whoosh' : ''; return t === 1 ? 'hush' : t === IN ? 'slam' : t === it.len - 18 ? 'whoosh' : ''; }
 export function resetIntro() { it = null; seal = null; }
 
 // 盤面のカメラ。描き手が setTransform で始めても寄りが効くように、描くあいだだけ差しかえる
 export function camOn(g) {
-  if (!it || it.cut) return false; const t = it.t, k = out(seg(t, 0, IN)) * (1 - out(seg(t, it.len - 18, it.len))), z = 1 + k * 0.85 + 0.0006 * t * k, [x, y] = it.at(), sh = t >= IN && t < IN + 12 ? (12 - t + IN) * 0.5 : 0, SS = g.canvas.width / VW;
+  if (!it || it.cut || it.calm) return false; const t = it.t, k = out(seg(t, 0, IN)) * (1 - out(seg(t, it.len - 18, it.len))), z = 1 + k * 0.85 + 0.0006 * t * k, [x, y] = it.at(), sh = t >= IN && t < IN + 12 ? (12 - t + IN) * 0.5 : 0, SS = g.canvas.width / VW;
   const cx = Math.max(VW / 2 / z, Math.min(VW - VW / 2 / z, x)), cy = Math.max(VH / 2 / z, Math.min(VH - VH / 2 / z, y)), mx = VW / 2 + (cx - VW / 2) * k, my = VH / 2 + (cy - VH / 2) * k, ox = (VW / 2 - mx * z + Math.sin(t * 2.3) * sh) * SS, oy = (VH / 2 - my * z + Math.cos(t * 2.9) * sh) * SS;
   const raw = CanvasRenderingContext2D.prototype.setTransform; g.setTransform = (a, b, c, d, e, f) => raw.call(g, a * z, b * z, c * z, d * z, e * z + ox, f * z + oy); return true;
 }
-export const introK = () => (it && !it.cut ? out(seg(it.t, 0, IN)) * (1 - out(seg(it.t, it.len - 18, it.len))) : 0);
+export const introK = () => (it && !it.cut && !it.calm ? out(seg(it.t, 0, IN)) * (1 - out(seg(it.t, it.len - 18, it.len))) : 0);
 export function camOff(g) { delete g.setTransform; }
 
 function vtext(g, s, x, y, px, gap, col, line, k0, step, t) { // 縦書き。一文字ずつ、筆でおくように出る
@@ -33,7 +33,7 @@ function vtext(g, s, x, y, px, gap, col, line, k0, step, t) { // 縦書き。一
   g.textBaseline = 'alphabetic';
 }
 export function drawIntro(g) {
-  if (!it) return; if (it.cut) { drawCut(g); return; } const { t, len, F } = it, close = out(seg(t, len - 18, len - 2)), bar = 24 * out(seg(t, 0, 16)) * (1 - close), b = back(seg(t, IN, BAND + 6)) * (1 - close), u = t - IN;
+  if (!it) return; if (it.calm) { drawCalm(g); return; } if (it.cut) { drawCut(g); return; } const { t, len, F } = it, close = out(seg(t, len - 18, len - 2)), bar = 24 * out(seg(t, 0, 16)) * (1 - close), b = back(seg(t, IN, BAND + 6)) * (1 - close), u = t - IN;
   g.save();
   // まわりを落とす
   g.globalAlpha = 0.5 * seg(t, 0, IN) * (1 - close); g.fillStyle = F.d; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
@@ -83,9 +83,23 @@ function drawCut(g) {
   g.restore(); const wh = 1 - seg(t, 5, 12); if (t >= 5 && wh > 0) { g.globalAlpha = wh * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, VW, VH); } g.restore();
 }
 
+// 鎮まるひと間: 盤面を止め、主が足もとから光の粒にほどけて空へのぼる
+let ghost = null;
+function drawCalm(g) {
+  const { t, len, F, id } = it, o = out(seg(t, 0, 10)) * (1 - seg(t, len - 14, len)), k = seg(t, 36, 96), z = 1.12 * (F.z || 1), cx = 240, cy = 142 + (F.y || 0); g.save();
+  g.globalAlpha = 0.74 * o; g.fillStyle = dark(F.d, 0.55); g.fillRect(0, 0, VW, VH); g.globalAlpha = o; g.globalCompositeOperation = 'lighter'; glow(g, cx, 136, 150, F.c, 0.34 + 0.14 * k); glow(g, cx, 136, 84, '#ffe8b0', 0.2 + 0.4 * k);
+  const ray = g.createRadialGradient(cx, 136, 10, cx, 136, 250); ray.addColorStop(0, '#ffe6b0'); ray.addColorStop(0.45, 'rgba(255,214,140,0.45)'); ray.addColorStop(1, 'rgba(255,200,120,0)'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + t * 0.004 + (i % 2) * 0.09, w = 0.035 + (i % 3) * 0.022; g.globalAlpha = o * (0.1 + 0.16 * k); g.beginPath(); g.moveTo(cx, 136); g.lineTo(cx + Math.cos(a - w) * 330, 136 + Math.sin(a - w) * 330); g.lineTo(cx + Math.cos(a + w) * 330, 136 + Math.sin(a + w) * 330); g.closePath(); g.fillStyle = ray; g.fill(); }
+  g.globalCompositeOperation = 'source-over'; const Q = 3, W = 300, H = 270; if (!ghost) { ghost = document.createElement('canvas'); ghost.width = W * Q; ghost.height = H * Q; }
+  if (ghost.id !== id || t < 36) { ghost.id = id; const q = ghost.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W * Q, H * Q); q.setTransform(Q * z, 0, 0, Q * z, W * Q / 2, cy * Q); BOSS_ART[id](q, t * 0.5 + 40, {}); }
+  // 下から順に、細い帯ごとにほどける
+  const N = 90, hh = H / N; for (let i = 0; i < N; i++) { const u = 1 - i / N, a = seg(k * 1.5 - u * 0.62, 0, 0.42), e = a * a; if (a >= 1) continue; g.globalAlpha = o * (1 - a); g.drawImage(ghost, 0, i * hh * Q, W * Q, hh * Q, Math.round((cx - W / 2 + Math.sin(i * 0.5 + t * 0.12) * e * 16) * 3) / 3, i * hh - Math.round(e * 102) / 3, W, hh); }
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 84; i++) { const u = ((i * 37) % 84) / 84, a = seg(k * 1.5 - u * 0.62, 0.02, 0.9); if (a <= 0 || a >= 1) continue; const sx = Math.sin(i * 12.9898) * (30 + 52 * Math.sin(Math.PI * Math.min(1, 0.25 + u * 0.7))), x = cx + sx + Math.sin(t * 0.06 + i) * 9 * a, y = 236 - u * 190 - a * (70 + i % 5 * 16), r = (0.9 + i % 4 * 0.42) * (1 - a * 0.5); g.globalAlpha = o * Math.sin(a * Math.PI); glow(g, x, y, r * 4.4, i % 3 ? '#ffd880' : F.c, 0.6); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = i % 3 ? '#fff4cc' : lite(F.c, 0.6); g.fill(); }
+  g.globalCompositeOperation = 'source-over'; const fl = 1 - seg(t, 0, 12); if (fl > 0) { g.globalAlpha = fl * 0.85; g.fillStyle = '#fffaf0'; g.fillRect(0, 0, VW, VH); } g.restore();
+}
+
 // しずめた印: 朱の判が画面のまんなかに押される
-export function startSeal(id) { const F = BOSSES[id]; if (F) seal = { F, t: 0 }; }
-export function stepSeal() { if (seal && ++seal.t > 150) seal = null; return seal && seal.t === 22 ? 'stamp' : ''; }
+export function startSeal(id) { const F = BOSSES[id]; if (F) seal = { id, F, t: -12 }; }
+export function stepSeal() { if (seal && ++seal.t > 150) seal = null; if (seal && seal.t === 0) it = { id: seal.id, F: seal.F, t: 0, len: 102, calm: true }; return seal && seal.t === 22 ? 'stamp' : ''; }
 export function drawSeal(g) {
   if (!seal || seal.t < 12) return; const { t, F } = seal, k = seg(t, 12, 22), e = 1 - (1 - k) ** 2, o = 1 - seg(t, 118, 150); g.save(); g.globalAlpha = o * k;
   const y = 96; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 240, y, 120, '#ffd890', 0.35 * o); if (t > 22) for (let i = 0; i < 18; i++) { const a = i * 0.349, r = 30 + out(seg(t, 22, 60)) * (56 + i % 4 * 12); g.globalAlpha = o * (1 - seg(t, 30, 74)); g.beginPath(); g.moveTo(240 + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(240 + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10)); stroke(g, '#ffe0a0', 1.6); } g.restore();
