@@ -14,9 +14,11 @@ export function itemName(it) {
   return PART_NAME[partId(it)] || ING[it.k].name;
 }
 
-export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
+export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
+export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
+  const daily = null, tools = {};
   const st = STAGES[stageIdx];
-  const s = { daily, stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {}, tools: daily ? {} : tools };
+  const s = { daily, stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {}, tools, eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, offerAt: 0.3 };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = st.map[r][c];
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
@@ -36,7 +38,7 @@ export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   s.catAt = stageIdx >= 1 ? [0.25 + rnd(s) * 0.15, 0.6 + rnd(s) * 0.15] : [];
   s.cat = null; s.catSteal = 0; s.catShoo = 0;
   // 停電: 3店目から1日1回、10秒ほど明かりが消える（お客さんも待ってくれるので待ち時間の減りは半分）
-  s.outAt = stageIdx >= 2 ? 0.68 + (Math.imul(seed | 0, 2654435761) >>> 0) % 1000 / 1000 * 0.12 : 2; s.outT = 0; s.outDone = false;
+  s.outAt = stageIdx >= 2 ? 0.6 + (Math.imul(seed | 0, 2654435761) >>> 0) % 1000 / 1000 * 0.12 : 2; s.outT = 0; s.outDone = false;
   return s;
 }
 export const tile = (s, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? null : s.tiles[r * COLS + c];
@@ -60,13 +62,13 @@ export function step(s, inp) {
   // 動く
   let mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), my = ((inp & K.D) ? 1 : 0) - ((inp & K.U) ? 1 : 0);
   if (p.dashCd > 0) p.dashCd--;
-  const ft0 = facing(s), canChop = ft0 && ft0.kind === 'board' && ft0.item && !ft0.item.plate && ING[ft0.item.k].chop && ft0.item.st === 'raw';
-  if ((P & K.B) && !canChop && p.dashCd <= 0 && !(ft0 && ft0.kind === 'board')) { p.dash = 9; p.dashCd = 32; snd(s, 'dash'); fx(s, 'dash'); }
+  
+  if ((P & K.S) && s.eff.dash && p.dashCd <= 0) { p.dash = 9; p.dashCd = 32; snd(s, 'dash'); fx(s, 'dash'); }
   if (p.dash > 0) { p.dash--; if (!mx && !my) { mx = p.fx; my = p.fy; } }
   if (mx || my) {
     if (mx && my) { if (Math.abs(p.fx) > 0) { p.fx = 0; p.fy = my; } else { p.fx = mx; p.fy = 0; } } // 斜めは最後の向きと違う方を向く
     else { p.fx = mx; p.fy = my; }
-    const sp = (p.dash > 0 ? 4.6 : (s.tools.zori ? 2.2 : 2.0) * (s.ikioi > 0 ? IKIOI_SPD : 1)) / (mx && my ? 1.41 : 1), R = 7;
+    const sp = (p.dash > 0 ? 4.6 : 2.0 * s.eff.spd * (s.ikioi > 0 ? IKIOI_SPD : 1)) / (mx && my ? 1.41 : 1), R = 7;
     if (mx) {
       const ex = p.x + mx * sp + mx * R;
       const b1 = solid(s, ex, p.y - R + 1), b2 = solid(s, ex, p.y + R - 1);
@@ -91,14 +93,14 @@ export function step(s, inp) {
   const ft = facing(s);
   p.chopping = false;
   if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
-    p.chopping = true; ft.t++; if (s.tools.knife && s.f % 4 === 0) ft.t++; if (s.ikioi > 0 && s.f % 3 === 0) ft.t++;
+    p.chopping = true; ft.t++; s.chopAcc = (s.chopAcc || 0) + s.eff.chop - 1; if (s.chopAcc >= 1) { s.chopAcc--; ft.t++; } if (s.ikioi > 0 && s.f % 3 === 0) ft.t++;
     // トントン切り: 押しなおすたびに TAP_ADD 進む（TAP_GAP フレームより速い連打は数えない）。続けると「トントン拍子」で1打ごとに少しずつ増える
     if ((P & K.B) && s.f - (p.tapF ?? -99) >= TAP_GAP) {
       p.tapN = s.f - (p.tapF ?? -99) <= TAP_KEEP ? (p.tapN || 0) + 1 : 1; p.tapF = s.f; s.taps = (s.taps || 0) + 1;
-      const add = TAP_ADD + Math.min(TAP_MAXN, p.tapN - 1) * TAP_STEP; ft.t += add;
+      const add = TAP_ADD + Math.min(TAP_MAXN, p.tapN - 1) * TAP_STEP; ft.t += add * s.eff.chop;
       snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); fx(s, 'tap', { c: ft.c, r: ft.r, n: p.tapN });
     }
-    if (ft.t % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
+    if (s.f % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
   // 鍋・フライパン
@@ -122,7 +124,7 @@ export function step(s, inp) {
     t.t++;
     if (t.high) { t.hacc = (t.hacc || 0) + HIGH_K - 1; while (t.hacc >= 1) { t.hacc -= 1; t.t++; } }
     const cooked = it.st === 'cook' || it.st === 'soup';
-    if (!cooked && s.tools.pot && s.f % 7 === 0) t.t++;
+    if (!cooked) { t.acc = (t.acc || 0) + s.eff.heat - 1; if (t.acc >= 1) { t.acc--; t.t++; } }
     if (!cooked && t.t >= COOK[t.kind] * (ING[it.k].cookK || 1)) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
     else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'shake', { n: 6 }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
     else if (cooked && t0 < BURN[t.kind] - 150 && t.t >= BURN[t.kind] - 150) snd(s, 'warn');
@@ -148,14 +150,17 @@ export function step(s, inp) {
   if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
   for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
-  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; s.score = Math.max(0, s.score - (o.vip || o.kind === 'bento' ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
+  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer') s.hp--; s.score = Math.max(0, s.score - (o.vip || o.kind === 'bento' ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   { // 混雑時間
     const el = 1 - s.timeLeft / (st.time * 60), on = el >= RUSH[0] && el < RUSH[1];
     if (on && !s.rush) { s.rush = true; s.nextOrder = Math.min(s.nextOrder, 30); fx(s, 'rush', { on: true }); snd(s, 'rush'); }
     else if (!on && s.rush) { s.rush = false; fx(s, 'rush', { on: false }); }
   }
-  if (!s.bentoDone && s.stage >= 2 && s.orders.length < MAX_ORDERS && 1 - s.timeLeft / (st.time * 60) >= BENTO_AT) { s.bentoDone = true; newBento(s); }
+  if (!s.bentoDone && s.stage >= 5 && s.orders.length < MAX_ORDERS && 1 - s.timeLeft / (st.time * 60) >= BENTO_AT) { s.bentoDone = true; newBento(s); }
+  if (s.offer && !s.offerDone && 1 - s.timeLeft / (st.time * 60) >= s.offerAt && s.orders.length < MAX_ORDERS) { // お供えの客: 間に合えば実をくれる
+    s.offerDone = true; const pat = Math.round(PATIENCE(RECIPES[s.offer.id].parts.length) * 0.85 * s.eff.wait); s.orders.push({ id: s.offer.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'offer', fr: s.offer.fr }); snd(s, 'vip'); fx(s, 'offer', { name: RECIPES[s.offer.id].name });
+  }
   if (--s.nextOrder <= 0) {
     if (s.orders.length < MAX_ORDERS) newOrder(s);
     const elapsed = 1 - s.timeLeft / (st.time * 60);
@@ -165,6 +170,7 @@ export function step(s, inp) {
   // ラストオーダー: 残り LAST_T フレームから、出すたびに LAST_PTS のおまけ。残り10秒は1秒ごとに時計の音
   if (!s.last && s.timeLeft <= LAST_T) { s.last = true; fx(s, 'last', {}); snd(s, 'rush'); }
   if (s.last && s.timeLeft <= 600 && s.timeLeft % 60 === 0 && s.timeLeft > 0) snd(s, 'tick');
+  if (s.hp <= 0) { s.hp = 0; s.over = true; s.closed = true; return; }
   if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
 }
 export const OUT_T = 600;
@@ -234,7 +240,7 @@ function newBento(s) {
   const ids = Object.keys(pool).filter(k => RECIPES[k].parts.length === 2);
   const list = ids.length ? ids : Object.keys(pool);
   const id = list[Math.floor(rnd(s) * list.length)];
-  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 3 * (s.tools.noren ? 1.1 : 1));
+  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 3 * s.eff.wait);
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'bento', need: BENTO_N, got: 0 });
   snd(s, 'vip'); fx(s, 'bento', { name: RECIPES[id].name, n: BENTO_N });
 }
@@ -252,7 +258,7 @@ function newOrder(s) {
   // お客さんの種類（2店目から）: 子ども=待てる時間が短いが心づけが多い / 団体=同じ料理を2つ。両方出すとまとめてお礼
   let kind = '';
   if (!vip && s.stage >= 1 && el > 0.1) { const r = rnd(s); if (r < KID_P) kind = 'kid'; else if (r < KID_P + GROUP_P && s.orders.length <= MAX_ORDERS - 2) kind = 'group'; }
-  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * (mod === 'hurry' ? 0.75 : 1) * (s.tools.noren ? 1.1 : 1));
+  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * (mod === 'hurry' ? 0.75 : 1) * s.eff.wait);
   if (kind === 'group') {
     const g = ++orderSeq;
     s.orders.push({ id, left: pat, max: pat, n: g, vip: false, kind, grp: g });
@@ -260,7 +266,7 @@ function newOrder(s) {
     snd(s, 'order'); fx(s, 'group', { name: RECIPES[id].name });
     return;
   }
-  if (!vip && kind === '' && s.stage >= TSUU_STAGE && el > 0.1 && tsuuOk(id) && (Math.imul(orderSeq + 1 + s.seedTag, 2654435761) >>> 0) % 1000 < TSUU_P * 1000) kind = 'tsuu';
+  if (!vip && kind === '' && s.stage >= 5 && el > 0.1 && tsuuOk(id) && (Math.imul(orderSeq + 1 + s.seedTag, 2654435761) >>> 0) % 1000 < TSUU_P * 1000) kind = 'tsuu';
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip, kind });
   if (kind === 'tsuu') fx(s, 'tsuu', { name: RECIPES[id].name });
   if (kind === 'kid') fx(s, 'kid', { name: RECIPES[id].name });
@@ -348,7 +354,7 @@ export function interact(s) {
   }
   switch (t.kind) {
     case 'crate':
-      if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); if (!s.tossHint && !s.thrown && s.served >= 2 && s.f < 60 * 120) { s.tossHint = 1; say('材料は L（C・Q）で、向いている先の台や鍋へ投げられる'); } }
+      if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); if (!s.tossHint && !s.thrown && s.served >= 2 && s.f < 60 * 120) { s.tossHint = 1; say('材料は {F} で、向いている先の台や鍋へ投げられる'); } }
       else if (h.plate && t.ing === 'nori' && canAddToPlate(h, { k: 'nori', st: 'raw' })) addToPlate(s, h, { k: 'nori', st: 'raw' });
       else say('手がふさがっている');
       return;
@@ -391,7 +397,7 @@ export function interact(s) {
       return;
     case 'board':
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
-      if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('B（K・X）を押し続けて切る'); return; }
+      if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('{B} を押し続けるか、連打して切る'); return; }
       if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
       return;
     case 'counter': case 'belt':
@@ -437,9 +443,11 @@ function serve(s, t, plate = null) { // plate: 回る台から出るお皿（な
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   if (!plate) p.hold = null;
+  if (cand.kind === 'offer') fx(s, 'fruit', { i: cand.fr, x: t.c * T + 12, y: t.r * T });
+  if (s.streak > 0 && s.streak % 4 === 0 && s.hp < s.hpMax) { s.hp++; fx(s, 'hpUp', { c: t.c, r: t.r }); }
   // おかわり: 早く出せた品の少ないふつうの料理は、ときどき同じものをもう一皿（待てる時間は短く、点は1.5倍）。くじは使わない
   if ((cand.kind === '' || cand.kind === 'kid') && !cand.vip && rc.parts.length <= 2 && cand.left / cand.max > 0.5 && (s.served * 7 + cand.n * 3) % 5 === 0 && s.orders.length < MAX_ORDERS) {
-    const pat = Math.round(PATIENCE(rc.parts.length) * 0.6 * (s.tools.noren ? 1.1 : 1));
+    const pat = Math.round(PATIENCE(rc.parts.length) * 0.6 * s.eff.wait);
     s.orders.push({ id: cand.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'okawari' });
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }

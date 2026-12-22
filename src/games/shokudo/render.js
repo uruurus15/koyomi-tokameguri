@@ -5,17 +5,17 @@ import { SS, mk, css, glow, puff, flame, shadow, oval, rr, poly, blob, body, bal
 import { drawItem } from './food.js';
 import { LOOK, bakeKitchen, knife, potBack } from './kitchen.js';
 import { bakeScene, drawWall, lantern, L } from './scene.js';
-import { drawChef, drawGuest, drawBubble, drawCat } from './people.js';
-import { drawTitle } from './title.js';
+import { drawGuest, drawBubble, drawCat } from './people.js';
+import { newHero, drawHero } from '../../hero.js';
+import { drawFruit } from '../../things.js';
 export { drawItem };
 
 const CHIPCOL = { maguro: '#e8505c', cucumber: '#8cdc6c', tofu: '#fffdf4', onion: '#6cc850' };
 const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif', MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', LS = 0.5;
 
 export function stageThumb(s) { const i = s.stage, c = document.createElement('canvas'); c.width = 330; c.height = 130; const g = c.getContext('2d'), k = bakeKitchen(s, 1.5), sc = bakeScene(i, 1.5); g.imageSmoothingQuality = 'high'; for (const m of [k, sc]) g.drawImage(m.c, 40 * 1.5, 36 * 1.5, 400 * 1.5, 158 * 1.5, 0, 0, 330, 130); return c; }
-export function createRenderer(canvas) {
-  canvas.width = VW * SS; canvas.height = VH * SS;
-  const g = canvas.getContext('2d');
+export function createRenderer(g) {
+  const H = newHero();
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
@@ -41,6 +41,7 @@ export function createRenderer(canvas) {
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'tap') { for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tap) floats.splice(i, 1); const x = Math.max(OX + 30, OX + e.c * T + 12), y = OY + e.r * T - 4; floats.push({ x, y, tap: true, text: e.n >= 5 ? `トントン ×${e.n}` : 'トン', col: e.n >= 5 ? '#ffe070' : '#ffffff', life: 22, big: e.n >= 5 ? 1 : 0 }); }
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
+      else if (e.t === 'hpUp') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 16, text: '信用がもどった', col: '#ffb0c0', life: 70, big: 0 });
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'served') {
@@ -101,7 +102,7 @@ export function createRenderer(canvas) {
     chef(s);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
-    particles(s); drawGuests(s); ambienceFront(s); g.restore();
+    particles(s); drawGuests(s); tickets(s); ambienceFront(s); g.restore();
     for (let i = floats.length - 1; i >= 0; i--) { const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; } p.age = (p.age || 0) + 1; const z = p.age < 6 ? 0.5 + p.age * 0.13 : p.age < 11 ? 1.28 - (p.age - 6) * 0.056 : 1, rise = Math.min(14, (70 - p.life) * 0.6); g.save(); g.globalAlpha = Math.min(1, p.life / 20); g.translate(p.x - 14, p.y - rise); g.scale(z, z); label(p.text, 0, 0, p.big ? 13 : 9, p.col); g.restore(); }
     // お祝い: 花びらと帯
     for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.x += c.vx + Math.sin((f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--; if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, c.life / 30); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1, 0.4 + Math.abs(Math.sin(c.a * 2)) * 0.6); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(-3.4, 0.4, -2, -3, 0, -1.7); g.bezierCurveTo(2, -3, 3.4, 0.4, 0, 2.8); g.fillStyle = c.col; g.fill(); g.restore(); }
@@ -120,7 +121,29 @@ export function createRenderer(canvas) {
     if (it.st !== 'burn') for (let i = 0; i < 5; i++) { const k = ((f * 0.04 + i * 0.23 + t.c * 0.3) % 1); oval(g, cx + (h2(i, 9 + t.c) - 0.5) * 10, cy + (h2(i, 11) - 0.5) * 4.6, 0.4 + k * 1.1, 0.3 + k * 0.8); g.strokeStyle = `rgba(255,255,255,${0.9 * (1 - k)})`; g.lineWidth = 0.5; g.stroke(); } g.restore(); oval(g, cx, cy, 6.7, 3.7); stroke(g, 'rgba(30,20,30,0.6)', 0.5); }
   function fryFill(x, y, it, f, t) { const cx = x + 12, cy = y + 6; if (it.st === 'burn') { g.fillStyle = 'rgba(60,26,8,0.75)'; rr(g, x + 4.6, y + 2, T - 9.2, T - 12.6, 1); g.fill(); } g.save(); rr(g, x + 4, y - 3, T - 8, T - 8.4, 1); g.clip(); drawItem(g, it, cx, cy + Math.sin(f * 0.25) * 0.4, 0.84); if (it.st !== 'burn') for (let i = 0; i < 12; i++) { const k = ((f * 0.05 + i * 0.17 + t.c * 0.2) % 1); oval(g, x + 5.4 + h2(i, t.c) * 13.2, y + 3 + h2(i, 5) * 8, 0.4 + k * 0.9); g.fillStyle = `rgba(255,244,190,${0.95 * (1 - k)})`; g.fill(); } g.restore(); }
   function fire(cx, y, f) { add(() => glow(g, cx, y - 6, 36, '#ff8020', 0.9)); oval(g, cx, y + 1, 9, 3); g.fillStyle = 'rgba(30,8,4,0.7)'; g.fill(); for (const [dx, w, h, p] of [[-5.6, 5.4, 15, 0], [5.4, 5.6, 16, 40], [0, 7.4, 23, 90], [-2.8, 4.6, 12, 150], [3.4, 4.4, 11, 200]]) flame(g, cx + dx, y + 2, w, h * (0.86 + 0.16 * Math.sin(f * 0.21 + p)), f + p); add(() => { for (let i = 0; i < 6; i++) { const k = (f * 0.022 + i * 0.17) % 1; glow(g, cx + (h2(i, 3) - 0.5) * 16 + Math.sin(f * 0.1 + i) * 2, y - 6 - k * 26, 1.8 * (1 - k) + 0.4, '#ffc050', 1 - k); } }); }
-  function chef(s) { const p = s.p, x = OX + p.x, y = OY + p.y, f = s.f; if (p.dash > 0) trail.push({ x, y, life: 10, fx: p.fx, fy: p.fy, w: p.walk }); for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } if (q.life % 3) continue; g.save(); g.globalAlpha = q.life / 26; drawChef(g, q.x, q.y, { fx: q.fx, fy: q.fy, walk: q.w, f, moving: true }); g.restore(); } const mv = p.walk !== chef.w; chef.w = p.walk; chef.m = mv ? 6 : Math.max(0, (chef.m || 0) - 1); const st = { fx: p.fx, fy: p.fy, walk: p.walk, f, hold: p.hold, chop: p.chopping, moving: chef.m > 0, dash: p.dash > 0 }; if (p.hold && p.fy < 0) drawItem(g, p.hold, x + p.fx * 10, y - (p.fx ? 13 : 24) + (mv ? Math.sin(p.walk * 0.8) * 0.5 : 0), 1); drawChef(g, x, y, st); }
+  function chef(s) {
+    const p = s.p, x = OX + p.x, y = OY + p.y, f = s.f;
+    if (p.dash > 0) trail.push({ x, y, life: 12, d: p.fx || 1 }); for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } add(() => glow(g, q.x, q.y - 5, 13, '#7fd0ff', q.life / 30)); }
+    shadow(g, x, y + 7, 9, 3.2, 0.5); const moving = p.walk !== p.walk0; p.walk0 = p.walk; p.mv = moving ? 6 : Math.max(0, (p.mv || 0) - 1);
+    const o = { x, y: y + 7.6, scale: 1, f, cx: p.fx, sy: p.fy, run: p.mv > 0, pace: 1.1, staff: false, arts: s.arts || {}, mood: s.hp <= 2 ? 'fierce' : '' };
+    if (p.dash > 0) o.pose = 'dash'; else if (p.chopping) o.pose = 'chop'; else if (p.hold) o.pose = 'carry';
+    if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; }
+    const hx = x + p.fx * 7.4, hy = y - 3.2 + (p.fy > 0 ? 1.6 : 0) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0);
+    if (p.hold && p.fy < 0 && !p.fx) drawItem(g, p.hold, x, y - 9, 1); drawHero(g, H, o); if (p.hold && !(p.fy < 0 && !p.fx)) drawItem(g, p.hold, hx, hy, 1.02);
+    if (p.chopping) { const ft = facing(s); if (ft) { const k = Math.abs(Math.sin(f * 0.42)); knife(g, OX + ft.c * T + 13, OY + ft.r * T + 2 - k * 6, 0.1); } }
+  }
+  // 注文の札: 壁にかかる。料理・材料と手間・残りの時間
+  const HOW = { cook: { pot: '煮', pan: '焼', fry: '揚' }, chop: '切', raw: '生', soup: '切煮', cold: '締' };
+  function tickets(s) {
+    const L0 = s.orders.slice().sort((a, b) => a.n - b.n), w = 60; L0.forEach((o, i) => {
+      const x = 135 + i * (w + 1.4), rc = RECIPES[o.id], r = o.left / o.max, hot = r < 0.25, age = o.max - o.left, y = 4 - Math.max(0, 14 - age) * 2.4 + (hot ? Math.sin(s.f * 0.5) * 0.5 : 0), off = o.kind === 'offer';
+      shadow(g, x + w / 2, y + 33, w * 0.46, 2.4, 0.35); rr(g, x, y, w, 32, 2.4); body(g, off ? '#ffe9a0' : hot ? '#ffd8c8' : '#fff8e6', y, y + 32, { hi: 0.4, lo: 0.1, lw: 0.8 }); rr(g, x, y, w, 8.6, 2.4); g.fillStyle = off ? '#c88a1c' : o.vip ? '#b8862c' : hot ? '#d8402c' : '#8c3a24'; g.fill();
+      g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff8e0'; g.fillText(rc.name + (o.vip ? '・常連' : o.kind === 'kid' ? '・子ども' : o.kind === 'group' ? '・二人' : o.kind === 'okawari' ? '・おかわり' : ''), x + w / 2 - (off ? 4 : 0), y + 6.4, w - 6);
+      const n = rc.parts.length, pw = (w - 4) / Math.max(2, n); rc.parts.forEach((id, k) => { const [ing, st] = id.split(':'), px = x + w / 2 + (k - (n - 1) / 2) * pw, how = st === 'cook' ? HOW.cook[ING[ing].cook] : HOW[st]; drawItem(g, { k: ing, st: 'raw' }, px - (how === '生' ? 0 : 3.4), y + 18, 0.72); if (how !== '生') { g.font = `bold ${how.length > 1 ? 5.6 : 7}px ${FONT}`; g.fillStyle = st === 'chop' ? '#2a6cc0' : '#c8401c'; g.fillText(how, px + 6.4, y + 20.6); } });
+      rr(g, x + 3, y + 27.4, w - 6, 2.6, 1.2); g.fillStyle = 'rgba(70,30,20,0.35)'; g.fill(); if (r > 0.02) { rr(g, x + 3, y + 27.4, (w - 6) * r, 2.6, 1.2); g.fillStyle = r > 0.5 ? '#58b848' : r > 0.25 ? '#f0a828' : '#e83c24'; g.fill(); }
+      if (off) drawFruit(g, x + w - 5, y + 3.6, 4.6, s.fruits[o.fr], s.f, { aura: false });
+    });
+  }
   function particles(s) {
     for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; if (!p.m) { p.m = p.life; p.v = (Math.random() * 4) | 0; } p.life--; if (p.life <= 0) { steam.splice(i, 1); continue; } const k = 1 - p.life / p.m; if (p.hot || p.col === '255,200,90') add(() => glow(g, p.x, p.y, 3.4 * (1 - k * 0.6), '#ffc050', 1 - k)); else puff(g, p.x, p.y, (p.big || p.col[0] !== '2' ? 6 : 4) + k * (p.big ? 12 : 8), 'rgb(' + p.col + ')', (p.col[0] === '2' ? 0.6 : 0.7) * Math.sin(Math.min(1, k * 3 + 0.2) * 1.57) * (1 - k), p.v); }
     for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.life--; if (p.life <= 0) { pops.splice(i, 1); continue; } if (p.gold) { const a = p.life / 18, y = p.y - (18 - p.life) * 0.4, r = 3.2 * a; add(() => { glow(g, p.x, y, r * 2, '#ffd860', a); poly(g, [p.x, y - r, p.x + 0.5, y - 0.5, p.x + r, y, p.x + 0.5, y + 0.5, p.x, y + r, p.x - 0.5, y + 0.5, p.x - r, y, p.x - 0.5, y - 0.5]); g.fillStyle = '#fff'; g.fill(); }); continue; } const k = 1 - p.life / 30; add(() => { g.beginPath(); g.arc(p.x, p.y + 3, 4 + k * 13, 0, 6.283); g.strokeStyle = `rgba(255,236,150,${1 - k})`; g.lineWidth = 2.4 * (1 - k); g.stroke(); }); }
@@ -134,7 +157,7 @@ export function createRenderer(canvas) {
     for (const q of [...guests.values()].sort((a, b) => a.y - b.y)) {
       q.t++; if (q.state === 'wait') { if (!alive.has(q.n)) { q.state = 'happy'; q.t = 0; } q.y += Math.max(-2.5, Math.min(2.5, q.ty - q.y)); } else if (q.state === 'happy') { q.x += 0.6; q.y -= q.t < 12 ? 1.5 - q.t * 0.12 : 0; if (q.t > 50) { guests.delete(q.n); continue; } } else { q.y += 1.6; if (q.t > 60) { guests.delete(q.n); continue; } }
       const r = q.o.left / q.o.max, mood = q.state === 'happy' ? 2 : q.state === 'angry' ? 0 : r > 0.5 ? 2 : r > 0.25 ? 1 : 0, a = q.state === 'wait' ? 1 : Math.max(0, 1 - q.t / 60); g.save(); g.globalAlpha = a; drawGuest(g, { x: q.x, y: q.y, n: q.n, kind: q.o.kind, vip: q.o.vip, state: q.state }, s.f, mood);
-      if (q.state === 'wait') { const rc = RECIPES[q.id]; drawBubble(g, q.x - 29.5, q.y - 13, 19.6, 17.4, 2.4, q.o.vip ? '#fff0b8' : mood === 0 ? '#ffe0d4' : '#fffdf2'); drawItem(g, { plate: true, parts: rc.parts }, q.x - 19.7, q.y - 4.6, 0.86); if (q.o.kind === 'okawari') { rr(g, q.x - 15, q.y + 1, 30, 8.4, 2.6); body(g, '#e0483c', q.y + 1, q.y + 9.4, { hi: 0.4, lw: 0.7 }); g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('おかわり', q.x, q.y + 7.4); } }
+      if (q.state === 'wait') { if (q.o.kind === 'offer') { add(() => glow(g, q.x, q.y - 10, 26, '#ffd860', 0.5 + 0.2 * Math.sin(s.f * 0.1))); drawFruit(g, q.x + 8, q.y - 22, 4.6, s.fruits[q.o.fr], s.f); } const rc = RECIPES[q.id]; drawBubble(g, q.x - 29.5, q.y - 13, 19.6, 17.4, 2.4, q.o.vip ? '#fff0b8' : mood === 0 ? '#ffe0d4' : '#fffdf2'); drawItem(g, { plate: true, parts: rc.parts }, q.x - 19.7, q.y - 4.6, 0.86); if (q.o.kind === 'okawari') { rr(g, q.x - 15, q.y + 1, 30, 8.4, 2.6); body(g, '#e0483c', q.y + 1, q.y + 9.4, { hi: 0.4, lw: 0.7 }); g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('おかわり', q.x, q.y + 7.4); } }
       else if (q.state === 'happy') { const hy = q.y - 18 - q.t * 0.25, z = 1 + Math.sin(q.t * 0.3) * 0.12; g.save(); g.translate(q.x, hy); g.scale(z, z); g.beginPath(); g.moveTo(0, 3.6); g.bezierCurveTo(-6, -0.6, -3, -5, 0, -2); g.bezierCurveTo(3, -5, 6, -0.6, 0, 3.6); body(g, '#ff5c84', -4, 4, { hi: 0.5, lw: 0.6 }); g.restore(); }
       if (q.carry) { drawItem(g, q.carry, q.x, q.y + 2, 0.86); if ((s.f + q.n * 7) % 10 === 0 && a > 0.3) steam.push({ x: q.x - 2 + Math.random() * 4, y: q.y - 4, vy: -0.4, life: 26, col: '255,255,255' }); } g.restore();
     }
@@ -168,7 +191,6 @@ export function createRenderer(canvas) {
     }
     if (s.rush) { const k = 0.4 + 0.2 * Math.sin(f * 0.12); add(() => { for (const [x, y] of [[0, VH * 0.5], [VW, VH * 0.5], [VW * 0.3, VH], [VW * 0.7, VH]]) glow(g, x, y, 130, '#ff4820', k * 0.55, 90); }); }
   }
-  function title(t) { begin(); drawTitle(g, t); }
   void blob; void mk;
-  return { draw, push, title, reset: () => { if (fxq) fxq.length = 0; bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
+  return { draw, push, reset: () => { if (fxq) fxq.length = 0; bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }

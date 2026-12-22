@@ -48,7 +48,7 @@ export function drawHud(g, h, f, day, placeName) {
   if (h.side) { let yy = 40; for (const s of h.side) { label(g, s.t, 472, yy, s.px || 7, s.col || '#fff4e0', '#160810', 'right', SANS); yy += 10; } }
   // 主
   if (h.boss && h.boss.hp > 0) {
-    const b = h.boss, w = 236, X = 122, Y = 258, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
+    const b = h.boss, w = 236, X = 122, Y = 244, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
     plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, '#e0342c'); lg.addColorStop(1, b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, 240, Y - 5, 9, '#ffe8bc', '#2a0a10', 'center');
   }
 }

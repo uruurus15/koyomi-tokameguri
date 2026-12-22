@@ -155,7 +155,7 @@ function step() {
   else if (mode === 'place') { read(); V.step(0, 0); }
   else if (mode === 'play') {
     if (ch) { read(); return; } const b0 = read(), b = prevBits < 0 ? (prevBits = b0, 0) : (prevBits = prevBits & b0, b0 & ~prevBits); if (fade > 0.6 && fadeDir < 0) return; playF++;
-    M.step(bot ? bot(M) : b, readAim); hintSet(M.hint || ''); keyA += ((playF < 1500 || (M.keysOn && M.keysOn()) ? 1 : 0.42) - keyA) * 0.03; if (M.over && ++overT === (M.over === 'win' ? 120 : 84)) finish();
+    if (bot) { const o = bot(M); M.step(o.b, () => o.aim ?? null); } else M.step(b, readAim); hintSet(M.hint || ''); keyA += ((playF < 1500 || (M.keysOn && M.keysOn()) ? 1 : 0.42) - keyA) * 0.03; if (M.over && ++overT === (M.over === 'win' ? 120 : 84)) finish();
   } else { read(); if (mode === 'card') { if (card.t < 1) { card.t += card.back ? 1 / 90 : 1 / 62; if (card.t >= 1) audio.ui('bell', 0.5); } else if (++card.wait > (card.skip ? 6 : 80) && !fadeDir) { const to = card.to; wipeTo(() => { if (to > 10) talkScene('final', FINALE, () => wipeTo(village)); else { village(); if (to === 1 && sv.loop === 1) toast('← → で歩き、札の前で <b>J</b>（↑）。まずは一か所えらぼう'); } }); card.wait = -999; } if (card && card.skip && card.t < 1) card.t = Math.min(1, card.t + 0.05); } }
 }
 function draw() {

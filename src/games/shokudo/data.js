@@ -1,6 +1,6 @@
 // data.js — 厨房・材料・料理・ステージの定数
 export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
-export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, C: 64 }; // A=持つ・置く  B=切る  C=投げる
+export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, C: 64, S: 128 }; // A=持つ・置く  B=切る  C=投げる
 
 // 地図の文字
 export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika', Z: 'soba', U: 'maguro' };
@@ -220,6 +220,14 @@ export const STAGES = [
       '#EE#YY#####P####',
     ] },
 ];
+// 十日めぐりの一日: 朝・昼・宵の三膳。店の番号・時間・出る料理・お供えの客が頼む料理
+export const MEALS = [
+  { name: '朝の膳', stage: 0, time: 80, interval: 17, pool: { onigiri: 3, tsuke: 2, yaki: 2 }, offer: 'onigiri' },
+  { name: '昼の膳', stage: 1, time: 95, interval: 16, pool: { onigiri: 2, yaki: 2, tamago: 2, yakko: 2, tsuke: 1 }, offer: 'yakko' },
+  { name: '宵の膳', stage: 4, time: 110, interval: 15, pool: { miso: 2, tamadon: 1, onigiri: 2, yaki: 2, tamago: 1, tsuke: 1 }, offer: 'miso' },
+];
+for (const m of MEALS) Object.assign(STAGES[m.stage], { time: m.time, interval: m.interval, pool: m.pool });
+export const HEARTS = 6;
 // 厨房の道具: 集めた星の数で開き、ふつうの店ではずっと効く（今日のまかないでは使わない）
 export const TOOLS = [
   { id: 'knife', name: 'よく切れる包丁', need: 4, text: '切る速さ +25%' },
