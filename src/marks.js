@@ -64,6 +64,8 @@ export const WEARS = {
   kitsunebi: { name: '狐火の衣', need: sv => ougiCount(sv) >= MARK_KEYS.length, how: '奥義の印をすべて', c: { red: '#1f8fa8', redL: '#6fe0ea', redD: '#14607c', redDD: '#0c3850', lnRed: '#082638', obi: '#f08a2c', obiL: '#ffc070', obiD: '#a4501a' } },
   tabi: { name: '旅路の衣', need: sv => sightCount(sv) >= SIGHT_N, how: '名所帖の二十四景をすべて', c: { red: '#a87c4c', redL: '#e0b880', redD: '#7c5630', redDD: '#4c321c', lnRed: '#342010', obi: '#2f6a5c', obiL: '#5ca890', obiD: '#1a4038' } },
   akatsuki: { name: '朝焼けの衣', need: sv => rushDone(sv), how: '主めぐりを通しきる', c: { red: '#e8604a', redL: '#ffb07a', redD: '#b03a48', redDD: '#6c1e3c', lnRed: '#48122c', obi: '#5a4a9c', obiL: '#8f7fd0', obiD: '#362a68' } },
+  hotaru: { name: '蛍の衣', need: sv => ((sv.endless || {}).niwa || 0) >= 19, how: '終わらない夜で「名人」', c: { red: '#2c5a5e', redL: '#5e9a90', redD: '#1c3e46', redDD: '#10252e', lnRed: '#081820', obi: '#b8d83c', obiL: '#e8ff8a', obiD: '#748c1c' } },
+  azuki: { name: '小豆の衣', need: sv => ((sv.endless || {}).shokudo || 0) >= 32, how: '大繁盛の日で「看板娘」', c: { red: '#8a3048', redL: '#c0607a', redD: '#641e34', redDD: '#3e1020', lnRed: '#2a0814', obi: '#e8dcc0', obiL: '#fffaea', obiD: '#a8946c' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
 export const WEAR_KEYS = Object.keys(WEARS);

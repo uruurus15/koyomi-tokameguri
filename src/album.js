@@ -1,4 +1,7 @@
 // album.js — もののけ帖（主の絵と見きわめ）と、腕だめしの頁
+import { RUSH, mmss } from './rush.js';
+import { rankOf as nightRank } from './games/niwa/endless.js';
+import { rankOf as foodRank } from './games/shokudo/bustle.js';
 import { BOSSES, BOSS_KEYS } from './foes.js';
 import { BOSS_ART } from './portraits2.js';
 import { PLACES, PLACE_KEYS } from './days.js';
@@ -38,6 +41,8 @@ export function markPage(sv) {
 }
 // 衣ごとのこよみ。描くあいだだけ色を替え、終わったら今の衣へもどす
 export function paintWears(box, sv) { for (const b of box.querySelectorAll('[data-wear]')) { const W = WEARS[b.dataset.wear], c = b.querySelector('canvas'), g = c.getContext('2d'); setWear(W.c); const H = newHero(); g.setTransform(3, 0, 0, 3, 96, 184); for (let i = 0; i < 24; i++) { g.clearRect(-60, -80, 120, 120); drawHero(g, H, { x: 0, y: 0, scale: 1.85, f: i, cx: 0.2, sy: 1, staff: false, happy: true }); } if (!W.need(sv)) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#4a3440'; g.fillRect(0, 0, 190, 200); g.globalCompositeOperation = 'source-over'; } } setWear((WEARS[sv.wear] || WEARS.aka).c); }
+// 長く遊ぶ三つの記録
+export function recordPage(sv) { const E = sv.endless || {}, R = sv.rush || {}, run = q => (q ? (q.t ? mmss(q.t) : `${q.n} / ${RUSH.length}`) : 'まだ'), row = (n, a, b, w) => `<div class="mrow"><b>${n}<small>${w}</small></b><div><p>${a}</p>${b ? `<p>${b}</p>` : ''}</div></div>`; return `<h3>腕くらべ</h3><div class="mgrid">${row('主めぐり', `記録　<b>${run(R.std)}</b>`, R.oni ? `鬼　<b>${run(R.oni)}</b>` : '', '奥の院を越えると')}${row('終わらない夜', E.niwa ? `<b>${E.niwa}</b>の波` : 'まだ', E.niwa ? nightRank(E.niwa) : '', '五つの灯がそろうと')}${row('大繁盛の日', E.shokudo ? `<b>${E.shokudo}</b>皿` : 'まだ', E.shokudo ? foodRank(E.shokudo) : '', '五つの灯がそろうと')}</div>`; }
 export function wearPage(sv) { const w = sv.wear || 'aka'; return `<h3>衣</h3><div class="wears">${WEAR_KEYS.map(k => { const W = WEARS[k], ok = W.need(sv); return `<button class="wear ${w === k ? 'on' : ''}" data-wear="${k}" ${ok ? '' : 'disabled'}><canvas width="190" height="200"></canvas><b>${ok ? W.name : '？？？'}</b><small>${ok ? (w === k ? '着ている' : '着がえる') : W.how}</small></button>`; }).join('')}</div>`; }
 
 // ---------- 名所帖 ----------
