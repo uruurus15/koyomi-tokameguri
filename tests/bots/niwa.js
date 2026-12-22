@@ -1,10 +1,10 @@
 // bots/niwa.js — 庭守の庭を遊ぶ相手（鍵盤だけ。ときどき迷う、ふつうの腕前）
-import { K, posAt, spotCost, kaguraNeed, SLAM_R } from '../../src/games/niwa/sim.js';
+import { K, canGrow, posAt, spotCost, kaguraNeed, SLAM_R } from '../../src/games/niwa/sim.js';
 import { TOWERS, TOWER_KEYS, T, COLS, ROWS, OX, OY, upCost } from '../../src/games/niwa/data.js';
 import { B } from '../../src/core/input.js';
 const hyp = Math.hypot;
 export function makeBot(rng, M) {
-  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'up', 'up', 'hive', 'up', 'up', 'up', 'lens', 'up', 'up', 'up']; let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
+  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
   // 道がよく見えるマス
   function best(id) {
     const R = TOWERS[id].range; let b = null, bv = -1;
@@ -19,7 +19,8 @@ export function makeBot(rng, M) {
     if (danger && lag++ > 16) { const q = s.boss, d = hyp(p.x - q.x, p.y - q.y); if (q.id === 'slug' ? d < SLAM_R + 8 : true) { const a = q.id === 'slug' ? Math.atan2(p.y - q.y, p.x - q.x) : Math.atan2(p.y - q.y, p.x - q.x) + 1.57; b = go(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 2); if (s.eff.dash && p.dashCd <= 0 && q.at < 14) press(B.S); prev = b; return { b }; } } else if (!danger) lag = 0;
     // 置く・育てる
     if (want && pressing < 3 && !s.over) {
-      if (want === 'up') { if (!spot) { const c = s.towers.filter(t => t.lv < 3).sort((a, q) => upCost(a.id, a.lv) - upCost(q.id, q.lv) - (a.kills - q.kills) * 3)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; } }
+      if (want === 'bloom') { if (!spot) { const c = s.towers.filter(t => t.lv < 4 && canGrow(s, t) && !s.towers.some(o => o.id === t.id && o.lv >= 4)).sort((a, q) => q.lv - a.lv || q.kills - a.kills)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) { spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; if (c.lv < 3) pi--; } } }
+      else if (want === 'up') { if (!spot) { const c = s.towers.filter(t => t.lv < 3).sort((a, q) => upCost(a.id, a.lv) - upCost(q.id, q.lv) - (a.kills - q.kills) * 3)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; } }
       else if (!spot && s.dew >= TOWERS[want].cost) spot = best(want);
       if (spot) {
         if (spot.up ? spot.up.lv !== spot.lv : s.grid[spot.r][spot.c] !== 0) { spot = null; pi++; }

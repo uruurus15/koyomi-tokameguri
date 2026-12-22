@@ -3,9 +3,9 @@ import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, Z, TOWERS, TOWER_KEYS, ENEMIES, 
 import { SS, mk, css, glow, puff, shadow, oval, rr, poly, body, stroke, dark, lite, blob, flame, clamp01 } from '../../core/art.js';
 import { bakeGarden, TH, maple, flower } from './garden.js';
 import { drawBug } from './bugs.js';
-import { drawTower, bee } from './guards.js';
+import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
-import { stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach, kaguraNeed } from './sim.js';
+import { canGrow, stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
@@ -68,6 +68,9 @@ export function createRenderer(ctx, kinds = []) {
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
+      case 'bloom': pops.set(e.uid, { t: 0, kind: 'up' }); lines.push({ kind: 'flower', x: e.x, y: e.y, x2: e.x, y2: e.y, life: 70, t: 0, id: e.id }); say(e.x, e.y - 24, TOWERS[e.id].bloom.name, '#ffe9a0', true, 100); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28, v = 1 + Math.random() * 2; P({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 0.4, life: 50 + Math.random() * 20, color: ['#ffb0c8', '#fff0a0', '#ffffff', '#ffd040'][i % 4], size: 1.8 }); } P({ ring: true, x: e.x, y: e.y, size: 8, grow: 3, life: 30, color: '#fff0a0' }); break;
+      case 'naruko': for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 14, grow: e.r / 26, life: 24, color: '#ffe9a0' }); say(e.x, e.y - 24, 'カランカラン！', '#ffe9b0'); break;
+      case 'gulp': say(e.x, e.y - 16, 'ぱくっ', '#c8ffb0'); break;
       case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'pslash': lines.push({ kind: 'me', x: e.x, y: e.y - 5, ang: e.ang, r: e.r, n: e.n, life: e.n === 2 ? 15 : 11, t: 0, d: e.n === 1 ? -1 : 1 }); break;
       case 'cut': if (e.big) shake = Math.max(shake, 5); break;
@@ -148,7 +151,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const e of s.enemies) if (e.fly && vis(e.x, e.y, 40)) { if (!e.hop && e.id !== 'batta') shadow(ctx, e.x, e.y + 10, e.r * 1.4, e.r * 0.55, 0.4); drawEnemy(e); }
     for (const q of s.shots) { glow(ctx, q.x, q.y, 7, '#ffe070', 0.5); bee(ctx, q.x, q.y, frame, 1, 0.95); }
     for (const q of s.bolts) add(() => { const a = Math.atan2(q.vy, q.vx); for (let i = 4; i >= 0; i--) glow(ctx, q.x - cos(a) * i * 3.4, q.y - sin(a) * i * 3.4, 9 - i * 1.4, i ? '#3c9cff' : '#d8f4ff', 0.8 - i * 0.12); oval(ctx, q.x, q.y, 2.2); ctx.fillStyle = '#f4fdff'; ctx.fill(); });
-    for (const l of lines) l.kind === 'me' ? mySlash(l) : drawLine(l);
+    for (const l of lines) l.kind === 'me' ? mySlash(l) : l.kind === 'flower' ? bigFlower(ctx, l.id, l.x, l.y, 52 * (1 - (1 - Math.min(1, l.t / 26)) ** 3), Math.min(1, (l.life - l.t) / 30) * 0.85, l.t * 0.012) : drawLine(l);
     for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q);
     if (!th.dark) for (const c of clouds) if (vis(c.x, c.y, 160)) ctx.drawImage(cloudM.c, c.x - c.w * 1.5, c.y - c.w * 0.7, c.w * 3.2, c.w * 1.5);
     ctx.restore();
@@ -165,7 +168,7 @@ export function createRenderer(ctx, kinds = []) {
   }
   // 足もとのマス: 置けるなら影絵、番人がいるなら育てる値
   function drawSpot(s) {
-    const q = s.spot, p = s.p; if (!q) return; const id = q.t ? q.t.id : TOWER_KEYS[s.sel], cost = q.t ? upCost(q.t.id, q.t.lv) : TOWERS[id].cost, ok = s.dew >= cost && !(q.t && q.t.lv >= 3), show = !p.atk && !p.stun && !p.dash && (s.calm || !p.run || q.t);
+    const q = s.spot, p = s.p; if (!q) return; const id = q.t ? q.t.id : TOWER_KEYS[s.sel], cost = q.t ? upCost(q.t.id, q.t.lv) : TOWERS[id].cost, ok = s.dew >= cost && !(q.t && !canGrow(s, q.t)), show = !p.atk && !p.stun && !p.dash && (s.calm || !p.run || q.t);
     rr(ctx, q.x - T / 2 + 0.7, q.y - T / 2 + 0.7, T - 1.4, T - 1.4, 3); ctx.fillStyle = ok ? 'rgba(220,255,200,0.26)' : 'rgba(255,240,220,0.1)'; if (!q.t) ctx.fill(); stroke(ctx, ok ? 'rgba(244,255,220,0.9)' : 'rgba(255,240,220,0.4)', 0.8); if (!show) return;
     const R = q.t ? stats(q.t, s).range : TOWERS[id].range; oval(ctx, q.x, q.y, R); ctx.fillStyle = ok ? 'rgba(180,255,170,0.09)' : 'rgba(255,220,200,0.05)'; ctx.fill(); ctx.save(); ctx.setLineDash([5, 3]); ctx.lineDashOffset = -frame * 0.12; stroke(ctx, ok ? 'rgba(220,255,210,0.65)' : 'rgba(255,220,200,0.35)', 0.9, 'butt'); ctx.restore();
     if (!q.t) { ctx.globalAlpha = ok ? 0.55 : 0.25; drawTower(ctx, { id, x: q.x, y: q.y, lv: 1, ang: -1.57, anim: 0, cd: 0, kills: 0 }, frame); ctx.globalAlpha = 1; }

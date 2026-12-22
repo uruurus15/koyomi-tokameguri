@@ -3,6 +3,8 @@ import { SR, mk, rng, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL
 export const SFX = {
   place: () => norm(mix(sine(mk(0.2), 110, 1, 0, 0.06), env(lp(noise(mk(0.16), 3), 1200), 0.002, 0.1), ring(mk(0.2), 520, WOOD, 0.3, 0, 0.06)), 0.45),
   upgrade: () => norm(mix(ring(mk(0.8), 784, BELL, 0.5, 0, 0.3), ring(mk(0.8), 988, BELL, 0.45, 0.07, 0.3), ring(mk(0.8), 1175, BELL, 0.4, 0.14, 0.35)), 0.34),
+  bloom: () => norm(mix(...[0, 1, 2, 3, 4].map(i => ring(mk(1.8), [523, 659, 784, 1047, 1319][i], BELL, 0.45, i * 0.08, 0.7)), env(hp(noise(mk(1.2), 71), 3500), 0.2, 0.9, 1.5)), 0.42), // 開花: 鈴の駆け上がり
+  naruko: () => norm(mix(...[0, 1, 2, 3, 4, 5].map(i => ring(mk(0.6), i % 2 ? 620 : 760, WOOD, 0.8, i * 0.055, 0.04))), 0.36), // 鳴子: 板の打ち合う音
   sell: () => norm(mix(ring(mk(0.3), 2637, METAL, 0.5, 0, 0.07), ring(mk(0.3), 2093, METAL, 0.4, 0.05, 0.07)), 0.2),
   dig: () => norm(env(lp(noise(mk(0.22), 61), 700), 0.01, 0.16), 0.22),
   clack: () => norm(mix(ring(mk(0.5), 640, WOOD, 1, 0, 0.09), ring(mk(0.5), 410, WOOD, 0.5, 0.004, 0.12), env(bp(noise(mk(0.2), 9), 1800, 2), 0.001, 0.05)), 0.5),

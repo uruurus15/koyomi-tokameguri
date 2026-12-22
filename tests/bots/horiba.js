@@ -2,6 +2,8 @@
 import { T, W, H, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL } from '../../src/games/horiba/data.js';
 import { digTime, playerRow, target, maxOil } from '../../src/games/horiba/sim.js';
 import { B } from '../../src/core/input.js';
+import { cartNear } from '../../src/games/horiba/cart.js';
+const NOCART = typeof process !== 'undefined' && !!process.env.NOCART;
 const NOFOOD = typeof process !== 'undefined' && !!process.env.NOFOOD; // 食材への寄り道をしない
 export function makeBot(rand, M) {
   let fd = null; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
@@ -16,11 +18,13 @@ export function makeBot(rand, M) {
     return { N, me, ok: N[me] >= 0 || me === st, d: D[me] };
   }
   function goalNow() {
-    const pr = playerRow(s), left = (s.limit - s.f) / 60; if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } if (fd && (s.sub[fd.r * W + fd.c] < 20 || fd.r < pr - 2 || --fd.n < 0)) fd = null; if (!fd && left > 80 && !NOFOOD) { let bd = 6.5; for (let r = pr - 1; r < pr + 6; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] >= 20 && !bad.has(r * W + c) && (s.basket[s.sub[r * W + c] === 20 ? 'daikon' : 'yamaimo'] || 0) < 5) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; fd = { c, r, n: 400 }; } } if (fd) bad.add(fd.r * W + fd.c); } if (fd) return fd; for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && f.r > pr - 6 && f.r < pr + 14 && !f.skip) return f;
+    const pr = playerRow(s), left = (s.limit - s.f) / 60; if (!NOCART && left > 60) for (const q of s.carts) if (!q.used && !q.skip && q.r > pr - 4 && q.r < pr + 12 && Math.abs(q.c - p.x / T) < 26) return q; if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } if (fd && (s.sub[fd.r * W + fd.c] < 20 || fd.r < pr - 2 || --fd.n < 0)) fd = null; if (!fd && left > 80 && !NOFOOD) { let bd = 6.5; for (let r = pr - 1; r < pr + 6; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] >= 20 && !bad.has(r * W + c) && (s.basket[s.sub[r * W + c] === 20 ? 'daikon' : 'yamaimo'] || 0) < 5) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; fd = { c, r, n: 400 }; } } if (fd) bad.add(fd.r * W + fd.c); } if (fd) return fd; for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && f.r > pr - 6 && f.r < pr + 14 && !f.skip) return f;
     const t = target(s); if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
   }
   return () => {
     let b = 0; const tap = k => { if (!(prevA & k)) b |= k; };
+    if (p.cart) { const t = target(s), dy = (t ? t.r : playerRow(s) + 5) - p.y / T; b = dy > 2 ? B.D : dy < -2 ? B.J : 0; plan = null; prevA = b; return { b, aim: null }; }
+    if (!NOCART && cartNear(s)) { tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.hp < p.maxHp * 0.42 && s.musubi) tap(B.E);
     if (s.boss) { const q = s.boss, w = s.hall, bx = s.coreAt.c * T + 8, F = (w.r1 + 1) * T; const side = Math.sign(p.x - bx) || 1; if (p.heat >= 45) tap(B.B);
       if (p.y < F - 30 && Math.abs(p.x - bx) < 30) { if (!wig) wig = 1, wd = rand() < 0.5 ? -1 : 1; b |= wd > 0 ? B.R : B.L; prevA = b; return { b, aim: null }; } wig = 0; let act = false; if (q.st === 'tell' || q.st === 'rush') { act = true; const seen = q.st === 'rush' || q.t < 34 + slow * 60;

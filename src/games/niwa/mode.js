@@ -1,5 +1,5 @@
 // mode.js — 庭守の庭を十日めぐりの一日に合わせる
-import { newGame, step, applyEff, chooseFuda, kaguraNeed, maxFire, spotCost, select, K } from './sim.js';
+import { newGame, step, applyEff, chooseFuda, kaguraNeed, maxFire, spotCost, canGrow, select, K } from './sim.js';
 import { FUDA, STAGES, ENEMIES, TOWERS, TOWER_KEYS, upCost } from './data.js';
 import { createRenderer } from './render.js';
 import { fudaImg } from './icons.js';
@@ -38,14 +38,14 @@ export function create(ctx, cfg, host) {
       if (s.over) return ''; if (s.lives <= s.maxLives * 0.4 && s.musubi > 0) return '{E} で{おむすび}を供える。社の守りが戻る';
       if (s.wave === 0) return s.towers.length < 1 + (s.eff.frog ? 1 : 0) ? '道のそばで{B}。足もとに{番人}を置く（{Q}か数字で切りかえ）' : '{J} で虫を早く呼べる。早いほど露がもらえる';
       if (s.boss && s.boss.act === 'tell') return s.boss.id === 'slug' ? '立ち上がったら輪の{外}へ' : 'まっすぐ来る。{横}へよける';
-      if (!s.calm && s.kagura >= kaguraNeed(s)) return '{J} で{舞}。夕立が虫をまとめて打つ'; if (s.wave === 1) return '{A} で斬る。番人の{そば}にいると手が早くなる'; if (s.wave === 2 && s.calm) return '番人のそばで{B}を押すと{育つ}'; return '';
+      if (!s.calm && s.kagura >= kaguraNeed(s)) return '{J} で{舞}。夕立が虫をまとめて打つ'; if (s.wave === 1) return '{A} で斬る。番人の{そば}にいると手が早くなる'; if (s.wave === 2 && s.calm) return '番人のそばで{B}を押すと{育つ}'; if (s.calm && !s.blooms && s.spot && s.spot.t && s.spot.t.lv === 3 && canGrow(s, s.spot.t)) return `{B} で{咲かせる}。${TOWERS[s.spot.t.id].bloom.name}になる（一種につき一体だけ）`; return '';
     },
     where: () => `波${s.wave}/${st.waves.length}`,
     hud() {
       const full = s.kagura >= kaguraNeed(s), side = [{ t: `露 ${Math.floor(s.dew)}`, col: '#b8f0ff', px: 10 }, calling() ? { t: s.wave ? `次の波まで ${Math.ceil(s.cd / 60)}` : `虫が来るまで ${Math.ceil(s.cd / 60)}`, col: s.cd < 180 ? '#ffd0a0' : '#ffe9c0', px: 7 } : { t: `残り ${s.enemies.length + s.spawnQ.length}匹`, col: '#ffe9c0', px: 7 }];
       return { hp: s.lives, max: s.maxLives, gauge: [s.kagura, kaguraNeed(s), full ? '#e8b0ff' : '#b890e8', '舞'], musubi: [s.musubi, s.eff.musubi], chips: [{ t: '火', col: s.fire ? '#7ac8ff' : '#5a4a58', n: s.fire }], side, happy: s.over === 'win', goal: `${st.name}　波 ${s.wave}/${st.waves.length}`, prog: s.wave / st.waves.length, boss: s.boss && !s.over ? { name: ENEMIES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.rage ? 2 : 1 } : null };
     },
-    keys: () => { const q = s.spot, c = spotCost(s); return [{ k: 'A', t: '斬る' }, { k: 'B', t: q && q.t ? (q.t.lv >= 3 ? '育ちきった' : `育てる ${c}`) : `${TOWERS[TOWER_KEYS[s.sel]].name} ${TOWERS[TOWER_KEYS[s.sel]].cost}`, off: !q || s.dew < c || (q.t && q.t.lv >= 3) }, { k: 'Q', t: '切りかえ' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: !s.fire }, { k: 'J', t: calling() ? '虫を呼ぶ' : '舞', off: !calling() && s.kagura < kaguraNeed(s) }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.lives >= s.maxLives }] : [])]; },
+    keys: () => { const q = s.spot, c = spotCost(s); return [{ k: 'A', t: '斬る' }, { k: 'B', t: q && q.t ? (!canGrow(s, q.t) ? '育ちきった' : q.t.lv === 3 ? `咲かせる ${c}` : `育てる ${c}`) : `${TOWERS[TOWER_KEYS[s.sel]].name} ${TOWERS[TOWER_KEYS[s.sel]].cost}`, off: !q || s.dew < c || (q.t && !canGrow(s, q.t)) }, { k: 'Q', t: '切りかえ' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: !s.fire }, { k: 'J', t: calling() ? '虫を呼ぶ' : '舞', off: !calling() && s.kagura < kaguraNeed(s) }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.lives >= s.maxLives }] : [])]; },
     report: () => (s.over === 'win' ? `守り ${s.lives}/${s.maxLives}　追い払った虫 ${s.kills}（うち自分で ${s.myKills}）` : `波 ${s.wave}/${st.waves.length}　追い払った虫 ${s.kills}`),
   };
   void upCost; void maxFire; void select; return api;

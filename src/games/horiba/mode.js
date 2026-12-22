@@ -1,5 +1,6 @@
 // mode.js — もぐら掘り場を十日めぐりの一日に合わせる（三つの鈴 → 封 → 鐘と大ミミズ、日暮れまで）
 import { newGame, step, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
+import { cartNear } from './cart.js';
 import { POL, need, depthM, STAGES, H, SURF, T, Z } from './data.js';
 import { createRenderer } from './render.js';
 import { polImg } from './icons.js';
@@ -38,7 +39,7 @@ export function create(ctx, cfg, host) {
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },
     get hint() {
-      const p = s.p; if (s.over) return ''; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
+      const p = s.p; if (s.over) return ''; if (p.cart) return p.cart.t < 120 ? '{J} で{上}、{↓} で{下}へ曲がる' : ''; if (cartNear(s)) return '{A} で{トロッコ}に乗る。土も岩もつきやぶる'; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
       if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
       if (s.f < 420) return '横は{←→}、下は{↓}で掘る。{J} を押すあいだ浮く'; if (s.f < 900 && !s.bells) return '矢じるしの先に{鈴}がある。三つそろうと底の封が解ける'; return '';
     },
@@ -49,7 +50,7 @@ export function create(ctx, cfg, host) {
       void t; void ZEN_T;
       return { hp: p.hp, max: p.maxHp, gauge: [p.oil, maxOil(s), '#ffb648', '油'], musubi: [s.musubi, s.eff.musubi], chips, side, happy: s.over === 'win', goal: s.bells < 3 ? `鈴 ${s.bells}/3　深さ ${depthM(playerRow(s))}m` : s.boss ? `${st.bell}の殻を割る` : `底の${st.bell}へ　深さ ${depthM(playerRow(s))}m`, prog: Math.min(1, (playerRow(s) - SURF) / (H - 6 - SURF)), boss: s.boss && !s.over ? { name: `${st.bell}の殻`, hp: s.shell, max: s.shellMax, phase: s.shell < s.shellMax / 2 ? 2 : 1 } : null };
     },
-    keys: () => [{ k: 'A', t: '斬る・掘る' }, { k: 'J', t: '浮く', off: s.p.oil <= 0 }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '花火玉', off: !s.nBomb }, { k: 'B', t: '狐掘り', off: s.p.heat < ZEN_MAX || s.p.zen > 0 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
+    keys: () => (s.p.cart ? [{ k: 'J', t: '上へ曲がる' }] : [{ k: 'A', t: cartNear(s) ? 'トロッコに乗る' : '斬る・掘る' }, { k: 'J', t: '浮く', off: s.p.oil <= 0 }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '花火玉', off: !s.nBomb }, { k: 'B', t: '狐掘り', off: s.p.heat < ZEN_MAX || s.p.zen > 0 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])]),
     report: () => (s.over === 'win' ? `掘ったます ${s.dug}　残り ${mmss(s.limit - s.f)}` : `${s.over === 'dusk' ? '日が暮れた。' : ''}深さ ${depthM(s.maxRow)}m・鈴 ${s.bells}/3 まで`),
   };
   void T; return api;

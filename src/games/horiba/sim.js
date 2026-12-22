@@ -1,12 +1,13 @@
 // sim.js — 掘り場の中身（60Hz 固定・DOM 非依存）: 三つの鈴をさがし、封を解いて、鐘を掘り出す
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
 import { bag } from '../../foods.js';
+import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-function fx(s, t, o = {}) { o.t = t; s.fx.push(o); }
-function snd(s, n) { s.fx.push({ t: 'snd', n }); }
-function msg(s, text) { fx(s, 'msg', { text }); }
+export function fx(s, t, o = {}) { o.t = t; s.fx.push(o); }
+export function snd(s, n) { s.fx.push({ t: 'snd', n }); }
+export function msg(s, text) { fx(s, 'msg', { text }); }
 
 // ---------- 世界 ----------
 export const OIL_K = 7, GEODE_P = 0.07, OIL_P = 0.016, VEIN_P = 0.05;
@@ -45,7 +46,7 @@ function genWorld(s) {
   // はじまり: 地上の入口、または縦穴の底の野営地
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
-  buryFood(s, g, sub, q, keep);
+  buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep);
   s.g = g; s.sub = sub; s.mobs = spawnMobs(s); s.worms = spawnWorms(s);
 }
 // 食材: 大根と山芋は土の中（葉の先が見える）。黄金れんこんは岩にとざされた水の部屋（くじは geodeHash で引き、rnd は使わない）
@@ -84,7 +85,7 @@ export const hardness = (row, v) => (15 + dep(row) * 0.34) * (v === HARD ? 2 : 1
 export const digTime = (s, r, v) => Math.max(4, Math.round(hardness(r, v) / drillPow(s) / (1 + 0.07 * s.p.combo)));
 
 // ---------- 磨き ----------
-function gain(s, xp, x, y) { s.xp += xp * (1 + 0.3 * lvl(s, 'sense')); s.stones++; void x; void y; }
+export function gain(s, xp, x, y) { s.xp += xp * (1 + 0.3 * lvl(s, 'sense')); s.stones++; void x; void y; }
 function offer(s, free) {
   const ks = Object.keys(POL).filter(k => lvl(s, k) < POL[k].max && !(k === 'lantern' && s.eff.lamp && lvl(s, k) >= 1)), out = []; while (out.length < 3 && ks.length) out.push(ks.splice(Math.floor(rnd(s) * ks.length), 1)[0]);
   if (!free) { s.xp -= need(s.nPol); s.nPol++; } s.pend = { cards: out, free: !!free };
@@ -98,8 +99,8 @@ export function choosePol(s, i) {
 // ---------- 毎フレーム ----------
 export function step(s, inp) {
   const P = inp & ~s.prevIn; s.prevIn = inp; if (s.over || s.pend) return;
-  const p = s.p, eff = s.eff; s.f++; if (!s.pops.length && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
-  if (p.hurt > 0) p.hurt--; if (p.atk > 0) p.atk--; if (p.atkCd > 0) p.atkCd--; if (p.dashCd > 0) p.dashCd--; if (p.eat > 0) p.eat--; if (p.land > 0) p.land -= 0.12;
+  const p = s.p, eff = s.eff; s.f++; if (!s.pops.length && !p.cart && s.xp >= need(s.nPol)) { offer(s); if (s.pend) return; } // 札は、鉱脈くずしがはじけ終わってから
+  if (p.hurt > 0) p.hurt--; if (p.safe > 0) p.safe--; if (p.atk > 0) p.atk--; if (p.atkCd > 0) p.atkCd--; if (p.dashCd > 0) p.dashCd--; if (p.eat > 0) p.eat--; if (p.land > 0) p.land -= 0.12;
   if (!p.drill && p.comboT > 0 && --p.comboT <= 0) p.combo = 0;
   if (p.zen > 0 && --p.zen === 0) fx(s, 'zenEnd', {});
   // 日暮れと油
@@ -109,12 +110,14 @@ export function step(s, inp) {
   rooms(s);
   if (P & K.E && s.musubi > 0 && p.hp < p.maxHp) { s.musubi--; p.eat = 34; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.45); snd(s, 'repair'); fx(s, 'eat', { x: p.x, y: p.y }); }
   if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; s.zens = (s.zens || 0) + 1; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
-  if (P & K.F) throwBomb(s, inp);
-  if (P & K.A && p.atkCd <= 0) slash(s);
+  if (P & K.F && !p.cart) throwBomb(s, inp);
+  if (s.f % 12 === 0) cartHints(s); { const q = P & K.A && cartNear(s); if (q) { board(s, q); p.atkCd = 30; } }
+  if (P & K.A && p.atkCd <= 0 && !p.cart) slash(s);
   if (s.pup) pupStep(s);
   if (s.quakeT > 0) s.quakeT--; else if (s.f % QUAKE_F === QUAKE_F / 2 && playerRow(s) > SURF + 8 && !s.boss) startQuake(s);
   if (s.pops.length) updatePops(s); updateBombs(s); updateFuses(s); updateMobs(s); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
   if (s.over) return;
+  if (p.cart) { cartStep(s, inp); return; }
   if (p.drill) { updateDrill(s); s.maxRow = Math.max(s.maxRow, playerRow(s)); return; }
   // 動く
   const mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), sp = speed(s); if (mx) p.face = mx;
@@ -264,7 +267,7 @@ function updateFalls(s) {
 // ガスの誘爆
 export const GAS_REACH = 2, GAS_FUSE = 11, GAS_CHAIN_DMG = 4;
 function blastable(s, c, r) { return r > SURF && c > 0 && c < W - 1 && r < s.hall.r0 - 2 && !s.keep.has(r * W + c); }
-function gasBlast(s, c, r, n) {
+export function gasBlast(s, c, r, n) {
   for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) {
     if (!blastable(s, x, y)) continue;
     const v = tileAt(s, x, y);
@@ -294,7 +297,7 @@ function popNext(s, c, r, k, w) { for (const [a, b] of [[0, 1], [1, 0], [-1, 0],
 function updatePops(s) {
   for (const q of s.pops.slice()) { if (--q.t > 0) continue; s.pops.splice(s.pops.indexOf(q), 1); const w = q.w; w.wait--; if (tileAt(s, q.c, q.r) === ORE) { w.n++; s.bestPop = Math.max(s.bestPop || 0, w.n); breakTile(s, q.c, q.r, w); } if (!w.wait && w.n >= 3) { fx(s, 'popEnd', { x: q.c * T + 8, y: q.r * T, n: w.n, col: ORES[q.k].color }); if (w.n >= 5) snd(s, 'rare'); } }
 }
-function breakTile(s, c, r, pop) {
+export function breakTile(s, c, r, pop) {
   const i = r * W + c, v = s.g[i], k = s.sub[i], x = c * T + 8, y = r * T + 8, p = s.p; s.g[i] = AIR; s.sub[i] = 0; s.dug++; loosen(s, c, r - 1); fx(s, 'break', { c, r, v, k });
   if (v === DIRT && k === OIL_K) { const a = Math.min(30, maxOil(s) - p.oil); p.oil += a; fx(s, 'oil', { x, y, add: Math.round(a) }); snd(s, 'fuelup'); }
   if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); }
@@ -328,7 +331,7 @@ function slash(s) {
   for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
   const b = s.boss; if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
-function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
+export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
 function throwBomb(s, inp) {
   const p = s.p; if (s.nBomb <= 0) { snd(s, 'no'); msg(s, '花火玉がない'); return; } s.nBomb--; const dn = inp & K.D; s.bombs.push({ x: p.x + (dn ? 0 : p.face * 5), y: p.y - 2, vx: dn ? 0 : p.face * 2.2, vy: dn ? 1 : -1.6, t: 0 }); snd(s, 'throw');
 }
@@ -448,7 +451,7 @@ function updateMobs(s) {
   }
 }
 function hurt(s, dmg, why, quiet) {
-  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
+  const p = s.p; dmg = Math.round(dmg * s.hurtK); if (dmg <= 0 || s.over || (p.safe > 0 && !quiet)) return; p.hp -= dmg; if (!quiet) { p.hurt = Math.max(p.hurt, 24); fx(s, 'hurt', { dmg, why, x: p.x, y: p.y }); snd(s, 'hurt'); }
   if (p.hp <= 0) { p.hp = 0; p.drill = null; s.over = 'dead'; s.why = why; snd(s, 'rescue'); fx(s, 'down', { x: p.x, y: p.y }); }
 }
 

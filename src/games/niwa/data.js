@@ -5,11 +5,11 @@ export const Z = 4 / 3, CW = 360, CH = 202.5;                  // 画面に映�
 export const VW = WW, VH = WH;                                // garden.js が焼く広さ
 
 export const TOWERS = {
-  frog:  { name: 'カエル', desc: '舌で一匹ずつ。飛ぶ虫にも届く', cost: 50, range: 52, rate: 34, dmg: 9, air: true, kind: 'single', color: '#6ab04c' },
-  scare: { name: 'かかし', desc: 'まわりの地の虫を遅くする', cost: 45, range: 42, slow: 0.42, air: false, kind: 'aura', color: '#c89a5a' },
-  hive:  { name: 'ハチの巣', desc: 'まわりごと刺す。飛ぶ虫にも', cost: 80, range: 60, rate: 62, dmg: 12, splash: 22, air: true, kind: 'splash', color: '#f0b030' },
-  mush:  { name: '毒キノコ', desc: '胞子で地の虫を毒に。殻を通す', cost: 85, range: 44, rate: 70, dps: 14, dur: 150, air: false, kind: 'poison', color: '#b060d0' },
-  lens:  { name: 'ひまわり', desc: 'ためた日の光で遠くを焼く', cost: 130, range: 108, rate: 88, dmg: 68, air: true, kind: 'beam', pierce: true, color: '#ffd84a' },
+  frog:  { name: 'カエル', desc: '舌で一匹ずつ。飛ぶ虫にも届く', cost: 50, range: 52, rate: 34, dmg: 9, air: true, kind: 'single', color: '#6ab04c', bloom: { name: '大ガマ', desc: '舌が三匹へ届き、弱った虫は丸のみ' } },
+  scare: { name: 'かかし', desc: 'まわりの地の虫を遅くする', cost: 45, range: 42, slow: 0.42, air: false, kind: 'aura', color: '#c89a5a', bloom: { name: '見張り大将', desc: '鳴子を鳴らし、虫を立ちすくませる' } },
+  hive:  { name: 'ハチの巣', desc: 'まわりごと刺す。飛ぶ虫にも', cost: 80, range: 60, rate: 62, dmg: 12, splash: 22, air: true, kind: 'splash', color: '#f0b030', bloom: { name: '女王の巣', desc: '三つの群れが、いちどに飛ぶ' } },
+  mush:  { name: '毒キノコ', desc: '胞子で地の虫を毒に。殻を通す', cost: 85, range: 44, rate: 70, dps: 14, dur: 150, air: false, kind: 'poison', color: '#b060d0', bloom: { name: '月夜茸', desc: '毒で倒れた虫から、毒がうつる' } },
+  lens:  { name: 'ひまわり', desc: 'ためた日の光で遠くを焼く', cost: 130, range: 108, rate: 88, dmg: 68, air: true, kind: 'beam', pierce: true, color: '#ffd84a', bloom: { name: '日輪草', desc: '光が虫をつらぬいて、列ごと焼く' } },
 };
 export const TOWER_KEYS = ['frog', 'scare', 'hive', 'mush', 'lens'];
 // となり効果: who の となりに need がいると強くなる
@@ -19,8 +19,8 @@ export const BUDDIES = [
   { who: 'lens', need: 'frog', name: 'カエルの見張り', text: '範囲 +12%', range: 1.12 },
   { who: 'frog', need: 'scare', name: 'かかしの友', text: '威力 +20%', dmg: 1.2 },
 ];
-export const LV = { dmg: [1, 1.7, 2.7], range: [1, 1.12, 1.25], rate: [1, 0.88, 0.76], slow: [0.42, 0.52, 0.62] };
-export function upCost(id, lv) { const c = TOWERS[id].cost; return lv === 1 ? Math.round(c * 0.8) : lv === 2 ? Math.round(c * 1.4) : 0; }
+export const LV = { dmg: [1, 1.7, 2.7, 3.2], range: [1, 1.12, 1.25, 1.35], rate: [1, 0.88, 0.76, 0.72], slow: [0.42, 0.52, 0.62, 0.66] };
+export function upCost(id, lv) { const c = TOWERS[id].cost; return lv === 1 ? Math.round(c * 0.8) : lv === 2 ? Math.round(c * 1.4) : lv === 3 ? Math.round(c * 1.2) : 0; } // 三段目から先は「開花」。一種につき一体だけ
 
 export const ENEMIES = {
   aphid:  { name: 'アブラムシ', hp: 16, spd: 0.55, dew: 4, r: 4 },

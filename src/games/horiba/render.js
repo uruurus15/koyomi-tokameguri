@@ -7,15 +7,16 @@ import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawB
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
+import { cartBack, cartFront, rails, fireRails, parked } from './cartview.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const LS = 0.8, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.56;
 const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m), Math.min(255, a[2] * m)]), dirt = r => rgb(soilAt(dep(r))[2], 1.1);
 
 // できごと → こよみの気持ち（顔と、その長さ）
-const FEELS = { polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
+const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const soil = createSoil(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const soil = createSoil(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   const label = (t, x, y, px, col, al = 'center') => { g.font = `bold ${px}px ${FONT}`; g.textAlign = al; g.lineJoin = 'round'; g.strokeStyle = 'rgba(28,12,10,0.92)'; g.lineWidth = px * 0.3; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
@@ -27,6 +28,10 @@ export function createRenderer(g) {
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
+      case 'cartOn': shake(4); say(e.x, e.y - 20, '出発進行！', '#ffe28a', true); ringAt(e.x, e.y, '#ffd080', 28, 2.4); track.push({ x: e.x, y: e.y + 6, t: 0, life: 100, cut: true }); break;
+      case 'cartRun': track.push({ x: e.x, y: e.y, t: 0, life: 100 }); shake(1.7); for (let i = 0; i < 2; i++) parts.push({ x: e.x, y: e.y, vx: -e.d * (1 + Math.random() * 2), vy: -Math.random() * 1.6, life: 18, max: 18, col: i ? '#ffd060' : '#ff9030', grav: 0.08, k: 'g', r: 0.6, a: 0 }); break;
+      case 'cartTurn': shake(7); say(e.x, e.y - 18, '折り返し！', '#ffe0a0', true); ringAt(e.x, e.y, '#ffffff', 24, 2.8); P(e.x, e.y, 22, '#ffe28a', 3, 30, 0.08, 'g'); break;
+      case 'cartEnd': shake(6); ringAt(e.x, e.y, '#ffd080', 34, 2.6); P(e.x, e.y, 26, '#a8643a', 2.8, 44, 0.12); P(e.x, e.y, 14, '#ffe28a', 2.6, 40, 0, 'g'); say(e.x, e.y - 22, e.n ? `お宝 ×${e.n}` : '到着', '#ffe28a', true); break;
       case 'dust': { const col = dirt(e.r); P(e.c * T + 8 + (Math.random() - 0.5) * 8, e.r * T + 4 + Math.random() * 8, 2 + (p.combo >> 1), col, 1.2 + p.combo * 0.15, 20); if (p.zen > 0) P(e.x, e.y, 3, Math.random() < 0.5 ? '#ffd060' : '#ff8030', 2.4, 16, 0.02, 'g'); break; }
       case 'break': P(e.c * T + 8, e.r * T + 8, 9, e.v === ROCK || e.v === HARD ? '#9a98a8' : e.v === ORE ? ORES[e.k].color : e.v === LAVA ? '#ff8030' : dirt(e.r), 1.8, 28); if (e.v === HARD) { P(e.c * T + 8, e.r * T + 8, 6, '#ffd890', 2, 18, 0.05, 'g'); shake(1.5); } break;
       case 'got': for (let i = 0; i < e.n + 2; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random(), life: 44, max: 44, col: e.col, grav: 0, k: 'gem', r: 1.5 + Math.random() * 0.7, a: Math.random() * 6 }); if (e.name) { say(e.x, e.y - 8, e.name, '#ffe9a0', true); ringAt(e.x, e.y, '#ffe080'); } break;
@@ -74,7 +79,7 @@ export function createRenderer(g) {
   }
 
   function tick(s) {
-    const p = s.p, tx = Math.max(0, Math.min(W * T - VW, p.x - VW / 2 + p.face * 10)); let ty = Math.max(SURF ? -46 : 0, Math.min(H * T - VH, p.y - VH * 0.46)), kx = tx; if (s.boss) { const q = s.hall; kx = (q.c0 + q.c1 + 1) / 2 * T - VW / 2; ty = (q.r1 + 2.4) * T - VH; }
+    const p = s.p, tx = Math.max(0, Math.min(W * T - VW, p.x - VW / 2 + p.face * (p.cart ? 46 : 10))); let ty = Math.max(SURF ? -46 : 0, Math.min(H * T - VH, p.y - VH * 0.46)), kx = tx; if (s.boss) { const q = s.hall; kx = (q.c0 + q.c1 + 1) / 2 * T - VW / 2; ty = (q.r1 + 2.4) * T - VH; }
     if (!cam.on) { cam.on = true; cam.x = kx; cam.y = ty; } else { cam.x += (kx - cam.x) * 0.1; cam.y += (ty - cam.y) * 0.13; }
     if (s.quakeT > 0) shake(s.quakeT > 100 ? 3 : 1.4); cam.sx = (Math.random() - 0.5) * cam.shake; cam.sy = (Math.random() - 0.5) * cam.shake; cam.shake *= 0.85; if (cam.shake < 0.2) cam.shake = 0;
     if (s.quakeT > 0 && s.f % 4 === 0) P(cam.x + Math.random() * VW, cam.y + Math.random() * VH * 0.5, 1, '#8a8478', 0.3, 40, 0.1);
@@ -82,6 +87,7 @@ export function createRenderer(g) {
     for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.r += q.v; if (--q.life <= 0) rings.splice(i, 1); }
     for (let i = floats.length - 1; i >= 0; i--) { const q = floats[i]; q.age++; q.y -= 0.24; if (--q.life <= 0) floats.splice(i, 1); }
     for (let i = slashes.length - 1; i >= 0; i--) if (++slashes[i].t > 12) slashes.splice(i, 1);
+    for (let i = track.length - 1; i >= 0; i--) if (++track[i].t > track[i].life) track.splice(i, 1);
     if (p.dash > 0 && s.f % 2 === 0) trail.push({ t: 0, x: p.x, y: p.y, d: p.face, n: s.f >> 1 }); for (let i = trail.length - 1; i >= 0; i--) if (++trail[i].t > 14) trail.splice(i, 1);
     if (p.thrust && s.f % 3 === 0) parts.push({ x: p.x + (Math.random() - 0.5) * 7, y: p.y + 9, vx: (Math.random() - 0.5) * 0.5, vy: 0.7, life: 22, max: 22, col: s.f % 2 ? '#7fd0ff' : '#e0f8ff', grav: -0.02, k: 'g', r: 0.9, a: 0 });
     if (flash > 0) flash--; if (glint > 0) glint--; if (winT) winT++;
@@ -111,6 +117,8 @@ export function createRenderer(g) {
       for (const q of [[6, 1], [41, -1]]) { oval(g, x + q[0], y - 7, 5.4, 1.8); body(g, '#5cb46a', y - 9, y - 5, { lw: 0.5 }); } g.beginPath(); g.moveTo(x + 36, y - 6); g.quadraticCurveTo(x + 38, y - 14, x + 36, y - 20); stroke(g, '#5cb46a', 1); for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { g.save(); g.translate(x + 36, y - 19); g.rotate(a); oval(g, 0, -3.4, 1.7, 3.8); body(g, '#ffb0c8', -7, 1, { lw: 0.4 }); g.restore(); } if (!d.got) drawFood(g, x + 21, y - 12, 7.4, 'renkon', f); }
       if (!d.got && f % 150 < 40) { const a = Math.sin(f % 150 / 40 * 3.14); add(() => { for (const [cx0, cy0] of [[-6, 10], [54, 14], [24, -26]]) star(x + cx0, y - T + cy0 - 6, 4.4 * a, '#8af0e0', a); }); } }
     for (const b of s.fruits) { const x = b.c * T + 8 - ox, y = (b.r + 1) * T - oy; if (!vis(x, y, 40)) continue; glow(g, x, y, 14, '#9adf6a', b.got ? 0.15 : 0.4); for (const q of [-1, 1]) { blob(g, [x, y, x + q * 5, y - 4.4, x + q * 10, y - 1.8, x + q * 5, y + 0.4]); body(g, '#5ca048', y - 4, y, { lw: 0.6 }); } if (!b.got) drawFruit(g, x, y - 9 + Math.sin(f * 0.06) * 1.2, 4.4, b.kind, f); }
+    for (const q of s.carts) { const x = q.c0 * T - ox, y = (q.r + 1) * T - oy; if (!vis(x + 32, y, 60)) continue; rails(g, x + 1, x + T * 4 - 1, y); if (!q.used) parked(g, q, q.c * T + 8 - ox, y, f); }
+    fireRails(g, track, ox, oy, f);
     bellRoom(s, ox, oy, f);
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
@@ -138,6 +146,7 @@ export function createRenderer(g) {
     const x = p.x - ox, y = p.y - oy + p.h / 2 + 0.6, d = p.drill, down = d && d.r * T > d.y0, sc = p.scrape > 0, o = { x, y, f, scale: HERO, cx: p.face, sy: 0.3, arts: { claw: s.eff.hard }, staff: false, low: p.hp <= p.maxHp * 0.3 }; if (p.scrape > 0 && !s.pend) p.scrape--;
     if (p.zen > 0) add(() => { const k = p.zen < 90 && (f >> 3) & 1 ? 0.35 : 0.9; glow(g, x, y - 8, 26, '#ff9a30', k); for (let i = 0; i < 6; i++) { const a = f * 0.09 + i * 1.047; flame(g, x + Math.cos(a) * 12, y - 6 + Math.sin(a) * 9, 3.4, 6, f + i * 9); } });
     for (const q of trail) { g.save(); g.globalAlpha = (1 - q.t / 14) * 0.4; g.globalCompositeOperation = 'lighter'; glow(g, q.x - ox, q.y - oy - 1, 9, '#7fd0ff', 0.9, 6); g.restore(); if (q.n % 2 === 0) ghostHero(g, hero, q.x - ox, q.y - oy + p.h / 2 + 0.6, 0.5 * (1 - q.t / 14)); }
+    if (p.cart) { const q = p.cart, a = q.ang * q.dir, by = y + 1 + Math.sin(f * 0.9) * 0.5 * Math.min(1, q.v / 3); add(() => { for (let i = 0; i < 9; i++) { const u = ((f * 9 + i * 53) % 260) / 260, yy = y - 60 + (i * 37 % 100); g.globalAlpha = 0.35 * Math.sin(u * 3.14) * Math.min(1, q.v / 4); g.beginPath(); g.moveTo(x + q.dir * (130 - u * 260), yy); g.lineTo(x + q.dir * (130 - u * 260) + q.dir * 26, yy); stroke(g, '#ffe8c0', 0.8); } glow(g, x, y - 6, 24, '#ff9a30', 0.4); }); cartBack(g, x, by, a, q.dir); drawHero(g, hero, { ...o, y: by - 3.6, cx: q.dir, sy: 0.3, pose: 'up', happy: true, low: false }); cartFront(g, x, by, a, q.dir, f, q.v); if (q.n) label(`×${q.n}`, x, y - 28, 6 + Math.min(3, q.n * 0.15), '#ffe28a'); return; }
     if (p.ground || d) shadow(g, x, y, 6.5, 1.7, 0.5);
     if (s.over && s.over !== 'win') { o.pose = 'hurt'; o.rot = -p.face * Math.min(1.35, 0.4); o.mood = 'hurt'; } else if (s.over === 'win') { o.pose = 'up'; o.cx = 0; o.sy = 1; o.happy = true; }
     else if (p.atk > 0) { o.pose = 'slash'; o.k = 1 - p.atk / 14; o.staff = true; o.aim = p.face > 0 ? 0 : Math.PI; } else if (d || sc) { o.pose = 'dig'; o.aim = down ? 1.45 : p.face > 0 ? 0.15 : Math.PI - 0.15; o.mood = p.zen > 0 ? 'fierce' : ''; if (down) { o.sy = 0.9; o.cx = p.face * 0.5; } else o.lean = p.face * 0.12; }
@@ -166,6 +175,7 @@ export function createRenderer(g) {
     const hole = (x, y, r, k) => { if (x < -r || x > VW + r || y < -r || y > VH + r) return; const q = dg.createRadialGradient(x, y, r * 0.08, x, y, r); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(0.55, `rgba(0,0,0,${k * 0.7})`); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.fillRect(x - r, y - r, r * 2, r * 2); };
     hole(lx, ly, rad, 1); const dn = p.drill && p.drill.r * T > p.drill.y0; hole(lx + (dn ? 0 : p.face * rad * 0.4), ly + (dn ? rad * 0.4 : 0), rad * 0.6, 0.55); warm.push([lx - p.face * 8, ly - 8, rad * 0.75, '#ffb860', 0.17 * Math.min(1, a * 1.6)]);
     { const d = s.spring; hole(d.c0 * T + 40 - ox, d.r * T - oy, 70, 0.85); } { const d = s.depot, x = d.c0 * T + 56 - ox, y = d.r * T - 6 - oy; hole(x, y, 90, 0.98); warm.push([x, y, 80, '#ffa040', 0.18]); } if (s.camp) { const x = (s.camp.c0 + s.camp.w / 2) * T - ox, y = s.camp.r * T - oy; hole(x, y, 110, 0.9); warm.push([x, y, 90, '#ffa040', 0.16]); }
+    for (const q of s.carts) if (!q.used) { const x = (q.c0 + 2) * T - ox, y = q.r * T - oy; hole(x, y, 48, 0.85); warm.push([x, y, 34, '#ffb050', 0.18]); } if (p.cart) hole(lx + p.face * 50, ly, 80, 0.8);
     if (s.pond) hole((s.pond.c + 0.5) * T - ox, s.pond.r * T - oy, 40, 0.8);
     for (const b of s.suzu) if (!b.got) { hole(b.c * T + 8 - ox, b.r * T - oy, 46, 0.95); warm.push([b.c * T + 8 - ox, b.r * T - 4 - oy, 34, '#ffd45a', 0.3]); } for (const b of s.fruits) if (!b.got) hole(b.c * T + 8 - ox, b.r * T + 2 - oy, 30, 0.9);
     if (s.boss || s.over === 'win') { const q = s.hall; hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.95); hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.6); }

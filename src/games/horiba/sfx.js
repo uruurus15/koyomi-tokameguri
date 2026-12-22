@@ -27,5 +27,8 @@ export const SFX = {
   float: () => norm(env(lp(noise(mk(0.3), 44), 700), 0.08, 0.2, 1.4), 0.1), // 狐火で浮く
   throw: () => norm(env(bp(noise(mk(0.2), 45), 1100, 1.2), 0.02, 0.15, 2), 0.26),
   suzu: () => { const d = mk(1.4); for (const [t, f] of [[0, 2093], [0.09, 2637], [0.2, 2093], [0.32, 3136]]) ring(d, f, BELL, 0.4, t, 0.35); return norm(d, 0.4); },
+  // 暴れトロッコ: 出るときの汽笛まじりの勢い、走る線路の音
+  cartOn: () => norm(mix(env(bp(noise(mk(0.9), 71), 700, 0.7), 0.05, 0.8, 1.4), ring(mk(0.9), 587, BELL, 0.4, 0, 0.3), ring(mk(0.9), 880, BELL, 0.4, 0.1, 0.35), sine(mk(0.9), 82, 0.6, 0, 0.3)), 0.44),
+  rattle: () => norm(mix(ring(mk(0.2), 310, METAL, 0.6, 0, 0.03), ring(mk(0.2), 350, METAL, 0.5, 0.06, 0.03), env(lp(noise(mk(0.2), 72), 700), 0.005, 0.12)), 0.17),
   ring: () => norm(mix(ring(mk(2), 330, BELL, 0.8, 0, 0.8), ring(mk(2), 660, METAL, 0.2, 0, 0.12)), 0.5),
 };

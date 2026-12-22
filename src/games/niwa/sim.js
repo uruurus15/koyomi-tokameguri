@@ -75,11 +75,15 @@ export function findSpot(s) {
   return best;
 }
 export function spotCost(s) { const q = s.spot; if (!q) return 0; return q.t ? upCost(q.t.id, q.t.lv) : TOWERS[TOWER_KEYS[s.sel]].cost; }
+// 育てられるか。四段目（開花）は、同じ種の番人がまだ咲いていないときだけ
+export const canGrow = (s, t) => t.lv < 3 || (t.lv === 3 && !s.towers.some(o => o.id === t.id && o.lv >= 4));
+export const NARUKO = 270, HELD = 60, SWALLOW = 0.28;
 function build(s) {
   const q = s.spot; if (!q) { snd(s, 'no'); return; }
-  const cost = spotCost(s); if (q.t && q.t.lv >= 3) { snd(s, 'no'); return; }
+  const cost = spotCost(s); if (q.t && !canGrow(s, q.t)) { snd(s, 'no'); return; }
   if (s.dew < cost) { snd(s, 'no'); fx(s, 'say', { x: q.x, y: q.y - 12, s: `露が ${cost - Math.floor(s.dew)} 足りない`, c: '#ffd0c0' }); return; }
   s.dew -= cost;
+  if (q.t && q.t.lv === 3) { q.t.lv = 4; q.t.cd = 20; s.blooms = (s.blooms || 0) + 1; snd(s, 'bloom'); const w = TOWERS[q.t.id].bloom; fx(s, 'bloom', { x: q.x, y: q.y, uid: q.t.uid, id: q.t.id }); msg(s, `${TOWERS[q.t.id].name}が咲いた。${w.name}　${w.desc}`); return; }
   if (q.t) { q.t.lv++; snd(s, 'upgrade'); fx(s, 'upgrade', { x: q.x, y: q.y, lv: q.t.lv, uid: q.t.uid }); return; }
   const had = new Map(s.towers.map(t => [t.uid, t.buddy.length])), t = addTower(s, TOWER_KEYS[s.sel], q.c, q.r);
   for (const o of s.towers) if (o.buddy.length > (had.get(o.uid) || 0)) { fx(s, 'buddy', { x: o.x, y: o.y, name: o.buddy[o.buddy.length - 1].name }); snd(s, 'buddy'); }
@@ -128,7 +132,8 @@ function rollStep(s) {
   s.rolls = s.rolls.filter(q => !q.dead);
 }
 function kill(s, e, by) {
-  const E = ENEMIES[e.id]; if (by === 'me' && (e.id === 'snail' || e.curl > 0) && !s.over) roll(s, e); e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
+  const E = ENEMIES[e.id]; if (by && by.id === 'mush' && by.lv >= 4) { let n = 0; for (const o of s.enemies) if (o !== e && !o.dead && !o.under && hyp(o.x - e.x, o.y - e.y) < 34 + o.r) { o.poison = Math.max(o.poison, 130); o.pdps = Math.max(o.pdps, e.pdps * 0.8); o.by = by; n++; } if (n) fx(s, 'spore', { x: e.x, y: e.y, r: 34 }); }
+  if (by === 'me' && (e.id === 'snail' || e.curl > 0) && !s.over) roll(s, e); e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id }); snd(s, E.boss ? 'bossdie' : 'squish');
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
@@ -208,7 +213,8 @@ export function step(s, b = 0, aim = null, digit = 0) {
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }
   for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) spawn(s, q.id, q.path, 0, q.hm); }
   for (const e of s.enemies) e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0;
-  for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { const S = stats(t, s); let any = false; for (const e of s.enemies) if (!e.fly && !e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; } if (any) t.anim = (t.anim + 1) % 120; }
+  for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { const S = stats(t, s); let any = false; for (const e of s.enemies) if (!e.fly && !e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; } if (any) t.anim = (t.anim + 1) % 120; if (t.lv >= 4 && any) { t.bell = (t.bell || 0) + 1; if (t.bell >= NARUKO) { t.bell = 0; for (const e of s.enemies) if (!e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range * 1.3 + e.r) e.held = HELD; fx(s, 'naruko', { x: t.x, y: t.y, r: S.range * 1.3 }); snd(s, 'naruko'); } } }
+  for (const e of s.enemies) if (e.held > 0) { e.held--; e.slowNow = Math.max(e.slowNow, e.boss ? 0.6 : 1); }
   for (const e of [...s.enemies]) if (!e.dead) bug(s, e); if (s.over) return;
   // 番人
   for (const k of s.stinks) k.t--; s.stinks = s.stinks.filter(k => k.t > 0); const CR = cheerR(s), CK = cheerK(s);
@@ -217,6 +223,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
     const d = TOWERS[t.id]; if (d.kind === 'aura') continue; if (t.anim > 0) t.anim--; if (t.dizzy > 0) continue;
     if (t.cd > 0) { t.cd -= (t.stunk ? 0.5 : 1) * (t.cheer > 0.5 ? CK : 1); continue; }
     const S = stats(t, s), tg = target(s, t, S.range, d.air); if (!tg) continue; t.ang = Math.atan2(tg.y - t.y, tg.x - t.x); t.cd = S.rate; t.anim = 12;
+    if (t.lv >= 4) { bloomShot(s, t, d, S, tg); if (d.kind !== 'poison') continue; }
     if (d.kind === 'single') { damage(s, tg, S.dmg, t); fx(s, 'tongue', { x: t.x, y: t.y, x2: tg.x, y2: tg.y }); snd(s, 'tongue'); }
     else if (d.kind === 'beam') { damage(s, tg, S.dmg, t, true); fx(s, 'hit', { x: tg.x, y: tg.y, n: Math.round(S.dmg), big: true }); fx(s, 'beam', { x: t.x, y: t.y - 4, x2: tg.x, y2: tg.y, lv: t.lv }); snd(s, 'beam'); }
     else if (d.kind === 'splash') { s.shots.push({ x: t.x, y: t.y - 4, tx: tg.x, ty: tg.y, tgt: tg, dmg: S.dmg, splash: S.splash, from: t, sp: 2.8 }); snd(s, 'buzz'); }
@@ -231,6 +238,13 @@ export function step(s, b = 0, aim = null, digit = 0) {
   }
   s.bolts = s.bolts.filter(q => !q.dead); s.enemies = s.enemies.filter(e => !e.dead);
   if (!s.over && !s.calm && !s.spawnQ.length && !s.enemies.length) { if (s.wave >= s.st.waves.length) win(s); else endWave(s); }
+}
+// 咲いた番人の技（かかしは step の中、キノコの毒うつりは kill の中）
+function bloomShot(s, t, d, S, tg) {
+  const near = s.enemies.filter(e => !e.dead && !e.under && (d.air || !e.fly) && hyp(e.x - t.x, e.y - t.y) <= S.range + e.r).sort((a, b) => (b.d - s.paths[b.path].total) - (a.d - s.paths[a.path].total)).slice(0, 3);
+  if (d.kind === 'single') { for (const e of near) { fx(s, 'tongue', { x: t.x, y: t.y, x2: e.x, y2: e.y, big: true }); if (!e.boss && e.hp < e.maxHp * SWALLOW) { fx(s, 'gulp', { x: t.x, y: t.y }); s.gulps = (s.gulps || 0) + 1; damage(s, e, e.hp + e.armor, t, true); } else damage(s, e, S.dmg, t); } snd(s, 'tongue'); }
+  if (d.kind === 'splash') { for (let i = 0; i < 3; i++) { const e = near[i % near.length]; s.shots.push({ x: t.x + (i - 1) * 5, y: t.y - 4 - (i === 1 ? 4 : 0), tx: e.x, ty: e.y, tgt: e, dmg: S.dmg * (i < near.length ? 1 : 0.5), splash: S.splash, from: t, sp: 2.8 }); } snd(s, 'buzz'); }
+  if (d.kind === 'beam') { const a = Math.atan2(tg.y - t.y, tg.x - t.x), L = S.range * 1.35, c = Math.cos(a), q = Math.sin(a); for (const e of [...s.enemies]) { if (e.dead || e.under) continue; const dx = e.x - t.x, dy = e.y - t.y, u = dx * c + dy * q; if (u > 0 && u < L + e.r && Math.abs(dy * c - dx * q) < e.r + 5) { damage(s, e, e === tg ? S.dmg : S.dmg * 0.7, t, true); fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(e === tg ? S.dmg : S.dmg * 0.7), big: true }); } } fx(s, 'beam', { x: t.x, y: t.y - 4, x2: t.x + c * L, y2: t.y + q * L, lv: 5 }); snd(s, 'beam'); }
 }
 function target(s, t, range, air) { let best = null, bv = -Infinity; for (const e of s.enemies) { if (e.dead || e.under || (e.fly && !air) || hyp(e.x - t.x, e.y - t.y) > range + e.r) continue; const v = e.d - s.paths[e.path].total; if (v > bv) { bv = v; best = e; } } return best; }
 
