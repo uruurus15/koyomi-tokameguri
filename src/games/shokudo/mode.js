@@ -8,6 +8,7 @@ import { facing } from './sim.js';
 import { furiOk } from './furi.js';
 import { B, keyName } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
+import { teach, TEACH_N } from './teach.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { LEVEL, levelOf } from '../../balance.js';
@@ -69,12 +70,14 @@ export function create(ctx, cfg, host) {
       }
       s.f++; if (!over && wait > 130) open(meal + 1); return;
     }
-    step(s, toKeys(bits)); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
+    // はじめての厨房: 通算三皿まで、つぎの一手を矢じるしと言葉で出す。最初の一皿が出るまでは、客も日暮れも待ってくれる
+    const novice = cfg.teach !== undefined && cfg.teach + served + s.served < TEACH_N; if (novice && cfg.teach + served + s.served === 0 && s.f < 60 * 90) { for (const o of s.orders) o.left = o.max; s.timeLeft++; }
+    step(s, toKeys(bits)); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
     get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) { close(); over = 'quit'; } },
-    get over() { return over; }, get fest() { return !!s.fest; }, get hint() { return s.fest ? (s.fest.f < 420 && !over ? '落ちてくる影の下で待って{じかに受けとめる}と、二つぶん' : '') : bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : s.ev === 'yoi' && !s.hots && s.f < 720 ? '下の{いろり}に皿を置くと温まる。{あつあつ}で出すと評判が上がる' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
+    get over() { return over; }, get fest() { return !!s.fest; }, get hint() { return s.fest ? (s.fest.f < 420 && !over ? '落ちてくる影の下で待って{じかに受けとめる}と、二つぶん' : '') : s.teach ? (s.f < 200 && !s.p.hold && !cfg.teach ? '上の{注文札}の料理を作って、右の台から出そう' : s.teach.say) : bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : s.ev === 'yoi' && !s.hots && s.f < 720 ? '下の{いろり}に皿を置くと温まる。{あつあつ}で出すと評判が上がる' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
     tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total(), grade: one ? 0 : Math.max(0, gradeOf(V, total())) }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, kao, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),

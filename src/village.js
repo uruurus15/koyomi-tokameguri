@@ -15,6 +15,7 @@ import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } fro
 import { label, SERIF, SANS, KAN } from './hud.js';
 import { drawChibis, chibiNear, chibiSay, chibiX, CHIBI } from './chibi.js';
 import { luckyOf, nightOf } from './calendar.js';
+import { COURSE } from './balance.js';
 import { weatherBack, weatherFront, OWN } from './weather.js';
 import { SEASONS, seasonIx, leafCol, snowRoof, bareTree, hill, treeExtra, ground, drift } from './season.js';
 import { STALLS, stallNear, stalls, ropes, wearToy, fireworks } from './matsuri.js';
@@ -44,7 +45,7 @@ const bush = (g, x, y, r, c, sd) => { const p = []; for (let i = 0; i < 9; i++) 
 const flowers = (g, x, y, n, w, cols, sd) => { for (let i = 0; i < n; i++) { const u = x + h2(i, 1, sd) * w, v = y + h2(i, 2, sd) * 5, h = 3 + h2(i, 3, sd) * 4, c = cols[i % cols.length]; g.beginPath(); g.moveTo(u, v); g.lineTo(u + 0.4, v - h); stroke(g, '#3c7a34', 0.6); for (let q = 0; q < 5; q++) { oval(g, u + 0.4 + Math.cos(q * 1.257) * 1.3, v - h + sin(q * 1.257) * 1.3, 1); g.fillStyle = c; g.fill(); } oval(g, u + 0.4, v - h, 0.7); g.fillStyle = '#ffd040'; g.fill(); } };
 
 // ---------- 場所ごとの建物（足もと y=0、中心 x=0） ----------
-const BUILD = {
+export const BUILD = {
   shokudo(g) {
     shadow(g, 0, 1, 92, 7, 0.55); // 母屋
     rr(g, -62, -58, 124, 58, 1); body(g, '#f6e6c4', -58, 0, { hi: 0.3, lo: 0.24, lw: 1 }); g.save(); g.clip(); for (let x = -62; x < 62; x += 8) { rr(g, x, -14, 7.6, 14, 0.4); body(g, (x / 8 | 0) % 2 ? '#8c5a38' : '#7c4e30', -14, 0, { lw: 0.5 }); } g.fillStyle = 'rgba(60,24,8,0.4)'; g.fillRect(-62, -58, 124, 8); g.restore();
@@ -147,7 +148,11 @@ const LANTERNS = [['shokudo', -30, -52, 0.86], ['shokudo', 30, -52, 0.86], ['sho
 
 // 店先の額: 上膳=朱塗り、極膳=金の額
 function gaku(g, x, y, k, f) { const gold = k > 1; g.save(); g.translate(x, y); rr(g, -8, -15, 16, 30, 2); const q = g.createLinearGradient(-8, -15, 8, 15); for (const [a, c] of gold ? [[0, '#fff0b0'], [0.5, '#e0a030'], [1, '#a86818']] : [[0, '#e06850'], [1, '#8c241c']]) q.addColorStop(a, c); g.fillStyle = q; g.fill(); stroke(g, '#3c1810', 1); rr(g, -5.4, -12.4, 10.8, 24.8, 1); g.fillStyle = gold ? '#5c1418' : '#fff4dc'; g.fill(); const T = gold ? '極膳' : '上膳'; label(g, T[0], 0, -1.6, 8.6, gold ? '#ffe080' : '#5c1418', gold ? '#2c0808' : '#ffe8c0', 'center'); label(g, T[1], 0, 9, 8.6, gold ? '#ffe080' : '#5c1418', gold ? '#2c0808' : '#ffe8c0', 'center'); if (gold) { const a = Math.max(0, sin(f * 0.05)); g.globalCompositeOperation = 'lighter'; glow(g, -5, -11, 7, '#fff0a0', a * 0.9); } g.restore(); }
+// 道しるべの狐火: 一周目だけ、順の物差し（COURSE）でつぎに行きやすい所を教える。行き先は自由のまま
+export const guideTo = sv => (sv.loop > 1 || sv.won || isFinal(sv) ? null : (COURSE.find(([p, s]) => !sv.lit[p] && nextStage(sv, p) === s && !missing(sv, p, s).length) || [null])[0]);
+const wisp = (g, x, y, s, f, a = 1) => { g.save(); g.globalAlpha *= a; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 4 * s, 20 * s, '#6ab8ff', 0.75); g.globalCompositeOperation = 'source-over'; flame(g, x, y, 4.6 * s, 10 * s, f, ['#3a90ff', '#a8e4ff', '#ffffff']); g.restore(); };
 export function createVillage(sv, host) {
+  const guide = guideTo(sv);
   sx = seasonIx(sv.loop); if (!strip || baked !== sx) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv), sora = host.sora || (final && !sv.won ? '' : nightOf(sv)); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null;
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
@@ -193,6 +198,7 @@ export function createVillage(sv, host) {
       else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, (Math.floor(f / 420) % 2 === 0 && omenOf(sora, talkTo)) || chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }
+      if (guide && !T.focus) { const gx = X(guide), d = Math.sign(SPOT[guide] - x); if (gx > 20 && gx < VW - 20) { const sy = Math.max(56, GY + { shokudo: -146, niwa: -96, kairou: -98, horiba: -140, koudou: -136 }[guide]); wisp(g, gx, sy - 13 + sin(f * 0.07) * 2, 1.25, f); } else for (let i = 0; i < 4; i++) { const t = (f * 0.007 + i / 4) % 1; wisp(g, hx + d * (34 + t * 150), FY - 20 - sin(t * Math.PI) * 10 + sin(f * 0.06 + i * 2) * 3, 1.3, f + i * 11, sin(t * Math.PI)); } }
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
     },
     plate(g, p, sx, sy, on) { const name = p === 'okunoin' ? '奥の院' : PLACES[p].name; g.font = `bold 8px ${SERIF}`; let sub = '', col = '#f4e4c0'; if (p === 'okunoin') { sub = final ? '最後の夜' : `灯 ${PLACE_KEYS.filter(q => sv.lit[q]).length}/5`; col = final ? '#ff9a80' : col; } else if (sv.lit[p]) { sub = '灯がともった'; col = '#ffe08a'; } else { const mi = missing(sv, p), st = nextStage(sv, p), n = stageCount(p); sub = mi.length ? `要：${mi.map(a => ARTS[a].name).join('・')}` : n > 1 ? `${KAN(st + 1)}の段／${KAN(n)}段` : '一日で踏破できる'; col = mi.length ? '#c8b8c8' : '#b8f0c0'; }
