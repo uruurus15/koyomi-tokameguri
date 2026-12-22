@@ -17,6 +17,7 @@ const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo
 
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
+import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 export function createRenderer(g) {
   const H = newHero();
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
@@ -28,7 +29,7 @@ export function createRenderer(g) {
   const begin = () => { g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   function label(t, x, y, size, col, font = FONT, line = 'rgba(44,14,8,0.95)') { g.font = `bold ${size}px ${font}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = line; g.lineWidth = size * 0.32; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
-  function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage); scn = bakeScene(s.stage); bgStage = s.stage + ':' + s.seedTag; }
+  function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage); scn = bakeScene(s.stage, s.ev); bgStage = s.stage + ':' + s.seedTag; }
   // 進みの棒
   function bar(x, y, w, k, col) { k = Math.max(0, Math.min(1, k)); rr(g, x - 0.8, y - 0.8, w + 1.6, 4, 1.8); g.fillStyle = 'rgba(30,12,10,0.92)'; g.fill(); if (k > 0.02) { rr(g, x, y, w * k, 2.4, 1.1); body(g, col, y, y + 2.4, { hi: 0.5, lo: 0.2, lw: 0 }); } }
 
@@ -36,13 +37,14 @@ export function createRenderer(g) {
   const push = fx => { (fxq || (fxq = [])).push(...fx); };
   function events(s) {
     for (const e of fxq ? fxq.splice(0) : s.fx) {
-      feelBy(FEELS, e.t);
+      feelBy(FEELS, e.t); yoiEvent(s, e);
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
-      if (e.t === 'furi' && e.n) { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; if (e.n < 3) floats.push({ x: x + 14, y: y - 30, text: ['', 'ひと振り', 'ふた振り', '三振り！'][e.n], col: '#ffd070', life: 40, big: 0 }); pillars.push({ x, y, t: 0, n: 22, w: 18, h: 26 + e.n * 8 }); for (let i = 0; i < 6 + e.n * 4; i++) { const a = -1.57 + (Math.random() - 0.5) * 1.8, v = 1.4 + Math.random() * 1.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26, col: i % 2 ? '#ffd45a' : '#ff8a3a' }); } }
+      if (e.t === 'furi' || e.t === 'furiAll') for (const p of floats) if (p.fu) p.life = Math.min(p.life, 5); if (e.t === 'served') for (const p of floats) if (p.sv) p.life = Math.min(p.life, 6);
+      if (e.t === 'furi' && e.n) { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; if (e.n < 3) floats.push({ x: x + 14, y: y - 30, text: ['', 'ひと振り', 'ふた振り', '三振り！'][e.n], col: '#ffd070', life: 40, big: 0, fu: 1 }); pillars.push({ x, y, t: 0, n: 22, w: 18, h: 26 + e.n * 8 }); for (let i = 0; i < 6 + e.n * 4; i++) { const a = -1.57 + (Math.random() - 0.5) * 1.8, v = 1.4 + Math.random() * 1.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26, col: i % 2 ? '#ffd45a' : '#ff8a3a' }); } }
       if (e.t === 'furiEnd' && !e.n && e.why) floats.push({ x: OX + e.c * T + 26, y: OY + e.r * T - 6, text: e.why, col: '#d8c8d8', life: 36, big: 0 });
-      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '火柱！ 絶品', col: '#fff0a0', life: 80, big: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
-      if (e.t === 'zep') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品！', col: '#ffe070', life: 60, big: 1 });
+      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '火柱！ 絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
+      if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品！', col: '#ffe070', life: 60, big: 1, fu: 1 });
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'tap') { for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tap) floats.splice(i, 1); const x = Math.max(OX + 30, OX + e.c * T + 12), y = OY + e.r * T - 4; floats.push({ x, y, tap: true, text: e.n >= 5 ? `トントン ×${e.n}` : 'トン', col: e.n >= 5 ? '#ffe070' : '#ffffff', life: 22, big: e.n >= 5 ? 1 : 0 }); }
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
@@ -51,12 +53,12 @@ export function createRenderer(g) {
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
-        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1 });
-        if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0 });
+        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.show || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1, sv: 1 });
+        if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0, sv: 1 });
         if (e.naj) floats.push({ x: x - 44, y: y + 2, text: '♥', col: '#ff7aa8', life: 80, big: 1 });
         if (e.like) floats.push({ x: x - 26, y: y + 2, text: '好', col: '#ffb0c8', life: 70, big: 0 });
-        if (e.zep) floats.push({ x, y: y + 24, text: '絶品 +' + e.zep, col: '#fff0a0', life: 70, big: 0 });
-        if (e.tsuu > 0) { floats.push({ x, y: y - 14, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
+        if (e.zep) floats.push({ x, y: y + 24, text: '絶品 +' + e.zep, col: '#fff0a0', life: 70, big: 0, sv: 1 });
+        if (e.tsuu > 0) { floats.push({ x: x - 78, y: y + 2, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
         else if (e.tsuu < 0) floats.push({ x, y: y - 14, text: 'ふむ…', col: '#b8b0c8', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
         const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; if (RECIPES[e.id]) flyers.push({ gst, item: { plate: true, parts: [...RECIPES[e.id].parts].sort() }, x0: x, y0: y + 4, t: 0 }); }
@@ -78,7 +80,7 @@ export function createRenderer(g) {
     events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
-    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s);
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); yoiBack(g, s, add);
     // 設備の中身
     const ft0 = s.over ? null : facing(s);
     for (const t of s.tiles) {
@@ -105,10 +107,10 @@ export function createRenderer(g) {
     if (ft) { const x = OX + ft.c * T, y = OY + ft.r * T - 1.6, w = T, h = T - 3.6, p = Math.sin(f * 0.12) * 0.7 + 0.4; add(() => { g.fillStyle = 'rgba(255,240,190,0.13)'; rr(g, x, y, w, h, 2); g.fill(); }); for (const [lw, c] of [[2.8, 'rgba(70,24,10,0.9)'], [1.4, '#fff2b8']]) { g.beginPath(); for (const [a, b, sx, sy] of [[x - p, y - p, 1, 1], [x + w + p, y - p, -1, 1], [x - p, y + h + p, 1, -1], [x + w + p, y + h + p, -1, -1]]) { g.moveTo(a, b + sy * 5.4); g.lineTo(a, b); g.lineTo(a + sx * 5.4, b); } g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
     if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
     if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
-    chef(s);
+    yoiMid(g, s, add); chef(s);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
-    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); g.restore();
+    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); g.restore();
     for (let i = floats.length - 1; i >= 0; i--) { const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; } p.age = (p.age || 0) + 1; const z = p.age < 6 ? 0.5 + p.age * 0.13 : p.age < 11 ? 1.28 - (p.age - 6) * 0.056 : 1, rise = Math.min(14, (70 - p.life) * 0.6); g.save(); g.globalAlpha = Math.min(1, p.life / 20); g.translate(p.x - 14, p.y - rise); g.scale(z, z); label(p.text, 0, 0, p.big ? 13 : 9, p.col); g.restore(); }
     // お祝い: 花びらと帯
     for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.x += c.vx + Math.sin((f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--; if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, c.life / 30); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1, 0.4 + Math.abs(Math.sin(c.a * 2)) * 0.6); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(-3.4, 0.4, -2, -3, 0, -1.7); g.bezierCurveTo(2, -3, 3.4, 0.4, 0, 2.8); g.fillStyle = c.col; g.fill(); g.restore(); }

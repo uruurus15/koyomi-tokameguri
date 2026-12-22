@@ -2,6 +2,7 @@
 import { OX, OY, VW, VH } from './data.js';
 import { SS, mk, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, tileFill } from '../../core/art.js';
 import { LOOK, mat } from './kitchen.js';
+import { SKY, dressStreet } from './yoi.js';
 const L = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const W = OX, grad = (g, y0, y1, ...st) => { const q = g.createLinearGradient(0, y0, 0, y1); st.forEach((c, i) => q.addColorStop(i / (st.length - 1), c)); g.fillStyle = q; g.fillRect(-2, y0, W + 4, y1 - y0 + 0.5); };
 const ridge = (g, y, a, sd, c0, c1, h = 60, bump = 0) => { g.beginPath(); g.moveTo(-2, y + h); for (let x = -2; x <= W + 3; x += 1.5) g.lineTo(x, y - Math.sin(x * 0.09 + sd) * a - Math.sin(x * 0.21 + sd * 2) * a * 0.4 - Math.abs(Math.sin(x * 0.7 + sd)) * bump); g.lineTo(W + 3, y + h); g.closePath(); const q = g.createLinearGradient(0, y - a, 0, y + h); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fill(); };
@@ -30,11 +31,12 @@ function village(g, q) {
 }
 const paint = TIME.map(q => g => village(g, q));
 const memo = new Map();
-export function bakeScene(st, ss = SS) { // 左の景色＋右の通り＋柱
-  const key = st + ':' + ss; if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); paint[st % paint.length](g); g.restore();
+export function bakeScene(st, ev = null, ss = SS) { // 左の景色＋右の通り＋柱
+  const key = st + ':' + (ev || '') + ':' + ss; if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); if (SKY[ev]) village(g, { ...TIME[3], ...SKY[ev] }); else paint[st % paint.length](g); g.restore();
   const q = g.createLinearGradient(OX - 12, 0, OX, 0); q.addColorStop(0, 'rgba(10,4,12,0)'); q.addColorStop(1, 'rgba(10,4,12,0.42)'); g.fillStyle = q; g.fillRect(OX - 12, 0, 12, VH);
   // 右: お客さんの通り
   const X = VW - OX, tone = [css(mix(K.fc[0], '#40383c', 0.4)), css(mix(K.fc[1], '#8c8078', 0.45)), css(mix(K.fc[2], '#d0c4b4', 0.4))]; tileFill(g, mat('stone', tone, 71), X, 0, OX, VH); const e = g.createLinearGradient(X, 0, X + 13, 0); e.addColorStop(0, 'rgba(12,4,10,0.6)'); e.addColorStop(1, 'rgba(12,4,10,0)'); g.fillStyle = e; g.fillRect(X, 0, 13, VH); if (K.night) { g.fillStyle = `rgba(20,12,50,${K.night * 0.55})`; g.fillRect(X, 0, OX, VH); } if (st > 1) glow(g, X + 26, 120, 90, '#ffa050', 0.4, 120);
+  dressStreet(g, ev);
   // 店の柱
   for (const x of [OX - 3.4, X - 0.6]) { rr(g, x, 0, 4, VH, 0.4); body(g, K.face, -80, VH, { hi: 0.3, lw: 0.9 }); g.fillStyle = 'rgba(255,236,200,0.35)'; g.fillRect(x + 0.7, 0, 0.7, VH); }
   memo.set(key, m); return m;

@@ -20,6 +20,7 @@ export function toKeys(b) {
   if (b & (B.A | B.J)) k |= K.A; if (b & B.B) k |= K.B; if (b & B.F) k |= K.C; if (b & B.S) k |= K.S; return k;
 }
 // cfg: night 夜の店 / feast 満願の膳 / menu 品書き / stock 蔵の食材 / shop(eff) 店の格の効き目
+const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: '祭りの太鼓が来た！ 鳴っているあいだ、点が1.5倍', tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
 export function create(ctx, cfg, host) {
   setShade(true);
   const night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
@@ -28,7 +29,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
     host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
@@ -41,7 +42,8 @@ export function create(ctx, cfg, host) {
     if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
     if (e.t === 'pop' && !furiSaid) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
-    if (e.t === 'outage' && e.on) host.toast('ふっと明かりが消えた。狐火だけがたより');
+    if (e.t === 'outage' && e.on) host.toast(e.bolt ? 'ぴかっ、ごろごろ……雷で明かりが落ちた。狐火だけがたより' : 'ふっと明かりが消えた。狐火だけがたより');
+    if (e.t === 'show' && SAY[e.ev]) host.toast(e.ev === 'yama' ? (e.k ? `山の衆の差し入れ！ ${ING[e.k].name}を${'〇一二三'[e.n]}つもらった` : `山の衆の差し入れ話で、店が沸いた。評判 +${e.pts}`) : SAY[e.ev]);
     if (e.t === 'last') host.toast('まもなく閉める。出せるだけ出そう');
     if (e.t === 'catIn') host.toast('のら猫が入ってきた！ 近づいて追い払おう');
     if (e.t === 'soldout') host.toast('食材を使いきった。売り切れ御礼！');

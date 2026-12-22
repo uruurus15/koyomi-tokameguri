@@ -6,6 +6,7 @@ import { paintItem } from './food.js';
 
 // 店は一軒。朝・昼・宵・夜・満願で変わるのは光だけ。night 暗さ / lamp 明かりの色 / wash 床や台にかかる光の色
 const SHOP = { floor: 'plank', fc: ['#5c3a22', '#a8744a', '#dfb480'], top: ['#a87038', '#e4b474', '#ffeabc'], face: '#8c4a2c', wall: ['#4a2c1c', '#8a5c3c', '#c69a6c'] };
+import { shelfItem, dressFloor, dressFront } from './yoi.js';
 export const LOOK = [
   { ...SHOP, lamp: '#ffe0a8', night: 0, wash: ['#ffeed8', '#c89c8c'] },
   { ...SHOP, lamp: '#fff6dc', night: 0, wash: ['#ffffff', '#b89080'] },
@@ -53,7 +54,7 @@ function shelf(g, x, y, c) {
   else if (k === 4) { rr(g, x + 8.4, y + 3, 7.2, 10, 1.8); body(g, '#e8e4d4', y + 3, y + 13, { hi: 0.5, lw: 0.7 }); L(g, '#4c78b0', 0.8, x + 8.6, y + 7, x + 15.4, y + 7); for (const [a, b, col] of [[-3.6, -3.6, '#ff9cb8'], [3.8, -3, '#ffd060'], [0, -6.4, '#ff7a90']]) { L(g, '#4c8a3c', 0.8, cx, y + 3, cx + a, y + b); for (let i = 0; i < 5; i++) { const q = i * 1.257; oval(g, cx + a + Math.cos(q) * 1.6, y + b + Math.sin(q) * 1.4, 1.2, 1, q); g.fillStyle = col; g.fill(); } ball(g, cx + a, y + b, 0.9, '#fff0a0', { lw: 0.3 }); } }
   else { rr(g, x + 5, y + 9.6, 14, 4, 1); body(g, '#c83828', y + 9, y + 14, { hi: 0.4, lw: 0.6 }); blob(g, [cx - 5, y + 10, cx - 5.4, y + 4, cx, y + 1.6, cx + 5.4, y + 4, cx + 5, y + 10]); body(g, '#fffdf6', y + 1, y + 10, { lw: 0.6 }); for (const s of [-1, 1]) { poly(g, [cx + s * 1.4, y - 3.2, cx + s * 4.6, y - 6.8, cx + s * 4.8, y - 1.4]); body(g, '#fffdf6', y - 7, y - 1, { lw: 0.5 }); } ball(g, cx, y - 0.4, 4.7, '#fffdf6', { hi: 0.4, lw: 0.6 }); rr(g, cx + 3.4, y - 5.4, 3, 7, 1.4); body(g, '#fffdf6', y - 5.4, y + 1.6, { lw: 0.5 }); for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * 1.8, y - 0.4, 0.9, 3.4, 6); stroke(g, '#2c1810', 0.5); } oval(g, cx, y + 1, 0.6, 0.45); g.fillStyle = '#e86070'; g.fill(); L(g, '#d83828', 1.3, cx - 3.4, y + 3.8, cx, y + 4.6, cx + 3.4, y + 3.8); ball(g, cx, y + 5.4, 1.2, '#ffd040', { lw: 0.4 }); }
 }
-export function station(g, t, x, y, seed) { switch (t.kind) { case 'shelf': shelf(g, x, y, t.c, seed); break; case 'board': board(g, x, y); break; case 'pot': stove(g, x, y, 'pot'); potBack(g, x, y); break; case 'pan': stove(g, x, y, 'pan'); panBack(g, x, y); break; case 'fry': stove(g, x, y, 'fry'); fryBack(g, x, y); break; case 'plates': plates(g, x, y); break; case 'serve': serve(g, x, y); break; case 'trash': trash(g, x, y); break; } }
+export function station(g, t, x, y, seed, ev) { switch (t.kind) { case 'shelf': if (!shelfItem(g, ev, x, y, t.c)) shelf(g, x, y, t.c, seed); break; case 'board': board(g, x, y); break; case 'pot': stove(g, x, y, 'pot'); potBack(g, x, y); break; case 'pan': stove(g, x, y, 'pan'); panBack(g, x, y); break; case 'fry': stove(g, x, y, 'fry'); fryBack(g, x, y); break; case 'plates': plates(g, x, y); break; case 'serve': serve(g, x, y); break; case 'trash': trash(g, x, y); break; } }
 
 // ---------- 店をまるごと焼く ----------
 export function bakeKitchen(s, ss = SS) {
@@ -63,6 +64,7 @@ export function bakeKitchen(s, ss = SS) {
   // 奥の壁: 板張りと棚
   tileFill(g, wm, 0, 0, VW, OY + 1); { const q = g.createLinearGradient(0, 0, 0, OY); q.addColorStop(0, 'rgba(10,4,10,0.55)'); q.addColorStop(1, 'rgba(10,4,10,0.12)'); g.fillStyle = q; g.fillRect(0, 0, VW, OY); }
   tileFill(g, wm, 0, OY + H, VW, VH - OY - H); g.fillStyle = 'rgba(10,4,10,0.45)'; g.fillRect(0, OY + H, VW, VH);
+  dressFloor(g, s);
   // 台の下へ落ちる影
   g.save(); g.filter = 'none'; for (const t of s.tiles) if (t.kind !== 'floor' && kind(t.c, t.r + 1) === 'floor') { const x = OX + t.c * T, y = OY + (t.r + 1) * T; const q = g.createLinearGradient(0, y, 0, y + 13); q.addColorStop(0, 'rgba(24,8,10,0.62)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x - (solid(t.c - 1, t.r) ? 0 : 0), y, T, 13); } for (const t of s.tiles) if (t.kind === 'floor') { const x = OX + t.c * T, y = OY + t.r * T; if (solid(t.c - 1, t.r)) { const q = g.createLinearGradient(x, 0, x + 7, 0); q.addColorStop(0, 'rgba(24,8,10,0.4)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x, y, 7, T); } if (solid(t.c + 1, t.r)) { const q = g.createLinearGradient(x + T, 0, x + T - 4, 0); q.addColorStop(0, 'rgba(24,8,10,0.26)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x + T - 4, y, 4, T); } } g.restore();
   const tone = K.top.map(rgb), hi = css(lite(tone[2], 0.35)), dk = dark(K.face, 0.62);
@@ -75,7 +77,7 @@ export function bakeKitchen(s, ss = SS) {
     if (!dn) { g.fillStyle = 'rgba(255,248,220,0.6)'; g.fillRect(x, y1 - 1.1, T, 0.7); g.fillStyle = dk; g.fillRect(x, y1 - 0.3, T, 0.55); }
     if (!up) { g.fillStyle = dk; g.fillRect(x, y0 - 0.5, T, 0.8); g.fillStyle = hi; g.globalAlpha = 0.75; g.fillRect(x, y0 + 0.3, T, 0.7); g.globalAlpha = 1; } if (!top(t.c - 1, t.r)) { g.fillStyle = dk; g.fillRect(x - 0.4, y0 - 0.4, 0.9, (dn ? y + T : y + T + 3.4) - y0); g.fillStyle = 'rgba(255,248,220,0.4)'; g.fillRect(x + 0.5, y0, 0.6, y1 - y0); } if (!top(t.c + 1, t.r)) { g.fillStyle = dk; g.fillRect(x + T - 0.5, y0 - 0.4, 0.9, (dn ? y + T : y + T + 3.4) - y0); }
   }
-  for (const t of list) station(g, t, OX + t.c * T, OY + t.r * T, t.c * 13 + t.r);
+  dressFront(g, s); for (const t of list) station(g, t, OX + t.c * T, OY + t.r * T, t.c * 13 + t.r, s.ev);
   // 明かり: つり下げ灯の光だまり
   g.save(); g.globalCompositeOperation = 'lighter'; for (const [x, y, r, a] of [[OX + W * 0.25, OY + H * 0.42, 120, 0.2], [OX + W * 0.75, OY + H * 0.42, 120, 0.2], [OX + W * 0.5, OY + H * 0.7, 110, 0.12]]) glow(g, x, y, r, K.lamp, a, r * 0.72); g.restore();
   g.save(); g.globalCompositeOperation = 'multiply'; const v = g.createRadialGradient(VW / 2, VH * 0.52, 90, VW / 2, VH * 0.52, 270); v.addColorStop(0, K.wash[0]); v.addColorStop(1, K.wash[1]); g.fillStyle = v; g.fillRect(OX, OY, W, H); g.restore();

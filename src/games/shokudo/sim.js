@@ -2,6 +2,7 @@
 import { crowdOn, paceAt, waitAt } from './bustle.js';
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
+import { mixOf, showOn, showStep, DAIKU_HEAT, TAIKO_K } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
 export { K };
 
@@ -21,7 +22,7 @@ export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
 // extra: menu 品書き / stock 蔵の食材（使うと減る。三膳では続けて同じものを渡す）/ hp・hpMax / offer お供えの客
 export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
   const st = STAGES[stageIdx], menu = extra.menu && extra.menu.length ? extra.menu.slice() : BASIC.slice(), kinds = kindsOf(menu);
-  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, dishCount: {}, used: {} };
+  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, ev: extra.ev || null, gifts: extra.gifts || [], show: null, dishCount: {}, used: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = MAP[r][c], slot = ch >= '1' && ch <= '8' ? kinds[+ch - 1] : null;
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : slot ? { kind: 'crate', ing: slot } : { kind: STATIONS[ch] || 'counter' };
@@ -130,7 +131,8 @@ export function step(s, inp) {
       continue;
     }
     const t0 = t.t;
-    t.t++;
+    const cared = showOn(s, 'daiku'), done0 = it.st === 'cook' || it.st === 'soup'; if (cared && done0 && t.t > 60) continue; // 棟梁が火を見ているあいだは焦げない
+    t.t++; if (cared && !done0) t.t += DAIKU_HEAT - 1;
     if (t.high) { t.hacc = (t.hacc || 0) + HIGH_K - 1; while (t.hacc >= 1) { t.hacc -= 1; t.t++; } }
     const cooked = it.st === 'cook' || it.st === 'soup';
     if (!cooked) { t.acc = (t.acc || 0) + s.eff.heat - 1; while (t.acc >= 1) { t.acc--; t.t++; } }
@@ -144,7 +146,8 @@ export function step(s, inp) {
   if (!s.outDone && el >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
   if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
-  for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
+  showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s) });
+  if (!showOn(s, 'tsukimi')) for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
   for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer' && o.kind !== 'najimi') s.hp--; if (o.kind !== 'najimi') s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   if (st.feast) { if (s.missed) { s.over = s.closed = true; return; } if (!s.orders.length) { s.over = s.won = true; snd(s, 'end'); return; } if (--s.timeLeft <= 0) { s.over = s.closed = true; } return; }
@@ -232,6 +235,11 @@ let orderSeq = 0;
 // 食通: 火を使う料理のふつうの注文のうち TSUU_P が食通（くじは使わず注文の番号のハッシュで決める）。絶品の品を入れて出すと料理の点がもう1回ぶん、絶品でないと心づけなし
 export const TSUU_P = 0.18;
 export const tsuuOk = id => RECIPES[id].parts.some(p => p.endsWith(':cook') || p.endsWith(':soup'));
+// 旅の夜の見せ場: 諸国の食通が、火を使う料理を頼む（ゆっくり待ってくれる）
+function tabiOrder(s) {
+  if (s.orders.length >= MAX_ORDERS) return false; const L = s.menu.filter(id => tsuuOk(id) && canOrder(s, id)); if (!L.length) return false;
+  const id = L[(s.seedTag >>> 0) % L.length], pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 1.3 * s.eff.wait); s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'tsuu', tabi: true }); fx(s, 'tsuu', { name: RECIPES[id].name }); return true;
+}
 function newOrder(s, el) {
   const can = s.menu.filter(id => canOrder(s, id)); let L = can.filter(id => !s.dishCount[id] && !s.orders.some(o => o.id === id)); // まだ出していない品書きの料理から先に注文が入る
   if (!L.length) L = can;
@@ -241,8 +249,8 @@ function newOrder(s, el) {
   const vip = el > 0.15 && !s.orders.some(o => o.vip) && rnd(s) < VIP_P;
   // お客さんの種類: 子ども=待てる時間が短いが心づけが多い / 団体=同じ料理を2つ。両方出すとまとめてお礼
   let kind = '';
-  if (!vip && s.st.kinds && el > 0.1) { const r = rnd(s); if (r < KID_P) kind = 'kid'; else if (r < KID_P + GROUP_P && s.orders.length <= MAX_ORDERS - 2 && canOrder(s, id, 2)) kind = 'group'; }
-  const pat = Math.round(PATIENCE(n) * (s.st.bustle ? waitAt(s.f) : 1) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * s.eff.wait);
+  if (!vip && s.st.kinds && el > 0.1) { const r = rnd(s), X = mixOf(s), kp = X.kid ?? KID_P, gp = X.group ?? GROUP_P; if (r < kp) kind = 'kid'; else if (r < kp + gp && s.orders.length <= MAX_ORDERS - 2 && canOrder(s, id, 2)) kind = 'group'; }
+  const pat = Math.round(PATIENCE(n) * (s.st.bustle ? waitAt(s.f) : 1) * (vip ? 0.7 : 1) * (kind === 'kid' ? mixOf(s).kidWait || 0.65 : kind === 'group' ? 1.15 : 1) * s.eff.wait);
   if (kind === 'group') {
     const g = ++orderSeq;
     s.orders.push({ id, left: pat, max: pat, n: g, vip: false, kind, grp: g });
@@ -250,7 +258,7 @@ function newOrder(s, el) {
     snd(s, 'order'); fx(s, 'group', { name: RECIPES[id].name });
     return;
   }
-  if (!vip && kind === '' && s.st.tsuu && el > 0.1 && tsuuOk(id) && (Math.imul(orderSeq + 1 + s.seedTag, 2654435761) >>> 0) % 1000 < TSUU_P * 1000) kind = 'tsuu';
+  if (!vip && kind === '' && s.st.tsuu && el > 0.1 && tsuuOk(id) && (Math.imul(orderSeq + 1 + s.seedTag, 2654435761) >>> 0) % 1000 < (mixOf(s).tsuu ?? TSUU_P) * 1000) kind = 'tsuu';
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip, kind });
   if (kind === 'tsuu') fx(s, 'tsuu', { name: RECIPES[id].name });
   if (kind === 'kid') fx(s, 'kid', { name: RECIPES[id].name });
@@ -404,7 +412,7 @@ function serve(s, t) {
   const p = s.p, h = p.hold, cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value : 0;
+  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : 0, showPts = showOn(s, 'matsuri') ? Math.round(rc.value * TAIKO_K) : 0;
   if (tsuu) { if (tsuuHit) s.tsuuOk = (s.tsuuOk || 0) + 1; else s.tsuuNg = (s.tsuuNg || 0) + 1; }
   const tip = tsuu && !tsuuHit ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
@@ -416,7 +424,7 @@ function serve(s, t) {
   const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0, furiPts = h.furi || 0;
   const najPts = cand.kind === 'najimi' && s.najimi.fav.includes(cand.id) ? Math.round(rc.value * 0.5) : 0; if (cand.kind === 'najimi') { s.najimi.got = cand.id; fx(s, 'najimiOk', { fav: najPts > 0 }); }
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
-  s.score += najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += showPts + najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });
@@ -429,6 +437,6 @@ function serve(s, t) {
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip: tip + najPts, naj: najPts > 0, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, furi: furiPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip: tip + najPts, naj: najPts > 0, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, show: showPts, zep: zepPts, furi: furiPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
