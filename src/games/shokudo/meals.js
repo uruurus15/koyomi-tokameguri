@@ -1,7 +1,7 @@
 // meals.js — 昼の三膳の出しもの（DOM 非依存）。朝=朝市の下ごしらえ / 昼=出前のお重 / 宵=いろり
 import { DISHES, isStaple } from '../../foods.js';
 export const MEAL = ['asa', 'hiru', 'yoi'];
-export const ASA_AT = 0.1, JUU_AT = 0.14, JUU_END = 0.94, JUU_N = 3, JUU_PTS = 70, IRORI_T = 130, HOT_PTS = 14;
+export const ASA_AT = 0.1, JUU_AT = 0.14, JUU_END = 0.94, JUU_N = 3, JUU_EACH = 20, JUU_PTS = 70, IRORI_T = 130, HOT_PTS = 20;
 const at = (s, c, r) => s.tiles[r * 16 + c];
 export const juuTiles = s => s.tiles.filter(t => t.kind === 'juu');
 export const dishOf = plate => { const key = plate.parts.slice().sort().join('|'); return Object.keys(DISHES).find(id => DISHES[id].parts.slice().sort().join('|') === key) || null; };
@@ -21,6 +21,6 @@ export function mealStep(s, el, fx, snd) {
 // お重へ一皿つめる。返り値はひとこと（なければ成功）
 export function juuPut(s, plate, fx, snd) {
   const J = s.juu, id = dishOf(plate); if (!J || J.done) return 'お重はもういっぱい'; if (!id) return 'できあがった料理をつめよう'; if (J.ids.includes(id)) return 'それはもう入っている。{ちがう品}をつめよう';
-  J.ids.push(id); J.last = s.f; fx('juuPut', { n: J.ids.length, c: J.c }); snd('put');
+  J.ids.push(id); J.last = s.f; s.score += JUU_EACH; fx('juuPut', { n: J.ids.length, c: J.c }); snd('put');
   if (J.ids.length >= JUU_N) { J.done = s.f; s.score += JUU_PTS; s.juuOk = 1; if (s.hp < s.hpMax) s.hp++; fx('juuDone', { c: J.c, pts: JUU_PTS }); snd('hanjo'); } return null;
 }

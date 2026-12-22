@@ -152,7 +152,7 @@ function toroStep(s) {
 }
 function breakJar(s, o) {
   if (o.lamp !== undefined && o.lit) { if (wishReady(s, o)) callWish(s, o, hit); return; }
-  if (o.shade || o.drum) { workHit(s, o, hit); return; } if (o.home && (!s.boss || s.boss.dead)) return;
+  if (o.shade || o.drum) { workHit(s, o, hit); return; } if (o.home && (!s.boss || s.boss.dead)) return; if (o.home) s.workN = (s.workN || 0) + 1;
   if (o.toro) { lightToro(s, o); return; }
   o.dead = true; s.jars = (s.jars || 0) + 1;
   fx(s, 'jar', { x: o.x, y: o.y, fire: o.fire }); snd(s, 'jar');
@@ -517,7 +517,7 @@ function swingObs(s, ang, range, half, n) {
 }
 function fellObs(s, o, ang) {
   const th = s.room.theme, cx = o.x + o.w / 2, cy = o.y + o.h / 2, hz = Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang)), dx = hz ? Math.sign(Math.cos(ang)) || 1 : 0, dy = hz ? 0 : Math.sign(Math.sin(ang)) || 1, dmg = 20 + s.area * 7;
-  s.room.obs.splice(s.room.obs.indexOf(o), 1); (s.room.fallen ||= []).push(Object.assign(o, { t0: s.timeF, dx, dy })); s.felled = (s.felled || 0) + 1; s.shake = Math.max(s.shake, 7); s.hitstop = Math.max(s.hitstop, 4);
+  s.room.obs.splice(s.room.obs.indexOf(o), 1); (s.room.fallen ||= []).push(Object.assign(o, { t0: s.timeF, dx, dy })); s.felled = (s.felled || 0) + 1; if (s.room.kind === 'boss') s.workN = (s.workN || 0) + 1; s.shake = Math.max(s.shake, 7); s.hitstop = Math.max(s.hitstop, 4);
   snd(s, { bamboo: 'fellTake', grave: 'fellIshi', shrine: 'boom', moon: 'frost' }[th]); if (th === 'moon') snd(s, 'fellIshi');
   fx(s, 'fell', { x: cx, y: cy, w: o.w, h: o.h, dx, dy, th });
   const alive = s.enemies.filter(e => !e.dead && e.spawnT <= 0), near = e => { const [x, y] = nearRect(o, e.x, e.y); return Math.hypot(x - e.x, y - e.y) - e.r; };

@@ -1,0 +1,9 @@
+// 食堂の三膳で評判がいくつ集まるか: node tests/grade.mjs [回数]（NOJUU=1 / NOIRORI=1 で出しものを使わない）
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { create } = await import('../src/games/shokudo/mode.js'), { makeBot } = await import('./bots/shokudo.js'), { FRUIT_AT } = await import('../src/days.js');
+const N = +process.argv[2] || 20, rng = seed => { let x = seed; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; };
+for (const lv of [1, 3]) { const S = [], P = [[], [], []]; let juu = 0, hot = 0, win = 0, rank = [0, 0, 0, 0];
+  for (let i = 0; i < N; i++) { const r = rng(i * 7 + 5), pend = [], got = {}, host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, food(e) { got[e.k] = (got[e.k] || 0) + e.n; }, choose(o) { pend.push(o); } }; const M = create(fakeCtx(), { stage: 0, eff: { inochi: lv, chikara: lv, ashi: lv, ki: lv, a: { musubi: 1, dash: 1 } }, seed: 100 + i * 77, have: [false, false, false], fruits: FRUIT_AT.shokudo[0], goal: '' }, host), bot = makeBot(r, M); let f = 0, s = null, j = 0, h = 0;
+    while (!M.over && f++ < 60 * 600) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } M.step(bot(M).b, () => null); if (M.s.juuOk) j = 1; h = Math.max(h, M.s.hots || 0); } void s; juu += j; hot += h; S.push(M.tally().score); M.scores.forEach((v, k) => P[k].push(v)); if (M.over === 'win') win++; rank[M.tally().grade || 0]++; }
+  S.sort((a, b) => a - b); const at = q => S[Math.min(N - 1, Math.floor(N * q))], av = L => Math.round(L.reduce((a, b) => a + b, 0) / L.length); console.log(`実${lv}\t越えた ${win}/${N}\t評判 最小${S[0]} 四分${at(0.25)} 半ば${at(0.5)} 上${at(0.75)} 最大${S[N - 1]}\t膳ごと ${P.map(av).join('/')}\tお重 ${juu}/${N}\tあつあつ ${(hot / N).toFixed(1)}皿\t格 ${rank.join('/')}`); }

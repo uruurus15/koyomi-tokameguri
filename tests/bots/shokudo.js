@@ -20,6 +20,7 @@ export function native() {
   };
 }
 
+const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI');
 const tilesOf = (s, kind, extra = () => true) => s.tiles.filter(t => t.kind === kind && extra(t) && approach(s, t));
 function approach(s, t) { // 届く床
   for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const f = tile(s, t.c + dc, t.r + dr); if (f && f.kind === 'floor') return true; }
@@ -48,7 +49,10 @@ function plan(s, reserved) {
   const urg = o => o.kind === 'bento' ? o.left * 0.3 : o.left;
   // 回る台にもうのっているお皿の注文は、作り直さない
   const riding = (s.belts || []).filter(t => t.item && t.item.plate).map(t => keyOf(t.item.parts));
-  const o = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(od => { const i = riding.indexOf(keyOf(RECIPES[od.id].parts)); if (i >= 0) { riding.splice(i, 1); return od.kind === 'bento'; } return true; })[0];
+  let o = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(od => { const i = riding.indexOf(keyOf(RECIPES[od.id].parts)); if (i >= 0) { riding.splice(i, 1); return od.kind === 'bento'; } return true; })[0];
+  // 昼のお重: 注文に余裕があれば、まだ入っていない品をつめる（NOJUU=1 で使わない）
+  const juu = !NOJUU && s.juu && !s.juu.off && !s.juu.done && s.juu.ids.length + 0 < 3 && s.orders.length < 3 && !s.orders.some(q => q.left < 60 * 22) ? s.menu.filter(id => !s.juu.ids.includes(id)).sort((a, b) => RECIPES[a].parts.length - RECIPES[b].parts.length)[0] : null;
+  if (juu) o = { id: juu, juu: 1, left: 9999 };
   if (!o) return [() => (s.orders.length ? 'done' : 0)];
   reserved.clear();
   const parts = RECIPES[o.id].parts;
@@ -96,6 +100,9 @@ function plan(s, reserved) {
   // 皿を持って火のところを回り、じかにのせる
   steps.push(...actAt(() => asm));
   if (cooking.length) steps.push(collectAll(cooking));
+  if (o.juu) { steps.push(...actAt(() => near(s, tilesOf(s, 'juu')) || near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
+  // 宵のいろり: 急がない皿は温めてから出す（NOIRORI=1 で使わない）
+  let hot = null; if (!NOIRORI && s.ev === 'yoi') steps.push(q => { if (hot === null) hot = o.left > 60 * 14 && near(q, tilesOf(q, 'irori', t => !t.item)) || false; return 'done'; }, q => hot ? goFace(q, hot) : 'done', q => { if (!hot || !q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; }, q => !hot || !hot.item || hot.item.hot ? 'done' : 0, q => { if (!hot || q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; });
   steps.push(...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
   return steps;
 }

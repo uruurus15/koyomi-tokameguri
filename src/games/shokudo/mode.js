@@ -12,6 +12,7 @@ import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { LEVEL, levelOf } from '../../balance.js';
 import { MEAL } from './meals.js';
+import { GRADES, gradeOf, nextOf } from './grade.js';
 import { FEAST, DISHES, kindsOf } from '../../foods.js';
 bank('shokudo', SFX);
 
@@ -24,7 +25,7 @@ export function toKeys(b) {
 const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: '祭りの太鼓が来た！ 鳴っているあいだ、点が1.5倍', tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
 export function create(ctx, cfg, host) {
   setShade(true);
-  const night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
+  const gr = { n: -1 }, night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
   const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; if (cfg.event) { e.wait *= cfg.event.wait || 1; e.gap *= cfg.event.gap || 1; } return e; };
   const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0, furi = 0;
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
@@ -65,19 +66,19 @@ export function create(ctx, cfg, host) {
       }
       s.f++; if (!over && wait > 130) open(meal + 1); return;
     }
-    step(s, toKeys(bits)); scores[meal] = s.score; const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
+    step(s, toKeys(bits)); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
     get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) { close(); over = 'quit'; } },
     get over() { return over; }, get hint() { return bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : s.ev === 'yoi' && !s.hots && s.f < 720 ? '下の{いろり}に皿を置くと温まる。{あつあつ}で出すと評判が上がる' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
-    tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total() }),
+    tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total(), grade: one ? 0 : Math.max(0, gradeOf(V, total())) }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
     hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: bustle ? [s.rush ? CROWD_T - (s.f % CROWD - CROWD + CROWD_T) : s.f % CROWD, s.rush ? CROWD_T : CROWD - CROWD_T, s.rush ? '#ff7a4a' : '#ffd070', s.rush ? '大入り' : '客足'] : [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
-      goal: bustle ? `出した皿 ${s.served}` : feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: bustle ? undefined : feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
+      goal: bustle ? `出した皿 ${s.served}` : feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : (q => q ? `評判 ${total()} / ${q[0]}${q[1] ? `　${GRADES[q[1]].name}` : ''}` : `評判 ${total()}　${GRADES[Math.max(0, gradeOf(V, total()))]?.name || '目あてに届いた'}`)(nextOf(V, total())), prog: bustle ? undefined : feast ? 1 - s.orders.length / FEAST.length : night ? undefined : (q => q ? total() / q[0] : 1)(nextOf(V, total())), progCol: ['#ffcf60', '#8ae878', '#ff9ad0', '#ffe070'][gradeOf(V, total()) + 1], happy: over === 'win' || s.streak >= 4 }),
     keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: furiOn() ? '鍋ふり' : '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],
-    report: () => (bustle ? `${served}皿　評判 ${total()}` : one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）　${served}皿`),
+    report: () => (bustle ? `${served}皿　評判 ${total()}` : one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）${(g => g > 0 ? `　<b>${GRADES[g].name}</b>` : '')(gradeOf(V, total()))}　${served}皿`),
     tips: () => '',
   };
   void ING; void DISHES; void kindsOf;

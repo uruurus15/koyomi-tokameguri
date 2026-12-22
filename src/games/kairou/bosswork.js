@@ -14,7 +14,7 @@ export const TIP = {
   kage: '{灯籠}をともすと、そばの影法師が動けなくなる', priest: '{大太鼓}を打つと、飛んでいる弾がすべて消える',
 };
 export function setBossRoom(s, id) {
-  const q = KIT[id]; s.room.bossId = id; if (!q) return;
+  const q = KIT[id]; s.room.bossId = id; s.workN = 0; if (!q) return;
   if (q.obs) { s.room.obs = q.obs.map(([x, y, w, h], i) => ({ x, y, w, h, kind: i % 3, home: i })); s.room.regrow = []; s.room.homes = q.obs; }
   if (q.jar) s.props = q.jar.map(([x, y]) => ({ x, y, r: 8, v: 0, fire: true, home: true, n: 0 }));
   if (q.shade) s.props = q.shade.map(([x, y]) => ({ x, y, r: 8, toro: true, lit: false, shade: true, t: 0 }));
