@@ -17,9 +17,13 @@ export const NIGHTS = {
   tabi:    { name: '食べ歩きの旅人', say: '諸国をめぐる食通が立ち寄る。{まだ出していない料理}を喜ぶ。', cue: '名のある食通も来る。絶品を用意しておこう', k: 2, like: (id, sv) => !sv.dishes[id] },
 };
 export const NIGHT_KEYS = Object.keys(NIGHTS);
-// はじめての夜は静か。前の夜と同じ客筋にはならない
+// はじめての夜は静か。あとは七つの客筋を一巡ずつ切りまぜて回す（八日目までは毎晩ちがう夜）。巡りの変わり目でも、二夜つづけて・一夜おいて同じにはならない
+function round(salt, loop, b) {
+  const L = NIGHT_KEYS.slice(1); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(hash(salt, loop, b * 16 + i + 1) * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  if (b > 0) { const [y, z] = round(salt, loop, b - 1).slice(-2); while (L[0] === y || L[0] === z || L[1] === z) L.push(L.shift()); } return L;
+}
 export function nightOf(sv, day = sv.eve ? sv.eve.day : sv.day) {
-  if (sv.loop === 1 && day === 1) return 'shizuka'; const K = NIGHT_KEYS.slice(1), n = isFinal(sv) && !sv.eve ? 11 + (sv.rep || 0) % 40 : day; let i = 0; for (let d = 1; d <= n; d++) i = (i + 1 + Math.floor(hash(sv.salt || 0, sv.loop, d) * (K.length - 1))) % K.length; return K[i];
+  if (sv.loop === 1 && day === 1) return 'shizuka'; const n = isFinal(sv) && !sv.eve ? 11 + (sv.rep || 0) % 40 : day, i = n - (sv.loop === 1 ? 2 : 1), W = NIGHT_KEYS.length - 1; return round(sv.salt || 0, sv.loop, Math.floor(i / W))[i % W];
 }
 export const likes = (n, sv) => { const N = NIGHTS[n], o = {}; if (N && N.like) for (const id of DISH_KEYS) if (N.like(id, sv)) o[id] = N.k; return o; };
 

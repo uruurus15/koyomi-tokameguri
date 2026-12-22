@@ -236,7 +236,9 @@ export function createRenderer(ctx) {
     for (const b of s.beacons) if (b.x > ox - 120 && b.x < ox + VW + 120) drawBeacon(b, s);
     for (const g of s.signs) if (g.x > ox - 200 && g.x < ox + VW + 200) drawSign(g, s);
     // 予兆
-    for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { const k = 0.55 + 0.3 * Math.sin(frame * 0.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, safe.x, safe.y - 14, 34, '#7fd0ff', k * 0.6); ctx.beginPath(); ctx.ellipse(safe.x, safe.y - 1, 24, 3.4, 0, 0, 6.2832); ctx.strokeStyle = `rgba(170,228,255,${k})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
+    for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { // 燃えない所: 青い光の柱と、上から指す印
+      const k = 0.6 + 0.3 * Math.sin(frame * 0.3), x = safe.x, y = safe.y; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createLinearGradient(0, y - 78, 0, y); gr.addColorStop(0, 'rgba(110,200,255,0)'); gr.addColorStop(1, `rgba(120,210,255,${k * 0.42})`); ctx.fillStyle = gr; ctx.fillRect(x - 24, y - 78, 48, 78); glow(ctx, x, y - 12, 34, '#7fd0ff', k * 0.6); ctx.beginPath(); ctx.ellipse(x, y - 1, 24, 3.4, 0, 0, 6.2832); ctx.strokeStyle = `rgba(190,236,255,${k})`; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+      const d = y - 62 + Math.sin(frame * 0.22) * 3; for (const q of [0, 7]) { ctx.beginPath(); ctx.moveTo(x - 8, d + q); ctx.lineTo(x, d + q + 6); ctx.lineTo(x + 8, d + q); ctx.strokeStyle = '#0c2030'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.strokeStyle = '#d8f4ff'; ctx.lineWidth = 2; ctx.stroke(); } ctx.restore(); }
     // 上昇気流（青白い柱と、上っていく筋）
     for (const d of s.drafts || []) {
       const gr = ctx.createLinearGradient(0, d.top, 0, d.bot);
@@ -448,11 +450,16 @@ export function createRenderer(ctx) {
     if (k.kind === 'food') { drawFood(ctx, k.x + 6, k.y + 6, 7, k.k, frame, { bob: false }); return; }
     if (k.food) { const x = k.x + 4, y = k.y + 4 + Math.sin(frame * 0.05 + k.x) * 1.6, r = 8.6 + Math.sin(frame * 0.09 + k.x) * 0.3; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 20, '#8adcff', 0.4); ctx.restore(); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(frame * 0.05 + k.x) * 0.16); drawFood(ctx, 0, 0, 6.6, k.food, frame, { aura: false, bob: false }); ctx.restore(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, r); g.addColorStop(0, 'rgba(220,248,255,0.05)'); g.addColorStop(0.75, 'rgba(150,224,255,0.16)'); g.addColorStop(1, 'rgba(210,246,255,0.62)'); ctx.fillStyle = g; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r - 1.8, 3.5, 4.5); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1; ctx.stroke(); return; }
     drawItemArt(ctx, k, frame); }
+  // 予告: 当たる範囲そのままの形で塗り、ふちを明るい線で囲む。時間がたつほど濃く、さいごに白く光る
   function drawWarn(w) {
-    const a = 0.3 + 0.4 * (Math.sin(frame * 0.5) * 0.5 + 0.5);
-    if (w.kind === 'drop') { const gr = ctx.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,214,150,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.fillStyle = `rgba(255,232,180,${a})`; ctx.fillRect(w.x, w.y, w.w, 1.6); }
-    else if (w.kind === 'floor') { const k = 1 - w.t / w.t0, y = w.y + w.h, hh = 6 + k * 28; const gr = ctx.createLinearGradient(0, y - hh, 0, y); gr.addColorStop(0, 'rgba(255,120,70,0)'); gr.addColorStop(1, `rgba(255,120,70,${a})`); ctx.fillStyle = gr; ctx.fillRect(w.x, y - hh, w.w, hh); ctx.fillStyle = `rgba(255,220,170,${a})`; ctx.fillRect(w.x, y - 1.4, w.w, 1.4); }
-    else if (w.kind === 'beam') { const y = w.y + w.h / 2, gr = ctx.createLinearGradient(0, y - 6, 0, y + 6); gr.addColorStop(0, 'rgba(200,150,255,0)'); gr.addColorStop(0.5, `rgba(230,190,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, y - 6, w.w, 12); }
+    const k = 1 - w.t / w.t0, last = w.t <= 7, a = (0.28 + 0.3 * k) * (0.8 + 0.2 * Math.sin(frame * 0.6)) + (last ? 0.25 : 0), line = last ? '255,250,230' : '255,196,140', c = ctx; c.save();
+    if (w.kind === 'beam') { // 横に走る。すじが流れ、上下のふちがはっきり
+      const gr = c.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,70,80,${a})`); gr.addColorStop(0.5, `rgba(255,120,90,${a * 0.6})`); gr.addColorStop(1, `rgba(255,70,80,${a})`); c.fillStyle = gr; c.fillRect(w.x, w.y, w.w, w.h);
+      c.beginPath(); c.rect(w.x, w.y, w.w, w.h); c.clip(); c.fillStyle = `rgba(255,220,190,${a * 0.55})`; for (let x = w.x - 60 + (frame * 1.6) % 30; x < w.x + w.w + 30; x += 30) { c.beginPath(); c.moveTo(x, w.y); c.lineTo(x + 7, w.y); c.lineTo(x + 7 + w.h * 0.6, w.y + w.h); c.lineTo(x + w.h * 0.6, w.y + w.h); c.fill(); }
+      c.fillStyle = `rgba(${line},${0.55 + 0.45 * k})`; c.fillRect(w.x, w.y, w.w, 1.1); c.fillRect(w.x, w.y + w.h - 1.1, w.w, 1.1);
+    } else if (w.kind === 'drop') { const gr = c.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,110,80,${a * 0.5})`); gr.addColorStop(1, `rgba(255,80,70,${a})`); c.fillStyle = gr; c.fillRect(w.x, w.y, w.w, w.h); c.fillStyle = `rgba(${line},${0.4 + 0.4 * k})`; c.fillRect(w.x, w.y, 0.9, w.h); c.fillRect(w.x + w.w - 0.9, w.y, 0.9, w.h); c.fillStyle = `rgba(${line},${0.6 + 0.4 * k})`; c.fillRect(w.x, w.y + w.h - 1.8, w.w, 1.8); }
+    else if (w.kind === 'floor') { const y = w.y + w.h, hh = Math.min(w.h, 8 + k * w.h * 0.62), gr = c.createLinearGradient(0, y - hh, 0, y); gr.addColorStop(0, `rgba(255,60,70,${a * 0.25})`); gr.addColorStop(1, `rgba(255,40,60,${a + 0.22})`); c.fillStyle = gr; c.fillRect(w.x, y - hh, w.w, hh); c.fillStyle = `rgba(${line},${0.6 + 0.4 * k})`; c.fillRect(w.x, y - 1.8, w.w, 1.8); }
+    c.restore();
   }
 
   // ---------- プレイヤー ----------
