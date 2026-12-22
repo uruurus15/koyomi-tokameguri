@@ -12,7 +12,7 @@ const E = (n, a) => ({ inochi: n, chikara: n, ashi: n, ki: n, a: Object.fromEntr
 const GIVE = {}; for (const p in PLACES) for (const S of PLACES[p].stages) if (S.give) GIVE[S.give] = S.need;
 const close = need => { const o = new Set(); const go = a => { if (o.has(a)) return; o.add(a); GIVE[a].forEach(go); }; need.forEach(go); return [...o].join(' '); };
 const cases = []; PLACES[place].stages.forEach((S, i) => { const need = close([...S.need, ...PLACES[place].stages.slice(0, i).map(q => q.give).filter(Boolean)]); cases.push([`段${i + 1} 関門だけ`, { stage: i, eff: E(0, need) }], [`段${i + 1} ふつう`, { stage: i, eff: E(i + 1, need + ' musubi' + (i ? ' dash' : '')) }], [`段${i + 1} 全部`, { stage: i, eff: E(5, all) }]); });
-if (place === 'kairou') cases.push(['奥の院 術だけ', { final: true, eff: E(0, all) }], ['奥の院 実4', { final: true, eff: E(4, all) }], ['奥の院 実7', { final: true, eff: E(7, all) }]);
+if (place === 'kairou') cases.push(['奥の院 術だけ', { final: true, eff: E(0, all) }], ['奥の院 実4', { final: true, eff: E(4, all) }], ['奥の院 実7', { final: true, eff: E(7, all) }], ['奥の院 実6', { final: true, eff: E(6, all) }], ['奥の院 術だけ 加護2', { final: true, aid: 2, eff: E(0, all) }], ['奥の院 術だけ 加護4', { final: true, aid: 4, eff: E(0, all) }]);
 
 if (JOB) {
   const mod = await import(`../src/games/${place}/mode.js`), { makeBot } = await import(`./bots/${place}.js`), [ci, a, b] = JOB.split(':').map(Number), cfg = cases[ci][1], out = [];
@@ -21,7 +21,7 @@ if (JOB) {
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; if (M.refresh) M.refresh(eff); }, choose(o) { pend.push(o); } };
     M = mod.create(fakeCtx(), { ...cfg, eff, seed: 100 + i * 77, have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1 }, host); const bot = makeBot(r, M); let f = 0;
     while (!M.over && f < 60 * 60 * 10) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (f % 600 === 0) { M.hud(); M.keys(); void M.hint; } if (f % 97 === 0 && i === a) M.draw(); }
-    out.push({ w: M.over === 'win' ? 1 : 0, to: M.over ? 0 : 1, f, fr: [...got], rest: M.bossRest, at: M.over === 'win' ? '' : M.over ? (M.where ? M.where() : '?') : '時間切れ' });
+    out.push({ w: M.over === 'win' ? 1 : 0, to: M.over ? 0 : 1, f, fr: [...got], rest: M.bossRest, at: M.over === 'win' ? '' : M.over ? (M.where ? M.where() : '?') : '時間切れ ' + (M.s && M.s.p ? `x${M.s.p.x | 0} y${M.s.p.y | 0} ${M.s.arena ? '主の間' : ''}` : '') });
   }
   console.log(JSON.stringify(out)); process.exit(0);
 }

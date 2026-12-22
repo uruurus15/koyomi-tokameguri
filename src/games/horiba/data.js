@@ -15,7 +15,7 @@ export const TREASURES = [{ name: '石の渦貝', xp: 40 }, { name: '古い銭�
 
 export const STAGES = [
   { h: 97, surf: 5, d0: 0, dk: 1.05, limit: 285, bell: '小鐘', shell: 700, worm: { sp: 2.5, dmg: 9, wait: 92, tell: 58 }, hard: false },
-  { h: 118, surf: 0, d0: 88, dk: 0.95, limit: 315, bell: '眠り鐘', shell: 1200, worm: { sp: 3.1, dmg: 12, wait: 68, tell: 46 }, hard: true },
+  { h: 118, surf: 0, d0: 88, dk: 0.95, limit: 315, bell: '眠り鐘', shell: 1200, worm: { sp: 3, dmg: 10, wait: 78, tell: 50 }, hard: true },
 ];
 let ST = STAGES[0];
 export function setWorld(i) { ST = STAGES[i]; H = ST.h; SURF = ST.surf; return ST; }

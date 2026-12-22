@@ -12,10 +12,12 @@ const held = new Set(), tapped = new Set(), listeners = [];
 let mouseBits = 0, mouseTap = 0, touchBits = 0, touchTap = 0, padPrev = 0, padAim = null, mouseOn = false, usePad = false;
 export const mouse = { x: 240, y: 135, seen: false };
 export const digits = []; // このコマに押された数字
+export const taps = []; let tapQ = []; // このコマに画面を押した所（マウスも指も）
 export const onKey = fn => listeners.push(fn);
 const emit = (c, e) => { for (const f of listeners) f(c, e); };
 export const usingPad = () => usePad;
-export const keyName = k => (usePad ? PADNAME : KEYNAME)[k] || k;
+let touchNames = null; export const setTouchNames = m => { touchNames = m; }; // 指で遊ぶときは、画面のボタンの字で呼ぶ
+export const keyName = k => (usePad ? PADNAME : touchNames || KEYNAME)[k] || k;
 
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -33,7 +35,7 @@ window.addEventListener('blur', () => { held.clear(); mouseBits = 0; touchBits =
 export function bindPointer(canvas, VW, VH) {
   const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * VW, (e.clientY - r.top) / r.height * VH]; };
   canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const [x, y] = pos(e); if (mouse.seen && Math.hypot(x - mouse.x, y - mouse.y) > 2) mouseOn = true; mouse.x = x; mouse.y = y; mouse.seen = true; });
-  canvas.addEventListener('pointerdown', e => { const [x, y] = pos(e); mouse.x = x; mouse.y = y; mouse.seen = true; if (e.pointerType !== 'touch') { mouseOn = true; usePad = false; const b = e.button === 2 ? B.B : B.A; mouseBits |= b; mouseTap |= b; } emit('Mouse' + e.button, e); });
+  canvas.addEventListener('pointerdown', e => { const [x, y] = pos(e); mouse.x = x; mouse.y = y; mouse.seen = true; tapQ.push([x, y]); if (e.pointerType !== 'touch') { mouseOn = true; usePad = false; const b = e.button === 2 ? B.B : B.A; mouseBits |= b; mouseTap |= b; } emit('Mouse' + e.button, e); });
   window.addEventListener('pointerup', e => { if (e.pointerType === 'touch') return; mouseBits &= ~(e.button === 2 ? B.B : B.A); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -49,6 +51,7 @@ export function bindTouch(box) {
 }
 
 export function read(noMouse) { // 1コマに1度
+  taps.length = 0; taps.push(...tapQ); tapQ.length = 0;
   let b = 0; for (const c of held) b |= MAP[c] || 0; for (const c of tapped) b |= MAP[c] || 0; tapped.clear();
   b |= (noMouse ? 0 : mouseBits | mouseTap) | touchBits | touchTap; mouseTap = touchTap = 0;
   return b | pollPad();

@@ -780,10 +780,12 @@ function lead(arena) {
   let last = 0; arena.forEach((row, y) => { if (open(row)) last = y; });
   return arena.map((row, y) => !open(row) ? '############' : y === last ? '#..P........' : '#...........');
 }
-// 炉の関門: 溶岩を広げて、空蹴りに疾駆を重ねないと渡れなくする（tests/reach.mjs で確かめる）
+// 炉の関門: 溶岩を広げて、空蹴りに疾駆を重ねないと渡れなくする（tests/pits.mjs で確かめる）
 { const D = LEVELS[2], put = (y, x, t) => { D.rows[y] = D.rows[y].slice(0, x) + t + D.rows[y].slice(x + t.length); };
   for (const y of [15, 16]) put(y, 138, '~'.repeat(11)); put(13, 138, '.'.repeat(11)); put(12, 147, '.'); }
 
+// 初めの坑道のくぼみ: 底が3段だと素の跳び（47）では出られない。1段あげる（tests/pits.mjs で確かめる）
+{ const R = LEVELS[0].rows; R[14] = R[14].slice(0, 81) + "###" + R[14].slice(84); }
 LEVELS[0].bossMul = 0.82;
 export const RUSH = [S1, S2, S3, S4, S5].map((S, i) => ({
   id: 'rush' + (i + 1), name: LEVELS[i].name, theme: LEVELS[i].theme, dark: Math.min(0.5, LEVELS[i].dark), boss: LEVELS[i].boss, par: 9999,

@@ -4,7 +4,7 @@ import { FUDA, STAGES, ENEMIES, TOWERS, TOWER_KEYS, upCost } from './data.js';
 import { createRenderer } from './render.js';
 import { fudaImg } from './icons.js';
 import { SFX } from './sfx.js';
-import { B, digits, mouse, mouseActive } from '../../core/input.js';
+import { B, digits, taps } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
@@ -13,6 +13,7 @@ const MAP = [[B.L, K.L], [B.R, K.R], [B.U, K.U], [B.D, K.D], [B.A, K.A], [B.B, K
 const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; return k; };
 
 export function create(ctx, cfg, host) {
+  let onBar = false; // 札を押した指やボタンを離すまで、斬らない
   setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have }), R = createRenderer(ctx, cfg.fruits); let shown = null;
   const NUM = '一二三四五六七八九十';
   function fx(e) {
@@ -28,7 +29,7 @@ export function create(ctx, cfg, host) {
   const calling = () => s.calm && s.wave < st.waves.length;
   const api = {
     s, place: 'niwa',
-    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = mouseActive() && bits & B.A ? R.slotAt(mouse.x, mouse.y) : 0, d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) bits &= ~B.A; step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
+    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = taps.reduce((a, [x, y]) => R.slotAt(x, y) || a, 0), d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) onBar = true; if (onBar) { if (bits & B.A) bits &= ~B.A; else onBar = false; } step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.niwa(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },
