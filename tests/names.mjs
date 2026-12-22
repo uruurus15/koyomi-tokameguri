@@ -1,0 +1,5 @@
+// node tests/names.mjs … 使っているのに読みこんでいない名前をさがす（ざっと）: 他のファイルの export 名が、import も宣言もなしに使われていないか
+import fs from 'fs'; import path from 'path'; const L = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') && L.push(path.join(d, e.name)); }; walk('src');
+let bad = 0; const X = new Set(), T = {}; for (const f of L) { const t = T[f] = fs.readFileSync(f, 'utf8'); for (const m of t.matchAll(/export (?:const|function|let) (\w+)/g)) X.add(m[1]); }
+for (const f of L) { const t = T[f].replace(/\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''"); for (const n of X) { if (n.length < 4 || !new RegExp(`(?<![.\\w$])${n}\\s*[(\\[.]`).test(t)) continue; if (!new RegExp(`(import[^;]*\\b${n}\\b[^;]*from)|((const|let|var|function|,|\\(|\\{)\\s*${n}\\b)|\\b${n}\\s*[=:](?!=)|\\b${n}\\s*=>`).test(t)) { bad++; console.log("NG", f, n); } } }
+console.log(bad ? `names NG ${bad}` : "names OK"); process.exitCode = bad ? 1 : 0;

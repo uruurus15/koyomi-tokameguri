@@ -2,11 +2,14 @@
 import { T, W, H, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL } from '../../src/games/horiba/data.js';
 import { digTime, playerRow, target, maxOil } from '../../src/games/horiba/sim.js';
 import { B } from '../../src/core/input.js';
+import { canDial } from '../../src/games/horiba/hidokei.js';
 import { cartNear } from '../../src/games/horiba/cart.js';
 const NOCART = typeof process !== 'undefined' && !!process.env.NOCART;
 const NOWEAK = typeof process !== 'undefined' && !!process.env.NOWEAK; // 光る割れ目をねらわない
 const NOFOOD = typeof process !== 'undefined' && !!process.env.NOFOOD; // 食材への寄り道をしない
+const DIAL = typeof process !== 'undefined' ? +(process.env.DIAL || 0) : 0; // 日時計を何度まで斬るか
 export function makeBot(rand, M) {
+  let dg0 = null, dgoal = null;
   let fd = null, cg = null, fg = null, fgN = 0; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
   const s = M.s, p = s.p;
   function route(goal) { // 目的地から逆向きに
@@ -25,7 +28,8 @@ export function makeBot(rand, M) {
   }
   function goal0() {
     const pr = playerRow(s), left = (s.limit - s.f) / 60; if (cg && (cg.used || cg.skip || --cg.n < 0)) cg = null; if (cg) { const d = Math.abs(cg.c - p.x / T) + Math.abs(cg.r - pr); if (!(cg.bd <= d)) { cg.bd = d; cg.bn = 0; } else if (++cg.bn > 480) { cg.skip = true; cg = null; } if (cg) return cg; } if (!NOCART && left > 60) for (const q of s.carts) if (!q.used && !q.skip && q.n === undefined && q.r > pr - 4 && q.r < pr + 12 && Math.abs(q.c - p.x / T) < 26) { cg = q; q.n = 1500; return q; } if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } if (fd && (s.sub[fd.r * W + fd.c] < 20 || fd.r < pr - 2 || --fd.n < 0)) fd = null; if (!fd && left > 80 && !NOFOOD) { let bd = 6.5; for (let r = pr - 1; r < pr + 6; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] >= 20 && !bad.has(r * W + c) && (s.basket[s.sub[r * W + c] === 20 ? 'daikon' : 'yamaimo'] || 0) < 5) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; fd = { c, r, n: 400 }; } } if (fd) bad.add(fd.r * W + fd.c); } if (fd) return fd; if (fg && !fg.got && !fg.skip && left > 70 && --fgN > 0) return fg; fg = null; for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && !s.suzu.some(b => !b.got && b.r < f.r - 3) && f.r > pr - 6 && f.r < pr + 14 && !f.skip) { fg = f; fgN = 1500; return f; }
-    const t = target(s); if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
+    const t = target(s); if (t && t.k === 'bell' && s.dial && DIAL && !s.boss) { const d = s.dial; if (d.t) { const L = d.L.filter(q => !q.got && s.g[q.i] !== AIR).sort((a, b) => Math.abs(a.c - p.x / T) + Math.abs(a.r - pr) - Math.abs(b.c - p.x / T) - Math.abs(b.r - pr)); if (L.length) { if (!dg0 || dg0.got) dg0 = L[0]; return dg0; } } else if (d.n < DIAL && canDial(s) && !(d.wait > 900)) { d.wait = (d.wait || 0) + 1; return dgoal || (dgoal = { c: d.c, r: d.r, dial: true }); } }
+    if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
   }
   return () => {
     let b = 0; const tap = k => { if (!(prevA & k)) b |= k; };
@@ -46,6 +50,7 @@ export function makeBot(rand, M) {
       prevA = b; return { b, aim: null }; }
     // 近くのコウモリ・ミミズを払う
     for (const m of [...s.mobs.filter(m => !m.dead), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }
+    if (DIAL && s.dial && !s.dial.t && s.dial.n < DIAL && s.bells === 3 && canDial(s) && Math.abs(p.x - s.dial.x) < 18 && Math.abs(p.y - s.dial.y + 12) < 18) { s.dial.wait = 0; if (p.atkCd <= 0) tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.drill) { prevA = b; return { b, aim: null }; }
     if (p.heat >= 45) tap(B.B);
     if (Math.hypot(p.x - lx, p.y - ly) < 1) stuck++; else { stuck = 0; lx = p.x; ly = p.y; }

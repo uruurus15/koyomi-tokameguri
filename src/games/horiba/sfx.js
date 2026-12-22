@@ -20,6 +20,7 @@ export const SFX = {
   upgrade: () => norm(mix(ring(mk(0.8), 784, BELL, 0.5, 0, 0.3), ring(mk(0.8), 988, BELL, 0.45, 0.07, 0.3), ring(mk(0.8), 1175, BELL, 0.4, 0.14, 0.35)), 0.34),
   no: () => norm(ring(mk(0.15), 300, WOOD, 1, 0, 0.05), 0.28),
   zen: () => norm(mix(env(bp(noise(mk(0.7), 61), 420, 0.8), 0.02, 0.6, 1.5), sine(mk(0.7), 98, 0.6, 0, 0.3), ring(mk(0.7), 1175, BELL, 0.25, 0, 0.3), ring(mk(0.7), 1568, BELL, 0.22, 0.08, 0.3)), 0.4), // ドリル全開: うなりと鈴
+  hidokei: () => norm(mix(...[0, 1, 2, 3, 4, 5].map(i => ring(mk(1.8), 330 - i * 18, WOOD, 0.5, i * 0.07, 0.08)), ring(mk(1.8), 196, BELL, 0.6, 0.42, 0.9), ring(mk(1.8), 587, GLASS, 0.3, 0.5, 0.7)), 0.34), // 日時計: 歯車がすべって、低い鐘
   rare: () => norm(mix(ring(mk(1.2), 2093, GLASS, 0.5, 0, 0.35), ring(mk(1.2), 2637, GLASS, 0.4, 0.06, 0.35), ring(mk(1.2), 3136, GLASS, 0.3, 0.12, 0.4)), 0.26),
   win: () => norm(mix(ring(mk(3), 262, BELL, 0.7, 0, 1.4), ring(mk(3), 523, BELL, 0.5, 0.4, 1), ring(mk(3), 659, BELL, 0.5, 0.55, 1), ring(mk(3), 784, BELL, 0.5, 0.7, 1.1)), 0.5),
   low: () => norm(mix(ring(mk(0.4), 880, WOOD, 0.7, 0, 0.06), ring(mk(0.4), 880, WOOD, 0.7, 0.18, 0.06)), 0.26),

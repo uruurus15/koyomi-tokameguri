@@ -15,6 +15,8 @@ import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { createBuried } from './buried.js';
 import { hallBack, drawWeak } from './bellhall.js';
+import { drawDial, shineDial } from './hidokeiview.js';
+import { canDial } from './hidokei.js';
 import { cartBack, cartFront, rails, fireRails, parked } from './cartview.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -45,6 +47,10 @@ export function createRenderer(g) {
       case 'got': for (let i = 0; i < e.n + 2; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random(), life: 44, max: 44, col: e.col, grav: 0, k: 'gem', r: 1.5 + Math.random() * 0.7, a: Math.random() * 6 }); if (e.name) { say(e.x, e.y - 8, e.name, '#ffe9a0', true); ringAt(e.x, e.y, '#ffe080'); } break;
       case 'oil': if (e.add) say(e.x, e.y - 8, `油 +${e.add}`, '#ffcf70'); P(e.x, e.y, 12, '#ffb648', 1.6, 34, 0.02, 'g'); break;
       case 'polish': say(p.x, p.y - 18, e.name, e.col, true); ringAt(p.x, p.y, e.col, 34, 2.4); ringAt(p.x, p.y, '#ffffff', 22, 1.6); P(p.x, p.y, 22, e.col, 2.4, 40, -0.02, 'g'); break;
+      case 'dial': for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i % 2 ? '#ffe0a0' : '#ff9a40', 30 + i * 12, 2 + i * 0.6); for (const [x, y] of e.L) { ringAt(x, y, '#ffd070', 34, 0.7); P(x, y, 8, '#ffc060', 1.4, 36, 0, 'g'); } flash = 12; flashC = '#ff9040'; break;
+      case 'dialGot': say(e.x, e.y - 12, `夕映え ${e.n}/${e.of}`, '#ffe0a0', false); P(e.x, e.y, 16, '#ffc060', 2, 40, 0, 'g'); ringAt(e.x, e.y, '#ffd070', 24, 1.3); break;
+      case 'dialAll': say(e.x, e.y - 30, `掘りつくした！ 大根 +${e.n}`, '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 28 + i * 12, 1.8 + i * 0.5); P(e.x, e.y, 30, '#ffe28a', 2.6, 50, 0, 'g'); break;
+      case 'dialGone': P(e.x, e.y, 8, '#8a5a40', 0.8, 26, 0, 'g'); break;
       case 'suzu': say(e.x, e.y - 14, ['一の鈴', '二の鈴', '三の鈴'][e.n - 1], '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 1.6 + i * 0.5); P(e.x, e.y, 26, '#ffe28a', 2.4, 46, 0, 'g'); flash = 9; flashC = '#ffe6a0'; if (e.n === 3) shake(7); break;
       case 'food': P(e.x, e.y, e.rare ? 26 : 9, e.rare ? '#ffe28a' : '#fff0c0', e.rare ? 2.6 : 1.5, 34, 0, 'g'); if (e.rare) ringAt(e.x, e.y, '#ffe9a0', 34, 2.4); break;
       case 'fruit': ringAt(e.x, e.y, '#ffffff', 34, 2.4); P(e.x, e.y, 26, '#fff0c0', 2.6, 44, 0, 'g'); flash = 8; flashC = '#fff6d8'; break;
@@ -130,7 +136,7 @@ export function createRenderer(g) {
       if (v === SEAL && f % 60 < 40) add(() => glow(g, x + 8, y + 8, 13, '#ffb040', 0.24 * Math.sin(f % 60 / 40 * 3.14)));
     }
     // 小部屋
-    if (s.camp) camp(s, ox, oy, f);
+    if (s.camp) camp(s, ox, oy, f); if (s.dial && vis(s.dial.x - ox, s.dial.y - oy, 60)) drawDial(g, s.dial, s.dial.x - ox, s.dial.y - oy, f, clamp01(s.f / s.limit), canDial(s));
     { const d = s.spring, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 40, y, 90)) drawSpring(g, x, y, f); } { const d = s.depot, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 56, y, 110)) drawDepot(g, x, y, f); }
     for (const b of s.suzu) { const x = b.c * T + 8 - ox, y = (b.r + 1) * T - oy; if (vis(x, y, 60)) suzuShrine(x, y, b.got, f + b.c * 7); }
     if (s.pond) { const d = s.pond, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 24, y, 70)) { rr(g, x + 1, y - 7, T * 3 - 2, 8, 2); const w = g.createLinearGradient(0, y - 7, 0, y + 1); w.addColorStop(0, '#7ae0e0'); w.addColorStop(1, '#1c5a7a'); g.fillStyle = w; g.fill(); glow(g, x + 24, y - 6, 30, '#8af0e0', 0.35); for (let i = 0; i < 3; i++) { oval(g, x + 8 + i * 16, y - 6.6, 5 + Math.sin(f * 0.04 + i), 1.1); stroke(g, 'rgba(230,255,250,0.7)', 0.5); }
@@ -157,7 +163,7 @@ export function createRenderer(g) {
     light(s, p, ox, oy, rs, r1, c0, c1, f);
     for (const q of slashes) { const k = q.t / 12, x = q.x - ox + q.d * 6, y = q.y - oy - 1; g.save(); g.translate(x, y); g.scale(q.d, 1); g.globalAlpha = 1 - k; g.globalCompositeOperation = 'lighter'; const a0 = -1.7 + k * 1.5, a1 = a0 + 1.7; g.beginPath(); g.arc(0, 0, 14 + k * 3, a0, a1); g.arc(-3.5, 0, 12.5 + k * 3, a1, a0, true); g.closePath(); g.fillStyle = '#bfeaff'; g.fill(); g.beginPath(); g.arc(0, 0, 14.5 + k * 3, a0 + 0.3, a1); stroke(g, '#ffffff', 0.9); g.restore(); }
     for (const q of floats) { const z = q.age < 6 ? 0.5 + q.age * 0.12 : q.age < 11 ? 1.22 - (q.age - 6) * 0.044 : 1; g.save(); g.globalAlpha = Math.min(1, q.life / 18); g.translate(Math.max(30, Math.min(VW - 30, q.x - ox)), q.y - oy); g.scale(z, z); label(q.text, 0, 0, q.big ? 7.6 : 5.8, q.col); g.restore(); }
-    arrow(s, p, ox, oy, f);
+    if (s.dial && !s.fest) shineDial(g, s.dial, ox, oy, f, canDial(s)); arrow(s, p, ox, oy, f);
     if (flash > 0) add(() => { g.globalAlpha = flash / 40; g.fillStyle = flashC; g.fillRect(0, 0, VW, VH); });
     if (p.hurt > 0 || s.dry) { const a = s.dry ? 0.34 + 0.14 * Math.sin(f * 0.1) : Math.min(1, p.hurt / 20) * 0.55, q = g.createRadialGradient(VW / 2, VH / 2, VH * 0.36, VW / 2, VH / 2, VH * 0.98); q.addColorStop(0, 'rgba(160,10,20,0)'); q.addColorStop(1, `rgba(${s.dry ? '30,6,40' : '190,14,24'},${a})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
   }
@@ -198,6 +204,7 @@ export function createRenderer(g) {
     { const d = s.spring; hole(d.c0 * T + 40 - ox, d.r * T - oy, 70, 0.85); } { const d = s.depot, x = d.c0 * T + 56 - ox, y = d.r * T - 6 - oy; hole(x, y, 90, 0.98); warm.push([x, y, 80, '#ffa040', 0.18]); } if (s.camp) { const x = (s.camp.c0 + s.camp.w / 2) * T - ox, y = s.camp.r * T - oy; hole(x, y, 110, 0.9); warm.push([x, y, 90, '#ffa040', 0.16]); }
     for (const q of s.carts) if (!q.used) { const x = (q.c0 + 2) * T - ox, y = q.r * T - oy; hole(x, y, 48, 0.85); warm.push([x, y, 34, '#ffb050', 0.18]); } if (p.cart) hole(lx + p.face * 50, ly, 80, 0.8);
     for (const v of s.caves) if (v.found) { const x = (v.c0 + v.w / 2) * T - ox, y = (v.r0 + 1.4) * T - oy; hole(x, y, v.done ? 104 : 74, v.done ? 0.95 : 0.62); }
+    if (s.dial) { hole(s.dial.x - ox, s.dial.y - 20 - oy, 62, 0.9); if (s.dial.t) for (const q of s.dial.L) if (!q.got) hole(q.c * T + 8 - ox, q.r * T + 8 - oy, 34, 0.95); }
     if (s.pond) hole((s.pond.c + 0.5) * T - ox, s.pond.r * T - oy, 40, 0.8);
     for (const b of s.suzu) if (!b.got) { hole(b.c * T + 8 - ox, b.r * T - oy, 46, 0.95); warm.push([b.c * T + 8 - ox, b.r * T - 4 - oy, 34, '#ffd45a', 0.3]); } for (const b of s.fruits) if (!b.got) hole(b.c * T + 8 - ox, b.r * T + 2 - oy, 30, 0.9);
     if (s.boss || s.fest || s.over === 'win') { const q = s.hall; hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.95); hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.6); }

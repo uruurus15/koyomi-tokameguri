@@ -6,6 +6,7 @@ import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, H
 import { bag } from '../../foods.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
+import { placeDial, canDial, turnDial, dialDug, dialStep } from './hidokei.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
@@ -57,7 +58,7 @@ function genWorld(s) {
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
   if (s.ura) windHoles(s, g, sub, q, keep, at);
-  buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep);
+  buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep); placeDial(s, g, sub, q, keep);
   s.g = g; s.sub = sub; s.mobs = spawnMobs(s); s.worms = spawnWorms(s);
 }
 // 風穴（裏の地層だけ）: 二ます幅の縦穴。中では油を使わずに昇れて、油もすこし戻る。くじは geodeHash で引き、rnd は使わない
@@ -126,7 +127,7 @@ export function step(s, inp) {
   if (s.f >= s.limit) { s.over = 'dusk'; snd(s, 'rescue'); return; }
   for (const t of [90, 30]) if (s.limit - s.f === t * 60) { msg(s, t === 90 ? '日が傾いてきた。日暮れまで あと1分半' : 'まもなく日が暮れる。あと30秒'); snd(s, 'low'); }
   p.oil = Math.max(0, p.oil - 0.007); if (p.oil <= 0) { if (!s.dry) { s.dry = true; msg(s, '油が切れた。暗やみで体力が減っていく'); snd(s, 'low'); } if (s.f % 60 === 0) hurt(s, 1, '暗やみ', true); } else s.dry = false;
-  rooms(s);
+  rooms(s); dialStep(s, ACT);
   if (P & K.E && s.musubi > 0 && p.hp < p.maxHp) { s.musubi--; p.eat = 34; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.45); snd(s, 'repair'); fx(s, 'eat', { x: p.x, y: p.y }); }
   if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; s.zens = (s.zens || 0) + 1; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
   if (P & K.F && !p.cart) throwBomb(s, inp);
@@ -319,7 +320,7 @@ function updatePops(s) {
 export function breakTile(s, c, r, pop) {
   const i = r * W + c, v = s.g[i], k = s.sub[i], x = c * T + 8, y = r * T + 8, p = s.p; s.g[i] = AIR; s.sub[i] = 0; s.dug++; loosen(s, c, r - 1); fx(s, 'break', { c, r, v, k });
   if (v === DIRT && k === OIL_K) { const a = Math.min(30, maxOil(s) - p.oil); p.oil += a; fx(s, 'oil', { x, y, add: Math.round(a) }); snd(s, 'fuelup'); }
-  if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); }
+  if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); dialDug(s, i, { ...ACT, bag: (id, n) => bag(s, FOOD_SUB[id], n, x, y) }); }
   if (v === ORE) {
     if (s.fest) s.fest.n++; s.fx.push({ t: 'snd', n: 'ore', r: pop ? 1 + pop.n * 0.09 : 1 }); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y); popNext(s, c, r, k, pop || { n: 1, wait: 0 });
     if (!pop && rnd(s) < VEIN_P) { const tiles = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) + Math.abs(b) > 2 || (!a && !b)) continue; const cc = c + a, rr = r + b; if (cc < 0 || cc >= W || rr <= SURF || rr >= H) continue; const j = rr * W + cc; if (s.g[j] === DIRT && rnd(s) < 0.65) { s.g[j] = ORE; s.sub[j] = k; tiles.push([cc, rr]); } } if (tiles.length >= 2) { fx(s, 'vein', { x, y, tiles, col: ORES[k].color, name: ORES[k].name, n: tiles.length }); snd(s, 'rare'); } }
@@ -336,6 +337,7 @@ function rooms(s) {
   { const d = s.pond; if (d && !d.got) { if (near(d.c, d.r, 26) && s.g[playerRow(s) * W + Math.floor(p.x / T)] === AIR && Math.abs(p.x - (d.c * T + 8)) < 20 && playerRow(s) >= d.r - 1 && playerRow(s) <= d.r) { d.got = true; bag(s, 'renkon', 1, d.c * T + 8, d.r * T + 4); snd(s, 'treasure'); msg(s, '岩の奥の水の部屋で、黄金れんこんを引きぬいた'); } else if (!d.seen && near(d.c, d.r, 72)) { d.seen = true; msg(s, '岩の向こうから、水のにおいがする'); snd(s, 'rare'); } } }
   const inn = (d, y0) => p.x > d.c0 * T && p.x < (d.c0 + d.w) * T && playerRow(s) <= d.r && playerRow(s) > d.r - y0;
   p.soak = inn(s.spring, 1); if (p.soak) { if (!s.springSeen) { s.springSeen = true; msg(s, '地の底の湯だ。つかると体力が戻る'); snd(s, 'rare'); } if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.0016); if (s.f % 40 === 0) fx(s, 'soak', { x: p.x, y: p.y }); } }
+  { const d = s.dial; if (d && !d.seen && Math.hypot(p.x - d.x, p.y - d.y) < 92 && !s.boss) { d.seen = true; msg(s, '石の日時計がある。斬ると日暮れが近づくかわりに、まわりの土へ夕映えの食材が散る'); snd(s, 'rare'); } }
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
   if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
   if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
@@ -348,6 +350,7 @@ export function target(s) { const b = s.suzu.find(q => !q.got); if (b) return { 
 function slash(s) {
   const p = s.p; p.atk = 14; p.atkCd = 20; snd(s, 'slash'); fx(s, 'slash', { x: p.x, y: p.y, d: p.face });
   for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - p.x - p.face * 9, m.y - p.y) < 20) batDie(s, m);
+  { const d = s.dial; if (d && !d.t && !s.boss && Math.abs(p.x + p.face * 6 - d.x) < 24 && Math.abs(p.y - d.y + 12) < 20) { if (canDial(s)) turnDial(s, ACT); else if (d.n < 3) { msg(s, 'もう日が残っていない。日時計は動かない'); snd(s, 'no'); } } }
   for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
   const b = s.boss; if (b && b.lord === 'mukade') slashMukade(s, ACT); else if (b && b.lord === 'yado') slashYado(s, ACT); else if (b && b.lord === 'komori') slashKomori(s, ACT); else if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
@@ -386,7 +389,7 @@ function shellHit(s, d, big) {
   if (b < a && b > 0) { const q = s.hall, pc = Math.floor(s.p.x / T); for (let i = 0; i < (s.st.hard ? 4 : 3); i++) { const c = i === 0 ? pc : q.c0 + Math.floor(rnd(s) * (q.c1 - q.c0 + 1)); s.falls.push({ c, r: q.r0, t: -i * 14, y: q.r0 * T, vy: 0, fall: false, free: true }); } snd(s, 'creak'); }
   if (s.shell <= 0) { if (s.noFest) s.over = 'win'; else startFest(s); s.g.fill(AIR, 0, 0); for (let r = s.coreAt.r - 1; r <= s.coreAt.r; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; snd(s, 'win'); fx(s, 'win', {}); }
 }
-const ACT = { hurt: (...a) => hurt(...a), snd: (...a) => snd(...a), fx: (...a) => fx(...a), rnd: s => rnd(s), shellHit };
+const ACT = { msg: (...a) => msg(...a), hurt: (...a) => hurt(...a), snd: (...a) => snd(...a), fx: (...a) => fx(...a), rnd: s => rnd(s), shellHit };
 function updateBoss(s) {
   const b = s.boss, p = s.p, w = s.st.worm, q = s.hall, L = q.c0 * T, R = (q.c1 + 1) * T, F = (q.r1 + 1) * T, C = q.r0 * T, k = 1 + 0.25 * (1 - s.shell / s.shellMax);
   stepWeak(s); if (b.lord === 'mukade') { stepMukade(s, ACT); return; } if (b.lord === 'yado') { stepYado(s, ACT); return; } if (b.lord === 'komori') { stepKomori(s, ACT); return; } b.t--;
