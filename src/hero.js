@@ -23,7 +23,7 @@ export const feelBy = (T, k) => { const q = T[k]; if (q) feel(q[0], q[1]); };
 // ---------- 揺れるもの ----------
 const chain = (n, seg) => Array.from({ length: n }, (_, i) => ({ x: 0, y: (i + 1) * seg, vx: 0, vy: 0 }));
 export function newHero() {
-  return { f: null, x: 0, y: 0, tail: chain(6, 3), rib: [chain(3, 2), chain(3, 2)], pap: chain(3, 2), lock: [{ x: 0, v: 0 }, { x: 0, v: 0 }], sl: { x: 0, y: 0, vx: 0, vy: 0 }, aho: { x: 0, v: 0 }, ph: 0, cx: 1, sy: 0.4, lean: 0, sq: 1, blink: 80, ear: 0, gx: 0, gy: 0, hd: 0, idle: 0, act: 0, actT: 0, actN: 0, pk: '', pt: 0, tip: null, cv: null, gh: null, ghf: -1, df: -99, key: '', gl: [], fid: 0, fm: '', ft: 0 };
+  return { f: null, x: 0, y: 0, tail: chain(6, 3), rib: [chain(3, 2), chain(3, 2)], pap: chain(3, 2), lock: [{ x: 0, v: 0 }, { x: 0, v: 0 }], sl: { x: 0, y: 0, vx: 0, vy: 0 }, aho: { x: 0, v: 0 }, ph: 0, cx: 1, sy: 0.4, lean: 0, sq: 1, blink: 80, ear: 0, gx: 0, gy: 0, hd: 0, tk: 0, idle: 0, act: 0, actT: 0, actN: 0, pk: '', pt: 0, tip: null, cv: null, gh: null, ghf: -1, df: -99, key: '', gl: [], fid: 0, fm: '', ft: 0 };
 }
 
 // しっぽの曲がり（節ごとに足す仰角）: 横向き / 正面 / うしろ姿
@@ -41,7 +41,7 @@ function tick(H, o, dx, dy, f) {
   const back = -(sign(cx) || 1) * max(0.25, side), wag = o.happy || (H.ft > 0 && (H.fm === 'joy' || H.fm === 'happy')) || H.act === 3 || (H.act === 1 && H.actT < 84) ? sin(f * 0.34) * 0.5 : sin(f * 0.055) * 0.16 + (o.run ? sin(H.ph) * 0.12 : 0);
   let px = 0, py = 0, pa = 0, e = o.air ? max(-0.5, min(0.7, dy * 0.13)) : 0; const bk = H.sy < -0.5, tq = (bk && side < 0.35 ? 1 : back) < 0 ? -1 : 1;
   for (let i = 0; i < 6; i++) {
-    const n = H.tail[i]; n.x -= dx * S * 0.62; n.y -= dy * S * 0.62;
+    const n = H.tail[i]; n.x -= dx * S * 0.62; n.y -= dy * S * (dy < 0 ? 0.4 : 0.55);
     e += bk ? TB[i] : TS[i] * side + TF[i] * (1 - side); const an = e + wag * (0.3 + i * 0.26), L = 3.1, tx = px + tq * cos(an) * L, ty = py - sin(an) * L;
     n.vx = (n.vx + (tx - n.x) * (0.3 - i * 0.028)) * 0.66; n.vy = (n.vy + (ty - n.y) * (0.3 - i * 0.028)) * 0.66; n.x += n.vx; n.y += n.vy;
     let g = atan2(n.y - py, n.x - px); const ref = i ? pa : atan2(-sin(an), tq * cos(an)), df = atan2(sin(g - ref), cos(g - ref)), lim = i ? 0.56 : 1.5; if (abs(df) > lim) { g = ref + sign(df) * lim; n.vx *= 0.5; n.vy *= 0.5; }
@@ -59,7 +59,7 @@ function tick(H, o, dx, dy, f) {
   if (o.pose !== H.pk) { H.pk = o.pose; H.pt = 0; } else H.pt++;
   const calm = !o.pose && !o.run && !o.air && !o.mood && !o.happy && !o.low && !H.ft && sp < 0.05 && H.sy > -0.5;
   if (!calm) { H.idle = 0; H.act = 0; } else { H.idle++; if (H.act) { if (--H.actT <= 0) H.act = 0; } else if (H.idle >= 170 && (H.idle - 170) % 230 === 0) { H.act = [1, 3, 2, 1, 4][H.actN++ % 5]; H.actT = [0, 110, 120, 60, 100][H.act]; if (H.act === 3) H.ear = 40; } }
-  const u = H.act ? H.actT : 0, hd = H.act === 1 ? (u > 14 ? 1 : 0) : H.act === 2 ? (u > 70 ? 0.8 : u > 24 ? 0.1 : 0) : 0; H.hd += (hd - H.hd) * 0.16;
+  const u = H.act ? H.actT : 0, hd = H.act === 1 ? (u > 14 ? 1 : 0) : H.act === 2 ? (u > 70 ? 0.8 : u > 24 ? 0.1 : 0) : 0; H.hd += (hd - H.hd) * 0.16; H.tk += ((o.talk ? 1 : 0) - H.tk) * 0.14;
   let gx = 0, gy = 0; if (H.act === 2) gx = u > 84 ? -1.1 * sign(cx || 1) : u > 24 ? 1.1 * sign(cx || 1) : 0; else if (o.aim !== undefined && o.pose) { gx = cos(o.aim) * 0.7; gy = sin(o.aim) * 0.8; } else if (o.air) gy = max(-0.8, min(0.9, (o.vy || 0) * 0.2)); H.gx += (gx - H.gx) * 0.22; H.gy += (gy - H.gy) * 0.22;
   if (--H.blink < 0) H.blink = (f * 31) % 5 === 0 && H.idle > 60 ? 15 : 90 + ((f * 7919) % 160); if (H.ear > 0) H.ear--; else if ((f * 31) % 257 === 0) H.ear = 14;
 }
@@ -163,14 +163,15 @@ function drawLock(a, U, L, D, s0, s1) { // 横の髪: 上の束、赤い紐、�
 }
 // 頭のうしろの大きな蝶結び
 function drawBow(a, H, d, x, y, sx, D) {
-  for (const q of [0, 1]) { const R = H.rib[q].map(n => [n.x * d, n.y]), z = q ? 1 : -1; a.beginPath(); a.moveTo(x + z * 0.3, y); a.quadraticCurveTo(x + R[0][0] + z * 0.6, y + R[0][1], x + R[1][0] + z * 0.7, y + R[1][1]); a.lineTo(x + R[2][0] + z * 1.3, y + R[2][1] + 0.5); a.lineTo(x + R[2][0] + z * 0.4 - 0.1, y + R[2][1] - 0.3); a.lineTo(x + R[2][0] - z * 0.5, y + R[2][1] + 0.9); a.lineTo(x + R[1][0] - z * 0.9, y + R[1][1]); a.quadraticCurveTo(x + R[0][0] - z * 0.6, y + R[0][1], x - z * 0.3, y); a.closePath(); fill(a, grad(a, x, y, x, y + 6, 0, C.redD, 0.4, C.red, 1, C.redL)); line(a, C.lnRed, D ? 0.24 : 0.34); }
+  for (const q of [0, 1]) { const R = H.rib[q].map(n => [n.x * d, n.y]), z = q ? 1 : -1, u = R.map((n, i) => { const m = i ? R[i - 1] : [0, 0], l = hypot(n[0] - m[0], n[1] - m[1]) || 1; return [(n[0] - m[0]) / l, (n[1] - m[1]) / l]; }), P = (i, w, l = 0) => [x + R[i][0] + u[i][1] * w * z + u[i][0] * l, y + R[i][1] - u[i][0] * w * z + u[i][1] * l]; // w: 帯の幅の向き、l: 帯の流れる向き
+    a.beginPath(); a.moveTo(x + z * 0.3, y); a.quadraticCurveTo(...P(0, 0.6), ...P(1, 0.7)); a.lineTo(...P(2, 1.3, 0.5)); a.lineTo(...P(2, 0.4, -0.3)); a.lineTo(...P(2, -0.5, 0.9)); a.lineTo(...P(1, -0.9)); a.quadraticCurveTo(...P(0, -0.6), x - z * 0.3, y); a.closePath(); fill(a, grad(a, x, y, x, y + 6, 0, C.redD, 0.4, C.red, 1, C.redL)); line(a, C.lnRed, D ? 0.24 : 0.34); }
   for (const q of [-1, 1]) { const w = q * sx, S = [x, y, x + w * 0.9, y - 3.2, x + w * 3.4, y - 4, x + w * 4.5, y - 2.4, x + w * 5, y - 0.8, x + w * 4.8, y + 1.2, x + w * 3.9, y + 2.1, x + w * 2.6, y + 2.3, x + w * 1, y + 1, x, y]; bz(a, S); fill(a, grad(a, x, y - 3.5, x, y + 2.2, 0, C.redL, 0.4, C.red, 1, C.redD)); a.beginPath(); leaf(a, x + w * 0.5, y - 0.2, x + w * 2, y - 1.2, x + w * 3.3, y - 1.5, 0.5); leaf(a, x + w * 0.5, y + 0.2, x + w * 1.9, y + 0.5, x + w * 3, y + 0.8, 0.35); fill(a, 'rgba(110,10,36,0.5)'); if (D) { a.beginPath(); a.moveTo(x + w * 4.1, y - 2.2); a.quadraticCurveTo(x + w * 4.5, y - 0.4, x + w * 3.6, y + 1.5); line(a, 'rgba(255,214,110,0.85)', 0.2); } bz(a, S); line(a, C.lnRed, D ? 0.26 : 0.36); }
   bell(a, x, y, 1.15, D);
 }
 
 // ---------- 顔 ----------
 function eye(a, x, y, rx, ry, q, m, lx, ly, cl, D, d) { // q: +1 = 右の目。cl: 0 開 〜 1 閉
-  const sl = m === 'fierce' ? 0.36 : m === 'sad' || m === 'worry' ? -0.3 : 0, op = m === 'fierce' ? 0.86 : m === 'sad' ? 0.86 : m === 'wow' ? 1.12 : m === 'joy' ? 1 : 0.93, top = lerp(op, -0.66, cl), th = 1 - cl * 0.5;
+  const sl = m === 'fierce' ? 0.36 : m === 'sad' || m === 'worry' ? -0.3 : 0, op = m === 'fierce' ? 0.86 : m === 'sad' ? 0.86 : m === 'wow' ? (D > 1 ? 0.98 : 1.12) : m === 'joy' ? 1 : 0.93, top = lerp(op, -0.66, cl), th = 1 - cl * 0.5;
   const ix = x - q * rx * 0.95, iy = lerp(y - ry * (0.46 - sl * 0.75), y + ry * 0.2, cl), ox = x + q * rx * 1.04, oy = lerp(y - ry * (0.14 + sl * 0.7), y + ry * 0.16, cl), c1 = y - ry * (1.04 * top - sl * 0.5), c2 = y - ry * (1.2 * top + sl * 0.3);
   if (cl < 0.9) {
     const E = [ix, iy, ix + q * rx * 0.12, c1, x + q * rx * 0.56, c2, ox, oy, ox, y + ry * 0.58, x + q * rx * 0.62, y + ry, x, y + ry, x - q * rx * 0.62, y + ry, ix - q * rx * 0.05, y + ry * 0.5, ix, iy];
@@ -358,7 +359,7 @@ function figure(a, H, o, f, D, d, glows) {
   else if (pose === 'chop') { const c = abs(sin(f * 0.42)); hf = [t * 5 + (side ? 0 : 1.8), sh + 4.4 - c * 3.6 + sy]; hb = [t * 4.6 - (side ? 0 : 2.2), sh + 4.6 + sy]; sa = null; }
   else if (pose === 'dig') { const w = sin(f * 0.62), r1 = 4.4 + w * 2.4, r2 = 4.4 - w * 2.4; hf = [cos(aim) * r1 - sin(aim) * 1.9, sh + 3.2 + sin(aim) * r1 + cos(aim) * 1.9]; hb = [cos(aim) * r2 + sin(aim) * 1.9, sh + 3.2 + sin(aim) * r2 - cos(aim) * 1.9]; sa = null; }
   else if (pose === 'climb') { const c = floor(f / 9) % 2; hf = [4.8, sh - 1.4 + c * 2]; hb = [4.6, sh + 1.6 - c * 2]; sa = null; }
-  if (o.talk && !pose && !side && !back) { const z = sin(f * 0.09) * 0.3; hb = [-0.6 + t * 1.6, sh + 2.9 + z]; }
+  if (H.tk > 0.01 && !pose && !side && !back) { const z = sin(f * 0.09) * 0.3; hb = [lerp(hb[0], -0.6 + t * 1.6, H.tk), lerp(hb[1], sh + 2.9 + z, H.tk)]; } // 話すあいだは片手を胸に
   if (o.staff === false) sa = null; if (pose === 'up' && o.hop !== false) a.translate(0, -abs(sin(H.pt * 0.13)) * 2.6);
   const head = fn => { a.save(); a.translate(hx, hy); a.rotate((o.tilt || 0) * d + (run ? sin(ph * 2) * 0.02 : 0) + H.lean * d * -0.55); fn(); a.restore(); };
   const tail = () => drawTail(a, H, d, -t * 1.6, hip + 0.5, D);
@@ -368,7 +369,7 @@ function figure(a, H, o, f, D, d, glows) {
   if (!back) { tail(); head(() => { drawBackHair(a, H, d, t, D); if (t > 0.3) drawBow(a, H, d, lerp(-3, -7.4, t), 0.4, 0.62, D); }); }
   if (side || back) armBack(); if (back) armFront();
   // 足
-  const foot = q => { let x = q * 2 * (side ? 0.72 : 1), y = 0, r = 0; const p = ph + (q > 0 ? PI : 0); if (run) { if (side) { x += cos(p) * 4.3; y = -max(0, sin(p)) * 3.3; r = sin(p) > 0 ? 0.65 * -cos(p) : 0; } else { x += q * -0.25 * max(0, sin(p)); y = -max(0, sin(p)) * 2.9; } } if (o.air) { x += side ? (q > 0 ? 1.8 : -2) : q * 0.4; y = q > 0 ? -2.3 : -0.4; r = q > 0 ? -0.1 : 0.4; } if (pose === 'dash') { x = -(2.6 + (q > 0 ? 2.8 : 0)); y = q > 0 ? -0.8 : -2.2; r = 0.5; } if (pose === 'sit') { x = 3 + q; y = -0.4; } if ((pose === 'slash' || pose === 'cast') && !o.air && !run) { x += q * lerp(0.5, 1.3, t); r = q < 0 ? 0.12 : 0; } if (pose === 'float') { x = q * 1.7 - t * 0.6; y = q > 0 ? -1 : -0.2; r = 0.35 + sin(f * 0.13 + q) * 0.15; }
+  const foot = q => { let x = q * 2 * (side ? 0.72 : 1), y = 0, r = 0; const p = ph + (q > 0 ? PI : 0); if (run) { if (side) { x += cos(p) * 4.3; y = -max(0, sin(p)) * 3.3; r = sin(p) > 0 ? 0.65 * -cos(p) : 0; } else { x += q * -0.25 * max(0, sin(p)); y = -max(0, sin(p)) * 2.9; } } if (o.air) { x += side ? (q > 0 ? 1.8 : -2) : q * 0.3; y = side ? (q > 0 ? -2.3 : -0.4) : q > 0 ? -0.9 : 0; r = side ? (q > 0 ? -0.1 : 0.4) : q * -0.14; } if (pose === 'dash') { x = -(2.6 + (q > 0 ? 2.8 : 0)); y = q > 0 ? -0.8 : -2.2; r = 0.5; } if (pose === 'sit') { x = 3 + q; y = -0.4; } if ((pose === 'slash' || pose === 'cast') && !o.air && !run) { x += q * lerp(0.5, 1.3, t); r = q < 0 ? 0.12 : 0; } if (pose === 'float') { x = q * 1.7 - t * 0.6; y = q > 0 ? -1 : -0.2; r = 0.35 + sin(f * 0.13 + q) * 0.15; }
     a.beginPath(); a.moveTo(q * 1.6, hip + 2); a.lineTo(x, y - 2.4); line(a, C.lnSkin, 2.3); a.beginPath(); a.moveTo(q * 1.6, hip + 2); a.lineTo(x, y - 2.4); line(a, C.skinD, 1.8); drawFoot(a, x, y, back && !side ? 0 : t, r, D); };
   foot(-1); foot(1);
   // 袴

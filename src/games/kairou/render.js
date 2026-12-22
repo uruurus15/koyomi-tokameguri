@@ -146,7 +146,9 @@ export function createRenderer(ctx) {
     for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o) });
     for (const e of s.enemies) list.push({ y: e.y, f: () => drawEnemy(e, s) });
     list.push({ y: s.p.y, f: () => drawPlayer(s) });
-    if (s.frog) { const q = s.frog; shadow(ctx, q.x, q.y, 6, 2.2, 0.45); list.push({ y: q.y, f: () => drawFrog(ctx, q.x, q.y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
+    if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
+      const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
+      frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
     list.sort((a, b) => a.y - b.y);
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f();
@@ -289,7 +291,7 @@ export function createRenderer(ctx) {
     if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
   }
-  const X0 = v => snap(v);
+  const X0 = v => snap(v), frogAt = { x: 0, y: 0, side: -1 };
   function drawPlayer(s) {
     const p = s.p;
     if (p.mikiri > 0) { // 見切りのあいだ: 足もとに青白い光の輪と、のぼる光
