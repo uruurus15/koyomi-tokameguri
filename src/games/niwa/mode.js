@@ -15,13 +15,14 @@ const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; re
 
 export function create(ctx, cfg, host) {
   let bossId = '', bossSoon = false, onBar = false; // 札を押した指やボタンを離すまで、斬らない
-  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: levelOf('niwa', cfg.stage, cfg.tier) }), R = createRenderer(ctx, cfg.fruits); let shown = null;
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { endless: !!cfg.endless, eff: EFF.niwa(cfg.eff), seed: cfg.seed, have: cfg.have, lv: levelOf('niwa', cfg.stage, cfg.tier) }), R = createRenderer(ctx, cfg.fruits); let shown = null;
   const NUM = '一二三四五六七八九十';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { host.toast(e.text); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'rage' && s.boss) host.rage?.({ id: s.boss.id }); if (e.t === 'bossIn') { bossId = e.id; bossSoon = true; }
+    if (e.t === 'bossEnd') { host.slow(1); if (bossId) host.bossDown?.(bossId); }
     if (e.t === 'win') { host.slow(1.6); if (bossId) host.bossDown?.(bossId); }
     R.onFx(s, e);
   }
@@ -43,7 +44,7 @@ export function create(ctx, cfg, host) {
     where: () => `波${s.wave}/${st.waves.length}`,
     hud() {
       const full = s.kagura >= kaguraNeed(s), side = [{ t: `露 ${Math.floor(s.dew)}`, col: '#b8f0ff', px: 10 }, calling() ? { t: s.wave ? `次の波まで ${Math.ceil(s.cd / 60)}` : `虫が来るまで ${Math.ceil(s.cd / 60)}`, col: s.cd < 180 ? '#ffd0a0' : '#ffe9c0', px: 7 } : { t: `残り ${s.enemies.length + s.spawnQ.length}匹`, col: '#ffe9c0', px: 7 }];
-      return { hp: s.lives, max: s.maxLives, gauge: [s.kagura, kaguraNeed(s), full ? '#e8b0ff' : '#b890e8', '舞'], musubi: [s.musubi, s.eff.musubi], chips: [{ t: '火', col: s.fire ? '#7ac8ff' : '#5a4a58', n: s.fire }], side, happy: s.over === 'win', goal: `${st.name}　波 ${s.wave}/${st.waves.length}`, prog: s.wave / st.waves.length, boss: s.boss && !s.over ? { name: ENEMIES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.rage ? 2 : 1 } : null };
+      return { hp: s.lives, max: s.maxLives, gauge: [s.kagura, kaguraNeed(s), full ? '#e8b0ff' : '#b890e8', '舞'], musubi: [s.musubi, s.eff.musubi], chips: [{ t: '火', col: s.fire ? '#7ac8ff' : '#5a4a58', n: s.fire }], side, happy: s.over === 'win', goal: cfg.endless ? `終わらない夜　波 ${s.wave}` : `${st.name}　波 ${s.wave}/${st.waves.length}`, prog: s.wave / st.waves.length, boss: s.boss && !s.over ? { name: ENEMIES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.rage ? 2 : 1 } : null };
     },
     keys: () => { const q = s.spot, c = spotCost(s); return [{ k: 'A', t: '斬る' }, { k: 'B', t: q && q.t ? (!canGrow(s, q.t) ? '育ちきった' : q.t.lv === 3 ? `咲かせる ${c}` : `育てる ${c}`) : `${TOWERS[TOWER_KEYS[s.sel]].name} ${TOWERS[TOWER_KEYS[s.sel]].cost}`, off: !q || s.dew < c || (q.t && !canGrow(s, q.t)) }, { k: 'Q', t: '切りかえ' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: !s.fire }, { k: 'J', t: calling() ? '虫を呼ぶ' : '舞', off: !calling() && s.kagura < kaguraNeed(s) }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.lives >= s.maxLives }] : [])]; },
     report: () => (s.over === 'win' ? `守り ${s.lives}/${s.maxLives}　追い払った虫 ${s.kills}（うち自分で ${s.myKills}）` : `波 ${s.wave}/${st.waves.length}　追い払った虫 ${s.kills}`),

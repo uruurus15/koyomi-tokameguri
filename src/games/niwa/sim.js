@@ -1,5 +1,6 @@
 // sim.js — 庭守の庭の中身（60Hz 固定・画面に触らない）
 // こよみが庭を歩いて虫を斬り、足もとに番人を置き、そばで応援して社の灯を守る
+import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
 export { KAGURA };
@@ -21,10 +22,10 @@ export function posAt(path, d) {
   const g = path.seg[path.seg.length - 1]; return { x: g.b.x, y: g.b.y, ang: 0 };
 }
 
-export function newGame(stage, { eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
-  const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew };
+export function newGame(stage, { endless = false, eff, seed = 1, have = [], lv = { hp: 1, boss: 1, spd: 1, dew: 1 } }) {
+  const S0 = STAGES[stage], st = { ...S0, hp: S0.hp * lv.hp, bossK: S0.bossK * lv.boss, spd: S0.spd * lv.spd, dewK: S0.dewK * lv.dew }; if (endless) Object.assign(st, { waves: makeWaves(seed), grow: 0.17, gold: -1, pure: -1 });
   const s = {
-    stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
+    endless, stage, st, eff, f: 0, rs: (seed * 7919 + 13) & 0x7fffffff, lives: eff.lives, maxLives: eff.lives, dew: st.dew + eff.dew, wave: 0, cd: st.prep, calm: true, spawnQ: [], enemies: [], towers: [], stinks: [], shots: [], rolls: [], bolts: [], drops: [], fruits: [], fx: [], over: null,
     kills: 0, myKills: 0, leaks: 0, uid: 1, sel: 0, kagura: 0, rainT: 0, fire: 3, fireT: 0, musubi: eff.musubi, pend: null, lv: {}, nFuda: 0, have: [...have], boss: null, gotDew: 0, prev: 0, spot: null,
   };
   s.paths = st.paths.map(buildPath); s.grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0)); // 0 空き 1 道 2 飾り 3 番人
@@ -93,16 +94,16 @@ export function select(s, i) { if (i >= 0 && i < TOWER_KEYS.length && i !== s.se
 
 // ---------- 波 ----------
 function startWave(s) {
-  const w = s.wave, hm = s.st.hp * (1 + s.st.grow * w); let k = 0;
-  for (const [id, n, gap, delay, path] of s.st.waves[w]) for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? 1 : hm });
-  if (w === s.st.gold) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
-  s.wave++; s.calm = false; s.cd = 0; const boss = w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
+  const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
+  for (const [id, n, gap, delay, path] of s.st.waves[w]) for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm });
+  if (w === s.st.gold || (s.endless && w % 5 === 3)) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
+  s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
 }
 function endWave(s) {
   const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 14 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
   if (w === s.st.pure && !s.have[2]) { if (!s.leaks) { s.fruits.push({ x: s.goalP.x - 22, y: s.goalP.y, i: 2, t: 0 }); s.have[2] = true; msg(s, '一匹も通さなかった。社の灯から実がこぼれた'); } }
-  if (FUDA_AT.includes(w) && s.wave < s.st.waves.length) {
-    const pool = Object.keys(FUDA).filter(k => (s.lv[k] || 0) < FUDA[k].max && (k !== 'heal' || s.lives < s.maxLives)), cards = [];
+  if ((s.endless ? w % 2 === 1 : FUDA_AT.includes(w)) && s.wave < s.st.waves.length) {
+    const pool = Object.keys(FUDA).filter(k => (s.lv[k] || 0) < FUDA[k].max && (k !== 'heal' || s.lives < s.maxLives)), cards = []; if (!pool.length) return;
     while (cards.length < 3 && pool.length) cards.push(pool.splice(Math.floor(rnd(s) * pool.length), 1)[0]); s.pend = { cards };
   }
 }
@@ -144,7 +145,7 @@ function kill(s, e, by) {
   if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   const n = E.boss ? 10 : E.dew >= 14 ? 3 : 1; for (let i = 0; i < n; i++) s.drops.push({ x: e.x, y: e.y, vx: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), vy: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), t: 0, v: E.dew * (E.boss || E.bonusBug ? 1 : s.st.dewK) / n });
   if (E.boss) { // 親玉が倒れると残りの虫は逃げ散る
-    s.boss = null; for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
+    s.boss = null; if (s.endless) { fx(s, 'bossEnd', {}); msg(s, '親玉を追い払った。夜はまだ続く'); return; } for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
   }
 }
 function win(s) { takeFoods(s, true); s.over = 'win'; s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }

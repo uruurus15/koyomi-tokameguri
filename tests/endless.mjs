@@ -1,0 +1,9 @@
+// 終わらない夜がどこまで続くか: node tests/endless.mjs [回数] [実の数]
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+import { spawn } from 'child_process';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const N = +process.argv[2] || 7, fr = +(process.argv[3] || 7), JOB = process.argv[4];
+if (JOB) { const i = +JOB, mod = await import('../src/games/niwa/mode.js'), { makeBot } = await import('./bots/niwa.js'); let x = i * 7 + 5; const r = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }, pend = [], a = Object.fromEntries('musubi dash djump frog claw lamp'.split(' ').map(k => [k, 1]));
+  const M = mod.create(fakeCtx(), { stage: i % 2, eff: { inochi: fr, chikara: fr, ashi: fr, ki: fr, a }, seed: 100 + i * 77, have: [true, true, true], fruits: ['inochi', 'ki', 'ashi'], goal: '', tier: 'std', endless: true }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, choose(o) { pend.push(o); } }), bot = makeBot(r, M); let f = 0, most = 0;
+  while (!M.over && f < 60 * 60 * 40) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; most = Math.max(most, M.s.enemies.length); } console.log(JSON.stringify([i % 2, M.s.wave - 1, (f / 3600).toFixed(1), M.over || '時間切れ', M.s.kills, most])); process.exit(0); }
+const out = await Promise.all(Array.from({ length: N }, (_, i) => new Promise(d => { const p = spawn(process.execPath, [process.argv[1], N, fr, i]); let o = '', e = ''; p.stdout.on('data', q => o += q); p.stderr.on('data', q => e += q); p.on('close', c => { if (c) { console.log(e.slice(0, 600)); process.exitCode = 1; } d(o.trim()); }); }))); console.log('段, 越えた波, 分, 終わり, 虫, 同時の最大\n' + out.join('\n'));
