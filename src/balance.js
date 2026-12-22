@@ -5,7 +5,7 @@ export const COURSE = [['koudou', 0], ['kairou', 0], ['niwa', 0], ['shokudo', 0]
 
 export const LEVEL = {
   // hp 妖の体力 / hurt 受ける傷 / num 妖の数 / boss 主の体力 / alt もう一方の主の体力
-  kairou: [{ hp: 1, hurt: 0.85, num: 1, boss: 0.86, alt: 0.91 }, { hp: 1, hurt: 1.6, num: 1, boss: 1.1 }],
+  kairou: [{ hp: 1, hurt: 0.85, num: 1, boss: 0.86, alt: 0.91 }, { hp: 1, hurt: 1.7, num: 1, boss: 1.2 }],
   // boss 主の体力 / foe 敵の体力 / lives 倒れてよい回数 / heart ハートの落ちやすさ / hit 主の間で減るハートの数 / refill 倒れたとき主が取り戻す体力
   koudou: [{ boss: 0.55, foe: 1, lives: 3, heart: 0.7, hit: 1, refill: 0.25 }, { boss: 1.02, foe: 1.5, lives: 3, heart: 0.3, hit: 2, refill: 0.1 }, { boss: 1.48, foe: 1.5, lives: 3, heart: 0.25, hit: 2, refill: 0.1 }],
   // hp 虫の体力 / boss 親玉の体力 / spd 虫の速さ / dew 落とす露
