@@ -2,7 +2,7 @@
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
-import { newHero, drawHero } from '../../hero.js';
+import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getFloor, drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
@@ -18,6 +18,8 @@ function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 const ENEMY_COL = { wari: '#b89aff', wisp: '#7ad0ff', boar: '#7a5a8a', kasa: '#d84a4a', lantern: '#9a9aa4', samurai: '#565e8c', bomber: '#ff8a4a', summoner: '#8a60c0', kama: '#8ad8b4', nuri: '#cac4b4', wanyudo: '#ff9a40', rokuro: '#c06090' };
 const SERIF = '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 
+// できごと → こよみの気持ち（顔と、その長さ）
+const FEELS = { toroLit: ['joy', 55], tsuzura: ['joy', 55], roomFin: ['happy', 80], eliteDie: ['happy', 50], bossdie: ['joy', 150], mikiriHit: ['wink', 40], moonUp: ['happy', 30], revive: ['fierce', 70], fruit: ['joy', 90], eclipse: ['wow', 60], lampOut: ['wow', 40], lampAll: ['joy', 70] };
 export function createRenderer(ctx) {
   let H = newHero(), wasDash = 0;
   const LS = 0.5, light = document.createElement('canvas'); light.width = VW * LS; light.height = VH * LS;
@@ -28,7 +30,7 @@ export function createRenderer(ctx) {
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの「討ち取った」と白い光
-  let frame = 0, eclF = 0, finFlash = 0, eclA = 0;
+  let frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
   function resetRoom(s) { floor = getFloor(s.room.theme); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
@@ -52,8 +54,9 @@ export function createRenderer(ctx) {
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
     if (e.t === 'eclipse') { eclF = 60; return; }
     if (e.t === 'lampAll') { eclF = 0; finFlash = 16; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
+    feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
     switch (e.t) {
-      case 'after': P({ x: e.x, y: e.y, life: 12, kind: 'ghost', face: p.face }); break;
+      case 'after': if (ghostN++ % 3 === 0) P({ x: e.x, y: e.y, life: 13, kind: 'ghost', face: p.face }); break;
       case 'hit': burst(e.x, e.y, 5, '#fff', 2.2, 12, 2); P({ x: e.x, y: e.y, ring: true, life: 8, size: 3, color: '#fff' }); break;
       case 'split': burst(e.x, e.y, 16, '#b89aff', 2.4, 24, 2, true); P({ x: e.x, y: e.y, life: 16, ring: true, size: 5, color: '#d8c8ff', add: true }); break;
       case 'jar': {
@@ -145,10 +148,11 @@ export function createRenderer(ctx) {
     list.push({ y: s.p.y, f: () => drawPlayer(s) });
     if (s.frog) { const q = s.frog; shadow(ctx, q.x, q.y, 6, 2.2, 0.45); list.push({ y: q.y, f: () => drawFrog(ctx, q.x, q.y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
     list.sort((a, b) => a.y - b.y);
+    for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f();
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
-    for (const q of parts) if (!q.add) drawPart(q, s);
+    for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
     ctx.restore();
     drawLight(s);
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
@@ -279,10 +283,10 @@ export function createRenderer(ctx) {
     ctx.globalAlpha = 1;
   }
   function hero(p, s, alpha) {
-    const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha };
+    const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha, low: p.hp <= p.maxHp * 0.3 };
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
-    if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'carry'; o.happy = true; }
+    if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
   }
   const X0 = v => snap(v);
@@ -392,7 +396,7 @@ export function createRenderer(ctx) {
   }
   function drawPart(q, s) {
     const a = clamp01(1 - q.t / q.life);
-    if (q.kind === 'ghost') { glow(ctx, q.x, q.y - 4, 13, '#ff8a30', a * 0.55); ctx.save(); ctx.globalAlpha = a * 0.6; flame(ctx, q.x, q.y + 5, 9, 19, frame + q.x, ['#ff7a28', '#ffc070', '#fff0d0']); ctx.restore(); return; }
+    if (q.kind === 'ghost') { glow(ctx, q.x, q.y - 4, 13, '#ff8a30', a * 0.55); ghostHero(ctx, H, q.x, q.y + 7.4, a * 0.6, '#ff9c4a'); return; }
     if (q.kind === 'line') { const mx = (q.x + q.x2) / 2 + (Math.random() - 0.5) * 12, my = (q.y + q.y2) / 2 + (Math.random() - 0.5) * 12; ctx.globalAlpha = a; for (const [w, c] of [[5, css(q.color, 0.3)], [2, q.color], [0.8, '#ffffff']]) { ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(mx, my); ctx.lineTo(q.x2, q.y2); stroke(ctx, c, w); } ctx.globalAlpha = 1; return; }
     if (q.kind === 'beam') { ctx.globalAlpha = a; for (const [w, al] of [[1.5, 0.35], [1, 0.8], [0.35, 1]]) { ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x2, q.y2); ctx.strokeStyle = w < 0.5 && q.color[0] === '#' ? '#ffffff' : q.color; ctx.globalAlpha = a * al; ctx.lineWidth = q.w * w * (0.4 + 0.6 * a); ctx.stroke(); } ctx.globalAlpha = 1; return; }
     if (q.kind === 'rectFlash') { ctx.fillStyle = `rgba(255,220,180,${a * 0.65})`; ctx.fillRect(q.x, q.y, q.w, q.h); return; }

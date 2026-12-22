@@ -6,7 +6,7 @@ import { makeTerrain, crystals } from './terrain.js';
 import { getBackdrop, drawBackdrop, makeFront } from './backdrop.js';
 import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
 
-import { newHero, drawHero } from '../../hero.js';
+import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog } from '../../things.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
@@ -19,6 +19,8 @@ export const THEMES = {
 function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
+// できごと → こよみの気持ち（顔と、その長さ）
+const FEELS = { hotaruGot: ['joy', 80], beacon: ['happy', 70], breakWall: ['wow', 40], reflect: ['wink', 40], touka: ['fierce', 60], chain: ['happy', 50], respawn: ['worry', 60], stomp: ['happy', 24] };
 export function createRenderer(ctx) {
   const H = newHero();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -29,7 +31,7 @@ export function createRenderer(ctx) {
   let tileLayer = null, tileFor = null, bg = null, bgFor = null;
   const cam = { x: 0, y: 0, init: false };
   const parts = [];
-  const after = [];
+  const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
   let theme = THEMES.moss;
   let frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
@@ -50,14 +52,14 @@ export function createRenderer(ctx) {
   const ENEMY_COL = { crawler: '#8a6a4a', hopper: '#7aa04a', bat: '#6a5a8a', spitter: '#b0608a', knight: '#8a90a8', wisp: '#9ffff0', hotaru: '#ffe070', slime: '#a8e060', rock: '#777', jar: '#b07a50', puff: '#c0a0d0' };
 
   function onFx(s, e) {
-    const p = s.p;
+    const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
       case 'jumpDust': case 'landDust': for (let i = 0; i < 5; i++) P({ x: cx(p) + (Math.random() - 0.5) * 10, y: p.y + p.h, vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.6, life: 18, color: 'rgba(210,210,200,0.7)', size: 2 }); break;
       case 'djump': for (let i = 0; i < 8; i++) { const a = Math.PI * (0.2 + i / 10); P({ x: cx(p), y: p.y + p.h, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.6 + 0.4, life: 18, color: rgba(theme.glow, 0.9), size: 2, add: true }); } break;
       case 'wallKick': for (let i = 0; i < 5; i++) P({ x: e.dir > 0 ? p.x + p.w : p.x, y: cy(p), vx: -e.dir * Math.random() * 1.5, vy: (Math.random() - 0.5) * 1.5, life: 16, color: 'rgba(220,220,210,0.7)' }); break;
       case 'draft': P({ x: p.x + Math.random() * p.w, y: p.y + p.h, vy: -1.2, life: 16, color: 'rgba(210,240,255,0.6)' }); break;
       case 'wallDust': P({ x: p.wall > 0 ? p.x + p.w : p.x, y: p.y + 4, vy: 0.4, life: 14, color: 'rgba(210,210,200,0.5)' }); break;
-      case 'after': after.push({ x: p.x, y: p.y, face: p.face, t: 12 }); break;
+      case 'after': if (afterN++ % 2 === 0) after.push({ x: p.x, y: p.y, face: p.face, t: 13 }); break;
       case 'spring': burst(cx(p), p.y + p.h, 8, rgba(theme.glow, 0.9), 2, 20, 0.05, 2, true); break;
       case 'slash': break;
       case 'chgFull': P({ x: cx(p), y: cy(p), life: 12, ring: true, size: 6, color: rgba(theme.glow, 0.9) }); burst(cx(p), cy(p), 8, '#fff4c8', 1.6, 14, 0, 1.5, true); break;
@@ -461,13 +463,13 @@ export function createRenderer(ctx) {
     void hb;
   }
   function drawPlayerBody(p, s, ghost) {
-    if (ghost) { const x = p.x + 5, y = p.y + 14, d = p.face; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,0.75)'; ctx.beginPath(); ctx.moveTo(x + d * 9, y - 9); ctx.quadraticCurveTo(x + d * 6, y - 21, x - d * 2, y - 19); ctx.quadraticCurveTo(x - d * 12, y - 15, x - d * 18, y - 8); ctx.quadraticCurveTo(x - d * 8, y - 2, x + d * 2, y - 1); ctx.quadraticCurveTo(x + d * 9, y - 2, x + d * 9, y - 9); ctx.fill(); ctx.restore(); return; }
-    const d = p.face, o = { x: snap(p.x + 5), y: snap(p.y + 14.4), scale: 0.9, f: frame, cx: d, sy: 0.3, run: p.onGround && Math.abs(p.vx) > 0.5 && !(p.mover && p.mover.cart && Math.abs(p.vx) < 0.6), pace: 1.05, arts: { claw: s.ab.wall }, air: !p.onGround, vy: p.vy, land: p.landT > 0 ? p.landT / 6 : 0 };
+    if (ghost) { ghostHero(ctx, H, snap(p.x + 5), snap(p.y + 14.4), 0.85); return; }
+    const d = p.face, o = { x: snap(p.x + 5), y: snap(p.y + 14.4), scale: 0.9, f: frame, cx: d, sy: 0.3, run: p.onGround && Math.abs(p.vx) > 0.5 && !(p.mover && p.mover.cart && Math.abs(p.vx) < 0.6), pace: 1.05, arts: { claw: s.ab.wall }, air: !p.onGround, vy: p.vy, land: p.landT > 0 ? p.landT / 6 : 0, low: p.hp <= Math.max(1, p.maxHp * 0.3) };
     if (p.deadT || p.hurtT > 0 || p.hazT) { o.pose = 'hurt'; o.mood = 'hurt'; if (p.deadT) o.rot = -d * Math.min(1.4, (90 - p.deadT) * 0.09); }
     else if (p.atkT > 0) { o.mood = 'fierce'; if (p.atkDir === 'spin') { o.pose = 'spin'; o.k = 1 - p.atkT / SPIN_T; o.aim = d > 0 ? 0 : Math.PI; } else { o.pose = 'slash'; o.k = Math.min(1, (14 - p.atkT) / 9); o.aim = p.atkDir === 'u' ? -Math.PI / 2 : p.atkDir === 'd' ? Math.PI / 2 : d > 0 ? 0 : Math.PI; o.flip = p.atkId % 2 === 0; } }
     else if (p.dashT > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.fireCd > 8) { o.pose = 'cast'; o.aim = d > 0 ? 0 : Math.PI; } else if (p.plunge) { o.pose = 'slash'; o.k = 0.7; o.aim = Math.PI / 2; o.mood = 'fierce'; }
     else if (p.wall) { o.pose = 'climb'; o.cx = p.wall; o.air = false; }
-    if (s.eatT && s.f - s.eatT < 40) { o.pose = 'carry'; o.happy = true; } if (s.over === 'win' || (s.bossDone && s.bossDeadT > 90 && p.onGround)) { o.pose = 'up'; o.happy = true; o.cx = d * 0.2; o.sy = 1; o.run = false; }
+    if (s.eatT && s.f - s.eatT < 40) { o.pose = 'eat'; o.cx = d * 0.5; o.sy = 0.9; } if (s.over === 'win' || (s.bossDone && s.bossDeadT > 90 && p.onGround)) { o.pose = 'up'; o.happy = true; o.cx = d * 0.2; o.sy = 1; o.run = false; }
     drawHero(ctx, H, o);
   }
   function drawEnemy(e, s) { drawFoe(ctx, e, s, frame, theme); }
@@ -548,7 +550,7 @@ export function createRenderer(ctx) {
     // 色つきの光（加算）
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const G = (x, y, r, c, a) => { x -= ox; y -= oy; if (x < -r || y < -r || x > VW + r || y > VH + r) return; glow(ctx, x, y, r * 1.5, c, a); };
-    if (!(p.deadT > 0)) G(cx(p) - p.face * 6, p.y + 6, 74, [255, 196, 116], 0.34);
+    if (!(p.deadT > 0)) G(cx(p) - p.face * 6, p.y + 6, 74, [255, 196, 116], 0.2);
     for (const f of flashL) G(f.x, f.y, 70, [255, 220, 110], 0.4 * f.t / 60);
     for (let i = flashL.length - 1; i >= 0; i--) if (--flashL[i].t <= 0) flashL.splice(i, 1);
     for (const b of s.beacons) if (b.lit) G(cx(b), b.y + 4, 40, [255, 190, 90], 0.25);

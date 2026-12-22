@@ -6,12 +6,14 @@ import { drawBug } from './bugs.js';
 import { drawTower, bee } from './guards.js';
 import { drawDew } from './props.js';
 import { stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach } from './sim.js';
-import { newHero, drawHero } from '../../hero.js';
+import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.86, BAR = [7, 45, 27, 25.4], sin = Math.sin, cos = Math.cos;
+const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.92, BAR = [7, 45, 27, 25.4], sin = Math.sin, cos = Math.cos;
 
+// できごと → こよみの気持ち（顔と、その長さ）
+const FEELS = { waveEnd: ['happy', 90], goldGot: ['joy', 80], goldAway: ['sad', 50], bossIn: ['wow', 70], buddy: ['happy', 50], leak: ['worry', 60], fruit: ['joy', 90], upgrade: ['happy', 40], place: ['happy', 30], musubi: ['happy', 60], multi: ['joy', 40] };
 export function createRenderer(ctx, kinds = []) {
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
@@ -25,6 +27,7 @@ export function createRenderer(ctx, kinds = []) {
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
   function onFx(s, e) {
+    feelBy(FEELS, e.t);
     switch (e.t) {
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
@@ -101,7 +104,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const c of clouds) { c.x += c.v; if (c.x > WW + 60) { c.x = -c.w * 2; c.y = 20 + Math.random() * 260; } }
     // カメラ: こよみを追い、向いている先を少し広く見せる
     const tx = Math.max(0, Math.min(WW - CW, p.x + cos(p.face) * 14 - CW / 2)), ty = Math.max(0, Math.min(WH - CH, p.y + sin(p.face) * 9 - CH / 2 - 4)); if (!cam.on) { cam.x = tx; cam.y = ty; cam.on = true; } cam.x += (tx - cam.x) * 0.085; cam.y += (ty - cam.y) * 0.085;
-    if (p.dash > 0) { trail.push({ x: p.x, y: p.y, t: 0 }); } for (const q of trail) q.t++; while (trail.length && trail[0].t > 14) trail.shift();
+    if (p.dash > 0) { trail.push({ x: p.x, y: p.y, t: 0, n: frame }); } for (const q of trail) q.t++; while (trail.length && trail[0].t > 14) trail.shift();
     if (p.run && frame % 9 === 0) P({ x: p.x, y: p.y + 2, vx: (Math.random() - 0.5) * 0.5, vy: -0.3, life: 16, color: 'rgba(226,240,190,0.55)', size: 1.6 });
     for (const t of s.towers) if (t.cheer > 0.5 && (frame + t.uid * 9) % 26 === 0) texts.push({ x: t.x + 6, y: t.y - 10, s: '♪', t: 0, life: 32, c: '#ffd0e0' });
     const V = () => [cam.x + Math.random() * CW, cam.y + Math.random() * CH];
@@ -173,14 +176,14 @@ export function createRenderer(ctx, kinds = []) {
   }
   function star5(x, y, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.57 + i * 0.628, q = i % 2 ? r * 0.48 : r; ctx[i ? 'lineTo' : 'moveTo'](x + cos(a) * q, y + sin(a) * q); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); stroke(ctx, 'rgba(90,50,10,0.8)', 0.5); }
   function hero(s) {
-    const p = s.p, a = p.face, x = snap(p.x), y = snap(p.y) + 4, o = { x, y, scale: HERO, f: frame, cx: cos(a), sy: sin(a), run: p.run && !p.dash, arts: s.eff.a || {}, alpha: p.inv > 0 && !p.stun && !p.dance && (p.inv >> 2) % 2 ? 0.55 : 1 };
+    const p = s.p, a = p.face, x = snap(p.x), y = snap(p.y) + 4, o = { x, y, scale: HERO, f: frame, cx: cos(a), sy: sin(a), run: p.run && !p.dash, arts: s.eff.a || {}, alpha: p.inv > 0 && !p.stun && !p.dance && (p.inv >> 2) % 2 ? 0.55 : 1, low: s.lives <= s.maxLives * 0.3 };
     shadow(ctx, x, y, 7.4, 2.8, 0.5);
-    for (const q of trail) add(() => { glow(ctx, q.x, q.y - 6, 12, '#ffb060', 0.3 * (1 - q.t / 14)); });
-    if (p.atk > 0) { const len = [15, 15, 22][p.atkN]; o.pose = 'slash'; o.k = (len - p.atk) / len * 1.5; o.aim = p.atkA; o.flip = p.atkN === 1; o.mood = 'fierce'; } else if (p.dash > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.stun > 0) { o.pose = 'hurt'; o.mood = 'hurt'; } else if (p.dance > 0) { const q = (44 - p.dance) / 44; o.pose = 'up'; o.happy = true; o.cx = cos(q * 12.6); o.sy = sin(q * 12.6) * 0.5 + 0.4; } else if (p.throwT > 0) { o.pose = 'cast'; o.aim = a; } else if (p.eatT > 0) { o.pose = 'carry'; o.happy = true; }
-    if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.over === 'lose') { o.pose = 'hurt'; o.mood = 'sad'; }
+    for (const q of trail) { add(() => { glow(ctx, q.x, q.y - 6, 12, '#ffb060', 0.3 * (1 - q.t / 14)); }); if (q.n % 4 === 0) ghostHero(ctx, H, q.x, q.y + 4, 0.55 * (1 - q.t / 14), '#ffb45c'); }
+    if (p.atk > 0) { const len = [15, 15, 22][p.atkN]; o.pose = 'slash'; o.k = (len - p.atk) / len * 1.5; o.aim = p.atkA; o.flip = p.atkN === 1; o.mood = 'fierce'; } else if (p.dash > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.stun > 0) { o.pose = 'hurt'; o.mood = 'hurt'; } else if (p.dance > 0) { const q = (44 - p.dance) / 44; o.pose = 'up'; o.happy = true; o.cx = cos(q * 12.6); o.sy = sin(q * 12.6) * 0.5 + 0.4; } else if (p.throwT > 0) { o.pose = 'cast'; o.aim = a; } else if (p.eatT > 0) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
+    if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.over === 'lose') { o.pose = 'cry'; o.cx = 0.2; o.sy = 1; }
     if (p.dance > 0) add(() => { glow(ctx, x, y - 8, 44, '#c8a0ff', 0.5 * sin(p.dance / 44 * 3.14)); });
     drawHero(ctx, H, o); if (p.stun > 6) for (let i = 0; i < 3; i++) { const q = frame * 0.14 + i * 2.09; star5(x + cos(q) * 9, y - 25 + sin(q) * 2.6, 2.4, '#ffe070'); }
-    const f = s.eff.frog; if (f) { hero.fx = (hero.fx ?? p.x - 14) + ((p.x - cos(a) * 15) - (hero.fx ?? p.x)) * 0.07; hero.fy = (hero.fy ?? p.y) + ((p.y - sin(a) * 11 + 5) - (hero.fy ?? p.y)) * 0.07; const mv = Math.hypot(p.x - hero.fx, p.y - hero.fy) > 19; shadow(ctx, hero.fx, hero.fy + 3, 4.6, 1.8, 0.4); drawFrog(ctx, hero.fx, hero.fy + 3, { face: p.x >= hero.fx ? 1 : -1, hop: mv ? (frame % 20) / 20 : 0, f: frame, scale: 0.72, mood: s.over === 'win' ? 'happy' : '' }); }
+    const f = s.eff.frog; if (f) { if (Math.abs(cos(a)) > 0.3) hero.fs = cos(a) > 0 ? -1 : 1; const side = hero.fs ?? -1; hero.fx = (hero.fx ?? p.x - 16) + ((p.x + side * 16) - (hero.fx ?? p.x)) * 0.07; hero.fy = (hero.fy ?? p.y + 5) + ((p.y + 5) - (hero.fy ?? p.y)) * 0.09; const mv = Math.hypot(p.x - hero.fx, p.y - hero.fy) > 19; shadow(ctx, hero.fx, hero.fy + 3, 4.6, 1.8, 0.4); drawFrog(ctx, hero.fx, hero.fy + 3, { face: p.x >= hero.fx ? 1 : -1, hop: mv ? (frame % 20) / 20 : 0, f: frame, scale: 0.72, mood: s.over === 'win' ? 'happy' : '' }); }
   }
   function goal(s) { // 社の灯: 石畳・小さな玉垣・しめ縄と灯
     const { x, y } = s.goalP, sx = goalShake ? (Math.random() - 0.5) * 3 : 0, k = clamp01(s.lives / s.maxLives); ctx.save(); ctx.translate(x + sx, y);

@@ -6,7 +6,7 @@ import { drawItem } from './food.js';
 import { LOOK, bakeKitchen, knife, potBack } from './kitchen.js';
 import { bakeScene, drawWall, lantern, L } from './scene.js';
 import { drawGuest, drawBubble, drawCat } from './people.js';
-import { newHero, drawHero } from '../../hero.js';
+import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit } from '../../things.js';
 export { drawItem };
 
@@ -14,6 +14,8 @@ const CHIPCOL = { maguro: '#e8505c', cucumber: '#8cdc6c', tofu: '#fffdf4', onion
 const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif', MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', LS = 0.5;
 
 export function stageThumb(s) { const i = s.stage, c = document.createElement('canvas'); c.width = 330; c.height = 130; const g = c.getContext('2d'), k = bakeKitchen(s, 1.5), sc = bakeScene(i, 1.5); g.imageSmoothingQuality = 'high'; for (const m of [k, sc]) g.drawImage(m.c, 40 * 1.5, 36 * 1.5, 400 * 1.5, 158 * 1.5, 0, 0, 330, 130); return c; }
+// できごと → こよみの気持ち（顔と、その長さ）
+const FEELS = { served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], rinsed: ['happy', 30], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
 export function createRenderer(g) {
   const H = newHero();
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
@@ -33,6 +35,7 @@ export function createRenderer(g) {
   const push = fx => { (fxq || (fxq = [])).push(...fx); };
   function events(s) {
     for (const e of fxq ? fxq.splice(0) : s.fx) {
+      feelBy(FEELS, e.t);
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'zep') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品！', col: '#ffe070', life: 60, big: 1 });
@@ -123,13 +126,13 @@ export function createRenderer(g) {
   function fire(cx, y, f) { add(() => glow(g, cx, y - 6, 36, '#ff8020', 0.9)); oval(g, cx, y + 1, 9, 3); g.fillStyle = 'rgba(30,8,4,0.7)'; g.fill(); for (const [dx, w, h, p] of [[-5.6, 5.4, 15, 0], [5.4, 5.6, 16, 40], [0, 7.4, 23, 90], [-2.8, 4.6, 12, 150], [3.4, 4.4, 11, 200]]) flame(g, cx + dx, y + 2, w, h * (0.86 + 0.16 * Math.sin(f * 0.21 + p)), f + p); add(() => { for (let i = 0; i < 6; i++) { const k = (f * 0.022 + i * 0.17) % 1; glow(g, cx + (h2(i, 3) - 0.5) * 16 + Math.sin(f * 0.1 + i) * 2, y - 6 - k * 26, 1.8 * (1 - k) + 0.4, '#ffc050', 1 - k); } }); }
   function chef(s) {
     const p = s.p, x = OX + p.x, y = OY + p.y, f = s.f;
-    if (p.dash > 0) trail.push({ x, y, life: 12, d: p.fx || 1 }); for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } add(() => glow(g, q.x, q.y - 5, 13, '#7fd0ff', q.life / 30)); }
+    if (p.dash > 0) trail.push({ x, y, life: 12, d: p.fx || 1, n: f }); for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } add(() => glow(g, q.x, q.y - 5, 13, '#7fd0ff', q.life / 30)); if (q.n % 3 === 0) ghostHero(g, H, q.x, q.y + 8, q.life / 24, '#fff0d0'); }
     shadow(g, x, y + 7, 9, 3.2, 0.5); const moving = p.walk !== p.walk0; p.walk0 = p.walk; p.mv = moving ? 6 : Math.max(0, (p.mv || 0) - 1);
-    const o = { x, y: y + 7.6, scale: 1, f, cx: p.fx, sy: p.fy, run: p.mv > 0, pace: 1.1, staff: false, arts: s.arts || {}, mood: s.hp <= 2 ? 'fierce' : '' };
+    const o = { x, y: y + 8, scale: 1.1, f, cx: p.fx, sy: p.fy, run: p.mv > 0, pace: 1.1, staff: false, arts: s.arts || {}, low: s.hp <= 2 };
     if (p.dash > 0) o.pose = 'dash'; else if (p.chopping) o.pose = 'chop'; else if (p.hold) o.pose = 'carry';
     if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; }
-    const hx = x + p.fx * 7.4, hy = y - 3.2 + (p.fy > 0 ? 1.6 : 0) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0);
-    if (p.hold && p.fy < 0 && !p.fx) drawItem(g, p.hold, x, y - 9, 1); drawHero(g, H, o); if (p.hold && !(p.fy < 0 && !p.fx)) drawItem(g, p.hold, hx, hy, 1.02);
+    const up = p.fy < 0 && !p.fx, hx = up ? x - 8.8 : x + p.fx * 9.6, hy = y + (up ? 0.4 : p.fx ? 1.6 : 3.4) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0); // 顔をかくさない所に持つ
+    drawHero(g, H, o); if (p.hold) drawItem(g, p.hold, hx, hy, 1.02);
     if (p.chopping) { const ft = facing(s); if (ft) { const k = Math.abs(Math.sin(f * 0.42)); knife(g, OX + ft.c * T + 13, OY + ft.r * T + 2 - k * 6, 0.1); } }
   }
   // 注文の札: 壁にかかる。料理・材料と手間・残りの時間

@@ -37,9 +37,11 @@ export function drawHud(g, h, f, day, placeName) {
   for (const c of h.chips || []) { x += 4; oval(g, x, y, 5); g.fillStyle = 'rgba(14,8,20,0.82)'; g.fill(); stroke(g, c.col, 0.9); label(g, c.t, x, y + 2.5, 6.4, c.col, '#0c0410', 'center'); if (c.n) label(g, String(c.n), x + 4.4, y + 5.4, 5, '#fff', '#0c0410', 'center', SANS); x += 9; }
   // こよみの顔
   if (low) glow(g, 20, 20, 24, '#ff3020', 0.4 + 0.25 * Math.sin(f * 0.2));
-  oval(g, 20, 20, 14.6); g.fillStyle = '#160a18'; g.fill(); g.save(); oval(g, 20, 20, 13.4); g.clip(); const bg = g.createLinearGradient(0, 6, 0, 34); bg.addColorStop(0, '#5a7ab8'); bg.addColorStop(1, '#2a2a58'); g.fillStyle = bg; g.fillRect(6, 6, 28, 28);
-  drawHero(g, H, { x: 20 + (hurtT ? Math.sin(f * 1.4) * 1.4 : 0), y: 54.5, scale: 1.92, f, cx: 0.3, sy: 0.9, staff: false, mood: hurtT ? 'hurt' : h.happy ? 'happy' : low ? 'fierce' : '' }); g.restore();
-  oval(g, 20, 20, 14); stroke(g, '#5a2c14', 2.2); oval(g, 20, 20, 14); stroke(g, '#e8bc64', 1.1);
+  oval(g, 20, 20, 14.6); g.fillStyle = '#160a18'; g.fill(); const bg = g.createLinearGradient(0, 6, 0, 34); if (low) { bg.addColorStop(0, '#c8605a'); bg.addColorStop(1, '#5a1e38'); } else { bg.addColorStop(0, '#8fc4e8'); bg.addColorStop(1, '#3c4a8c'); } oval(g, 20, 20, 13.4); g.fillStyle = bg; g.fill(); const ring = () => { stroke(g, '#5a2c14', 2.2); stroke(g, '#e8bc64', 1.1); }; oval(g, 20, 20, 14); ring();
+  // 耳と髪は輪の上へはみ出し、肩は輪の中におさまる
+  g.save(); g.beginPath(); g.arc(20, 20, 13.4, 0, Math.PI); g.bezierCurveTo(6, 15, 3, 10, 2, -4); g.lineTo(38, -4); g.bezierCurveTo(37, 10, 34, 15, 33.4, 20); g.closePath(); g.clip();
+  drawHero(g, H, { x: 20 + (hurtT ? Math.sin(f * 1.4) * 1.4 : 0), y: 52.8, scale: 1.8, f, cx: 0.3, sy: 0.9, staff: false, every: 3, low, mood: hurtT ? 'hurt' : h.happy ? 'happy' : '' }); g.restore();
+  g.beginPath(); g.arc(20, 20, 14, -0.12, Math.PI + 0.12); ring();
   // 右上: 日づけと目あて
   if (h.goal || day) {
     const t1 = day, t2 = h.goal || ''; g.font = `bold 7.4px ${SANS}`; const w = Math.max(g.measureText(t2).width, 70) + 14, X = 474 - w; plate(g, X, 6, w, t2 ? 24 : 13, 3.5); label(g, t1, X + 7, 15, 7, '#ffd98a'); label(g, placeName, X + w - 6, 15, 7, '#fff4e0', '#160810', 'right'); if (t2) label(g, t2, X + 7, 26, 7.4, '#ffffff', '#160810', 'left', SANS);

@@ -5,13 +5,15 @@ import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ba
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags } from './village.js';
-import { newHero, drawHero } from '../../hero.js';
+import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog } from '../../things.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const LS = 0.8, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.56;
 const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m), Math.min(255, a[2] * m)]), dirt = r => rgb(soilAt(dep(r))[2], 1.1);
 
+// できごと → こよみの気持ち（顔と、その長さ）
+const FEELS = { polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
   const soil = createSoil(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
@@ -23,7 +25,7 @@ export function createRenderer(g) {
   const shake = v => { cam.shake = Math.max(cam.shake, v); };
 
   function onFx(s, e) {
-    const p = s.p;
+    const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
       case 'dust': { const col = dirt(e.r); P(e.c * T + 8 + (Math.random() - 0.5) * 8, e.r * T + 4 + Math.random() * 8, 2 + (p.combo >> 1), col, 1.2 + p.combo * 0.15, 20); if (p.zen > 0) P(e.x, e.y, 3, Math.random() < 0.5 ? '#ffd060' : '#ff8030', 2.4, 16, 0.02, 'g'); break; }
       case 'break': P(e.c * T + 8, e.r * T + 8, 9, e.v === ROCK || e.v === HARD ? '#9a98a8' : e.v === ORE ? ORES[e.k].color : e.v === LAVA ? '#ff8030' : dirt(e.r), 1.8, 28); if (e.v === HARD) { P(e.c * T + 8, e.r * T + 8, 6, '#ffd890', 2, 18, 0.05, 'g'); shake(1.5); } break;
@@ -34,7 +36,7 @@ export function createRenderer(g) {
       case 'fruit': ringAt(e.x, e.y, '#ffffff', 34, 2.4); P(e.x, e.y, 26, '#fff0c0', 2.6, 44, 0, 'g'); flash = 8; flashC = '#fff6d8'; break;
       case 'eat': P(e.x, e.y - 6, 16, '#a8ffb8', 1.2, 40, -0.03, 'g'); break;
       case 'slash': slashes.push({ x: e.x, y: e.y, d: e.d, t: 0 }); break;
-      case 'dash': trail.push({ t: 0, x: e.x, y: e.y, d: e.d }); P(e.x, e.y + 4, 8, '#e8dccb', 1.4, 24, -0.01, 'p'); break;
+      case 'dash': trail.push({ t: 0, x: e.x, y: e.y, d: e.d, n: 0 }); P(e.x, e.y + 4, 8, '#e8dccb', 1.4, 24, -0.01, 'p'); break;
       case 'quake': shake(5); break;
       case 'quakeOre': for (const [c, r] of e.tiles) P(c * T + 8, r * T + 8, 8, e.col, 1.4, 34, 0, 'g'); break;
       case 'geode': P(e.c * T + 8, e.r * T + 8, 18, '#b080f0', 2, 38, 0.04, 'gem'); say(e.c * T + 8, e.r * T, '晶洞', '#d0b0ff', true); break;
@@ -78,7 +80,7 @@ export function createRenderer(g) {
     for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.r += q.v; if (--q.life <= 0) rings.splice(i, 1); }
     for (let i = floats.length - 1; i >= 0; i--) { const q = floats[i]; q.age++; q.y -= 0.24; if (--q.life <= 0) floats.splice(i, 1); }
     for (let i = slashes.length - 1; i >= 0; i--) if (++slashes[i].t > 12) slashes.splice(i, 1);
-    if (p.dash > 0 && s.f % 2 === 0) trail.push({ t: 0, x: p.x, y: p.y, d: p.face }); for (let i = trail.length - 1; i >= 0; i--) if (++trail[i].t > 14) trail.splice(i, 1);
+    if (p.dash > 0 && s.f % 2 === 0) trail.push({ t: 0, x: p.x, y: p.y, d: p.face, n: s.f >> 1 }); for (let i = trail.length - 1; i >= 0; i--) if (++trail[i].t > 14) trail.splice(i, 1);
     if (p.thrust && s.f % 3 === 0) parts.push({ x: p.x + (Math.random() - 0.5) * 7, y: p.y + 9, vx: (Math.random() - 0.5) * 0.5, vy: 0.7, life: 22, max: 22, col: s.f % 2 ? '#7fd0ff' : '#e0f8ff', grav: -0.02, k: 'g', r: 0.9, a: 0 });
     if (flash > 0) flash--; if (glint > 0) glint--; if (winT) winT++;
   }
@@ -127,13 +129,13 @@ export function createRenderer(g) {
 
   // ---------- こよみ ----------
   function koyomi(s, p, ox, oy, f) {
-    const x = p.x - ox, y = p.y - oy + p.h / 2 + 0.6, d = p.drill, down = d && d.r * T > d.y0, sc = p.scrape > 0, o = { x, y, f, scale: HERO, cx: p.face, sy: 0.3, arts: { claw: s.eff.hard }, staff: false }; if (p.scrape > 0 && !s.pend) p.scrape--;
+    const x = p.x - ox, y = p.y - oy + p.h / 2 + 0.6, d = p.drill, down = d && d.r * T > d.y0, sc = p.scrape > 0, o = { x, y, f, scale: HERO, cx: p.face, sy: 0.3, arts: { claw: s.eff.hard }, staff: false, low: p.hp <= p.maxHp * 0.3 }; if (p.scrape > 0 && !s.pend) p.scrape--;
     if (p.zen > 0) add(() => { const k = p.zen < 90 && (f >> 3) & 1 ? 0.35 : 0.9; glow(g, x, y - 8, 26, '#ff9a30', k); for (let i = 0; i < 6; i++) { const a = f * 0.09 + i * 1.047; flame(g, x + Math.cos(a) * 12, y - 6 + Math.sin(a) * 9, 3.4, 6, f + i * 9); } });
-    for (const q of trail) { g.save(); g.globalAlpha = (1 - q.t / 14) * 0.4; g.globalCompositeOperation = 'lighter'; glow(g, q.x - ox, q.y - oy - 1, 9, '#7fd0ff', 0.9, 6); g.restore(); }
+    for (const q of trail) { g.save(); g.globalAlpha = (1 - q.t / 14) * 0.4; g.globalCompositeOperation = 'lighter'; glow(g, q.x - ox, q.y - oy - 1, 9, '#7fd0ff', 0.9, 6); g.restore(); if (q.n % 2 === 0) ghostHero(g, hero, q.x - ox, q.y - oy + p.h / 2 + 0.6, 0.5 * (1 - q.t / 14)); }
     if (p.ground || d) shadow(g, x, y, 6.5, 1.7, 0.5);
     if (s.over && s.over !== 'win') { o.pose = 'hurt'; o.rot = -p.face * Math.min(1.35, 0.4); o.mood = 'hurt'; } else if (s.over === 'win') { o.pose = 'up'; o.cx = 0; o.sy = 1; o.happy = true; }
     else if (p.atk > 0) { o.pose = 'slash'; o.k = 1 - p.atk / 14; o.staff = true; o.aim = p.face > 0 ? 0 : Math.PI; } else if (d || sc) { o.pose = 'dig'; o.aim = down ? 1.45 : p.face > 0 ? 0.15 : Math.PI - 0.15; o.mood = p.zen > 0 ? 'fierce' : ''; if (down) { o.sy = 0.9; o.cx = p.face * 0.5; } else o.lean = p.face * 0.12; }
-    else if (p.dash > 0) o.pose = 'dash'; else if (p.eat > 0) { o.pose = 'carry'; o.happy = true; o.cx = p.face * 0.4; o.sy = 0.8; } else if (!p.ground) { o.air = true; o.vy = p.vy; if (p.thrust) o.pose = 'float'; } else if (Math.abs(p.vx) > 0.25) o.run = true;
+    else if (p.dash > 0) o.pose = 'dash'; else if (p.eat > 0) { o.pose = 'eat'; o.cx = p.face * 0.5; o.sy = 0.9; } else if (!p.ground) { o.air = true; o.vy = p.vy; if (p.thrust) o.pose = 'float'; } else if (Math.abs(p.vx) > 0.25) o.run = true;
     if (p.hurt > 14 && !s.over) o.mood = 'hurt'; if (p.land > 0) o.land = p.land; if (p.hurt > 0 && (f >> 2) % 2) o.alpha = 0.55;
     if (p.thrust) add(() => { for (const q of [-3, 3]) flame(g, x + q, y + 7, 4.4, 9 + Math.sin(f * 0.9 + q) * 2, f + q * 5, ['#2a7ae0', '#7cc8ff', '#f0fbff']); glow(g, x, y + 3, 14, '#3c9cff', 0.6); });
     drawHero(g, hero, o); if (glint > 0) add(() => glow(g, x, y - 8, 13, '#fff0c0', glint / 14));
