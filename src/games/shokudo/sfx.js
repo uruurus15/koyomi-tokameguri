@@ -1,5 +1,5 @@
 // sfx.js — この場所の効果音の作り方（道具は core/audio.js）
-import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
+import { SR, mk, rng, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
 export const SFX = {
   chop: () => norm(mix(ring(mk(0.12), 900, WOOD, 1, 0, 0.03), env(hp(noise(mk(0.05), 31), 1500), 0.001, 0.02)), 0.3),
   tick: () => norm(mix(env(bp(noise(mk(0.08), 91), 2600, 1.4), 0.001, 0.04), ring(mk(0.08), 1800, BELL, 0.25, 0, 0.03)), 0.3), // ラストオーダーの時計

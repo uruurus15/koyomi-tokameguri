@@ -3,12 +3,19 @@ import { SS, mk, put, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, 
 import { drawSky, palOf } from './sky.js';
 import { newHero, drawHero } from './hero.js';
 import { drawGuideLamp, drawFrog, LAMP_COL } from './things.js';
-import { stalk, leaves, paperLantern, drawTorii, drawShopKeeper } from './games/kairou/scene.js';
-import { drawFolk } from './games/horiba/crew.js';
+import { stalk, leaves, paperLantern, drawTorii } from './games/kairou/scene.js';
+import { bossSprite } from './bossart.js';
+import { FOLK } from './folk.js';
+import { guestSprite } from './guests.js';
+import { chatOf } from './story.js';
 import { drawCat } from './games/shokudo/people.js';
 import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
+const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
+let talkTo = null;
+// 里の者のひとこと（頭の上の紙）
+function bubble(g, x, y, t, name) { g.font = `bold 6.6px ${SANS}`; const L = []; let s = ''; for (const c of t) { if (g.measureText(s + c).width > 122 && !'、。！？」…'.includes(c)) { L.push(s); s = ''; } s += c; } if (s) L.push(s); const w = Math.max(...L.map(q => g.measureText(q).width), 44) + 14, h = L.length * 9.4 + 13, x0 = Math.max(6, Math.min(VW - 6 - w, x - w / 2)), y0 = y - h; g.save(); shadow(g, x, y + 2, w * 0.4, 2, 0.25); g.beginPath(); g.moveTo(x - 4, y - 1); g.lineTo(x, y + 6); g.lineTo(x + 4, y - 1); g.closePath(); g.fillStyle = '#fff6e0'; g.fill(); stroke(g, '#8a5a3a', 0.8); rr(g, x0, y0, w, h, 4.4); g.fillStyle = '#fff6e0'; g.fill(); stroke(g, '#8a5a3a', 0.8); g.fillStyle = '#fff6e0'; g.fillRect(x - 3.2, y - 1.6, 6.4, 2); g.textAlign = 'left'; g.font = `bold 5.8px ${SERIF}`; g.fillStyle = '#b04a34'; g.fillText(name, x0 + 7, y0 + 8.4); g.font = `bold 6.6px ${SANS}`; g.fillStyle = '#3c241c'; L.forEach((q, i) => g.fillText(q, x0 + 7, y0 + 17.6 + i * 9.4)); g.restore(); }
 const VW = 480, VH = 270, W = 1740, GY = 218, FY = 239, TOP = 60, sin = Math.sin, TAU = Math.PI * 2;
 export const SPOT = { shokudo: 170, niwa: 425, okunoin: 700, kairou: 965, horiba: 1185, koudou: 1385 };
 const LAMPX = { shokudo: 104, niwa: 356, kairou: 900, horiba: 1122, koudou: 1308 };
@@ -133,7 +140,7 @@ export function createVillage(sv, host) {
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, day,
-    go(p) { walkTo = p; },
+    go(p) { walkTo = p; }, setX(v) { x = v; },
     step(b, tap) { // tap: このコマに新しく押されたビット
       f++; let d = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0); const fast = b & (B.S | B.J) ? 1 : 0; if (d) walkTo = null; if (walkTo) { const q = SPOT[walkTo] - x; if (Math.abs(q) < 4) { const w = walkTo; walkTo = null; host.enter(w); } else d = Math.sign(q); }
       const sp = walkTo ? 4.4 : fast ? (sv.arts.dash ? 4.8 : 3.4) : 2.3; vx += (d * sp - vx) * 0.24; if (Math.abs(vx) < 0.04) vx = 0; x = Math.max(24, Math.min(1500, x + vx)); if (d) facing = d; if (d && f % (fast ? 11 : 15) === 0) host.ui('step', 0.8);
@@ -156,12 +163,15 @@ export function createVillage(sv, host) {
       for (const p of PLACE_KEYS) { const lx = LAMPX[p] - cam; if (lx > -40 && lx < VW + 40) { shadow(g, lx, GY + 5, 14, 3, 0.5); drawGuideLamp(g, lx, GY + 5, 1.15, sv.lit[p] ? 1 : 0, p, f); } }
       // 里の者たち
       const fk = (wx, fn) => { const q = wx - cam; if (q > -40 && q < VW + 40) fn(q); };
-      fk(246, q => { drawCat(g, q, FY - 8, { face: -1, mode: 'sit' }, f); }); fk(1240, q => { drawFolk(g, q, FY - 7, -1, '#ffc62e', f, { s: 1.75, cloth: '#5a8ad8', wave: Math.abs(x - 1240) < 90 }); }); fk(1112 + 26, q => { drawFolk(g, q + sin(f * 0.01) * 14, FY - 9, Math.cos(f * 0.01) > 0 ? 1 : -1, '#58b848', f, { s: 1.5, cloth: '#d86a48', walk: true }); }); fk(1036, q => { g.save(); g.translate(q, FY - 13); g.scale(0.86, 0.86); drawShopKeeper(g, 0, 0, f); g.restore(); }); fk(492, q => drawFrog(g, q, FY - 7, { face: x > 492 ? 1 : -1, f, scale: 1.35, hop: (f % 160) / 22 < 1 ? (f % 160) / 22 : 0 }));
+      fk(246, q => { drawCat(g, q, FY - 8, { face: -1, mode: 'sit' }, f); }); 
+      for (const [i, ax, bx, sp] of STROLL) { const t = f * sp + i * 1.7, wx = (ax + bx) / 2 + sin(t) * (bx - ax) / 2, st = Math.abs(Math.cos(t)) > 0.25; fk(wx, q => { shadow(g, q, FY - 8, 7, 2, 0.4); guestSprite(g, q, FY - 7.6, 0.17, i * 5 + 2 + sv.day * 3, i % 4 === 3 ? 'kid' : '', 2, f, st ? 'walk' : 'wait'); }); }
+      talkTo = null; for (const p of PLACE_KEYS) { const wx = FOLKX[p], close = Math.abs(x - wx) < 52; fk(wx, q => { shadow(g, q, FY - 5, 13, 3, 0.45); bossSprite(g, FOLK[p].id, q, FY - 5 - (close && sv.lit[p] ? Math.abs(sin(f * 0.12)) * 1.6 : 0), 0.215, f + wx, { flip: FLIP[p] ? x > wx : x < wx, k: { happy: close && (f % 260) < 60, key: close && (f % 260) < 60 ? 'h' : '' } }); }); if (close && !T.focus) talkTo = p; }
       if (sv.arts.frog) { shadow(g, frog.x - cam, FY + 1, 8, 2.4, 0.4); drawFrog(g, frog.x - cam, FY + 1, { face: frog.face, hop: frog.hop / 22, f, scale: 1.1 }); }
       const hx = x - cam; shadow(g, hx, FY + 3, 13, 3.4, 0.5); if (n > 0.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, FY - 12, 46, '#ffb060', 0.28 * n); g.restore(); } drawHero(g, H, { x: hx, y: FY + 3, scale: 1.6, f, cx: facing, sy: 0.35, run: Math.abs(vx) > 0.4, arts: sv.arts, happy: greet > 0, pace: 0.86 });
       // 花びら（後半は火の粉）
       for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else { g.save(); g.translate(px, py); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.2, 1.2); g.fillStyle = `rgba(255,${178 + (i % 4) * 14},200,${sin(t * Math.PI) * 0.95})`; g.fill(); g.restore(); } }
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
+      if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }

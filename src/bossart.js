@@ -1,12 +1,13 @@
 // bossart.js — 大きな立ち姿を、盤面の大きさで貼る。絵は小さな紙に描いてから、伸び縮み・傾き・白い光をつける
 import { BOSS_ART } from './portraits2.js';
+import { FOLK_ART } from './folk.js';
 
 const BOX = 300, Q = 1.7, pads = new Map(); // BOX: 立ち姿の一辺 / Q: 紙のこまかさ
 const pad = () => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(BOX * Q); return [c, c.getContext('2d')]; };
 let tmp = null;
 function paper(id, f, k) {
-  const pid = id + (k.v || ''); let p = pads.get(pid); if (!p) { const [c, g] = pad(); p = { c, g, key: '' }; pads.set(pid, p); if (pads.size > 6) pads.delete(pads.keys().next().value); }
-  const key = `${f >> 1}|${k.key || ''}`; if (p.key !== key) { p.key = key; p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, p.c.width, p.c.height); p.g.setTransform(Q, 0, 0, Q, BOX * Q / 2, (BOX / 2 + 14) * Q); BOSS_ART[id](p.g, f, k); } return p.c;
+  const pid = id + (k.v || ''); let p = pads.get(pid); if (!p) { const [c, g] = pad(); p = { c, g, key: '' }; pads.set(pid, p); if (pads.size > 8) pads.delete(pads.keys().next().value); }
+  const key = `${f >> 1}|${k.key || ''}`; if (p.key !== key) { p.key = key; p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, p.c.width, p.c.height); p.g.setTransform(Q, 0, 0, Q, BOX * Q / 2, (BOX / 2 + 14) * Q); (BOSS_ART[id] || FOLK_ART[id])(p.g, f, k); } return p.c;
 }
 // 足もと (x, y) に、s 倍で。o: { white, sx, sy, rot, flip, k: 絵へわたす合図 }
 export function bossSprite(g, id, x, y, s, f, o = {}) {
