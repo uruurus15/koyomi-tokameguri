@@ -270,8 +270,11 @@ export function createRenderer(g) {
   }
   // めざす鈴の向き
   function arrow(s, p, ox, oy, f) {
-    if (s.over || s.boss || s.fest) return; const t = target(s); if (!t) return; const mx = t.c * T + 8 - ox, my = t.r * T + 6 - oy; if (mx > 12 && mx < VW - 12 && my > 26 && my < VH - 16) return;
-    const px = p.x - ox, py = p.y - oy - 4, a = Math.atan2(my - py, mx - px), R = 34 + Math.sin(f * 0.12) * 1.6, x = px + Math.cos(a) * R, y = py + Math.sin(a) * R, n = Math.round(Math.hypot(mx - px, my - py) / T); add(() => glow(g, x, y, 12, '#ffd45a', 0.5)); g.save(); g.translate(x, y); g.rotate(a); poly(g, [7, 0, -3.4, -5, -1.2, 0, -3.4, 5]); body(g, '#ffd45a', -5, 5, { hi: 0.6, lw: 0.8 }); g.restore(); label(`${t.k === 'suzu' ? '鈴' : '底'} ${n}`, x, y + 11, 5.2, '#fff0c0');
+    if (s.over || s.boss || s.fest) return; if (s.pond && s.pond.mark && !s.pond.got) point(p, { c: s.pond.c, r: s.pond.r }, '水', '#8af0f0', 46, ox, oy, f); const t = target(s); if (t) point(p, t, t.k === 'suzu' ? '鈴' : '底', '#ffd45a', 34, ox, oy, f);
+  }
+  function point(p, t, name, col, R0, ox, oy, f) {
+    const mx = t.c * T + 8 - ox, my = t.r * T + 6 - oy; if (mx > 12 && mx < VW - 12 && my > 26 && my < VH - 16) return;
+    const px = p.x - ox, py = p.y - oy - 4, a = Math.atan2(my - py, mx - px), R = R0 + Math.sin(f * 0.12) * 1.6, x = px + Math.cos(a) * R, y = py + Math.sin(a) * R, n = Math.round(Math.hypot(mx - px, my - py) / T); add(() => glow(g, x, y, 12, col, 0.5)); g.save(); g.translate(x, y); g.rotate(a); poly(g, [7, 0, -3.4, -5, -1.2, 0, -3.4, 5]); body(g, col, -5, 5, { hi: 0.6, lw: 0.8 }); g.restore(); label(`${name} ${n}`, x, y + 11, 5.2, '#fff0c0');
   }
   function deco(s, c, r) { // 掘った穴の飾り: 1=木の根 2=光るきのこ 3=水晶
     if (r - SURF < 2 || r >= H - 1 || r >= s.hall.r0 - 2) return 0; const up = s.g[(r - 1) * W + c], dn = s.g[(r + 1) * W + c], sol = v => v !== AIR && v !== LAVA && v !== CORE, h = hash(c * 3 + 1, r * 5 + 2), d = dep(r);
