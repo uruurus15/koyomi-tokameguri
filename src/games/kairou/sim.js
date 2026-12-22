@@ -168,11 +168,12 @@ function breakJar(s, o) {
 }
 
 export const LAMPS = [[240, 66], [98, 122], [382, 122], [150, 218], [330, 218]];
+export const URA_TH = { bamboo: 'fuji', grave: 'nagisa' }; // 裏の参道（偶数の周）
 function enterRoom(s, door) {
   const A = AREAS[s.area];
   const lay = door.kind === 'combat' ? pick(s, LAYOUTS) : [];
   s.room = {
-    kind: door.kind, reward: door.reward, spirit: door.spirit, theme: A.theme, trial: !!door.trial, horde: !!door.horde,
+    kind: door.kind, reward: door.reward, spirit: door.spirit, theme: (s.opt.ura && URA_TH[A.theme]) || A.theme, trial: !!door.trial, horde: !!door.horde,
     obs: lay.map(([x, y, w, h]) => ({ x, y, w, h, kind: pick(s, [0, 1, 2]) })),
     waves: [], wave: 0, waveT: 0, cleared: false, doors: [], open: false, rewardTaken: false, t: 0, shop: [],
   };
@@ -521,15 +522,17 @@ function swingObs(s, ang, range, half, n) {
 function fellObs(s, o, ang) {
   const th = s.room.theme, cx = o.x + o.w / 2, cy = o.y + o.h / 2, hz = Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang)), dx = hz ? Math.sign(Math.cos(ang)) || 1 : 0, dy = hz ? 0 : Math.sign(Math.sin(ang)) || 1, dmg = 20 + s.area * 7;
   s.room.obs.splice(s.room.obs.indexOf(o), 1); (s.room.fallen ||= []).push(Object.assign(o, { t0: s.timeF, dx, dy })); s.felled = (s.felled || 0) + 1; if (s.room.kind === 'boss') s.workN = (s.workN || 0) + 1; s.shake = Math.max(s.shake, 7); s.hitstop = Math.max(s.hitstop, 4);
-  snd(s, { bamboo: 'fellTake', grave: 'fellIshi', shrine: 'boom', moon: 'frost' }[th]); if (th === 'moon') snd(s, 'fellIshi');
+  snd(s, { fuji: 'fellTake', nagisa: 'fellIshi', bamboo: 'fellTake', grave: 'fellIshi', shrine: 'boom', moon: 'frost' }[th]); if (th === 'moon') snd(s, 'fellIshi');
   fx(s, 'fell', { x: cx, y: cy, w: o.w, h: o.h, dx, dy, th });
   const alive = s.enemies.filter(e => !e.dead && e.spawnT <= 0), near = e => { const [x, y] = nearRect(o, e.x, e.y); return Math.hypot(x - e.x, y - e.y) - e.r; };
   if (th === 'bamboo') { const X = o.x + (dx < 0 ? -FELL : 0), Y = o.y + (dy < 0 ? -FELL : 0), W = o.w + Math.abs(dx) * FELL, Hh = o.h + Math.abs(dy) * FELL; for (const e of alive) if (e.x > X - e.r && e.x < X + W + e.r && e.y > Y - e.r && e.y < Y + Hh + e.r) hit(s, e, dmg * 1.3, 'blast', 3); for (const q of s.bullets) if (q.cut !== false && q.x > X && q.x < X + W && q.y > Y && q.y < Y + Hh) q.dead = true; }
+  if (th === 'fuji') { for (const e of alive) if (near(e) < 58) hit(s, e, dmg * 0.95, 'blast', 3); for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - cx, q.y - cy) < 96) q.dead = true; }
+  if (th === 'nagisa') for (const e of alive) if (near(e) < 62) hit(s, e, dmg * 0.95, 'blast', 6);
   if (th === 'grave') alive.map(e => [near(e), e]).filter(q => q[0] < 170).sort((a, b) => a[0] - b[0]).slice(0, 3).forEach(([, e], i) => { fx(s, 'soul', { x: cx + (i - 1) * 8, y: cy - 6, e, n: 18 + i * 6 }); s.later.push({ t: 18 + i * 6, f: () => { if (!e.dead) hit(s, e, dmg, 'toro', 1.6); } }); });
   if (th === 'shrine') for (const e of alive) if (near(e) < 48) { hit(s, e, dmg * 0.8, 'blast', 3); if (!e.dead) burn(e, 7); }
   if (th === 'moon') for (const e of alive) if (near(e) < 54) { hit(s, e, dmg * 0.8, 'blast', 2); if (!e.dead) frost(e, 2); }
   for (let i = 0; i < 2; i++) s.picks.push({ kind: 'coin', x: cx, y: cy, r: 4, t: 0, vx: (i ? 1 : -1) * 1.3, vy: 1 });
-  if (s.felled === 1) fx(s, 'toast', { text: { bamboo: '竹が倒れた。斬った向きの妖を下敷きにできる', grave: '墓石から人魂が飛び、近くの妖へ向かった', shrine: '燭台が倒れ、まわりへ燃えひろがった', moon: '雪岩が砕け、まわりの妖が凍った' }[th] });
+  if (s.felled === 1) fx(s, 'toast', { text: { fuji: '藤の花が吹き荒れ、まわりの弾をかき消した', nagisa: '岩がくずれ、大波が妖を押し流した', bamboo: '竹が倒れた。斬った向きの妖を下敷きにできる', grave: '墓石から人魂が飛び、近くの妖へ向かった', shrine: '燭台が倒れ、まわりへ燃えひろがった', moon: '雪岩が砕け、まわりの妖が凍った' }[th] });
 }
 function swingHits(s) {
   const p = s.p, range = p.combo === 3 ? 36 : 30, half = p.combo === 3 ? 1.25 : 1.05;

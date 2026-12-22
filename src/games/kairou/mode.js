@@ -26,7 +26,7 @@ export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], pick
 export const AID_MAX = 4;
 export function optOf(cfg) {
   const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
-  return Object.assign({}, e, { plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
+  return Object.assign({}, e, { plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
@@ -71,7 +71,7 @@ export function create(ctx, cfg, host) {
       return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
     },
     keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: s.opt.dashFull ? '疾駆' : '身かわし', off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
-    area: () => AREAS[s.area].name,
+    area: () => (s.room && { fuji: '藤波の渡り', nagisa: '月の渚' }[s.room.theme]) || AREAS[s.area].name,
   };
   return api;
 }

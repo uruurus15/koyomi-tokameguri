@@ -11,7 +11,7 @@ import { glow } from './core/art.js';
 
 const k3 = (th, st, L) => L.map(([name, say], i) => ({ id: `k${st}.${i}`, place: 'koudou', st, name, say, how: '坑道を進むと見えてくる', draw: (g, w, h) => landmarkThumb(g, th, i, w, h) }));
 const h4 = (st, L) => L.map(([name, say], i) => ({ id: `h${st}.${i}`, place: 'horiba', st, name, say, how: 'ほら穴のまわりを掘り広げる', draw: (g, w, h) => { const q = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.6); q.addColorStop(0, '#5a4048'); q.addColorStop(1, '#1c1220'); g.fillStyle = q; g.fillRect(0, 0, w, h); glow(g, w / 2, h / 2, h * 0.7, LIGHT[st * 4 + i], 0.35); const k = h / 122; g.translate(w / 2 - 88 * k, 5 * k); g.scale(k, k); BURIED[st * 4 + i](g); } }));
-const room = (id, st, th, v, name, say) => ({ id, place: 'kairou', st, th, v, name, say, how: st === 9 ? '奥の院で足をふみ入れる' : '回廊で足をふみ入れる', draw: (g, w, h) => { const m = getGround(th, v), c = m.c || m, q = c.width / 480; g.drawImage(c, 16 * q, 28 * q, 430 * q, 242 * q, 0, 0, w, h); } });
+const room = (id, st, th, v, name, say, y0 = 28) => ({ id, place: 'kairou', st, th, v, name, say, how: st === 9 ? '奥の院で足をふみ入れる' : '回廊で足をふみ入れる', draw: (g, w, h) => { const m = getGround(th, v), c = m.c || m, q = c.width / 480; g.drawImage(c, 16 * q, y0 * q, 430 * q, 242 * q, 0, 0, w, h); } });
 const yard = (st, name, say) => ({ id: 'n' + st, place: 'niwa', st, win: true, name, say, how: '庭を守りぬく', draw: (g, w, h) => { const c = bakeGarden(NIWA[st], 1).c, q = c.width / 480; g.drawImage(c, 60 * q, 30 * q, 384 * q, 216 * q, 0, 0, w, h); } });
 export const SIGHTS = [
   ...k3('moss', 0, [['苔むす大鳥居', '坑道がまだ参道だったころの門。しめ縄だけは、だれかが毎年かけかえている'], ['大蛙の石像', '雨ごいの蛙。口の中に、むかしの銭がたくさんつまっているという'], ['岩戸の滝', '里の井戸水のみなもと。石灯籠は、水をくむ人の足もとを照らしてきた']]),
@@ -28,13 +28,14 @@ const u3 = (th, st, L) => k3(th, st, L).map((q, i) => ({ ...q, id: `u${st}.${i}`
 export const URA = [
   ...u3('crystal', 1, [['割れた大晶洞', '山がくしゃみをした日に割れて、中の空がこぼれ出た'], ['水晶の大樹', '根は地の底の月までとどくという。実は、風のない日にだけ鳴る'], ['巻き上げの櫓', '最後のひと籠は、まだ上がりきっていない。だれも急がせない']]),
   ...u3('dawn', 2, [['朝焼けの山門', 'ここをくぐれば里はもうすぐ。ちょうちんは、夜どおしともっている'], ['一番鶏の石像', '石になっても、朝がくるとすこし首がのびる'], ['日の出の石段', '百八段。のぼりきった人は、みな振りかえって手をふる']]),
+  { ...room('uk0', 0, 'fuji', 1, '藤波の蓮池', '花が水にうつり、水がまた花にうつる。渡りきるまで、どちらが上かわからない', 4), how: '偶数の周の回廊で足をふみ入れる' }, { ...room('uk1', 1, 'nagisa', 3, '月の渚', '山の上の宮に、なぜか潮がみちる夜がある。貝がらは朝には消えている', 0), how: '偶数の周の回廊で足をふみ入れる' },
   uy(0, '朝露の裏道', '表の道がこむ日は、虫たちもこちらへまわる'), uy(1, '月夜の裏道', '橋の上でいちど立ちどまるのは、水にうつる灯を見るため'),
 ];
 export const uraCount = sv => URA.filter(q => (sv.sights || {})[q.id]).length;
 export const SIGHT_N = SIGHTS.length, sightOf = id => SIGHTS.find(q => q.id === id) || URA.find(q => q.id === id);
 export const hasSight = (sv, q) => !!(sv.sights || {})[q.id] || (!!q.win && (sv.clear[q.place] > q.st || !!sv.lit[q.place]));
 export const sightCount = sv => SIGHTS.filter(q => hasSight(sv, q)).length;
-export const roomSight = (th, v) => SIGHTS.find(q => q.th === th && q.v === v);
+export const roomSight = (th, v) => [...SIGHTS, ...URA].find(q => q.place === 'kairou' && q.th === th && q.v === v);
 // 小さな絵。一度描いたら使い回す
 const memo = new Map();
 export function sightPic(q, w = 256, h = 144) { let c = memo.get(q.id); if (c) return c; c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.save(); q.draw(g, w, h); g.restore(); memo.set(q.id, c); return c; }

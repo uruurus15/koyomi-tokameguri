@@ -2,6 +2,7 @@
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SS, mk, put, noise, cells, relief, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame } from '../../core/art.js';
 
+import { wallFuji, wallNagisa, obFuji, obNagisa } from './urascene.js';
 const N = 768, RW = RX1 - RX0, RH = RY1 - RY0;
 const texMemo = {};
 function floorTex(name) {
@@ -16,6 +17,13 @@ function floorTex(name) {
     const c = cells(N, 12, 12, 8, 0.42);
     for (let i = 0; i < h.length; i++) h[i] = smooth(0.01, 0.12, c.gap[i]) * 1.6 + c.id[i] * 0.55 + n1[i] * 0.9 + n2[i] * 0.5;
     px = relief(N, h, (i, v, l) => { const seam = smooth(0.0, 0.11, c.gap[i]), t = clamp01(l * 0.72 + (c.id[i] - 0.5) * 0.3 + (n3[i] - 0.5) * 0.4); const st = mix([30, 34, 50], [128, 134, 158], t), ms = mix([18, 26, 26], [70, 92, 72], l); return mix(ms, st, seam * (1 - smooth(0.58, 0.72, n3[i]) * 0.55)); }, { depth: 1.3 });
+  } else if (name === 'fuji') { // 青い苔に、まるい藤色の石
+    const c = cells(N, 15, 23, 6, 0.9);
+    for (let i = 0; i < h.length; i++) h[i] = smooth(0.03, 0.24, c.gap[i]) * 1.5 + c.id[i] * 0.3 + n1[i] * 0.9 + n2[i] * 0.4;
+    px = relief(N, h, (i, v, l) => { const seam = smooth(0.05, 0.2, c.gap[i] + (n2[i] - 0.5) * 0.1), t = clamp01(0.08 + l * 0.68 + (c.id[i] - 0.5) * 0.25 + (n1[i] - 0.5) * 0.3); const st = mix([44, 40, 62], [142, 134, 156], t), ms = mix([18, 36, 38], [70, 116, 88], clamp01(l * 0.65 + n2[i] * 0.35 - 0.05)); return mix(ms, st, seam * (1 - smooth(0.5, 0.66, n1[i]) * 0.86)); }, { depth: 1.25 });
+  } else if (name === 'nagisa') { // 風紋の残る、月夜の砂
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; h[i] = Math.sin(y * Math.PI * 2 / 32 + (n1[i] - 0.5) * 9 + Math.sin(x * Math.PI * 2 / N * 3) * 1.4) * 0.5 * smooth(0.3, 0.6, n3[i]) + n1[i] * 1.1 + n2[i] * 0.5; }
+    px = relief(N, h, (i, v, l) => mix([50, 48, 74], [176, 164, 164], clamp01(l * 0.78 + (n3[i] - 0.5) * 0.45 + (n2[i] - 0.5) * 0.18)), { depth: 1.1 });
   } else if (name === 'moon') { // 雪がまだらに積もった石畳
     const c = cells(N, 10, 13, 12, 0.5);
     for (let i = 0; i < h.length; i++) { const sn = smooth(0.46, 0.6, n4[i] + (n2[i] - 0.5) * 0.08); h[i] = (smooth(0.01, 0.13, c.gap[i]) * 1.5 + c.id[i] * 0.4) * (1 - sn) + sn * (2 + n1[i] * 2.4) + n2[i] * 0.3; }
@@ -27,7 +35,7 @@ function floorTex(name) {
   }
   return (texMemo[name] = px);
 }
-const LIT = { bamboo: { hi: '#e8ffc0', sh: '#0b1a12', src: [0.5, 0.35] }, grave: { hi: '#b8ccff', sh: '#0a0a1c', src: [0.5, 0.4] }, moon: { hi: '#e4eeff', sh: '#080e2a', src: [0.72, 0.1] }, shrine: { hi: '#ffdca0', sh: '#1a0408', src: [0.5, 0.2] } };
+const LIT = { fuji: { hi: '#ecdcff', sh: '#120e24', src: [0.5, 0.35] }, nagisa: { hi: '#fff0d8', sh: '#0a1028', src: [0.66, 0.2] }, bamboo: { hi: '#e8ffc0', sh: '#0b1a12', src: [0.5, 0.35] }, grave: { hi: '#b8ccff', sh: '#0a0a1c', src: [0.5, 0.4] }, moon: { hi: '#e4eeff', sh: '#080e2a', src: [0.72, 0.1] }, shrine: { hi: '#ffdca0', sh: '#1a0408', src: [0.5, 0.2] } };
 
 const floorMemo = {};
 export function getFloor(name) {
@@ -40,7 +48,8 @@ export function getFloor(name) {
     for (let c = 0; c < 3; c++) { let v = tex[ti + c] * (0.42 + 0.72 * k); v += (sh[c] - v) * (1 - k) * 0.42; v += (hi[c] - v) * (pool + Math.max(0, k - 0.7) * 0.22); d[o + c] = v; } d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
-  ({ bamboo: wallBamboo, grave: wallGrave, moon: wallMoon, shrine: wallShrine })[name](g);
+  if (name === 'fuji' || name === 'nagisa') edgeShade(g, name === 'fuji' ? '#0c0a1e' : '#0a1230', 0.7);
+  ({ fuji: wallFuji, nagisa: wallNagisa, bamboo: wallBamboo, grave: wallGrave, moon: wallMoon, shrine: wallShrine })[name](g);
   return (floorMemo[name] = m);
 }
 function edgeShade(g, c, a = 0.75) { // 壁の足もとの影
@@ -102,7 +111,7 @@ function wallShrine(g) {
 const obsMemo = new WeakMap();
 export function drawObstacle(g, o, theme) {
   let m = obsMemo.get(o); const px = 10, py = 26;
-  if (!m) { m = mk(o.w + px * 2, o.h + py + 10); m.g.translate(px, py); ({ bamboo: obBamboo, grave: obGrave, moon: obMoon, shrine: obShrine })[theme](m.g, o, Math.round(o.x * 3 + o.y)); obsMemo.set(o, m); }
+  if (!m) { m = mk(o.w + px * 2, o.h + py + 10); m.g.translate(px, py); ({ fuji: obFuji, nagisa: obNagisa, bamboo: obBamboo, grave: obGrave, moon: obMoon, shrine: obShrine })[theme](m.g, o, Math.round(o.x * 3 + o.y)); obsMemo.set(o, m); }
   put(g, m, o.x - px, o.y - py);
 }
 // くずれていくところ（t: 0〜1）。斬った向きへ倒れ、沈んで消える
@@ -118,7 +127,7 @@ export function drawRubble(g, o, theme) {
   let m = rubMemo.get(o); if (!m) { const { w, h } = o, n = Math.max(5, Math.round(w * h / 60)), sd = Math.round(o.x + o.y * 3); m = mk(w + 20, h + 20); const q = m.g; q.translate(10, 10); shadow(q, w / 2, h * 0.55, w * 0.55, h * 0.4, 0.35);
     for (let i = 0; i < n; i++) { const x = h2(sd, i, 1) * w, y = h * 0.12 + h2(sd, i, 2) * h * 0.8, r = 1.6 + h2(sd, i, 3) * 2.2;
       if (theme === 'bamboo') { if (i % 3) { oval(q, x, y + 1.6, 2, 1.3); q.fillStyle = '#2c4a22'; q.fill(); oval(q, x, y, 1.9, 1.15); q.fillStyle = '#e4ecb0'; q.fill(); stroke(q, '#4a7430', 0.5); } else { const a = h2(sd, i, 4) * 3.14; q.beginPath(); q.moveTo(x - Math.cos(a) * 5, y - Math.sin(a) * 2.6); q.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 2.6); stroke(q, '#2c4a22', 2.6); q.beginPath(); q.moveTo(x - Math.cos(a) * 5, y - Math.sin(a) * 2.6 - 0.4); q.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 2.6 - 0.4); stroke(q, '#8ab84c', 1.5); } }
-      else { const c = theme === 'grave' ? '#7a8098' : theme === 'moon' ? '#a8bce8' : i % 2 ? '#a8321c' : '#6a1812'; poly(q, [x - r, y + r * 0.5, x - r * 0.7, y - r * 0.6, x + r * 0.2, y - r * 0.9, x + r, y - r * 0.1, x + r * 0.7, y + r * 0.7]); body(q, c, y - r, y + r, { hi: 0.35, lo: 0.4, lw: 0.5 }); } }
+      else { const c = theme === 'fuji' ? ['#a88ae8', '#c8b0f8', '#6a5444'][i % 3] : theme === 'nagisa' ? '#727a9e' : theme === 'grave' ? '#7a8098' : theme === 'moon' ? '#a8bce8' : i % 2 ? '#a8321c' : '#6a1812'; poly(q, [x - r, y + r * 0.5, x - r * 0.7, y - r * 0.6, x + r * 0.2, y - r * 0.9, x + r, y - r * 0.1, x + r * 0.7, y + r * 0.7]); body(q, c, y - r, y + r, { hi: 0.35, lo: 0.4, lw: 0.5 }); } }
     rubMemo.set(o, m); }
   put(g, m, o.x - 10, o.y - 10);
 }
