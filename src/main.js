@@ -21,6 +21,7 @@ import { foePage, bindFoes, drawFoe, nextFoe, paintWears, markPage, recordPage, 
 import { setWear } from './hero.js';
 import { NIGHTS, nightOf, likes, luckyOf } from './calendar.js';
 import { OMEN, wanted } from './omen.js';
+import { makeNotice } from './notice.js';
 import { drawHud, drawKeys, drawBasket, resetHud, KAN } from './hud.js';
 import { CHIBI } from './chibi.js';
 import { createVillage, SPOT } from './village.js';
@@ -93,7 +94,7 @@ const vowBox = () => { const c = completion(sv); return sv.full ? '<p><b>満願�
 const clearedWears = () => WEAR_KEYS.filter(k => WEARS[k].need(sv));
 function enter(p, o = {}) {
   if (V) vx = V.x; audio.ui('bell'); wipeTo(async () => {
-    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : o.st ?? nextStage(sv, p), shop = o.night || o.feast; audio.use(place); wrap.dataset.place = place; resetHud(); resetIntro();
+    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : o.st ?? nextStage(sv, p), shop = o.night || o.feast; audio.use(place); wrap.dataset.place = place; notice.clear(); resetHud(); resetIntro();
     let mod; try { mod = await LOADERS[place](); } catch (e) { console.error(e); village(); toast('まだ支度ができていない'); fadeDir = -1; return; }
     cur = { place, stage: st, final, night: !!o.night, feast: !!o.feast, rush: o.rush || null, endless: !!o.endless, najimi: o.najimi || null, lucky: !final && !shop && luckyOf(sv) === p, extra: {}, day: o.night && sv.eve ? sv.eve.day : sv.day, got: [], food: {}, tier: o.tier || (sv.tier === 'nodoka' ? 'nodoka' : ''), tally: { hurts: 0, f: 0 }, marks: null, name: o.rush ? '主めぐり' : o.endless ? (p === 'shokudo' ? '大繁盛の日' : '終わらない夜') : final ? '奥の院' : o.night ? '夜の店' : o.feast ? '満願の膳' : PLACES[p].name, t0: 0 }; pops.length = 0;
     const cfg = { stage: st, final, aid: o.rush ? 0 : sv.aid || 0, eff: effOf(sv), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!o.endless, rush: o.rush ? { hp: o.rush.hp, musubi: o.rush.musubi } : null, have: final || shop ? [] : FRUIT_AT[p][st].map((k, i) => !!o.rush || !!o.endless || !!sv.fruits[fruitId(p, st, i)]), fruits: final || shop ? [] : FRUIT_AT[p][st], night: o.night, feast: o.feast, menu: o.menu, najimi: o.najimi ? { who: FOLK[o.najimi].id, name: FOLK[o.najimi].name, ...NAJIMI[o.najimi] } : null, event: o.night && o.event ? NIGHTS[o.event] : null, ev: o.event || null, gifts: o.night ? giftsOf(sv, o.menu) : [], like: o.night && o.event ? likes(o.event, sv) : null, stock: sv.stock, shop: e => shopEff(sv, e), goal: o.rush ? `${RUSH[o.rush.i].name}（${KAN(o.rush.i + 1)}／八）` : final ? '月下の妖狐をしずめる' : PLACES[p].stages[st].goal, alt: place === 'kairou' && !final ? pickAlt(sv, st) : false, tier: cur.tier };
@@ -113,7 +114,7 @@ const hostOf = place => ({
 });
 // 名所帖: はじめて見た景色を書きとめる
 function sight(id) { const q = sightOf(id); if (!q || hasSight(sv, q)) return; const had = clearedWears(); (sv.sights ||= {})[id] = 1; store(sv); if (cur) (cur.sights ||= []).push(id); if (bot) return; audio.ui('fruit', 0.7); const full = clearedWears().length > had.length; popGain(sightPic(q).toDataURL(), q.name, full ? '名所帖がすべて埋まった！ 旅路の衣がひらいた' : `名所帖に書きとめた（${sightCount(sv)} / ${SIGHT_N}）`); }
-let toastT = 0; function toast(t) { $('toast').innerHTML = t; $('toast').classList.add('on'); toastT = 130; }
+const notice = makeNotice(t => { const e = $('toast'); if (t) e.innerHTML = t; e.classList.toggle('on', !!t); }), toast = t => notice.push(t);
 function banner(a, b) { const e = $('banner'); e.innerHTML = `<small>${a}</small><b>${b}</b>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function popGain(img, a, b) { const e = $('gain'); e.innerHTML = `<img src="${img}" alt=""><div><b>${a}</b><span>${b}</span></div>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 let hintNow = ''; function hintSet(h) { if (h === hintNow) return; hintNow = h; const e = $('hint'); if (h) e.innerHTML = h.replace(/\{([ABJSFEQ])\}/g, (_, k) => `<b>${keyName(k)}</b>`).replace(/\{(.+?)\}/g, '<em>$1</em>'); e.classList.toggle('on', !!h); }
@@ -196,7 +197,7 @@ function finish() {
 }
 // ---------- 夕方と夜の店 ----------
 let sel = [], kind = 'eve', dayTier, event = null, visitor = null;
-const CHAINS = [['koudou', 'はじき飛ばし', '横に斬って倒した敵は飛んでいき、うしろの敵を巻きこむ'], ['koudou', '吊り物落とし', '主の間の吊り物は、斬るか狐火で落ちる。主に当てると、しばらく崩れる'], ['koudou', '狐火の輪くぐり', '青い輪をくぐると、先の輪に火がともる。消える前にぜんぶくぐるとほうび'], ['kairou', 'なぎ倒し', '竹や墓石を三度斬ると、斬った向きへ倒れて妖をつぶす'], ['kairou', '弾返し', '弾を斬ると、狐火になって妖へ返る。三段目なら大きく返る'], ['kairou', '九尾の舞', '祓う・返す・見切るで尾がともる。九つそろうと、切りかえの操作で舞える'], ['niwa', '開花', '三段目まで育てた番人は、一種につき一体だけ、もう一度育てると咲いて化ける'], ['niwa', '殻ころがし', 'カタツムリを倒すか、丸まったダンゴムシを斬ると、殻が列をはねていく'], ['okunoin', '里の助太刀', '最後の夜、消された五つの灯をともし直すと願いが宿る。光る灯を斬ると、里の者が一度ずつ助けに来る'], ['shokudo', '上膳と極膳', '目あてを越えても評判は集まる。420で上膳、620で極膳。お礼の食材がもらえ、店先に額がかかる'], ['shokudo', '三膳の出しもの', '朝は下ごしらえのざる、昼は三品つめるお重、宵は皿を温めるいろり。下の台を見よう'], ['kairou', '主の間の仕掛け', '竹・墓石・油つぼ・灯籠・大太鼓。主ごとに違う道具を斬って、戦いを味方につける'], ['niwa', 'ししおどし', '水がたまった竹を斬って鳴らすと、まわりの虫がしばらくすくむ'], ['niwa', '橋から川へ', '月夜の庭では、橋の上の虫を三段目の斬りで川へ落とせる。大きな虫は弱らせてから'], ['horiba', '光る割れ目', '鐘の殻は、光っている所を掘ると早く割れる。割りきると大きく欠け、次の割れ目へ移る'], ['horiba', '鉱脈くずし', 'つながった同じ鉱石は、一つ掘れば順にはじける'], ['horiba', '暴れトロッコ', '古い線路のトロッコに乗ると、土も岩もつきやぶる。上下で曲がれる'], ['shokudo', '夜ごとの見せ場', '客筋ごとに一度、棟梁の火加減や祭り太鼓など、その夜だけの出来事が起こる'], ['shokudo', '鍋ふり', '火の通った品を、こんろの前で「切る」。落ちる拍子に三度合わせると火柱が立ち、絶品になる'], ['shokudo', '出しつづけ', '間をあけずに出すほど、評判のおまけが増える']];
+const CHAINS = [['koudou', 'はじき飛ばし', '横に斬って倒した敵は飛んでいき、うしろの敵を巻きこむ'], ['koudou', '吊り物落とし', '主の間の吊り物は、斬るか狐火で落ちる。主に当てると、しばらく崩れる'], ['koudou', '狐火の輪くぐり', '青い輪をくぐると、先の輪に火がともる。消える前にぜんぶくぐるとほうび'], ['kairou', 'なぎ倒し', '竹や墓石を三度斬ると、斬った向きへ倒れて妖をつぶす'], ['kairou', '弾返し', '弾を斬ると、狐火になって妖へ返る。三段目なら大きく返る'], ['kairou', '九尾の舞', '祓う・返す・見切るで尾がともる。九つそろうと、切りかえの操作で舞える'], ['niwa', '開花', '三段目まで育てた番人は、一種につき一体だけ、もう一度育てると咲いて化ける'], ['niwa', '殻ころがし', 'カタツムリを倒すか、丸まったダンゴムシを斬ると、殻が列をはねていく'], ['okunoin', '里の助太刀', '最後の夜、消された五つの灯をともし直すと願いが宿る。光る灯を斬ると、里の者が一度ずつ助けに来る'], ['shokudo', '上膳と極膳', '目あてを越えても評判は集まる。560で上膳、880で極膳。お礼の食材がもらえ、店先に額がかかる'], ['shokudo', '三膳の出しもの', '朝は下ごしらえのざる、昼はあと二品つめるお重、宵は皿を温めるいろり。下の台を見よう'], ['kairou', '主の間の仕掛け', '竹・墓石・油つぼ・灯籠・大太鼓。主ごとに違う道具を斬って、戦いを味方につける'], ['niwa', 'ししおどし', '水がたまった竹を斬って鳴らすと、まわりの虫がしばらくすくむ'], ['niwa', '橋から川へ', '月夜の庭では、橋の上の虫を三段目の斬りで川へ落とせる。大きな虫は弱らせてから'], ['horiba', '光る割れ目', '鐘の殻は、光っている所を掘ると早く割れる。割りきると大きく欠け、次の割れ目へ移る'], ['horiba', '鉱脈くずし', 'つながった同じ鉱石は、一つ掘れば順にはじける'], ['horiba', '暴れトロッコ', '古い線路のトロッコに乗ると、土も岩もつきやぶる。上下で曲がれる'], ['shokudo', '夜ごとの見せ場', '客筋ごとに一度、棟梁の火加減や祭り太鼓など、その夜だけの出来事が起こる'], ['shokudo', '鍋ふり', '火の通った品を、こんろの前で「切る」。落ちる拍子に三度合わせると火柱が立ち、絶品になる'], ['shokudo', '出しつづけ', '間をあけずに出すほど、評判のおまけが増える']];
 const em = t => t.replace(/\{(.+?)\}/g, '<b>$1</b>');
 function evening() { if (sv.eve && sv.eve.shop) bentoScreen(sv.eve.shop); else menuScreen('eve'); }
 // kind: eve 夜の店 / roam 十一日目の夜の店 / day 三膳の一日
@@ -251,7 +252,7 @@ onKey((c, e) => {
 
 // ---------- ループ ----------
 function step() {
-  f++; if (toastT > 0 && --toastT === 0) $('toast').classList.remove('on');
+  f++; notice.step();
   if (fadeDir > 0) { fade += 1 / 22; if (fade >= 1) { fade = 1; fadeDir = -1; const cb = fadeCb; fadeCb = null; cb && cb(); } } else if (fadeDir < 0) { fade -= 1 / 24; if (fade <= 0) { fade = 0; fadeDir = 0; } }
   if (mode === 'village') { const b = fadeDir > 0 ? 0 : read(true), tap = prevBits < 0 ? 0 : b & ~prevBits; prevBits = b; V.step(b, tap); }
   else if (mode === 'place') { read(); V.step(0, 0); }

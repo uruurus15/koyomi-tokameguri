@@ -4,7 +4,7 @@ import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_N
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
 import { mixOf, showOn, showStep, DAIKU_HEAT, TAIKO_K } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
-import { setMeal, mealStep, juuPut, HOT_PTS } from './meals.js';
+import { setMeal, mealStep, juuPut, hotPtsOf } from './meals.js';
 export { K };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -392,7 +392,7 @@ export function interact(s) {
       if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('{B} を押し続けるか、連打して切る'); return; }
       if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
       return;
-    case 'juu': { if (!h || !h.plate || !h.parts.length) { say('皿に盛った料理を、お重へつめよう。ちがう品を三つ'); return; } const no = juuPut(s, h, (t, o) => fx(s, t, o), n => snd(s, n)); if (no) { say(no); snd(s, 'no'); } else p.hold = null; return; }
+    case 'juu': { if (!h || !h.plate || !h.parts.length) { say('皿に盛った料理を、お重へつめよう。ちがう品を三つ'); return; } const no = juuPut(s, h, (t, o) => fx(s, t, o), n => snd(s, n), id => RECIPES[id].value); if (no) { say(no); snd(s, 'no'); } else p.hold = null; return; }
     case 'irori': if (h && !h.plate && !t.item) { say('いろりには、皿に盛った料理を置こう。温まると「あつあつ」'); return; } // 皿なら台と同じ
     case 'counter':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
@@ -426,7 +426,7 @@ function serve(s, t) {
   const vipPts = cand.vip ? rc.value : 0;
   const okaPts = cand.kind === 'okawari' ? Math.round(rc.value * 0.5) : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0, furiPts = h.furi || 0, hotPts = h.hot ? HOT_PTS : 0;
+  const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0, furiPts = h.furi || 0, hotPts = h.hot ? hotPtsOf(rc.value) : 0;
   const najPts = cand.kind === 'najimi' && s.najimi.fav.includes(cand.id) ? Math.round(rc.value * 0.5) : 0; if (cand.kind === 'najimi') { s.najimi.got = cand.id; fx(s, 'najimiOk', { fav: najPts > 0 }); }
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
   s.score += hotPts + showPts + najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;

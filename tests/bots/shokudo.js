@@ -51,7 +51,7 @@ function plan(s, reserved) {
   const riding = (s.belts || []).filter(t => t.item && t.item.plate).map(t => keyOf(t.item.parts));
   let o = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(od => { const i = riding.indexOf(keyOf(RECIPES[od.id].parts)); if (i >= 0) { riding.splice(i, 1); return od.kind === 'bento'; } return true; })[0];
   // 昼のお重: 注文に余裕があれば、まだ入っていない品をつめる（NOJUU=1 で使わない）
-  const juu = !NOJUU && s.juu && !s.juu.off && !s.juu.done && s.juu.ids.length + 0 < 3 && s.orders.length < 3 && !s.orders.some(q => q.left < 60 * 22) ? s.menu.filter(id => !s.juu.ids.includes(id)).sort((a, b) => RECIPES[a].parts.length - RECIPES[b].parts.length)[0] : null;
+  const juu = !NOJUU && s.juu && !s.juu.off && !s.juu.done && !s.orders.some(q => q.left < 60 * 30) ? s.menu.filter(id => !s.juu.ids.includes(id)).sort((a, b) => RECIPES[b].value / RECIPES[b].parts.length - RECIPES[a].value / RECIPES[a].parts.length)[0] : null;
   if (juu) o = { id: juu, juu: 1, left: 9999 };
   if (!o) return [() => (s.orders.length ? 'done' : 0)];
   reserved.clear();

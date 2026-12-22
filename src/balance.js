@@ -15,7 +15,7 @@ export const LEVEL = {
   // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
   night: { wait: 1.15, gap: 1 },
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間
-  shokudo: [{ goal: 240, jou: 420, goku: 620, wait: 1.1, gap: 1 }],
+  shokudo: [{ goal: 240, jou: 560, goku: 880, wait: 1.1, gap: 1 }],
   // 奥の院（回廊の値と同じ読み方）
   final: { hp: 1, hurt: 1.35, num: 1, boss: 2.4 },
 };
