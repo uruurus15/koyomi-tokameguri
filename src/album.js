@@ -4,6 +4,7 @@ import { rankOf as nightRank } from './games/niwa/endless.js';
 import { rankOf as foodRank } from './games/shokudo/bustle.js';
 import { BOSSES, BOSS_KEYS } from './foes.js';
 import { FOE_WORDS, WORD_KIND } from './foewords.js';
+import { kinCount } from './kinin.js';
 import { BOSS_ART } from './portraits2.js';
 import { PLACES, PLACE_KEYS } from './days.js';
 import { MARKS, MARK_KEYS, MARK_TOTAL, KIND, markKey, markCount, ougiCount, hasMark, oniCount, WEARS, WEAR_KEYS } from './marks.js';
@@ -26,8 +27,8 @@ const placeName = b => (b.place === 'final' ? '奥の院' : `${PLACES[b.place].s
 const heardList = (q, id) => { const h = Object.keys(WORD_KIND).filter(k => q.heard && q.heard[k]); return h.length ? `<ul class="heard">${h.map(k => `<li><i>${WORD_KIND[k]}</i>${FOE_WORDS[id][k]}</li>`).join('')}</ul>` : ''; };
 export function foePage(sv) {
   const b = BOSSES[sel], q = foeOf(sv, sel), met = q.met > 0;
-  return `<p class="fnote top">しずめた主　<b>${foeCount(sv)} / ${BOSS_KEYS.length}</b>　主がふたりいる間がある。まだしずめていない方が、先に出てくる。</p><div class="foes"><div class="fgrid">${BOSS_KEYS.map(id => { const o = foeOf(sv, id); return `<button class="fc ${id === sel ? 'on' : ''} ${o.won ? 'won' : o.met ? 'met' : 'un'}" data-foe="${id}" style="--c:${BOSSES[id].c}"><canvas width="170" height="150"></canvas><b>${o.met ? BOSSES[id].name : '？？？'}</b>${o.won ? '<i>鎮</i>' : ''}</button>`; }).join('')}</div>
-    <div class="fbig" style="--c:${b.c};--d:${b.d}"><canvas id="foe-big" width="560" height="470"></canvas><div><small>${met ? b.sub : placeName(b)}</small><h3>${met ? b.name : '？？？'}</h3>${met ? `<p class="fsay">${b.say}。</p><p><b>見きわめ</b>　${b.tip}。</p>${heardList(q, sel)}<p class="frec">${placeName(b)}　出会い ${q.met}　しずめた ${q.won}${q.best ? `　最も早く ${q.best}秒` : ''}</p>` : '<p>まだ出会っていない。</p>'}</div></div></div>`;
+  return `<p class="fnote top">しずめた主　<b>${foeCount(sv)} / ${BOSS_KEYS.length}</b>　<b class="kin">金の印 ${kinCount(sv)}</b>（傷ひとつなくしずめた主）　主がふたりいる間もある。</p><div class="foes"><div class="fgrid">${BOSS_KEYS.map(id => { const o = foeOf(sv, id); return `<button class="fc ${id === sel ? 'on' : ''} ${o.won ? 'won' : o.met ? 'met' : 'un'}" data-foe="${id}" style="--c:${BOSSES[id].c}"><canvas width="170" height="150"></canvas><b>${o.met ? BOSSES[id].name : '？？？'}</b>${o.won ? `<i${o.kin ? ' class="kin"' : ''}>鎮</i>` : ''}</button>`; }).join('')}</div>
+    <div class="fbig" style="--c:${b.c};--d:${b.d}"><canvas id="foe-big" width="560" height="470"></canvas><div><small>${met ? b.sub : placeName(b)}</small><h3>${met ? b.name : '？？？'}</h3>${met ? `<p class="fsay">${b.say}。</p><p><b>見きわめ</b>　${b.tip}。</p>${heardList(q, sel)}<p class="frec">${placeName(b)}　出会い ${q.met}　しずめた ${q.won}${q.best ? `　最も早く ${q.best}秒` : ''}${q.kin ? `　<b class="kin">無傷で ${q.kin}</b>` : ''}</p>` : '<p>まだ出会っていない。</p>'}</div></div></div>`;
 }
 const paint = (c, id, f, s, dark) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); const k = c.width / 300 * s; g.setTransform(k, 0, 0, k, c.width / 2, c.height * (s > 1.05 ? 0.55 : 0.52)); g.save(); BOSS_ART[id](g, f, {}); g.restore(); if (dark) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#2a1826'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; } };
 export function bindFoes(box, sv, again, tick) { for (const b of box.querySelectorAll('[data-foe]')) { paint(b.querySelector('canvas'), b.dataset.foe, 30, 1.02, !foeOf(sv, b.dataset.foe).met); b.addEventListener('click', () => { sel = b.dataset.foe; tick && tick(); again(); }); } drawFoe(sv, 0); }

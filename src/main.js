@@ -23,6 +23,8 @@ import { sightOf, hasSight, sightCount, SIGHT_N, sightPic } from './sights.js';
 import { FESTS, festStars, festPage, hana } from './fests.js';
 import { MARKS, KIND, WEARS, WEAR_KEYS, markKey, gainMarks, hasMark } from './marks.js';
 import { foeOf, foePage, bindFoes, drawFoe, nextFoe, paintWears, markPage, recordPage, wearPage, sightPage, paintSights, markTags, pickAlt } from './album.js';
+import { meet, calm, kinCount } from './kinin.js';
+import { BOSS_KEYS } from './foes.js';
 import { setWear } from './hero.js';
 import { NIGHTS, nightOf, likes, luckyOf } from './calendar.js';
 import { OMEN, wanted } from './omen.js';
@@ -110,9 +112,10 @@ function enter(p, o = {}) {
 const giftsOf = (s, menu) => { const L = GATHER.filter(k => s.seen[k]), H = L.filter(k => menu.some(id => DISHES[id].foods.includes(k))); return H.length ? H : L; };
 const hostOf = place => ({
   snd: (n, v, r) => { if (n === 'hurt' && cur) cur.tally.hurts++; audio.play(n, v, undefined, r); }, toast, slow: s => loop.slow(s), banner, choose,
-  bossIn(o) { const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }, retry = !!cur.met?.[o.id]; if (!retry) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (bot) return; const oni = cur.tier === 'oni', kind = cur.rush ? '' : wordFor(q, { won: foeOf(sv, o.id).won, oni, retry }); if (kind && kind !== 'first') { (q.heard ||= {})[kind] = 1; store(sv); } startIntro(o, kind, oni); },
+  bossIn(o) { const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }, retry = !!cur.met?.[o.id]; meet(cur, o.id, cur.tally.hurts); if (!retry) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (bot) return; const oni = cur.tier === 'oni', kind = cur.rush ? '' : wordFor(q, { won: foeOf(sv, o.id).won, oni, retry }); if (kind && kind !== 'first') { (q.heard ||= {})[kind] = 1; store(sv); } startIntro(o, kind, oni); },
   rage(o) { if (!bot && !introOn()) startCut(o); },
-  bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; store(sv); startSeal(id); if (q.won === 1 && CHIBI[id]) homed.push(id); },
+  hit() { cur.tally.hurts++; },
+  bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; const kin = calm(cur, q, id, cur.tally.hurts); store(sv); startSeal(id, kin); if (kin === 2) toast(`金の印　${kinCount(sv)} / ${BOSS_KEYS.length}`); if (q.won === 1 && CHIBI[id]) homed.push(id); },
   food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
   sight,
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },

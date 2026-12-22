@@ -20,7 +20,7 @@ export function create(ctx, cfg, host) {
   const NUM = '一二三四五六七八九十';
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }
-    if (e.t === 'msg') { host.toast(e.text); return; }
+    if (e.t === 'msg') { host.toast(e.text); return; } if (e.t === 'stun' || e.t === 'leak') host.hit?.();
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'rage' && s.boss) host.rage?.({ id: s.boss.id }); if (e.t === 'bossIn') { bossId = e.id; bossSoon = true; }
     if (e.t === 'bossEnd') { host.slow(1); if (bossId) host.bossDown?.(bossId); }

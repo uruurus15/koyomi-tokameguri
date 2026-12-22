@@ -112,11 +112,11 @@ function drawCalm(g) {
 }
 
 // しずめた印: 朱の判が画面のまんなかに押される
-export function startSeal(id) { const F = BOSSES[id]; if (F) seal = { id, F, t: -12 }; }
+export function startSeal(id, kin = 0) { const F = BOSSES[id]; if (F) seal = { id, F, kin, t: -12 }; }
 export function stepSeal() { if (seal && ++seal.t > 150) seal = null; if (seal && seal.t === 0) it = { id: seal.id, F: seal.F, t: 0, len: 102, calm: true }; return seal && seal.t === 22 ? 'stamp' : ''; }
 export function drawSeal(g) {
-  if (!seal || seal.t < 12) return; const { t, F } = seal, k = seg(t, 12, 22), e = 1 - (1 - k) ** 2, o = 1 - seg(t, 118, 150); g.save(); g.globalAlpha = o * k;
+  if (!seal || seal.t < 12) return; const { t, F, kin } = seal, k = seg(t, 12, 22), e = 1 - (1 - k) ** 2, o = 1 - seg(t, 118, 150); g.save(); g.globalAlpha = o * k;
   const y = 96; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 240, y, 120, '#ffd890', 0.35 * o); if (t > 22) for (let i = 0; i < 18; i++) { const a = i * 0.349, r = 30 + out(seg(t, 22, 60)) * (56 + i % 4 * 12); g.globalAlpha = o * (1 - seg(t, 30, 74)); g.beginPath(); g.moveTo(240 + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(240 + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10)); stroke(g, '#ffe0a0', 1.6); } g.restore();
-  g.save(); g.translate(240, y); g.rotate(-0.1); const z = 2.6 - 1.6 * e; g.scale(z, z); rr(g, -27, -27, 54, 54, 6); g.fillStyle = 'rgba(196,38,30,0.94)'; g.fill(); rr(g, -23.4, -23.4, 46.8, 46.8, 4); stroke(g, '#ffe6d0', 1.6); g.font = `800 38px ${SERIF}`; g.textAlign = 'center'; g.fillStyle = '#fff2e2'; g.fillText('鎮', 0, 13.6); g.restore();
-  const q = out(seg(t, 28, 44)); g.globalAlpha = o * q; g.font = `800 13px ${SERIF}`; g.textAlign = 'center'; g.lineWidth = 3.4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(24,6,14,0.9)'; const s = `${F.name}を しずめた`; g.strokeText(s, 240, y + 50 + (1 - q) * 6); g.fillStyle = '#fff2d8'; g.fillText(s, 240, y + 50 + (1 - q) * 6); g.restore();
+  g.save(); g.translate(240, y); g.rotate(-0.1); const z = 2.6 - 1.6 * e; g.scale(z, z); rr(g, -27, -27, 54, 54, 6); if (kin) { const q = g.createLinearGradient(-27, -27, 27, 27), sh = (t * 0.02) % 1.6 - 0.3; q.addColorStop(0, '#a86a10'); q.addColorStop(clamp01(sh), '#e8b030'); q.addColorStop(clamp01(sh + 0.12), '#fff6c0'); q.addColorStop(clamp01(sh + 0.24), '#e8b030'); q.addColorStop(1, '#a86a10'); g.fillStyle = q; } else g.fillStyle = 'rgba(196,38,30,0.94)'; g.fill(); rr(g, -23.4, -23.4, 46.8, 46.8, 4); stroke(g, kin ? '#6a3a08' : '#ffe6d0', 1.6); g.font = `800 38px ${SERIF}`; g.textAlign = 'center'; g.fillStyle = kin ? '#5a2c06' : '#fff2e2'; g.fillText('鎮', 0, 13.6); g.restore();
+  const q = out(seg(t, 28, 44)); g.globalAlpha = o * q; g.font = `800 13px ${SERIF}`; g.textAlign = 'center'; g.lineWidth = 3.4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(24,6,14,0.9)'; const s = `${F.name}を ${kin ? '傷ひとつなく ' : ''}しずめた`; g.strokeText(s, 240, y + 50 + (1 - q) * 6); g.fillStyle = '#fff2d8'; g.fillText(s, 240, y + 50 + (1 - q) * 6); g.restore();
 }
