@@ -10,6 +10,7 @@ export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
 import { BOSS } from './bosses.js';
 import { great, BREAK_DMG } from './great.js';
+import { makeHangs, stepHangs } from './hang.js';
 import { makeRings, stepRings } from './rings.js';
 
 export { K, T };
@@ -785,13 +786,14 @@ function kill(s, e) {
 
 // ---------------- ボス部屋 ----------------
 function checkArena(s) {
+  if (s.arena && s.hangs) stepHangs(s, s.p.deadT || s.p.hazT ? null : attackBox(s.p), hitEnemy);
   const L = s.L;
   if (!s.arena && !s.bossDone && L.gateX !== null && s.p.x > (L.gateX + 1.5) * T && !s.p.deadT) {
     const x0 = L.gateX * T, x1 = L.w * T;
     let fy = L.boss.y; while (fy < s.h && !isSolid(s, L.boss.x, fy)) fy++;
     const floor = fy * T;
     s.arena = { x0, x1, top: 2 * T, floor };
-    s.arenaT = 0;
+    s.arenaT = 0; s.hangs = makeHangs(s);
     // 門がプレイヤーに重なっていたら押し出す
     if (s.p.x < x0 + T) s.p.x = x0 + T + 1;
     const def = BOSS[s.def.boss];

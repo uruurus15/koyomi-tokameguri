@@ -3,6 +3,8 @@ import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } f
 import { attackBox, SPIN_T } from './sim.js';
 import { SS, mk, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
 import { makeTerrain, crystals } from './terrain.js';
+import { drawHall, drawHangs } from './hangview.js';
+import { HANG } from './hang.js';
 import { getBackdrop, drawBackdrop, makeFront } from './backdrop.js';
 import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
 
@@ -112,7 +114,9 @@ export function createRenderer(ctx) {
       }
       case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); if (e.n >= 2) banners.push({ text: `巻きこみ ×${e.n}`, t: 0 }); break;
       case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
-      case 'broken': banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
+      case 'hangCut': burst(e.x, e.y, 14, '#fff0b0', 2, 22, 0.04, 2, true); break;
+      case 'hangLand': { const c = { moss: ['#8c9484', '#7cb850', '#c8ccb8'], forge: ['#ff8a2c', '#ffe08a', '#ff5a20'], abyss: ['#8affea', '#ffffff', '#9ab0ff'] }[e.k]; for (let i = 0; i < (e.got ? 34 : 20); i++) { const a = e.k === 'abyss' ? Math.random() * 6.28 : -Math.random() * 3.14, v = 1.4 + Math.random() * 3.4; P({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 4 - (e.k === 'abyss' ? 14 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: e.k === 'abyss' ? 0 : 0.16, life: 26 + Math.random() * 24, color: c[i % 3], size: 1.6 + Math.random() * 2.2, add: e.k !== 'moss' }); } if (e.got) banners.push({ text: HANG[e.k].say, t: 0 }); break; }
+      case 'broken': if (s.boss && s.boss.great && s.boss.great.cd !== undefined) break; banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
       case 'crit': burst(e.x, e.y, 9, '#fff2b0', 3, 16, 0, 2, true); break;
       case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
       case 'chain': chainPop = 30; banners.push({ text: `${e.n} 連撃！`, t: 0 }); burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
@@ -207,7 +211,7 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox += snap((Math.random() - 0.5) * s.shake * 0.5); oy += snap((Math.random() - 0.5) * s.shake * 0.5); }
     const th = theme;
     drawBackdrop(ctx, bg, ox, oy, s.h * T - VH, frame, s.def.theme === 'dawn' ? dawnK(s) : 0);
-    const inView = x => x > ox - 40 && x < ox + VW + 40; ctx.save(); ctx.translate(-ox, -oy);
+    const inView = x => x > ox - 40 && x < ox + VW + 40; ctx.save(); ctx.translate(-ox, -oy); drawHall(ctx, s, frame, ox);
     // 地形
     tileLayer.draw(ctx, ox, oy, VW, VH);
     drawDynTiles(s, ox, oy);
@@ -281,7 +285,7 @@ export function createRenderer(ctx) {
       const x = q.x + q.w / 2, y = q.y + q.h / 2, d = Math.sign(q.vx); for (let i = 5; i > 0; i--) glow(ctx, x - q.vx * i * 1.3, y - q.vy * i * 0.9, 9 - i, i % 2 ? '#ffb050' : '#fff0b0', 0.42 - i * 0.06);
       ctx.save(); ctx.translate(x, y); ctx.rotate(d * q.t * 0.5); ctx.translate(-x, -y); drawFoe(ctx, { ...q.e, x: q.x, y: q.y, onGround: false, flash: q.t < 5 ? 5 - q.t : 0 }, s, frame, theme); ctx.restore();
     }
-    if (s.boss && (s.arenaT > 40 || s.bossDone)) drawBoss(s.boss, s);
+    if (s.boss && (s.arenaT > 40 || s.bossDone)) drawBoss(s.boss, s); drawHangs(ctx, s, frame);
     // 影（いちばん速かった走り）
     if (s.ghost && !s.bossDone) {
       const gi = Math.floor(s.timeF / 4) * 3, pts = s.ghost.pts;

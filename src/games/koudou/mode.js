@@ -10,6 +10,7 @@ import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 import { levelOf } from '../../balance.js';
 import { landmarkAt } from './landmark.js';
+import { HANG } from './hang.js';
 bank('koudou', SFX);
 
 export const NATIVE = [0, 2, 3]; // 段 → もとの坑道の番号
@@ -31,7 +32,7 @@ export function create(ctx, cfg, host) {
   function step1(bits) {
     step(s, toKeys(bits)); const q = s.fx; s.fx = []; for (const e of q) fx(e); R.tick(s);
     if (s.msg && s.msg !== lastMsg) { lastMsg = s.msg; host.toast(s.msg.text); }
-    if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
+    if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => (s.boss ? [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] : [240, 135]) }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
     if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); if (lastBoss) host.bossDown?.(lastBoss.type); }
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
     best = Math.max(best, s.p.x); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`k${cfg.stage}.${i}`); }
@@ -40,7 +41,7 @@ export function create(ctx, cfg, host) {
   const api = {
     s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },
-    get hint() { return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
+    get hint() { const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
     where: () => (s.boss && s.arena && !s.bossDone ? s.boss.name : `道の${Math.floor(cx(s.p) / (s.L.gateX * T) * 10)}割`),
     hud() {
       const p = s.p, e = s.eff, b = s.boss, chips = []; for (let i = 0; i < s.lives; i++) chips.push({ t: '狐', col: i < s.lives - s.deaths ? '#ffb45a' : '#4a4048' });
