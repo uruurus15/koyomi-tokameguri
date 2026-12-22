@@ -22,7 +22,7 @@ export const LEVEL = {
 // 主ひとりずつの手直し（段の値にさらに掛ける）。hp 体力 / hurt その主から受ける傷。tests/lords.mjs で、同じ段の主どうしの手ごたえをそろえる
 export const LORD = {
   beetle: { hp: 1.35 }, gama: { hp: 1.1, hurt: 1.6 }, priest: { hp: 1.1, hurt: 1.7 }, kage: { hurt: 1.6 },
-  worm: { hp: 1.35 }, komori: { hurt: 0.7 }, golem: { hp: 0.88 }, kama: { hp: 0.9 },
+  yoko: { hurt: 1.15 }, worm: { hp: 1.35 }, komori: { hurt: 0.7 }, golem: { hp: 0.88 }, kama: { hp: 0.9 },
 };
 export const lordK = (id, k) => (LORD[id] && LORD[id][k]) || 1;
 // 難しさの段。LEVEL に掛ける倍率（いつもの = 何もかけない。十日の釣り合いは「いつもの」で測る）

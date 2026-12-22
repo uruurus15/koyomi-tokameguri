@@ -24,7 +24,7 @@ export function crescent(g, x, y, r, a0, a1, w, k, c) {
 // 描き込んだ絵は foeart.js。ここは残り（蜘蛛・蛍・火の玉・仕掛け）
 const PAL = { crawler: { momiji: '#a85c34', moss: '#8a6a3c', crystal: '#4f74b8', forge: '#b8542c', dawn: '#a0606c', abyss: '#54488c' }, bat: { momiji: '#8a4a5c', moss: '#6a5490', crystal: '#4a5cb0', forge: '#8a3c48', dawn: '#905880', abyss: '#584494' } };
 // 糸おろし蜘蛛: ぶら下がるあいだは糸をつかみ、下りると八本の足で歩く。ふさふさの胴に鬼の面の模様
-const SPI = { crystal: ['#4c56a8', '#8ce0ff'], forge: ['#7a5a9c', '#ffd45a'], abyss: ['#6450b0', '#c08cff'], dawn: ['#7a4a6a', '#ffc880'] };
+const SPI = { crystal: ['#4c56a8', '#8ce0ff'], forge: ['#7a5a9c', '#ffd45a'], abyss: ['#a86cc8', '#ffd45a'], dawn: ['#7a4a6a', '#ffc880'] };
 function spider(g, e, f, by, nm, C, L, white, sd, dir) {
   const [c0, c1] = SPI[nm] || ['#6a4468', '#ffd45a'], c = C(c0), hang = e.state === 0, run = e.state === 2, S = Math.sin, bob = run ? Math.abs(S(f * 0.4 + sd)) * 0.5 : S(f * 0.06 + sd) * 0.3, leg = C(dark(c0, 0.42)), ink = C(dark(c0, 0.72));
   if (hang) { const ay = Math.floor(e.anchorY / 16) * 16 - 16 - by; g.beginPath(); g.moveTo(0, ay); g.lineTo(0, -10.5); stroke(g, 'rgba(236,238,255,0.75)', 0.5); for (let y = ay + 6; y < -14; y += 9) { oval(g, 0, y, 0.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill(); } }

@@ -7,7 +7,9 @@ const hyp = Math.hypot;
 export function makeBot(rng, M) {
   const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
   // 道がよく見えるマス
+  const BAD = +(globalThis.process?.env.BAD || 0); // 判断の下手な遊び手: 1 でたらめに置く、2 でたらめ＋育てるのが遅い、3 でたらめ＋育てない
   function best(id) {
+    if (BAD) { const L = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (s.grid[r][c] === 0) L.push([c, r]); const [c, r] = L[Math.floor(rng() * L.length)]; return { c, r, x: OX + c * T + 8, y: OY + r * T + 8 }; }
     const R = TOWERS[id].range; let b = null, bv = -1;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (s.grid[r][c] !== 0) continue; const x = OX + c * T + 8, y = OY + r * T + 8; let n = 0; for (const p of s.paths) for (let d = 40; d < p.total; d += 12) { const q = posAt(p, d); if (hyp(q.x - x, q.y - y) < R) n += d < p.total * 0.8 ? 1 : 0.6; } for (const t of s.towers) if (t.id === id && hyp(t.x - x, t.y - y) < 46) n *= 0.6; n -= hyp(x - s.p.x, y - s.p.y) * 0.02; n *= 0.93 + rng() * 0.14; if (n > bv) { bv = n; b = { c, r, x, y }; } }
     return b;
@@ -20,7 +22,9 @@ export function makeBot(rng, M) {
     const danger = s.boss && !s.boss.dead && s.boss.act === 'tell';
     if (danger && lag++ > 16) { const q = s.boss, d = hyp(p.x - q.x, p.y - q.y); if (q.id === 'kama' && q.how === 'leap' ? hyp(p.x - q.tx, p.y - q.ty) < 40 : q.id === 'kama' ? d < 76 : q.id === 'slug' ? d < SLAM_R + 8 : q.id === 'mino' ? (q.how === 'ito' ? (q.aims || []).some(a => a.me && hyp(a.x - p.x, a.y - p.y) < 16) : d < 56) : true) { const a = q.id === 'kama' && q.how === 'cut' ? (d < 34 ? q.fa + Math.PI : Math.atan2(p.y - q.y, p.x - q.x)) : q.id !== 'queen' ? Math.atan2(p.y - q.y, p.x - q.x) : Math.atan2(p.y - q.y, p.x - q.x) + 1.57; b = go(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 2); if (s.eff.dash && p.dashCd <= 0 && q.at < 14) press(B.S); prev = b; return { b }; } } else if (!danger) lag = 0;
     // 置く・育てる
-    if (want && pressing < 3 && !s.over) {
+    if (BAD > 2 && (want === 'up' || want === 'bloom')) pi++;
+    else if (BAD === 2 && (want === 'up' || want === 'bloom') && !spot && s.dew < 150) { /* ためこむ */ }
+    else if (want && pressing < 3 && !s.over) {
       if (want === 'bloom') { if (!spot) { const c = s.towers.filter(t => t.lv < 4 && canGrow(s, t) && !s.towers.some(o => o.id === t.id && o.lv >= 4)).sort((a, q) => q.lv - a.lv || q.kills - a.kills)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) { spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; if (c.lv < 3) pi--; } } }
       else if (want === 'up') { if (!spot) { const c = s.towers.filter(t => t.lv < 3).sort((a, q) => upCost(a.id, a.lv) - upCost(q.id, q.lv) - (a.kills - q.kills) * 3)[0]; if (!c) pi++; else if (s.dew >= upCost(c.id, c.lv)) spot = { c: c.c, r: c.r, x: c.x, y: c.y, up: c, lv: c.lv }; } }
       else if (!spot && s.dew >= TOWERS[want].cost) spot = best(want);
