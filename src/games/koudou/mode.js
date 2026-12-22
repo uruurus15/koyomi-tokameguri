@@ -1,0 +1,50 @@
+// mode.js — ともしび坑道を十日めぐりの一日に合わせる（段 → 坑道、共通の入力・計器、倒れてよいのは一日3回）
+import { newGame, step, applyEff, LEVELS, LIVES, T } from './sim.js';
+import { K, cx } from './core.js';
+import { BOSS } from './bosses.js';
+import { createRenderer } from './render.js';
+import { SFX } from './sfx.js';
+import { B } from '../../core/input.js';
+import { bank } from '../../core/audio.js';
+import { setShade } from '../../core/art.js';
+import { EFF } from '../../effects.js';
+bank('koudou', SFX);
+
+export const NATIVE = [0, 2, 3]; // 段 → もとの坑道の番号
+export function toKeys(b) {
+  let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
+  if (b & B.J) k |= K.J; if (b & B.A) k |= K.A; if (b & B.S) k |= K.S; if (b & (B.F | B.B)) k |= K.F; if (b & B.E) k |= K.E; return k;
+}
+export function create(ctx, cfg, host) {
+  setShade(false);
+  const s = newGame(NATIVE[cfg.stage], { eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997 }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
+  R.resetLevel(s);
+  function fx(e) {
+    if (e.t === 'snd') { host.snd(e.n, e.v); return; }
+    if (e.t === 'fruit') host.fruit(e.i);
+    if (e.t === 'bigboom') host.slow(0.9);
+    R.onFx(s, e);
+  }
+  function step1(bits) {
+    step(s, toKeys(bits)); const q = s.fx; s.fx = []; for (const e of q) fx(e); R.tick(s);
+    if (s.msg && s.msg !== lastMsg) { lastMsg = s.msg; host.toast(s.msg.text); }
+    if (s.boss && s.boss !== lastBoss && s.arenaT > 40) { lastBoss = s.boss; const b = BOSS[s.boss.type]; host.banner(b.sub, b.name); host.snd('roar', 0.8); }
+    if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); }
+    if (s.deaths > deaths) { deaths = s.deaths; if (deaths < LIVES) host.toast(`倒れた。灯籠からやり直す（あと${LIVES - deaths}回）`); }
+    best = Math.max(best, s.p.x);
+  }
+  const api = {
+    s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
+    get over() { return s.over; },
+    get hint() { return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
+    where: () => (s.boss && s.arena && !s.bossDone ? s.boss.name : `道の${Math.floor(cx(s.p) / (s.L.gateX * T) * 10)}割`),
+    hud() {
+      const p = s.p, e = s.eff, b = s.boss, chips = []; for (let i = 0; i < LIVES; i++) chips.push({ t: '狐', col: i < LIVES - s.deaths ? '#ffb45a' : '#4a4048' });
+      return { hp: p.hp, max: p.maxHp, hearts: true, gauge: [p.meter, 99, p.meter >= 99 ? '#ffd070' : p.meter >= 33 ? '#7cc8ff' : '#5a6a8c', p.meter >= 99 ? '下＋狐火で大輪' : ''], musubi: [s.musubi, e.musubi || 0], chips, happy: s.over === 'win' || s.bossDone, goal: cfg.goal, prog: s.arena ? 1 : Math.min(1, best / (s.L.gateX * T)), boss: b && !b.dead && s.arenaT > 70 ? { name: b.name, hp: b.hp, max: b.maxHp, phase: b.hp <= b.maxHp / 2 ? 2 : 1 } : null };
+    },
+    keys: () => [{ k: 'A', t: '斬る（長押しで大回り）' }, { k: 'J', t: s.ab.djump ? '跳ぶ・空蹴り' : '跳ぶ' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: !s.p.dashOk || s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: s.p.meter < 33 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
+    report: () => (s.over === 'win' ? `倒れた回数 ${s.deaths}` : `道のりの${Math.min(100, Math.floor(best / (s.L.gateX * T) * 100))}% まで進んだ`),
+    area: () => LEVELS[NATIVE[cfg.stage]].name,
+  };
+  return api;
+}

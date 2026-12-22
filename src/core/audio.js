@@ -76,6 +76,7 @@ bank('ui', {
   lamp: () => norm(mix(env(lp(noise(mk(1.2), 30), 900), 0.12, 0.9, 1.6), ring(mk(2.6), 262, BELL, 0.8, 0.1, 1.2), ring(mk(2.6), 523, BELL, 0.4, 0.3, 1.1)), 0.45),
   bell: () => norm(ring(mk(3), 146, BELL, 1, 0, 1.5), 0.45),
   lose: () => norm(mix(ring(mk(1.6), 196, BELL, 0.8, 0, 0.7), ring(mk(1.6), 147, BELL, 0.8, 0.28, 0.8)), 0.4),
+  tongue: () => { const n = Math.floor(SR * 0.14), d = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { const t = i / n; p += 6.283 * (300 + 900 * Math.sin(t * 3.1)) / SR; d[i] = Math.sin(p) * Math.sin(t * 3.14) ** 1.5; } return norm(d, 0.2); },
   eat: () => norm(mix(env(bp(noise(mk(0.12), 3), 1400, 1), 0.004, 0.09), ring(mk(0.7), 880, BELL, 0.4, 0.12, 0.3)), 0.3),
   rewind: () => norm(mix(env(bp(noise(mk(2.2), 15), 700, 0.5), 1.4, 0.8, 1), ring(mk(3), 98, BELL, 0.9, 1.3, 1.2)), 0.5),
 });

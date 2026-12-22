@@ -1,12 +1,13 @@
 // render.js — canvas への描画（ドット絵ふう・手続き描画）
 import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } from './core.js';
-import { attackBox, CHG_FULL, SPIN_T } from './sim.js';
+import { attackBox, SPIN_T } from './sim.js';
 import { SS, mk, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
 import { makeTerrain, crystals } from './terrain.js';
 import { getBackdrop, drawBackdrop, makeFront } from './backdrop.js';
-import { drawHero, crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
+import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
 
-import { drawTitle } from './title.js';
+import { newHero, drawHero } from '../../hero.js';
+import { drawFruit, drawFrog } from '../../things.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -18,9 +19,8 @@ export const THEMES = {
 function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
-export function createRenderer(canvas) {
-  canvas.width = VW * SS; canvas.height = VH * SS;
-  const ctx = canvas.getContext('2d', { alpha: false });
+export function createRenderer(ctx) {
+  const H = newHero();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const vig = vignette(VW, VH, '#05030c', 0.6);
   const flashL = []; // ひとときの明かり（金の蛍をつかまえたとき）
@@ -263,7 +263,7 @@ export function createRenderer(canvas) {
       for (const x of [X, X + m.w - 4]) { rr(ctx, x, Y - 0.5, 4, 7.4, 0.9); body(ctx, '#8c8498', Y - 0.5, Y + 7, { lw: 0.5 }); glow(ctx, x + 2, Y + 3.2, 6, '#ffc860', 0.8); ctx.fillStyle = '#fff0b0'; oval(ctx, x + 2, Y + 3.2, 0.95); ctx.fill(); }
     }
     // 拾い物
-    for (const k of s.picks) drawPick(k);
+    for (const k of s.picks) drawPick(k, s);
     // 敵
     for (const e of s.enemies) if (!e.dead) drawEnemy(e, s);
     if (s.boss && (s.arenaT > 40 || s.bossDone)) drawBoss(s.boss, s);
@@ -280,6 +280,7 @@ export function createRenderer(canvas) {
     for (const a of after) { ctx.globalAlpha = a.t / 24; drawPlayerBody({ x: a.x, y: a.y, face: a.face, ghost: true }, s, true); }
     ctx.globalAlpha = 1;
     if (s.p.onGround && !s.p.deadT) shadow(ctx, cx(s.p), s.p.y + s.p.h, 6, 1.6, 0.4);
+    if (s.frog && !s.p.deadT) drawFrog(ctx, s.frog.x, s.frog.y, { face: s.frog.face, hop: s.frog.hop / 20, f: frame, scale: 0.72, tongue: s.frog.tg && { x: s.frog.tg.x, y: s.frog.tg.y, k: s.frog.tg.t / 12 } });
     drawPlayer(s);
     // 弾
     for (const q of s.projs) drawProj(q, s);
@@ -319,7 +320,7 @@ export function createRenderer(canvas) {
       ctx.restore();
       if (toukaF > 8) { const a = Math.min(1, (toukaF - 8) / 12), sc = 1 + Math.max(0, toukaF - 42) * 0.06;
         ctx.save(); ctx.globalAlpha = a; ctx.translate(VW / 2, VH * 0.36); ctx.scale(sc, sc); ctx.font = '600 34px "Hiragino Mincho ProN", "Yu Mincho", serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(40,20,0,0.7)'; ctx.fillText('灯華', 2, 2); ctx.fillStyle = '#fff2c8'; ctx.fillText('灯華', 0, 0); ctx.restore(); }
+        ctx.fillStyle = 'rgba(40,20,0,0.7)'; ctx.fillText('狐火の大輪', 2, 2); ctx.fillStyle = '#fff2c8'; ctx.fillText('狐火の大輪', 0, 0); ctx.restore(); }
       toukaF--;
     }
     // ボス退治後の白い光
@@ -406,7 +407,7 @@ export function createRenderer(canvas) {
   }
   function drawBeacon(b) { drawBeaconArt(ctx, b, frame); }
   function drawSign(g) { drawSignArt(ctx, g); }
-  function drawPick(k) { drawItemArt(ctx, k, frame); }
+  function drawPick(k, s) { if (k.kind === 'fruit') { drawFruit(ctx, k.x + 6, k.y + 6 + Math.sin(frame * 0.07) * 1.6, 6, s.fruits[k.fr], frame); return; } drawItemArt(ctx, k, frame); }
   function drawWarn(w) {
     const a = 0.3 + 0.4 * (Math.sin(frame * 0.5) * 0.5 + 0.5);
     if (w.kind === 'drop') { const gr = ctx.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,214,150,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.fillStyle = `rgba(255,232,180,${a})`; ctx.fillRect(w.x, w.y, w.w, 1.6); }
@@ -433,10 +434,10 @@ export function createRenderer(canvas) {
     const hb = attackBox(p);
     // 溜めている間: 灯が体に集まり、溜まると脈打つ
     if (p.chg > 8 && !p.deadT) {
-      const full = p.chg >= CHG_FULL, X = cx(p), Y = cy(p);
+      const full = p.chg >= s.chgN, X = cx(p), Y = cy(p);
       if (!full && frame % 3 === 0) { const a = Math.random() * 6.28, r = 18 + Math.random() * 6; P({ x: X + Math.cos(a) * r, y: Y + Math.sin(a) * r, vx: -Math.cos(a) * 1.2, vy: -Math.sin(a) * 1.2, life: 14, color: '#fff4c8', size: 1.5, add: true }); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const k = full ? 0.55 + 0.25 * Math.sin(frame * 0.4) : p.chg / CHG_FULL * 0.35;
+      const k = full ? 0.55 + 0.25 * Math.sin(frame * 0.4) : p.chg / s.chgN * 0.35;
       glow(ctx, X, Y, full ? 30 : 21, theme.glow, k);
       if (full) { ctx.strokeStyle = `rgba(255,244,200,${k})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, Y, 13 + Math.sin(frame * 0.4) * 2, 0, 6.28); ctx.stroke(); }
       ctx.restore();
@@ -459,7 +460,16 @@ export function createRenderer(canvas) {
     }
     void hb;
   }
-  function drawPlayerBody(p, s, ghost) { drawHero(ctx, p, s, frame, ghost); }
+  function drawPlayerBody(p, s, ghost) {
+    if (ghost) { const x = p.x + 5, y = p.y + 14, d = p.face; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,200,255,0.75)'; ctx.beginPath(); ctx.moveTo(x + d * 9, y - 9); ctx.quadraticCurveTo(x + d * 6, y - 21, x - d * 2, y - 19); ctx.quadraticCurveTo(x - d * 12, y - 15, x - d * 18, y - 8); ctx.quadraticCurveTo(x - d * 8, y - 2, x + d * 2, y - 1); ctx.quadraticCurveTo(x + d * 9, y - 2, x + d * 9, y - 9); ctx.fill(); ctx.restore(); return; }
+    const d = p.face, o = { x: snap(p.x + 5), y: snap(p.y + 14.4), scale: 0.9, f: frame, cx: d, sy: 0.3, run: p.onGround && Math.abs(p.vx) > 0.5 && !(p.mover && p.mover.cart && Math.abs(p.vx) < 0.6), pace: 1.05, arts: { claw: s.ab.wall }, air: !p.onGround, vy: p.vy, land: p.landT > 0 ? p.landT / 6 : 0 };
+    if (p.deadT || p.hurtT > 0 || p.hazT) { o.pose = 'hurt'; o.mood = 'hurt'; if (p.deadT) o.rot = -d * Math.min(1.4, (90 - p.deadT) * 0.09); }
+    else if (p.atkT > 0) { o.mood = 'fierce'; if (p.atkDir === 'spin') { o.pose = 'spin'; o.k = 1 - p.atkT / SPIN_T; o.aim = d > 0 ? 0 : Math.PI; } else { o.pose = 'slash'; o.k = Math.min(1, (14 - p.atkT) / 9); o.aim = p.atkDir === 'u' ? -Math.PI / 2 : p.atkDir === 'd' ? Math.PI / 2 : d > 0 ? 0 : Math.PI; o.flip = p.atkId % 2 === 0; } }
+    else if (p.dashT > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.fireCd > 8) { o.pose = 'cast'; o.aim = d > 0 ? 0 : Math.PI; } else if (p.plunge) { o.pose = 'slash'; o.k = 0.7; o.aim = Math.PI / 2; o.mood = 'fierce'; }
+    else if (p.wall) { o.pose = 'climb'; o.cx = p.wall; o.air = false; }
+    if (s.eatT && s.f - s.eatT < 40) { o.pose = 'carry'; o.happy = true; } if (s.over === 'win' || (s.bossDone && s.bossDeadT > 90 && p.onGround)) { o.pose = 'up'; o.happy = true; o.cx = d * 0.2; o.sy = 1; o.run = false; }
+    drawHero(ctx, H, o);
+  }
   function drawEnemy(e, s) { drawFoe(ctx, e, s, frame, theme); }
   // ---------- ボス ----------
   function drawBoss(b, s) {
@@ -489,7 +499,7 @@ export function createRenderer(canvas) {
   // ---------- 明かり ----------
   const DARKC = { moss: '#060d12', crystal: '#050a22', forge: '#160507', dawn: '#170c24', abyss: '#05031a' };
   function drawLight(s, ox, oy) {
-    const dk = clamp(s.def.dark * 0.56 + (s.darkBoost || 0) - (s.def.theme === 'dawn' ? dawnK(s) * 0.2 : 0), 0, 0.95);
+    const dk = clamp(s.darkV * 0.56 + (s.darkBoost || 0) - (s.def.theme === 'dawn' ? dawnK(s) * 0.2 : 0), 0, 0.95);
     if (dk <= 0.01) return;
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, VW, VH);
@@ -502,7 +512,7 @@ export function createRenderer(canvas) {
     };
     const p = s.p;
     const flick = 1 + Math.sin(frame * 0.13) * 0.03 + Math.sin(frame * 0.37) * 0.02;
-    if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.def.dark > 0.6 ? 96 : 120) * flick, 1);
+    if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
     for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4);
     for (const e of s.enemies) {
@@ -518,7 +528,7 @@ export function createRenderer(canvas) {
       else if (q.kind === 'orb' || q.kind === 'beam') L(q.x + q.w / 2, q.y + q.h / 2, 30, 0.7);
       else L(q.x + q.w / 2, q.y + q.h / 2, 16, 0.4);
     }
-    for (const k of s.picks) if (k.kind === 'shard' || k.kind === 'relic') L(cx(k), cy(k), 20, 0.5);
+    for (const k of s.picks) if (k.kind === 'shard' || k.kind === 'fruit') L(cx(k), cy(k), k.kind === 'fruit' ? 34 : 20, k.kind === 'fruit' ? 0.9 : 0.5);
     for (const f of flashL) { const k = f.t / 60; L(f.x, f.y, 40 + 80 * k, Math.min(1, 1.4 * k)); }
     if (s.boss && !s.boss.dead && s.arenaT > 40) {
       const b = s.boss;
@@ -555,14 +565,12 @@ export function createRenderer(canvas) {
   }
   const MIN = '"Hiragino Mincho ProN", "Yu Mincho", serif';
   const label = (txt, x, y, font, c, al = 'left') => { ctx.font = font; ctx.textAlign = al; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(10,6,14,0.85)'; ctx.lineWidth = 2.6; ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); ctx.textAlign = 'left'; };
-  let bossK = 1;
   function drawHud(s) {
-    const p = s.p;
     // 連撃
     if (s.chain >= 3) {
       const k = Math.min(1, s.chainT / 150), sc = 1 + chainPop / 60;
-      ctx.save(); ctx.translate(VW - 46, 48); ctx.scale(sc, sc); label(String(s.chain), -2, 0, `600 24px ${MIN}`, s.chain >= 10 ? '#ffb45a' : '#ffe6a8', 'right'); label('連撃', 1, 0, `600 10px ${MIN}`, '#fff4d8'); ctx.restore();
-      rr(ctx, VW - 84, 53, 62, 2.6, 1.3); ctx.fillStyle = 'rgba(8,5,12,0.6)'; ctx.fill(); rr(ctx, VW - 83.6, 53.4, Math.max(2, 61.2 * k), 1.8, 0.9); ctx.fillStyle = '#ffc860'; ctx.fill();
+      ctx.save(); ctx.translate(VW - 46, 66); ctx.scale(sc, sc); label(String(s.chain), -2, 0, `600 24px ${MIN}`, s.chain >= 10 ? '#ffb45a' : '#ffe6a8', 'right'); label('連撃', 1, 0, `600 10px ${MIN}`, '#fff4d8'); ctx.restore();
+      rr(ctx, VW - 84, 71, 62, 2.6, 1.3); ctx.fillStyle = 'rgba(8,5,12,0.6)'; ctx.fill(); rr(ctx, VW - 83.6, 71.4, Math.max(2, 61.2 * k), 1.8, 0.9); ctx.fillStyle = '#ffc860'; ctx.fill();
     }
     if (chainPop > 0) chainPop--;
     for (let i = banners.length - 1; i >= 0; i--) {
@@ -572,47 +580,6 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = a; label(b.text, VW / 2, 78 - b.t * 0.2, `600 ${b.small ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');
       ctx.globalAlpha = 1;
     }
-    for (let i = 0; i < p.maxHp; i++) drawFlame(11 + i * 14, 18, i < p.hp);
-    // ゲージ
-    const mx = 7, my = 25, full = p.meter >= 99, wv = Math.sin(frame * 0.2);
-    rr(ctx, mx - 1, my - 1, 74, 7, 3.4); ctx.fillStyle = 'rgba(10,7,16,0.72)'; ctx.fill(); stroke(ctx, 'rgba(214,176,110,0.75)', 0.6);
-    if (p.meter > 0) { const w = Math.max(4, 72 * p.meter / 99); rr(ctx, mx, my, w, 5, 2.4); const gr = ctx.createLinearGradient(0, my, 0, my + 5); const c = full ? '#ffd070' : p.meter >= 33 ? '#ffb84a' : '#a07c44'; gr.addColorStop(0, lite(c, 0.6)); gr.addColorStop(0.4, c); gr.addColorStop(1, dark(c, 0.35)); ctx.fillStyle = gr; ctx.fill(); }
-    ctx.fillStyle = 'rgba(10,7,16,0.75)'; ctx.fillRect(mx + 23.7, my, 0.7, 5); ctx.fillRect(mx + 47.7, my, 0.7, 5);
-    if (full) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, mx + 36, my + 2.5, 50, '#ffc050', 0.4 + 0.2 * wv, 11); ctx.restore(); label('↓＋灯弾　灯華', mx + 78, my + 5.4, `600 8px ${MIN}`, '#ffe8b0'); }
-    // 道のり: 上のまん中に、入口からボスの門までの細い帯。灯台（灯した=金）と、いまいる所の小さな火
-    if (s.L && s.L.gateX != null && !s.arena) {
-      const x0s = s.L.start.x * T, x1s = s.L.gateX * T, span = x1s - x0s;
-      if (span > 400) {
-        const W2 = 150, bx = Math.round((VW - W2) / 2), by = 11, k = v => bx + Math.round(clamp((v - x0s) / span, 0, 1) * W2);
-        rr(ctx, bx - 5, by - 2, W2 + 10, 4, 2); ctx.fillStyle = 'rgba(10,7,16,0.6)'; ctx.fill(); stroke(ctx, 'rgba(214,176,110,0.45)', 0.45);
-        rr(ctx, bx - 4, by - 0.8, k(cx(s.p)) - bx + 4, 1.6, 0.8); ctx.fillStyle = 'rgba(255,196,96,0.85)'; ctx.fill();
-        for (const bc of s.beacons) { const X = k(cx(bc)); if (bc.lit) glow(ctx, X, by, 7, '#ffc050', 0.7); oval(ctx, X, by, 2.1); ctx.fillStyle = bc.lit ? '#ffd880' : '#4c4654'; ctx.fill(); stroke(ctx, '#140e18', 0.5); }
-        const gx = bx + W2; ctx.beginPath(); ctx.moveTo(gx - 3, by + 3); ctx.lineTo(gx - 3, by - 1); ctx.quadraticCurveTo(gx, by - 6, gx + 3, by - 1); ctx.lineTo(gx + 3, by + 3); ctx.closePath(); body(ctx, '#c84838', by - 5, by + 3, { lw: 0.6 });
-        const px = k(cx(s.p)); glow(ctx, px, by - 1, 8, '#ffb040', 0.8); flame(ctx, px, by + 2.4, 5, 8, frame);
-      }
-    }
-    // ボスの体力
-    const b = s.boss;
-    if (b && !b.dead && s.arenaT > 70) {
-      const w = 230, x = (VW - w) / 2, y = VH - 15, k = b.hp / b.maxHp, hot = k <= 0.5, c = hot ? '#e8543a' : '#d8a63c'; bossK += (k - bossK) * 0.06; if (bossK < k) bossK = k;
-      rr(ctx, x - 2, y - 2, w + 4, 9, 3); ctx.fillStyle = 'rgba(10,6,14,0.8)'; ctx.fill(); stroke(ctx, 'rgba(222,184,116,0.85)', 0.7); rr(ctx, x, y, Math.max(3, w * bossK), 5, 1.8); ctx.fillStyle = 'rgba(255,240,220,0.7)'; ctx.fill(); if (k > 0) { rr(ctx, x, y, Math.max(3, w * k), 5, 1.8); const gr = ctx.createLinearGradient(0, y, 0, y + 5); gr.addColorStop(0, lite(c, 0.5)); gr.addColorStop(0.45, c); gr.addColorStop(1, dark(c, 0.4)); ctx.fillStyle = gr; ctx.fill(); }
-      for (const sx of [x - 5, x + w + 5]) { poly(ctx, [sx, y - 3, sx + 4, y + 2.5, sx, y + 8, sx - 4, y + 2.5]); body(ctx, '#c89a50', y - 3, y + 8, { lw: 0.6 }); }
-    }
   }
-  function drawFlame(X, Y, on) { // 灯ひとつ分の体力: 皿の上の火
-    if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X, Y - 5, 12, '#ff9a30', 0.55); ctx.restore(); flame(ctx, X, Y, 9.4, 13.4 + Math.sin(frame * 0.2 + X) * 0.6, frame + X * 7); } else { ctx.globalAlpha = 0.5; puff(ctx, X, Y - 5, 5, '#8a8494', 0.5, X % 3); ctx.globalAlpha = 1; }
-    ctx.beginPath(); ctx.moveTo(X - 5.4, Y - 0.8); ctx.quadraticCurveTo(X, Y + 5, X + 5.4, Y - 0.8); ctx.closePath(); body(ctx, on ? '#b07c40' : '#565060', Y - 1, Y + 3, { hi: 0.5, lw: 0.6 });
-  }
-
-  // 札に貼る景色と、衣装の絵
-  const pics = {};
-  function thumb(name) {
-    if (pics[name]) return pics[name];
-    const m = mk(300, 66, 2), g = m.g; g.translate(0, -118); drawBackdrop(g, getBackdrop(name), { moss: 260, crystal: 130, forge: 60, abyss: 420, dawn: 40 }[name] || 0, 0, 0, 400, 0.8);
-    const gr = g.createLinearGradient(0, 0, 300, 0); gr.addColorStop(0, 'rgba(8,6,14,0.82)'); gr.addColorStop(0.5, 'rgba(8,6,14,0.35)'); gr.addColorStop(1, 'rgba(8,6,14,0)'); g.fillStyle = gr; g.fillRect(0, 118, 300, 66);
-    return (pics[name] = m.c.toDataURL ? m.c.toDataURL('image/jpeg', 0.9) : '');
-  }
-  function heroPic(costume) { const m = mk(22, 22, 4); drawHero(m.g, { x: 7, y: 7, w: 10, h: 14, face: 1, vx: 0, vy: 0, onGround: true }, { costume }, 20, false); return m.c.toDataURL ? m.c.toDataURL() : ''; }
-
-  return { title: t => { ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; drawTitle(ctx, t); }, draw, tick, onFx, resetLevel, cam, thumb, heroPic };
+  return { draw, tick, onFx, resetLevel, cam };
 }

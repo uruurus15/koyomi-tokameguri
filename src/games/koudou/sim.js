@@ -2,6 +2,10 @@
 import { T, VW, K, PHYS, TL, CH, tileAt, isSolid, overlap, moveX, moveY, touchesHazard, boxSolid, rnd, fx, snd, cx, cy, approach, clamp, shoot, groundBelow, BLINK_P } from './core.js';
 import { LEVELS, RUSH } from './levels.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
+// 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
+export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
+export const LIVES = 3; // 一日に倒れてよい回数
+export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
 import { BOSS } from './bosses.js';
 
@@ -44,16 +48,18 @@ export function newGame(stage, opts = {}) {
     stage, def, L, w: L.w, h: L.h, tiles: L.tiles.slice(), broken: {}, crumbling: {},
     seed: 1000 + stage * 77 + (opts.seed || 0), f: 0, timeF: 0, in: 0, prevIn: 0, pressed: 0,
     ab: Object.assign({}, def.ab, opts.ab || {}),
-    p: newPlayer(L.start, opts.maxHp || 5),
+    p: newPlayer(L.start, opts.maxHp || 4), eff: opts.eff || {}, runV: PHYS.run, chgN: 30, gain: 1, pow: 0, darkV: def.dark, musubi: 0, over: null, frog: null, trail: [], fruits: opts.fruits || [], have: opts.have || [],
     enemies: [], projs: [], picks: [], beacons: [], signs: [], movers: [], carts: [], pends: [], drafts: [], warns: [], later: [], fx: [],
     hitstop: 0, shake: 0, arena: null, arenaT: 0, boss: null, bossDone: false, bossDeadT: 0,
     cleared: false, clearT: 0, deaths: 0, shards: 0, shardTotal: 0, relic: false, checkpoint: { x: L.start.x * T + 3, y: (L.start.y + 1) * T - 14 },
     lit: 0, msg: null, darkBoost: 0, god: !!opts.god, hard: !!opts.hard, lastShotVx: 0, hits: 0, chain: 0, chainT: 0, bestChain: 0,
   };
   let si = 0;
+  const FS = FRUIT_SPOT[stage] || [];
   for (const sp of L.spawns) {
-    if (sp.ch === '*') { s.picks.push({ kind: 'shard', x: sp.x * T + 4, y: sp.y * T + 4, w: 8, h: 8, t: (sp.x * 7) % 60 }); s.shardTotal++; }
-    else if (sp.ch === 'H') s.picks.push({ kind: 'relic', x: sp.x * T + 2, y: sp.y * T + 2, w: 12, h: 12, t: 0 });
+    const fi = sp.ch === 'H' ? 2 : sp.ch === '*' ? FS.findIndex(q => q[0] === sp.x && q[1] === sp.y) : -1;
+    if (fi >= 0) { if (!s.have[fi]) s.picks.push({ kind: 'fruit', fr: fi, x: sp.x * T + 2, y: sp.y * T + 2, w: 12, h: 12, t: 0 }); }
+    else if (sp.ch === '*') { s.picks.push({ kind: 'shard', x: sp.x * T + 4, y: sp.y * T + 4, w: 8, h: 8, t: (sp.x * 7) % 60 }); s.shardTotal++; }
     else if (sp.ch === 'o') s.picks.push({ kind: 'heart', x: sp.x * T + 3, y: sp.y * T + 4, w: 10, h: 10, t: 0 });
     else if (sp.ch === 'L') s.beacons.push({ x: sp.x * T + 2, y: (sp.y + 1) * T - 22, w: 12, h: 22, lit: false, tx: sp.x, ty: sp.y });
     else if (sp.ch === 'M' || sp.ch === 'N') { const x = sp.x * T, y = sp.y * T; const m = { v: sp.ch === 'N', x0: x, y0: y, x, y, w: 40, h: 6, dx: 0, dy: 0, ph: (sp.x * 13 + sp.y * 7) % 240 }; moverPos(m, 0); s.movers.push(m); }
@@ -104,7 +110,28 @@ export function newGame(stage, opts = {}) {
     }
   }
   spawnEnemies(s, true);
+  applyEff(s, s.eff, true);
   return s;
+}
+// 術と実の効き目をのせる（実を拾ったときにも呼ぶ）
+export function applyEff(s, e, first) {
+  s.eff = e; const p = s.p; if (e.hp) { const d = e.hp - p.maxHp; p.maxHp = e.hp; p.hp = first ? e.hp : Math.min(e.hp, p.hp + Math.max(0, d)); }
+  s.runV = PHYS.run * (e.run || 1); s.chgN = e.chg || 30; s.gain = e.gain || 1; s.pow = e.pow || 0; s.darkV = s.def.dark * (e.lamp ? 0.42 : 1);
+  if (first) s.musubi = e.musubi || 0; if (e.dash !== undefined) { s.ab.dash = !!e.dash; s.ab.djump = !!e.djump; s.ab.wall = !!e.wall; }
+  if (e.frog && !s.frog) s.frog = { x: p.x, y: p.y + p.h, face: 1, hop: 0, t: 0, tg: null };
+}
+function addMeter(s, n) { s.p.meter = Math.min(99, s.p.meter + n * s.gain); }
+// お供の蛙: 通った道をついて来て、近くの敵を舌で打つ
+function frogStep(s) {
+  const q = s.frog, p = s.p; if (p.onGround || !s.trail.length) { s.trail.push({ x: cx(p) - p.face * 13, y: p.y + p.h, f: p.face }); } else s.trail.push({ x: cx(p) - p.face * 9, y: p.y + p.h, f: p.face });
+  if (s.trail.length > 16) s.trail.shift(); const w = s.trail[0], d = Math.hypot(w.x - q.x, w.y - q.y);
+  if (d > 220) { q.x = w.x; q.y = w.y; } else { q.x += (w.x - q.x) * 0.2; q.y += (w.y - q.y) * 0.34; }
+  if (d > 3) { q.hop = (q.hop + 1) % 20; if (Math.abs(w.x - q.x) > 1) q.face = Math.sign(w.x - q.x); } else { q.hop = q.hop ? (q.hop + 1) % 20 : 0; }
+  if (q.tg && ++q.tg.t > 12) q.tg = null; if (++q.t < FROG_CD || p.deadT) return;
+  let best = null, bd = FROG_R; const list = s.boss && !s.boss.dead && s.arenaT > 70 ? s.enemies.concat(s.boss) : s.enemies;
+  for (const e of list) { if (e.dead || e.hittable === false || e.type === 'jar' || e.type === 'hotaru') continue; const def = e.isBoss ? BOSS[e.type] : ENEMY[e.type]; if (!def || def.noHit) continue; const k = Math.hypot(cx(e) - q.x, cy(e) - q.y + 5) - e.w / 2; if (k < bd) { bd = k; best = e; } }
+  if (!best) { q.t = FROG_CD; return; }
+  q.t = 0; q.tg = { x: cx(best), y: cy(best), t: 0 }; q.face = Math.sign(cx(best) - q.x) || 1; snd(s, 'tongue'); hitEnemy(s, best, 1, 'b', 'frog');
 }
 export const PEND_F = 160, PEND_A = 1.05;
 function updatePends(s) {
@@ -129,7 +156,8 @@ function spawnEnemies(s, first) {
 export function step(s, input) {
   s.fx = [];
   s.pressed = input & ~s.prevIn; s.prevIn = input; s.in = input;
-  if (s.cleared) { s.clearT++; return; }
+  if (s.cleared) { s.clearT++; s.over = 'win'; return; }
+  if (s.over) return;
   if (s.hitstop > 0) { s.hitstop--; return; }
   if (s.chainT > 0 && --s.chainT <= 0) { if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain }); s.chain = 0; }
   s.f++;
@@ -143,7 +171,9 @@ export function step(s, input) {
   updateMovers(s);
   if (s.carts.length) updateCarts(s);
   if (s.pends.length) updatePends(s);
-  updatePlayer(s);
+  if ((s.pressed & K.E) && s.musubi > 0 && !s.p.deadT && !s.p.hazT && s.p.hp < s.p.maxHp) { s.musubi--; s.p.hp = Math.min(s.p.maxHp, s.p.hp + 3); s.eatT = s.f; snd(s, 'eat'); fx(s, 'sparkle', { x: cx(s.p), y: cy(s.p), color: '#fff4d0', big: true }); }
+  updatePlayer(s); if (s.over) return;
+  if (s.frog) frogStep(s);
   updateTiles(s);
   for (const e of s.enemies) if (!e.dead) { if (e.flash > 0) e.flash--; ENEMY[e.type].update(s, e); }
   const b = s.boss;
@@ -169,7 +199,7 @@ function touchingWall(s, p, dir) {
 
 function updatePlayer(s) {
   const p = s.p, I = s.in, P = s.pressed, ab = s.ab;
-  if (p.deadT > 0) { if (--p.deadT === 0) { if (s.def.rush) s.rushFail = true; else respawn(s); } return; }
+  if (p.deadT > 0) { if (s.deaths >= LIVES && p.deadT <= 50) { s.over = 'lose'; return; } if (--p.deadT === 0) respawn(s); return; }
   if (p.hazT > 0) {
     if (--p.hazT === 0) { p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = p.vy = 0; p.inv = Math.max(p.inv, 50); p.dashT = 0; }
     return;
@@ -192,11 +222,11 @@ function updatePlayer(s) {
     fx(s, 'slash', { dir: p.atkDir });
   }
   if (p.atkT > 0) p.atkT--;
-  // 溜め斬り: 攻撃を押し続けて（ふつうの斬りのあと CHG_FULL フレーム）離すと、まわりを一周する斬り（3の傷）
+  // 溜め斬り: 攻撃を押し続けて（ふつうの斬りのあと s.chgN フレーム）離すと、まわりを一周する斬り（3の傷）
   if ((I & K.A) && p.atkT === 0 && p.dashT === 0 && p.hurtT === 0) {
-    if (p.chg < CHG_FULL) { p.chg++; if (p.chg === CHG_FULL) { snd(s, 'chgFull'); fx(s, 'chgFull'); } }
+    if (p.chg < s.chgN) { p.chg++; if (p.chg === s.chgN) { snd(s, 'chgFull'); fx(s, 'chgFull'); } }
   } else if (!(I & K.A)) {
-    if (p.chg >= CHG_FULL && p.hurtT === 0) {
+    if (p.chg >= s.chgN && p.hurtT === 0) {
       p.atkT = SPIN_T; p.atkCd = SPIN_T + 4; p.atkId++; p.atkDir = 'spin'; p.dashT = 0;
       if (!p.onGround && p.vy > -1) p.vy = -1.6; // 空中ではふわっと
       s.spins = (s.spins || 0) + 1;
@@ -217,7 +247,7 @@ function updatePlayer(s) {
   if (p.dashT > 0) {
     p.dashT--;
     p.vx = p.face * PHYS.dashV; p.vy = 0;
-    if (p.dashT === 0) p.vx = p.face * PHYS.run;
+    if (p.dashT === 0) p.vx = p.face * s.runV;
     if (p.dashT % 2 === 0) fx(s, 'after', {});
   } else {
     if (ab.dash && (P & K.S) && (I & K.D) && !p.onGround && !p.plunge && p.dashOk && p.hurtT === 0) { // 急降下
@@ -237,8 +267,8 @@ function updatePlayer(s) {
       else {
         const acc = p.onGround ? PHYS.acc : PHYS.air;
         if (dir) {
-          if (Math.abs(p.vx) <= PHYS.run || Math.sign(p.vx) !== dir) p.vx = clamp(p.vx + dir * acc, -PHYS.run, PHYS.run);
-          else p.vx = approach(p.vx, dir * PHYS.run, 0.12);
+          if (Math.abs(p.vx) <= s.runV || Math.sign(p.vx) !== dir) p.vx = clamp(p.vx + dir * acc, -s.runV, s.runV);
+          else p.vx = approach(p.vx, dir * s.runV, 0.12);
           if (p.atkT === 0) p.face = dir;
         } else p.vx = approach(p.vx, 0, p.onGround ? PHYS.dec : PHYS.air * 0.7);
       }
@@ -334,7 +364,7 @@ function updatePlayer(s) {
   for (const bc of s.beacons) if (overlap(p, bc)) {
     if (!bc.lit) {
       bc.lit = true; s.lit++; snd(s, 'beacon'); fx(s, 'beacon', { x: cx(bc), y: bc.y + 4 });
-      s.msg = { text: '灯台に火をともした（ここから再開・体力回復）', t: 150 };
+      s.msg = { text: '道の灯籠をともした。倒れてもここからやり直せる', t: 150 };
     }
     if (s.checkpoint.bx !== bc.x) { s.checkpoint = { x: bc.x + 1, y: bc.y + bc.h - 14, bx: bc.x }; }
     if (p.hp < p.maxHp && s.f % 20 === 0) { p.hp++; snd(s, 'heal'); }
@@ -411,7 +441,7 @@ function respawn(s) {
   const np = newPlayer({ x: 0, y: 0 }, p.maxHp);
   Object.assign(p, np, { x: c.x, y: c.y, lastSafe: { x: c.x, y: c.y }, meter: p.meter, face: 1, inv: 40 });
   s.projs = []; s.warns = []; s.later = [];
-  if (s.arena && !s.bossDone) { s.arena = null; s.boss = null; s.arenaT = 0; s.darkBoost = 0; }
+  if (s.arena && !s.bossDone) { if (s.boss) s.bossKeep = Math.min(s.boss.maxHp, Math.ceil(s.boss.hp + s.boss.maxHp * 0.25)); s.arena = null; s.boss = null; s.arenaT = 0; s.darkBoost = 0; }
   spawnEnemies(s, false);
   s.broken = {}; s.crumbling = {};
   for (const c of s.carts) { c.x = c.a; c.st = 'idle'; c.v = 0; c.t = 0; c.wait = false; }
@@ -488,10 +518,10 @@ function updatePicks(s) {
     if (p.deadT || p.hazT) continue;
     if (overlap(p, k)) {
       k.gone = true;
-      if (k.kind === 'shard') { s.shards++; snd(s, 'shard'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffd76a' }); }
-      else if (k.kind === 'relic') { s.relic = true; p.maxHp++; p.hp = p.maxHp; snd(s, 'relic'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#9ff', big: true }); s.msg = { text: '古いランタンを見つけた！（最大体力 +1）', t: 180 }; }
+      if (k.kind === 'shard') { s.shards++; addMeter(s, 25); snd(s, 'shard'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffd76a' }); }
+      else if (k.kind === 'fruit') { snd(s, 'relic'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffe9a0', big: true }); fx(s, 'fruit', { i: k.fr }); }
       else if (k.kind === 'heart') { if (p.hp < p.maxHp) p.hp++; snd(s, 'heal'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ff7a8a' }); }
-      else if (k.kind === 'mote') { p.meter = Math.min(99, p.meter + 6); snd(s, 'mote'); }
+      else if (k.kind === 'mote') { addMeter(s, 6); snd(s, 'mote'); }
     }
   }
   s.picks = s.picks.filter(k => !k.gone);
@@ -544,7 +574,7 @@ function combat(s) {
     const def = e.isBoss ? BOSS[e.type] : ENEMY[e.type];
     if (hb && e.hitId !== p.atkId && !def.noHit && e.hittable !== false && overlap(hb, e)) {
       e.hitId = p.atkId;
-      hitEnemy(s, e, p.atkDir === 'spin' ? 3 : 1, p.atkDir, 'slash');
+      hitEnemy(s, e, p.atkDir === 'spin' ? 3 + s.pow : 1, p.atkDir, 'slash');
     }
     if (p.plunge && !def.noHit && e.hittable !== false && overlap({ x: p.x - 2, y: p.y + p.h - 6, w: p.w + 4, h: 10 }, e)) {
       p.plunge = false; s.stomps = (s.stomps || 0) + 1;
@@ -594,11 +624,11 @@ function hitEnemy(s, e, dmg, dir, kind) {
   e.hp -= dmg; e.flash = 8; s.hits++;
   // 連撃: 傷を受けずに続けて当てるほど灯がたまる
   s.chain++; s.chainT = 150; s.bestChain = Math.max(s.bestChain, s.chain);
-  if (s.chain >= 3) { p.meter = Math.min(99, p.meter + Math.min(6, s.chain - 2)); if (s.chain % 5 === 0) { fx(s, 'chain', { n: s.chain, x: cx(p), y: p.y }); snd(s, 'chain'); } }
+  if (s.chain >= 3) { addMeter(s, Math.min(6, s.chain - 2)); if (s.chain % 5 === 0) { fx(s, 'chain', { n: s.chain, x: cx(p), y: p.y }); snd(s, 'chain'); } }
   s.hitstop = Math.max(s.hitstop, e.isBoss ? 4 : 3);
   fx(s, 'hit', { x: cx(e), y: cy(e), dir });
   snd(s, e.isBoss ? 'bosshit' : 'hit');
-  if (kind === 'slash') p.meter = Math.min(99, p.meter + (e.isBoss ? 8 : 11));
+  if (kind === 'slash') addMeter(s, (e.isBoss ? 8 : 11));
   if (!e.isBoss && !def.noKnock) {
     const d = dir === 's' ? p.face : Math.sign(cx(e) - cx(p)) || 1;
     e.vx = d * 2.4; if (!def.fly) e.vy = -1.5; else e.vy = dir === 'u' ? -2 : dir === 'd' ? 2 : -0.5;
@@ -684,7 +714,7 @@ function kill(s, e) {
   if (e.type === 'hotaru') {
     s.hotaruGot = true; s.p.meter = Math.min(99, s.p.meter + HOT_METER); dropMotes(s, e, HOT_MOTES);
     fx(s, 'hotaruGot', { x: cx(e), y: cy(e) }); snd(s, 'relic'); s.hitstop = Math.max(s.hitstop || 0, 6); s.shake = Math.max(s.shake || 0, 5);
-    s.msg = { text: '金の蛍をつかまえた！（灯の粒がこぼれる）', t: 130 };
+    s.msg = { text: '金の蛍をつかまえた！', t: 130 };
     return;
   }
   if (e.type === 'slime' && !e.mini) { // ふたつに分かれる
@@ -717,6 +747,8 @@ function checkArena(s) {
     const def = BOSS[s.def.boss];
     const b = { type: s.def.boss, isBoss: true, name: def.name, hp: Math.round(def.hp * (s.hard ? 1.4 : 1)), maxHp: Math.round(def.hp * (s.hard ? 1.4 : 1)), w: def.w, h: def.h, x: (L.boss.x + 0.5) * T - def.w / 2, y: (L.boss.y + 1) * T - def.h, vx: 0, vy: 0, face: -1, t: 0, flash: 0, hitId: -1, dead: false, harm: false };
     if (def.fly) b.y = (L.boss.y + 0.5) * T - def.h / 2;
+    if (s.def.bossMul) b.hp = b.maxHp = Math.round(b.maxHp * s.def.bossMul);
+    if (s.bossKeep) b.hp = Math.min(b.maxHp, s.bossKeep); // やり直しでは、与えた傷がおおかた残っている
     def.init(s, b);
     s.boss = b;
     snd(s, 'gate'); s.shake = 10;

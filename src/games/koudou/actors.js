@@ -1,6 +1,5 @@
 // actors.js — 灯守・敵・ボス・弾・拾い物の絵（すべて手続き描画。大きさと位置は当たり判定に合わせる）
 import { T, cx, cy, clamp } from './core.js';
-import { COSTUMES } from './levels.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 
 const TAU = 6.2832;
@@ -12,41 +11,6 @@ export function lampLit(g, x, y, sc, c, f) { // 手さげランタン（つり�
   rr(g, -1.9, 1.7, 3.8, 4.4, 0.7); const gr = g.createRadialGradient(0, 4.2, 0.2, 0, 4.2, 2.7); gr.addColorStop(0, '#fffbe6'); gr.addColorStop(0.45, css(c)); gr.addColorStop(1, dark(c, 0.45)); g.fillStyle = gr; g.fill(); stroke(g, '#1e1418', 0.45);
   g.beginPath(); g.moveTo(0, 1.8); g.lineTo(0, 2.7); g.moveTo(-1.9, 6.1); g.lineTo(1.9, 6.1); stroke(g, '#3c2a20', 0.7);
   flame(g, 0, 5.7, 1.7, 2.7 + Math.sin(f * 0.3) * 0.3, f, ['#ff9a30', '#ffe070', '#ffffff']); g.restore();
-}
-export function drawHero(g, p, s, f, ghost) {
-  const C = s.costume || COSTUMES[0], face = p.face, sp = ghost ? 0 : Math.abs(p.vx || 0), run = !ghost && p.onGround && sp > 0.4, air = !ghost && !p.onGround, ph = f * 0.3 * Math.min(1.25, 0.6 + sp * 0.3);
-  const bob = run ? Math.abs(Math.sin(ph)) * 0.9 : ghost ? 0 : Math.sin(f * 0.06) * 0.25, land = !ghost && p.landT > 0 ? 0.12 : 0, vy = p.vy || 0, st = air ? clamp(-vy * 0.03, -0.08, 0.1) : 0;
-  g.save(); g.translate(snap(p.x + 5), snap(p.y + 14)); g.scale(face * (1 + land - st), 1 - land + st); if (!ghost && p.dashT > 0) g.transform(1, 0, -0.28, 1, 0, 0);
-  if (ghost) { g.fillStyle = 'rgba(150,235,255,0.62)'; blob(g, [-4.6, 0, -5, -5, -3.4, -10, -3.6, -15.5, 0.5, -17, 4.2, -14, 3.6, -9, 5, -4, 4.6, 0]); g.fill(); g.restore(); return; }
-  // 足
-  const leg = (x, a, l) => { g.save(); g.translate(x, -3.4); g.rotate(a); rr(g, -1, 0, 2, 2.4 + l, 0.6); g.fillStyle = '#2a2436'; g.fill(); rr(g, -1.3, 1.7 + l, 3.4, 1.8, 0.8); body(g, '#5a3a2a', 1.7 + l, 3.5 + l, { lw: 0.4 }); g.restore(); };
-  if (air) { leg(-1.7, 0.5, 0); leg(1.7, vy < 0 ? -0.5 : 0.1, 0); } else if (run) { leg(-1, Math.sin(ph) * 0.85, 0); leg(1, -Math.sin(ph) * 0.85, 0); } else { leg(-1.8, 0, 0); leg(1.7, 0, 0); }
-  g.translate(0, -bob);
-  // えりまき（うしろへなびく）
-  const tr = Math.min(1, sp * 0.4 + (p.dashT > 0 ? 1 : 0)), w1 = Math.sin(f * 0.16) * (0.7 + tr), ty = clamp(vy * 0.7, -3, 4);
-  g.beginPath(); g.moveTo(-1.5, -9.2); g.bezierCurveTo(-4.4, -9.6 - w1 * 0.4, -5.5 - tr * 2.6, -8 + w1 - ty * 0.4, -7 - tr * 6, -6.5 + w1 * 1.4 - ty + (1 - tr) * 3); g.lineTo(-5.6 - tr * 6, -4.7 + w1 - ty + (1 - tr) * 3); g.bezierCurveTo(-4.4 - tr * 2, -6.4 + w1 - ty * 0.3, -3, -7.2, -1.2, -7.4); g.closePath(); body(g, mix(C.lamp, '#d8503c', 0.72), -10, -4, { lw: 0.45 });
-  // 背中のランタン（棒の先でゆれる）
-  const sw = Math.sin(f * 0.09) * 0.15 - sp * 0.1 + clamp(vy * 0.03, -0.2, 0.2);
-  g.beginPath(); g.moveTo(-0.5, -6); g.quadraticCurveTo(-4, -10.5, -6.4, -11.2); stroke(g, '#20161a', 1.5); g.beginPath(); g.moveTo(-0.5, -6); g.quadraticCurveTo(-4, -10.5, -6.4, -11.2); stroke(g, '#8a6040', 0.8);
-  g.save(); g.translate(-6.4, -11.2); g.rotate(sw); glow(g, 0, 4, 9, C.lamp, 0.55); lampLit(g, 0, 0, 0.92, C.lamp, f); g.restore();
-  // 外套
-  const hem = run ? Math.sin(ph * 2) * 0.6 : 0, back = -4.9 - tr * 2.2, up = air ? clamp(vy * 0.35, -0.5, 2) : 0;
-  g.beginPath(); g.moveTo(-2.5, -9.3); g.bezierCurveTo(-4.1, -7, -4.6, -4.4, back, -1.7 + hem - up); g.quadraticCurveTo(-3, -0.8 - up * 0.6, -1.6, -1.7 + hem * 0.4); g.quadraticCurveTo(0, -0.6, 1.7, -1.6 - hem * 0.4); g.quadraticCurveTo(3.2, -0.8, 4.4, -1.9 - hem - up * 0.4); g.bezierCurveTo(4.3, -5, 3.8, -7.4, 2.7, -9.3); g.closePath(); body(g, C.coat, -10, -0.5, { hi: 0.32, lo: 0.42, lw: 0.6 });
-  g.beginPath(); g.moveTo(-2.4, -8.7); g.bezierCurveTo(-3.8, -6, -3.9, -4, back + 0.7, -1.9 + hem - up); g.quadraticCurveTo(-2.7, -1.6, -1.6, -2.2); g.bezierCurveTo(-1.6, -5, -1.4, -7, -1.2, -8.6); g.closePath(); g.fillStyle = css(C.shade, 0.75); g.fill();
-  g.beginPath(); g.moveTo(-3.9 - tr, -2.6 + hem - up); g.quadraticCurveTo(0, -1.5, 3.9, -2.7 - hem); stroke(g, css(mix(C.lamp, C.coat, 0.25), 0.9), 0.55); // ふちの刺しゅう
-  g.beginPath(); g.moveTo(0.8, -8.6); g.lineTo(1, -2.1); stroke(g, dark(C.coat, 0.4), 0.35); for (const y of [-6.9, -5, -3.4]) { g.fillStyle = css(C.lamp); oval(g, 1.8, y, 0.38); g.fill(); }
-  // 刀と手
-  if (!p.atkT) { g.save(); g.translate(2.8, -4.7); g.rotate(run ? 0.5 + Math.sin(ph) * 0.3 : 0.85); g.beginPath(); g.moveTo(0, 0); g.lineTo(6, 0); stroke(g, '#20222c', 1.5); g.beginPath(); g.moveTo(0.4, -0.1); g.lineTo(5.8, -0.1); stroke(g, '#e4ecf6', 0.8); g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0, 1.1); stroke(g, '#d8a848', 0.7); g.restore(); }
-  g.fillStyle = '#f2dcc0'; oval(g, 2.9, -4.8, 0.95); g.fill(); stroke(g, '#4a3028', 0.35);
-  // ずきん
-  g.beginPath(); g.moveTo(-3.9, -9.2); g.bezierCurveTo(-5.4, -12, -4.6, -16.3, -0.4, -17.1); g.bezierCurveTo(-1.2, -18.1, -2.8, -18.4, -3.8, -17.8); g.bezierCurveTo(-1.8, -19.6, 1.8, -18.4, 3, -16); g.bezierCurveTo(4.7, -13.6, 4.7, -10.9, 3.6, -9.2); g.quadraticCurveTo(0, -7.9, -3.9, -9.2); g.closePath(); body(g, C.hood, -18.5, -8.5, { hi: 0.3, lo: 0.4, lw: 0.6 });
-  g.beginPath(); g.ellipse(1.2, -11.9, 2.95, 2.85, 0, 0, TAU); g.fillStyle = dark(C.hood, 0.6); g.fill();
-  g.beginPath(); g.ellipse(1.5, -11.7, 2.45, 2.35, 0, 0, TAU); const fg = g.createLinearGradient(-1, 0, 4, 0); fg.addColorStop(0, '#d8b090'); fg.addColorStop(1, '#ffeeda'); g.fillStyle = fg; g.fill();
-  g.beginPath(); g.moveTo(-1, -12.8); g.quadraticCurveTo(1.6, -15.2, 4, -12.7); g.quadraticCurveTo(2.7, -13.2, 2, -12.6); g.quadraticCurveTo(1, -13.4, -1, -12.8); g.fillStyle = '#4a3028'; g.fill(); // 前髪
-  const bl = f % 190 < 6 || p.hurtT > 0; for (const x of [1, 3]) { if (bl) { g.beginPath(); g.moveTo(x - 0.5, -11.5); g.lineTo(x + 0.5, -11.5); stroke(g, '#2a1c20', 0.45); } else eye(g, x, -11.6, 0.66, '#2a1c28'); }
-  g.fillStyle = 'rgba(240,120,100,0.45)'; oval(g, 0.2, -10.6, 0.65, 0.4); g.fill(); oval(g, 3.5, -10.6, 0.5, 0.4); g.fill();
-  g.beginPath(); g.moveTo(-3.9, -10.4); g.bezierCurveTo(-4.7, -13, -3.8, -15.6, -1.2, -16.6); stroke(g, lite(C.hood, 0.45), 0.4); // ふちの光
-  g.restore();
 }
 // 斬りの三日月。a0→a1 の弧、先ほど太い
 export function crescent(g, x, y, r, a0, a1, w, k, c) {

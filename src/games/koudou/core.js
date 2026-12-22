@@ -1,7 +1,7 @@
 // core.js — 定数・タイル・当たり判定・共通の小道具（DOM 非依存）
 export const T = 16;            // タイルの大きさ(px)
 export const VW = 480, VH = 270; // 画面(内部解像度)
-export const K = { L: 1, R: 2, U: 4, D: 8, J: 16, A: 32, S: 64, F: 128 };
+export const K = { L: 1, R: 2, U: 4, D: 8, J: 16, A: 32, S: 64, F: 128, E: 256 };
 
 export const PHYS = {
   g: 0.3, gFall: 0.42, maxFall: 6.5,

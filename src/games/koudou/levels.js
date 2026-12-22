@@ -743,9 +743,9 @@ export const LEVELS = [
     ab: { dash: false, djump: false, wall: false }, reward: 'dash',
     rows: join(S1.A, S1.B, S1.C, S1.D, S1.E, S1.F, S1.G, S1.ARENA),
     signs: [
-      '←→ で移動、Z でジャンプ（長押しで高く跳ぶ）',
-      'X で攻撃。空中で ↓+X の下突きは、敵やトゲを踏み台にして跳ねられる',
-      'V で灯弾（ゲージを1/3使う）。敵を斬るとゲージがたまる',
+      '{J} で跳ぶ。長く押すと高く跳ぶ',
+      '{A} で斬る。空中で{下}を押しながら斬ると、敵やトゲを踏み台にして跳ねられる',
+      '{F} で狐火を飛ばす。斬るほど気がたまる',
     ],
   },
   {
@@ -758,13 +758,13 @@ export const LEVELS = [
     id: 3, name: '溶鉱の炉', theme: 'forge', dark: 0.42, boss: 'golem', par: 270,
     ab: { dash: true, djump: true, wall: false }, reward: 'wall',
     rows: join(S3.A, S3.B, S3.C, S3.D, S3.E, S3.F, S3.G, S3.ARENA),
-    signs: ['空中でもう一度 Z で二段ジャンプ'],
+    signs: ['空中で {S} を押すと、そのまま横へ駆ける。空蹴りと合わせて遠くへ'],
   },
   {
     id: 4, name: '深淵の灯台', theme: 'abyss', dark: 0.8, boss: 'eater', par: 300,
     ab: { dash: true, djump: true, wall: true }, reward: null,
     rows: join(S4.A, S4.B, S4.C, S4.D, S4.E, S4.F, S4.G, S4.ARENA),
-    signs: ['壁に向かって押しながら落ちると壁にはりつく。そこで Z を押すと壁キック'],
+    signs: ['壁に向かって押しながら落ちると、爪で壁にはりつく。そこで {J} を押すと壁を蹴って登れる'],
   },
   {
     id: 5, name: '夜明けの帰り道', theme: 'dawn', dark: 0.28, boss: 'shade', par: 300,
@@ -780,6 +780,11 @@ function lead(arena) {
   let last = 0; arena.forEach((row, y) => { if (open(row)) last = y; });
   return arena.map((row, y) => !open(row) ? '############' : y === last ? '#..P........' : '#...........');
 }
+// 炉の関門: 溶岩を広げて、空蹴りに疾駆を重ねないと渡れなくする（tests/reach.mjs で確かめる）
+{ const D = LEVELS[2], put = (y, x, t) => { D.rows[y] = D.rows[y].slice(0, x) + t + D.rows[y].slice(x + t.length); };
+  for (const y of [15, 16]) put(y, 138, '~'.repeat(11)); put(13, 138, '.'.repeat(11)); put(12, 147, '.'); }
+
+LEVELS[0].bossMul = 0.82;
 export const RUSH = [S1, S2, S3, S4, S5].map((S, i) => ({
   id: 'rush' + (i + 1), name: LEVELS[i].name, theme: LEVELS[i].theme, dark: Math.min(0.5, LEVELS[i].dark), boss: LEVELS[i].boss, par: 9999,
   ab: { dash: true, djump: true, wall: true }, reward: null, rush: true, signs: [],

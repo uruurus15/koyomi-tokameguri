@@ -1,0 +1,62 @@
+// 坑道のボット: いまの状態を写して少し先まで試し、いちばん良さそうな動きを選ぶ（人らしく、ときどき選びそこなう）
+import { B } from '../../src/core/input.js';
+import { step, K, T } from '../../src/games/koudou/sim.js';
+import { isSolid, cx, cy } from '../../src/games/koudou/core.js';
+const SHARE = new Set(['def', 'L', 'fx', 'later', 'spawnList', 'signs', 'have', 'fruits', 'blink']);
+export function cloneState(s) {
+  const memo = new Map(), go = (v, top) => { if (v === null || typeof v !== 'object') return typeof v === 'function' ? null : v; if (memo.has(v)) return memo.get(v); let o;
+    if (ArrayBuffer.isView(v)) { o = v.slice(); memo.set(v, o); return o; } if (v instanceof Map) { o = new Map(); memo.set(v, o); for (const [k, q] of v) o.set(go(k), go(q)); return o; } if (v instanceof Set) return new Set(v);
+    if (Array.isArray(v)) { o = new Array(v.length); memo.set(v, o); for (let i = 0; i < v.length; i++) o[i] = go(v[i]); return o; }
+    o = {}; memo.set(v, o); for (const k in v) o[k] = top && SHARE.has(k) ? (k === 'fx' || k === 'later' ? [] : v[k]) : go(v[k]); return o; };
+  return go(s, true);
+}
+// 目あてまでの道のり（升の広さ優先。物理は見ない）
+function field(s, tx, ty) {
+  const W = s.w, Hh = s.h, D = new Float32Array(W * Hh).fill(1e9), q = [ty * W + tx]; D[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) { const c = q[i], x = c % W, y = (c / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, n = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || D[n] < 1e8) continue; const c2 = s.tiles[n]; if (c2 === 1 || c2 === 6 || c2 === 3 || c2 === 4 || c2 === 9) continue; D[n] = D[c] + 1; q.push(n); } }
+  return D;
+}
+const D = d => (d > 0 ? K.R : d < 0 ? K.L : 0);
+function plans(s) {
+  const P = [], ab = s.ab; P.push(() => 0);
+  for (const d of [1, -1]) {
+    P.push(() => D(d)); for (const h of [4, 12, 22]) P.push(f => D(d) | (f < h ? K.J : 0)); P.push(f => D(d) | (f >= 10 && f < 32 ? K.J : 0));
+    P.push(f => D(d) | (f % 18 === 0 ? K.A : 0)); P.push(f => D(d) | (f < 16 ? K.J : 0) | (f % 18 === 6 ? K.A : 0)); P.push(f => D(d) | (f < 12 ? K.J : 0) | (f > 14 ? K.D : 0) | (f === 20 || f === 38 ? K.A : 0));
+    P.push(f => (f < 12 ? D(d) : 0) | (f < 22 ? K.J : 0));
+    if (ab.dash) { P.push(f => D(d) | (f < 2 ? K.S : 0)); for (const t of [14, 22]) P.push(f => D(d) | (f < 20 ? K.J : 0) | (f === t ? K.S : 0)); }
+    if (ab.djump) { for (const t of [16, 24]) P.push(f => D(d) | (f < t - 2 || (f >= t && f < t + 18) ? K.J : 0)); if (ab.dash) P.push(f => D(d) | (f < 18 || (f >= 20 && f < 40) ? K.J : 0) | (f === 36 ? K.S : 0)); P.push(f => (f < 14 || f > 24 ? D(d) : 0) | (f < 18 || (f >= 20 && f < 40) ? K.J : 0)); }
+    if (ab.wall) for (const k of [14, 18]) { P.push(f => D(Math.floor(f / k) % 2 ? -d : d) | (f % k < 6 ? K.J : 0)); P.push(f => (f % k < 6 ? K.J : 0) | (f % k < 4 ? D(-d) : D(d))); }
+  }
+  P.push(f => (f < 14 ? K.J : 0) | K.U | (f === 12 ? K.A : 0)); P.push(f => K.U | (f % 18 === 0 ? K.A : 0));
+  if (s.p.meter >= 33) P.push(f => (f === 1 ? K.F : 0)); if (s.p.meter >= 99) P.push(f => (f === 1 ? K.F | K.D : 0));
+  return P;
+}
+const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['J', 'J'], ['A', 'A'], ['S', 'S'], ['F', 'F'], ['E', 'E']]) if (k & K[a]) b |= B[q]; return b; };
+export function makeBot(rand) {
+  let F = null, goal = null, plan = null, pf = 0, len = 0, stall = 0, bestD = 1e9; const skip = new Set();
+  return M => {
+    const s = M.s, p = s.p; if (s.over || p.deadT || p.hazT || s.bossDone) { plan = null; return { b: 0 }; }
+    if (s.musubi > 0 && p.hp <= p.maxHp - 3 && s.f % 30 === 0) return { b: B.E };
+    if (!s.arena) {
+      const frs = s.picks.filter(k => k.kind === 'fruit' && !skip.has(k.fr)).sort((a, b) => a.x - b.x), g = frs[0] || null, key = g ? 'f' + g.fr : 'gate';
+      if (goal !== key) { goal = key; const L = s.L; let gy = L.start.y; if (!g) { while (gy > 0 && s.tiles[gy * s.w + L.gateX] === 1) gy--; } F = g ? field(s, Math.floor(cx(g) / T), Math.floor(cy(g) / T)) : field(s, L.gateX + 3, gy); stall = 0; bestD = 1e9; }
+      const d = F[Math.floor(cy(p) / T) * s.w + Math.floor(cx(p) / T)]; if (d < bestD - 0.5) { bestD = d; stall = 0; } else if (++stall > 60 * 25 && g) { skip.add(g.fr); goal = null; }
+    }
+    if (!plan || ++pf >= len) {
+      const hor = s.arena ? 48 : 56, P = plans(s); let best = -1e9, bi = 0; const sc = [];
+      const all = s.enemies, pk = s.picks; s.enemies = all.filter(e => !e.dead && Math.abs(e.x - p.x) < 210); s.picks = pk.filter(k => k.kind === 'heart' && Math.abs(k.x - p.x) < 200); const base = cloneState(s); s.enemies = all; s.picks = pk; base.trail = []; base.seed += 1 + Math.floor(rand() * 1e6); // 先のくじは知らない
+      for (let i = 0; i < P.length; i++) {
+        const c = i === P.length - 1 ? base : cloneState(base), hp0 = c.p.hp, bh = c.boss ? c.boss.hp : 0, eh = c.enemies.reduce((a, e) => a + Math.max(0, e.hp || 0), 0); let gain = 0;
+        for (let f = 0; f < hor; f++) { step(c, P[i](f)); c.hitstop = 0; if (c.p.deadT || c.p.hazT) break; if (!s.arena && c.arena) { gain += 40; break; } }
+        const q = c.p; let v = gain - (hp0 - q.hp) * 14 - (q.deadT ? 30 : 0) - (q.hazT ? 24 : 0);
+        if (s.arena) { const b = c.boss; if (b) { v += (bh - b.hp) * 7; const dx = Math.abs(cx(b) - cx(q)); v -= Math.abs(dx - 34) * 0.02; } else v += 60; }
+        else { const X = cx(q), Y = cy(q), tx = Math.max(0, Math.min(s.w - 1, Math.floor(X / T))), ty = Math.max(0, Math.min(s.h - 1, Math.floor(Y / T))); const d = F[ty * s.w + tx]; v -= Math.min(400, d) + (q.onGround ? 0 : 1.5); v += (eh - c.enemies.reduce((a, e) => a + Math.max(0, e.hp || 0), 0)) * 0.5; if (stall > 200) v += rand() * Math.min(16, stall / 40); }
+        sc.push(v + rand() * 1.2); if (sc[i] > best) { best = sc[i]; bi = i; }
+      }
+      if (rand() < 0.1) bi = Math.floor(rand() * P.length); // 選びそこない
+      plan = P[bi]; pf = 0; len = s.arena ? 15 + Math.floor(rand() * 8) : 18 + Math.floor(rand() * 10);
+    }
+    return { b: toB(plan(pf)) };
+  };
+}
+void isSolid;
