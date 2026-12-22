@@ -14,14 +14,14 @@ import { landmarkAt } from './landmark.js';
 import { HANG } from './hang.js';
 bank('koudou', SFX);
 
-export const NATIVE = [0, 2, 3]; // 段 → もとの坑道の番号
+export const NATIVE = [0, 2, 3], NATIVE2 = [0, 1, 4]; // 段 → もとの坑道の番号。NATIVE2 は偶数の周（水晶の鉱脈・夜明けの帰り道）
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
   if (b & B.J) k |= K.J; if (b & B.A) k |= K.A; if (b & B.S) k |= K.S; if (b & (B.F | B.B)) k |= K.F; if (b & B.E) k |= K.E; return k;
 }
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newGame(NATIVE[cfg.stage], { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
+  const NO = (cfg.map ? NATIVE2 : NATIVE)[cfg.stage], s = newGame(NO, { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
@@ -36,7 +36,7 @@ export function create(ctx, cfg, host) {
     if (s.boss && s.boss !== lastBoss && s.arenaT > 68) { lastBoss = s.boss; const b = BOSS[s.boss.type]; if (host.bossIn) host.bossIn({ id: s.boss.type, at: () => (s.boss ? [s.boss.x + s.boss.w / 2 - R.cam.x, s.boss.y + s.boss.h / 2 - R.cam.y] : [240, 135]) }); else host.banner(b.sub, b.name); if (s.lv.hit > 1) host.toast('主の一撃は重い。ハートが二つ減る'); }
     if (s.bossDone && api.bossRest === undefined) { api.bossRest = s.p.hp / s.p.maxHp; host.slow(1.2); if (lastBoss) host.bossDown?.(lastBoss.type); }
     if (s.deaths > deaths) { deaths = s.deaths; if (deaths < s.lives) host.toast(`倒れた。灯籠からやり直す（あと${s.lives - deaths}回）`); }
-    best = Math.max(best, s.p.x); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0) host.sight?.(`k${cfg.stage}.${i}`); }
+    best = Math.max(best, s.p.x); if (NO !== NATIVE[cfg.stage] && s.f === 90) host.toast(`分かれ道の先は「${s.def.name}」。いつもと違う坑道だ`); if (s.f % 15 === 0 || s.f === undefined) { const i = landmarkAt(s.def.theme, R.cam.x, 480); if (i >= 0 && NO === NATIVE[cfg.stage]) host.sight?.(`k${cfg.stage}.${i}`); }
   }
   s.noFest = !!cfg.rush; if (cfg.rush) { const L = s.L, w = s.w || L.w; let y = L.boss.y; while (y < s.h - 1 && !s.tiles[y * w + L.boss.x]) y++; s.p.x = (L.gateX + 2) * T; s.p.y = y * T - s.p.h - 1; s.p.vy = 0; s.p.hp = Math.max(2, Math.round(s.p.maxHp * cfg.rush.hp)); s.lives = cfg.tier === 'oni' ? 2 : 1; s.enemies.length = 0; s.musubi = cfg.rush.musubi ?? s.musubi; }
   const api = {
@@ -50,7 +50,7 @@ export function create(ctx, cfg, host) {
     },
     keys: () => s.fest ? [{ k: 'A', t: '斬る' }, { k: 'J', t: '昇る' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: s.fest.dashCd > 0 }] : [])] : [{ k: 'A', t: '斬る（長押しで大回り）' }, { k: 'J', t: s.ab.djump ? '跳ぶ・空蹴り' : '跳ぶ' }, ...(s.ab.dash ? [{ k: 'S', t: '疾駆', off: !s.p.dashOk || s.p.dashCd > 0 }] : []), { k: 'F', t: '狐火', off: s.p.meter < 33 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
     report: () => (s.over === 'win' ? `倒れた回数 ${s.deaths}` : `道のりの${Math.min(100, Math.floor(best / (s.L.gateX * T) * 100))}% まで進んだ`),
-    area: () => LEVELS[NATIVE[cfg.stage]].name,
+    area: () => LEVELS[NO].name,
   };
   return api;
 }

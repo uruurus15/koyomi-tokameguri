@@ -5,6 +5,8 @@ export const HANG = {
   moss: { name: 'しめ縄の吊り岩', w: 34, h: 30, up: 74, R: 0, say: '崩れ落ちた！' },
   forge: { name: '煮えた釜', w: 32, h: 26, up: 76, R: 46, say: '釜がひっくり返った！' },
   abyss: { name: '星灯籠', w: 24, h: 30, up: 84, R: 84, say: '星があふれた！', burst: true },
+  crystal: { name: '大つらら水晶', w: 30, h: 38, up: 74, R: 40, say: '水晶が砕けちった！' },
+  dawn: { name: '朝告げの大鈴', w: 28, h: 30, up: 82, R: 80, say: '鈴の音がひびきわたった！', burst: true },
 };
 export const H_AT = [0.27, 0.73], H_BACK = 60 * 14, H_LOWER = 70, H_SHAKE = 14, H_BREAK = 66, H_DMG = 0.08;
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

@@ -749,7 +749,7 @@ export const LEVELS = [
     ],
   },
   {
-    id: 2, name: '水晶の鉱脈', theme: 'crystal', dark: 0.38, boss: 'moth', par: 240,
+    id: 2, name: '水晶の鉱脈', theme: 'crystal', dark: 0.38, boss: 'golem', par: 240,
     ab: { dash: true, djump: false, wall: false }, reward: 'djump',
     rows: join(S2.A, S2.B, S2.C, S2.D, S2.E, S2.F, S2.G, S2.ARENA),
     signs: ['C でダッシュ。空中でも1回使える。ジャンプの頂点で使うと遠くまで届く'],
@@ -767,7 +767,7 @@ export const LEVELS = [
     signs: ['壁に向かって押しながら落ちると、爪で壁にはりつく。そこで {J} を押すと壁を蹴って登れる'],
   },
   {
-    id: 5, name: '夜明けの帰り道', theme: 'dawn', dark: 0.28, boss: 'shade', par: 300,
+    id: 5, name: '夜明けの帰り道', theme: 'dawn', dark: 0.28, boss: 'eater', par: 300,
     ab: { dash: true, djump: true, wall: true }, reward: null,
     rows: join(S5.A, S5.B, S5.C, S5.D, S5.E, S5.F, S5.G, S5.ARENA),
     signs: ['灯台に火が戻った。地上まであと少し。覚えた力を全部使って登っていこう'],

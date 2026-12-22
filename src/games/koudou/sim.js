@@ -5,7 +5,7 @@ import { bag } from '../../foods.js';
 import { startFest, festStep } from './fest.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
-export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
+export const FRUIT_SPOT = { 0: [[78, 8], [185, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]], 1: [[76, 7], [206, 8]], 4: [[51, 5], [172, 10]] };
 export const ALT = { beetle: 'moth', eater: 'shade' }; // 二度目から入れかわりに出る主
 const LV0 = { boss: 1, foe: 1, lives: 3, heart: 0.4, hit: 1, refill: 0.25 };
 export const FROG_CD = 78, FROG_R = 74;

@@ -1,10 +1,10 @@
-// 坑道の罠さがし: node tests/pits.mjs [段] … 要る術だけを持って、立てる場所すべてから出口へ行けるかを実際の動きで調べる
+// 坑道の罠さがし: node tests/pits.mjs [段] [裏=1] … 要る術だけを持って、立てる場所すべてから出口へ行けるかを実際の動きで調べる
 // 出口に届かない場所（落ちたら詰むくぼみ）と、届かない実が1つでもあれば NG
 import { installDom, fakeCtx } from './fakecanvas.mjs';
 import { spawn } from 'child_process';
 installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 if (process.argv[2] === undefined) {
-  let bad = 0; await Promise.all([0, 1, 2].map(i => new Promise(r => { const c = spawn(process.execPath, [process.argv[1], String(i)], { stdio: 'inherit' }); c.on('close', k => { bad += k ? 1 : 0; r(); }); }))); process.exit(bad ? 1 : 0);
+  let bad = 0; await Promise.all([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]].map(i => new Promise(r => { const c = spawn(process.execPath, [process.argv[1], ...i.map(String)], { stdio: 'inherit' }); c.on('close', k => { bad += k ? 1 : 0; r(); }); }))); process.exit(bad ? 1 : 0);
 }
 const { PLACES, FRUIT_AT } = await import('../src/days.js'), mod = await import('../src/games/koudou/mode.js'), { step, K, T } = await import('../src/games/koudou/sim.js');
 const st = +process.argv[2], GIVE = {}; for (const p in PLACES) for (const S of PLACES[p].stages) if (S.give) GIVE[S.give] = S.need;
@@ -67,7 +67,7 @@ function macros(ab, drafts) {
   }
   return M;
 }
-const M = mod.create(fakeCtx(), { stage: st, final: false, eff: { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: Object.fromEntries([...have].map(k => [k, 1])) }, seed: 100, have: [0, 0, 0], fruits: FRUIT_AT.koudou[st], goal: '', alt: false }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, choose() {} });
+const M = mod.create(fakeCtx(), { stage: st, map: +(process.argv[3] || 0), final: false, eff: { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: Object.fromEntries([...have].map(k => [k, 1])) }, seed: 100, have: [0, 0, 0], fruits: FRUIT_AT.koudou[st], goal: '', alt: false }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, choose() {} });
 const s = M.s, p = s.p, goalX = (s.L.gateX + 2) * T, t0 = Date.now(); s.L = Object.assign({}, s.L, { gateX: null }); s.enemies = []; s.spawnList = [];
 for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] === 7) s.tiles[i] = 0; // 壊せる壁は壊した前提
 const picks = s.picks.filter(k => k.kind === 'fruit').map(k => ({ ...k, got: false })); s.picks = []; s.beacons = []; s.carts && (s.carts = s.carts);
@@ -84,5 +84,5 @@ for (let qi = 0; qi < q.length; qi++) { const k0 = q[qi], n = at.get(k0);
   } }
 const good = new Set(['GOAL']), L = ['GOAL']; while (L.length) for (const k of back.get(L.pop()) || []) if (!good.has(k)) { good.add(k); L.push(k); }
 const trap = {}; for (const [k, n] of at) if (!good.has(k)) { const c = `${Math.floor(n.x / T)},${Math.floor((n.y + p.h) / T)}`; trap[c] = (trap[c] || 0) + 1; }
-const miss = picks.filter(k => !k.got).map(k => `実@${Math.floor(k.x / T)},${Math.floor(k.y / T)}`), NG = !back.has('GOAL') || Object.keys(trap).length || miss.length;
-console.log(`段${st + 1} 術[${[...have]}] 立てる場所 ${at.size} 出口 ${back.has('GOAL') ? '○' : '×'} 届かない実 ${miss.join(' ') || 'なし'} 出られない所(列,床の行) ${JSON.stringify(trap)} ${((Date.now() - t0) / 1000).toFixed(0)}秒 ${NG ? 'NG' : 'OK'}`); process.exit(NG ? 1 : 0);
+const miss = picks.filter(k => !k.got).map(k => `実@${Math.floor(k.x / T)},${Math.floor(k.y / T)}`), NG = !back.has('GOAL') || picks.length !== 3 || Object.keys(trap).length || miss.length;
+console.log(`${s.def.name} 段${st + 1} 術[${[...have]}] 立てる場所 ${at.size} 出口 ${back.has('GOAL') ? '○' : '×'} 届かない実 ${miss.join(' ') || 'なし'} 出られない所(列,床の行) ${JSON.stringify(trap)} ${((Date.now() - t0) / 1000).toFixed(0)}秒 ${NG ? 'NG' : 'OK'}`); process.exit(NG ? 1 : 0);
