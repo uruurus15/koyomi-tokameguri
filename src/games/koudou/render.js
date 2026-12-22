@@ -7,7 +7,7 @@ import { getBackdrop, drawBackdrop, makeFront } from './backdrop.js';
 import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
 
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
-import { drawFruit, drawFrog } from '../../things.js';
+import { drawFruit, drawFrog, drawFood } from '../../things.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -114,6 +114,7 @@ export function createRenderer(ctx) {
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
       case 'respawn': burst(e.x, e.y, 16, rgba(theme.glow, 1), 1.6, 30, -0.02, 2, true); break;
       case 'beacon': burst(e.x, e.y, 24, '#ffd070', 2, 40, -0.03, 2, true); P({ x: e.x, y: e.y, life: 24, ring: true, size: 6, color: '#ffd070' }); break;
+      case 'food': burst(e.x, e.y, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#fff0c8', e.rare ? 2.6 : 1.5, 32, -0.02, 2, true); break;
       case 'sparkle': burst(e.x, e.y, e.big ? 30 : 10, e.color, e.big ? 2.4 : 1.6, 30, -0.02, 2, true); break;
       case 'mote': break;
       case 'rubble': for (let i = 0; i < 8; i++) P({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5, g: 0.2, life: 30, color: theme.rock2, size: 3 }); break;
@@ -409,7 +410,10 @@ export function createRenderer(ctx) {
   }
   function drawBeacon(b) { drawBeaconArt(ctx, b, frame); }
   function drawSign(g) { drawSignArt(ctx, g); }
-  function drawPick(k, s) { if (k.kind === 'fruit') { drawFruit(ctx, k.x + 6, k.y + 6 + Math.sin(frame * 0.07) * 1.6, 6, s.fruits[k.fr], frame); return; } drawItemArt(ctx, k, frame); }
+  function drawPick(k, s) { if (k.kind === 'fruit') { drawFruit(ctx, k.x + 6, k.y + 6 + Math.sin(frame * 0.07) * 1.6, 6, s.fruits[k.fr], frame); return; }
+    if (k.kind === 'food') { drawFood(ctx, k.x + 6, k.y + 6, 7, k.k, frame, { bob: false }); return; }
+    if (k.food) { const x = k.x + 4, y = k.y + 4 + Math.sin(frame * 0.05 + k.x) * 1.6, r = 8.6 + Math.sin(frame * 0.09 + k.x) * 0.3; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 20, '#8adcff', 0.4); ctx.restore(); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(frame * 0.05 + k.x) * 0.16); drawFood(ctx, 0, 0, 6.6, k.food, frame, { aura: false, bob: false }); ctx.restore(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, r); g.addColorStop(0, 'rgba(220,248,255,0.05)'); g.addColorStop(0.75, 'rgba(150,224,255,0.16)'); g.addColorStop(1, 'rgba(210,246,255,0.62)'); ctx.fillStyle = g; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r - 1.8, 3.5, 4.5); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1; ctx.stroke(); return; }
+    drawItemArt(ctx, k, frame); }
   function drawWarn(w) {
     const a = 0.3 + 0.4 * (Math.sin(frame * 0.5) * 0.5 + 0.5);
     if (w.kind === 'drop') { const gr = ctx.createLinearGradient(0, w.y, 0, w.y + w.h); gr.addColorStop(0, `rgba(255,214,150,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = gr; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.fillStyle = `rgba(255,232,180,${a})`; ctx.fillRect(w.x, w.y, w.w, 1.6); }
@@ -530,7 +534,7 @@ export function createRenderer(ctx) {
       else if (q.kind === 'orb' || q.kind === 'beam') L(q.x + q.w / 2, q.y + q.h / 2, 30, 0.7);
       else L(q.x + q.w / 2, q.y + q.h / 2, 16, 0.4);
     }
-    for (const k of s.picks) if (k.kind === 'shard' || k.kind === 'fruit') L(cx(k), cy(k), k.kind === 'fruit' ? 34 : 20, k.kind === 'fruit' ? 0.9 : 0.5);
+    for (const k of s.picks) if (k.kind === 'shard' || k.kind === 'fruit' || k.kind === 'food') L(cx(k), cy(k), k.kind === 'fruit' ? 34 : 20, k.kind === 'fruit' ? 0.9 : 0.5);
     for (const f of flashL) { const k = f.t / 60; L(f.x, f.y, 40 + 80 * k, Math.min(1, 1.4 * k)); }
     if (s.boss && !s.boss.dead && s.arenaT > 40) {
       const b = s.boss;

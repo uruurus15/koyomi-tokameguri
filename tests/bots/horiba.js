@@ -3,11 +3,11 @@ import { T, W, H, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, S
 import { digTime, playerRow, target, maxOil } from '../../src/games/horiba/sim.js';
 import { B } from '../../src/core/input.js';
 export function makeBot(rand, M) {
-  let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
+  let fd = null; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
   const s = M.s, p = s.p;
   function route(goal) { // 目的地から逆向きに
     const D = new Float64Array(W * H).fill(1e9), N = new Int32Array(W * H).fill(-1), q = [], st = goal.r * W + goal.c; D[st] = 0; const push = (i, d) => { q.push([d, i]); let k = q.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } }, pop = () => { const a = q[0], b = q.pop(); if (q.length) { q[0] = b; let k = 0; for (;;) { let m = k; const l = k * 2 + 1; if (l < q.length && q[l][0] < q[m][0]) m = l; if (l + 1 < q.length && q[l + 1][0] < q[m][0]) m = l + 1; if (m === k) break; [q[m], q[k]] = [q[k], q[m]]; k = m; } } return a; };
-    const enter = (i, r) => { const v = s.g[i]; if (v === AIR) return 0; if (v === ROCK || v === WALL || v === SEAL || v === CORE) return 1e9; if (v === HARD && !s.eff.hard) return 1e9; let t = digTime(s, r, v); if (v === GAS) t += 160; if (v === LAVA) t += 220; if (v === ORE) t -= Math.min(t - 2, 26); if (v === TREASURE) t = 3; if (v === DIRT && s.sub[i] === 7 && s.p.oil < maxOil(s) - 20) t = 4; return t; };
+    const enter = (i, r) => { const v = s.g[i]; if (v === AIR) return 0; if (v === ROCK || v === WALL || v === SEAL || v === CORE) return 1e9; if (v === HARD && !s.eff.hard) return 1e9; let t = digTime(s, r, v); if (v === GAS) t += 160; if (v === LAVA) t += 220; if (v === ORE) t -= Math.min(t - 2, 26); if (v === TREASURE) t = 3; if (v === DIRT && s.sub[i] === 7 && s.p.oil < maxOil(s) - 20) t = 4; if (v === DIRT && s.sub[i] >= 20) t = 1; return t; };
     push(st, 0); const pc = Math.floor(s.p.x / T), pr = playerRow(s), me = pr * W + pc;
     while (q.length) { const [d, i] = pop(); if (d > D[i]) continue; if (i === me) break; const c = i % W, r = (i / W) | 0, e = enter(i, r); if (e >= 1e9) continue;
       // i へ入ってくる前のマス
@@ -15,7 +15,7 @@ export function makeBot(rand, M) {
     return { N, me, ok: N[me] >= 0 || me === st, d: D[me] };
   }
   function goalNow() {
-    const pr = playerRow(s), left = (s.limit - s.f) / 60; if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && f.r > pr - 6 && f.r < pr + 14 && !f.skip) return f;
+    const pr = playerRow(s), left = (s.limit - s.f) / 60; if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } if (fd && (s.sub[fd.r * W + fd.c] < 20 || fd.r < pr - 2 || --fd.n < 0)) fd = null; if (!fd && left > 80) { let bd = 6.5; for (let r = pr - 1; r < pr + 6; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] >= 20 && !bad.has(r * W + c) && (s.basket[s.sub[r * W + c] === 20 ? 'daikon' : 'yamaimo'] || 0) < 5) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; fd = { c, r, n: 400 }; } } if (fd) bad.add(fd.r * W + fd.c); } if (fd) return fd; for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && f.r > pr - 6 && f.r < pr + 14 && !f.skip) return f;
     const t = target(s); if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
   }
   return () => {

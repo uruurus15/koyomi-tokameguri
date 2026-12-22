@@ -14,14 +14,14 @@ bank('kairou', SFX);
 const c = (a, n, fr) => ({ a, n, k: 'combat', fr }), shop = a => ({ a, n: 5, k: 'shop' }), boss = (a, fr) => ({ a, n: 6, k: 'boss', fr });
 // 段ごとの道すじ。n は元の部屋の番号（妖の数の予算）
 export const PLANS = [
-  { plan: [c(0, 0), c(0, 1, 0), c(0, 2), c(0, 3, 1), c(0, 4), shop(0), boss(0, 2)], picks: 0, gold: 0 },
-  { plan: [c(1, 0), c(1, 2, 0), boss(1), shop(2), c(2, 0), c(2, 2, 1), boss(2, 2)], picks: 3, gold: 60 },
+  { plan: [c(0, 0), c(0, 1, 0), c(0, 2), c(0, 3, 1), c(0, 4), shop(0), boss(0, 2)], picks: 0, gold: 0, food: true, toroNeed: 3 },
+  { plan: [c(1, 0), c(1, 2, 0), boss(1), shop(2), c(2, 0), c(2, 2, 1), boss(2, 2)], picks: 3, gold: 60, food: true, toroNeed: 2 },
 ];
 export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 2, gold: 60 };
 export const AID_MAX = 4;
 export function optOf(cfg) {
   const e = EFF.kairou(cfg.eff), P = cfg.final ? FINAL : PLANS[cfg.stage], V = cfg.final ? LEVEL.final : LEVEL.kairou[cfg.stage], aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
-  return Object.assign({}, e, { plan: P.plan, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
+  return Object.assign({}, e, { plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
@@ -36,7 +36,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
     if (e.t === 'toast') { host.toast(e.text); return; }
-    if (e.t === 'fruit') { host.fruit(e.i); }
+    if (e.t === 'fruit') { host.fruit(e.i); } if (e.t === 'food') host.food?.(e);
     if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; } if (e.t === 'roomFin') host.slow(0.5);
     R.onFx(s, e);
   }

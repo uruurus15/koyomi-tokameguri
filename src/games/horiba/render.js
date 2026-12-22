@@ -1,12 +1,12 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
-import { playerRow, lightR, target, FALL_SHAKE } from './sim.js';
+import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
 import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFolk, drawBat, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
-import { drawFruit, drawFrog } from '../../things.js';
+import { drawFruit, drawFrog, drawFood } from '../../things.js';
 
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const LS = 0.8, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.56;
@@ -33,6 +33,7 @@ export function createRenderer(g) {
       case 'oil': if (e.add) say(e.x, e.y - 8, `油 +${e.add}`, '#ffcf70'); P(e.x, e.y, 12, '#ffb648', 1.6, 34, 0.02, 'g'); break;
       case 'polish': say(p.x, p.y - 18, e.name, e.col, true); ringAt(p.x, p.y, e.col, 34, 2.4); ringAt(p.x, p.y, '#ffffff', 22, 1.6); P(p.x, p.y, 22, e.col, 2.4, 40, -0.02, 'g'); break;
       case 'suzu': say(e.x, e.y - 14, ['一の鈴', '二の鈴', '三の鈴'][e.n - 1], '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 1.6 + i * 0.5); P(e.x, e.y, 26, '#ffe28a', 2.4, 46, 0, 'g'); flash = 9; flashC = '#ffe6a0'; if (e.n === 3) shake(7); break;
+      case 'food': P(e.x, e.y, e.rare ? 26 : 9, e.rare ? '#ffe28a' : '#fff0c0', e.rare ? 2.6 : 1.5, 34, 0, 'g'); if (e.rare) ringAt(e.x, e.y, '#ffe9a0', 34, 2.4); break;
       case 'fruit': ringAt(e.x, e.y, '#ffffff', 34, 2.4); P(e.x, e.y, 26, '#fff0c0', 2.6, 44, 0, 'g'); flash = 8; flashC = '#fff6d8'; break;
       case 'eat': P(e.x, e.y - 6, 16, '#a8ffb8', 1.2, 40, -0.03, 'g'); break;
       case 'slash': slashes.push({ x: e.x, y: e.y, d: e.d, t: 0 }); break;
@@ -98,12 +99,16 @@ export function createRenderer(g) {
       const v = s.g[r * W + c], x = c * T - ox, y = r * T - oy; if (v === AIR) { const dk = deco(s, c, r); if (dk) drawHoleDeco(g, dk, x, y, hash(c + 5, r + 7), f, c); continue; }
       const k = s.sub[r * W + c], ph = (f + Math.floor(hash(r, c) * 240)) % 130;
       if ((v === ORE || v === TREASURE || (v === ROCK && k === 1)) && ph < 26) { const a = Math.sin(ph / 26 * 3.14); add(() => star(x + 4 + hash(c + 1, r) * 8, y + 4 + hash(c, r + 1) * 8, (v === ORE && k < 2 ? 2.4 : 4) * a, v === ORE ? ORES[k].color : '#fff0b0', a)); }
+      if (v === DIRT && FOOD_SUB[k]) { oval(g, x + 8, y + 9, 7.4, 6.4); g.fillStyle = 'rgba(255,224,160,0.2)'; g.fill(); drawFood(g, x + 8, y + 9, 6.2, FOOD_SUB[k], f, { bob: false }); g.fillStyle = 'rgba(60,34,22,0.5)'; blob(g, [x + 1, y + 11, x + 5, y + 10.4, x + 11, y + 11.4, x + 15, y + 10.6, x + 15, y + 15.6, x + 1, y + 15.6]); g.fill(); }
       if (v === SEAL && f % 60 < 40) add(() => glow(g, x + 8, y + 8, 13, '#ffb040', 0.24 * Math.sin(f % 60 / 40 * 3.14)));
     }
     // 小部屋
     if (s.camp) camp(s, ox, oy, f);
     { const d = s.spring, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 40, y, 90)) drawSpring(g, x, y, f); } { const d = s.depot, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 56, y, 110)) drawDepot(g, x, y, f); }
     for (const b of s.suzu) { const x = b.c * T + 8 - ox, y = (b.r + 1) * T - oy; if (vis(x, y, 60)) suzuShrine(x, y, b.got, f + b.c * 7); }
+    if (s.pond) { const d = s.pond, x = d.c0 * T - ox, y = (d.r + 1) * T - oy; if (vis(x + 24, y, 70)) { rr(g, x + 1, y - 7, T * 3 - 2, 8, 2); const w = g.createLinearGradient(0, y - 7, 0, y + 1); w.addColorStop(0, '#7ae0e0'); w.addColorStop(1, '#1c5a7a'); g.fillStyle = w; g.fill(); glow(g, x + 24, y - 6, 30, '#8af0e0', 0.35); for (let i = 0; i < 3; i++) { oval(g, x + 8 + i * 16, y - 6.6, 5 + Math.sin(f * 0.04 + i), 1.1); stroke(g, 'rgba(230,255,250,0.7)', 0.5); }
+      for (const q of [[6, 1], [41, -1]]) { oval(g, x + q[0], y - 7, 5.4, 1.8); body(g, '#5cb46a', y - 9, y - 5, { lw: 0.5 }); } g.beginPath(); g.moveTo(x + 36, y - 6); g.quadraticCurveTo(x + 38, y - 14, x + 36, y - 20); stroke(g, '#5cb46a', 1); for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { g.save(); g.translate(x + 36, y - 19); g.rotate(a); oval(g, 0, -3.4, 1.7, 3.8); body(g, '#ffb0c8', -7, 1, { lw: 0.4 }); g.restore(); } if (!d.got) drawFood(g, x + 21, y - 12, 7.4, 'renkon', f); }
+      if (!d.got && f % 150 < 40) { const a = Math.sin(f % 150 / 40 * 3.14); add(() => { for (const [cx0, cy0] of [[-6, 10], [54, 14], [24, -26]]) star(x + cx0, y - T + cy0 - 6, 4.4 * a, '#8af0e0', a); }); } }
     for (const b of s.fruits) { const x = b.c * T + 8 - ox, y = (b.r + 1) * T - oy; if (!vis(x, y, 40)) continue; glow(g, x, y, 14, '#9adf6a', b.got ? 0.15 : 0.4); for (const q of [-1, 1]) { blob(g, [x, y, x + q * 5, y - 4.4, x + q * 10, y - 1.8, x + q * 5, y + 0.4]); body(g, '#5ca048', y - 4, y, { lw: 0.6 }); } if (!b.got) drawFruit(g, x, y - 9 + Math.sin(f * 0.06) * 1.2, 4.4, b.kind, f); }
     bellRoom(s, ox, oy, f);
     // 掘っている先のくぼみ
@@ -160,6 +165,7 @@ export function createRenderer(g) {
     const hole = (x, y, r, k) => { if (x < -r || x > VW + r || y < -r || y > VH + r) return; const q = dg.createRadialGradient(x, y, r * 0.08, x, y, r); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(0.55, `rgba(0,0,0,${k * 0.7})`); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.fillRect(x - r, y - r, r * 2, r * 2); };
     hole(lx, ly, rad, 1); const dn = p.drill && p.drill.r * T > p.drill.y0; hole(lx + (dn ? 0 : p.face * rad * 0.4), ly + (dn ? rad * 0.4 : 0), rad * 0.6, 0.55); warm.push([lx - p.face * 8, ly - 8, rad * 0.75, '#ffb860', 0.17 * Math.min(1, a * 1.6)]);
     { const d = s.spring; hole(d.c0 * T + 40 - ox, d.r * T - oy, 70, 0.85); } { const d = s.depot, x = d.c0 * T + 56 - ox, y = d.r * T - 6 - oy; hole(x, y, 90, 0.98); warm.push([x, y, 80, '#ffa040', 0.18]); } if (s.camp) { const x = (s.camp.c0 + s.camp.w / 2) * T - ox, y = s.camp.r * T - oy; hole(x, y, 110, 0.9); warm.push([x, y, 90, '#ffa040', 0.16]); }
+    if (s.pond) hole((s.pond.c + 0.5) * T - ox, s.pond.r * T - oy, 40, 0.8);
     for (const b of s.suzu) if (!b.got) { hole(b.c * T + 8 - ox, b.r * T - oy, 46, 0.95); warm.push([b.c * T + 8 - ox, b.r * T - 4 - oy, 34, '#ffd45a', 0.3]); } for (const b of s.fruits) if (!b.got) hole(b.c * T + 8 - ox, b.r * T + 2 - oy, 30, 0.9);
     if (s.boss || s.over === 'win') { const q = s.hall; hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.95); hole((q.c0 + q.c1 + 1) / 2 * T - ox, (q.r1 - 1) * T - oy, 170, 0.6); }
     for (const b of s.bombs) hole(b.x - ox, b.y - oy, 40, 0.7);

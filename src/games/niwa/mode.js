@@ -20,7 +20,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { host.toast(e.text); return; }
-    if (e.t === 'fruit') host.fruit(e.i);
+    if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'bossIn') host.banner('灯をかじるもの', ENEMIES[e.id].name);
     if (e.t === 'win') host.slow(1.6);
     R.onFx(s, e);

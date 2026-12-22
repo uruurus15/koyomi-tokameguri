@@ -5,9 +5,9 @@ import { bakeGarden, TH, maple, flower } from './garden.js';
 import { drawBug } from './bugs.js';
 import { drawTower, bee } from './guards.js';
 import { drawDew } from './props.js';
-import { stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach } from './sim.js';
+import { stats, cheerR, SLAM_R, SLAM_T, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
-import { drawFruit, drawFrog, drawGuideLamp } from '../../things.js';
+import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.92, BAR = [7, 45, 27, 25.4], sin = Math.sin, cos = Math.cos;
@@ -85,6 +85,8 @@ export function createRenderer(ctx, kinds = []) {
       case 'leak': goalShake = 24; flash = 12; flashC = '#ff3020'; say(e.x, e.y - 12, `守り -${e.n}`, '#ff8070', true, 60); burst(s.goalP.x, s.goalP.y - 12, 12, ['#ffb060', '#8ad060'], 2, 26); break;
       case 'place': pops.set(e.uid, { t: 0, kind: 'place' }); P({ ring: true, x: e.x, y: e.y + 4, size: 3, grow: 1.2, life: 14, color: 'rgba(255,255,255,0.8)' }); burst(e.x, e.y + 6, 10, '#c8b088', 1.3, 20); break;
       case 'musubi': say(e.x, e.y - 30, '守り +4', '#9affa8', true, 70); for (let i = 0; i < 16; i++) P({ x: e.x + (Math.random() - 0.5) * 24, y: e.y - Math.random() * 20, vy: -0.7, life: 40, color: i % 2 ? '#9affa8' : '#ffffff', size: 1.6, add: true }); break;
+      case 'food': burst(e.x, e.y - 4, e.rare ? 26 : 8, e.rare ? ['#ffe28a', '#fff8d0'] : ['#d8ffa0', '#ffffff'], e.rare ? 2.4 : 1.4, 30, { add: true }); break;
+      case 'ripe': burst(e.x, e.y, 8, ['#c8f090', '#ffffff'], 1.2, 26, { add: true }); break;
       case 'fruit': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 2, life: 30, color: '#ffffff' }); burst(e.x, e.y, 22, ['#fff0c0', '#ffd070'], 2.4, 40, { add: true }); flash = 8; flashC = '#fff6d8'; break;
       case 'dance': for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283 * 2, r = 8 + i * 0.7; P({ x: e.x + cos(a) * r, y: e.y - 6 + sin(a) * r * 0.6, vx: -sin(a) * 1.4, vy: cos(a) * 0.8 - 0.5, life: 50, color: i % 2 ? '#ffc0d8' : '#fff0f6', size: 2, leaf: true }); } break;
       case 'rain': flash = 14; flashC = '#c8e0ff'; for (let i = 0; i < 170; i++) P({ x: cam.x + Math.random() * (CW + 30), y: cam.y - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(200,225,255,0.75)', size: 1, rain: true }); break;
@@ -129,8 +131,13 @@ export function createRenderer(ctx, kinds = []) {
     tell(s);
     for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
     for (const d of s.drops) { if (!vis(d.x, d.y, 10) || (d.t > 440 && (d.t >> 3) % 2)) continue; const hop = d.t < 20 ? Math.abs(sin(d.t / 20 * 3.14)) * 10 : sin(frame * 0.08 + d.x) * 1.2, y = d.y - 3 - hop; shadow(ctx, d.x, d.y + 2, 3.6, 1.6, 0.35); glow(ctx, d.x, y, 9, '#9ae4ff', 0.6); drawDew(ctx, d.x, y, 3.2, false); }
+    // 畝と、花のかげの月見うり
+    for (const q of s.crops) { const k = q.ripe ? 1 : Math.min(1, s.wave / q.at) * 0.55; oval(ctx, q.x, q.y + 3, 8, 3.6); ctx.fillStyle = 'rgba(70,42,24,0.62)'; ctx.fill(); for (const a of [-4, 0, 4]) { oval(ctx, q.x + a, q.y + 3, 1.5, 2.8); ctx.fillStyle = 'rgba(40,22,12,0.4)'; ctx.fill(); }
+      if (q.ripe) { shadow(ctx, q.x, q.y + 3, 6, 2.2, 0.35); drawFood(ctx, q.x, q.y - 4 - (q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 8 : 0), 7, q.k, frame); } else for (const a of [-1, 1]) { ctx.beginPath(); ctx.moveTo(q.x, q.y + 3); ctx.quadraticCurveTo(q.x + a * 5 * k, q.y - 3 * k, q.x + a * 8 * k, q.y - 9 * k + sin(frame * 0.05 + q.x) * 0.5); ctx.quadraticCurveTo(q.x + a * 1.4, q.y - 5 * k, q.x, q.y + 3); body(ctx, '#7ac850', q.y - 9 * k, q.y + 3, { lw: 0.55 }); } }
+    if (!s.uri.got) { const u = s.uri, full = s.kagura >= kaguraNeed(s) ? 1 : 0.35; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, u.x, u.y - 2, 15 + 3 * sin(frame * 0.05), '#ffe9a0', 0.42 * full); for (let i = 0; i < 4; i++) { const a = frame * 0.012 + i * 1.57, t = (frame * 0.008 + i * 0.25) % 1; glow(ctx, u.x + cos(a) * 9, u.y + 2 - t * 20, 2.6, '#fff6c8', full * sin(t * 3.14)); } ctx.restore(); if (full === 1) { ctx.save(); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -frame * 0.2; oval(ctx, u.x, u.y, 30, 30); ctx.strokeStyle = 'rgba(255,240,170,0.5)'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore(); } }
     // 縦の順に: 番人・社の灯・茂み・こよみ・実
     const L = s.towers.map(t => [t.y, () => tower(s, t)]); L.push([p.y, () => hero(s)], [s.goalP.y + 4, () => goal(s)]); if (s.bush) L.push([s.bush.y, () => bush(s.bush)]);
+    for (const q of s.foods) L.push([q.y, () => { const b = q.t < 0 ? 0 : q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 12 : 0, k = q.t < 0 ? (q.t + 40) / 40 : 1; shadow(ctx, q.x, q.y + 4, 5 * k, 2 * k, 0.4); drawFood(ctx, q.x, q.y - 4 - b, 7 * k + 0.1, q.k, frame); }]);
     for (const q of s.fruits) L.push([q.y, () => { const b = q.t < 20 ? Math.abs(sin(q.t / 20 * 3.14)) * 12 : sin(frame * 0.07) * 1.6; shadow(ctx, q.x, q.y + 4, 6, 2.4, 0.4); drawFruit(ctx, q.x, q.y - 5 - b, 5.4, kinds[q.i] || 'ki', frame); }]);
     L.sort((a, b) => a[0] - b[0]); for (const q of L) q[1]();
     for (const k of s.stinks) { const a = Math.min(1, k.t / 40); for (let i = 0; i < 8; i++) { const q = i / 8 * 6.28 + frame * 0.015 * (i % 2 ? 1 : -1), r = 8 + (i % 3) * 7; puff(ctx, k.x + cos(q) * r, k.y + sin(q) * r * 0.75, 15 + (i % 3) * 3, i % 2 ? '#d8e070' : '#a8c848', 0.5 * a, i % 4); } }

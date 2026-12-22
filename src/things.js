@@ -1,6 +1,8 @@
 // things.js — どの場所にも出てくるもの: 実・お供の蛙・しるべ灯
 import { glow, blob, body, ball, oval, stroke, poly, rr, eye, flame, css, lite } from './core/art.js';
 import { FRUITS } from './days.js';
+import { FOODS } from './foods.js';
+import { drawItem } from './games/shokudo/food.js';
 const sin = Math.sin, TAU = Math.PI * 2;
 
 export function drawFruit(g, x, y, r, kind, f = 0, { aura = true } = {}) {
@@ -11,6 +13,12 @@ export function drawFruit(g, x, y, r, kind, f = 0, { aura = true } = {}) {
   else if (kind === 'ashi') { ball(g, x, y + r * 0.06, r * 0.95, '#68d08c', { lw: r * 0.13 }); g.beginPath(); g.moveTo(x + r * 0.1, y - r * 0.8); g.quadraticCurveTo(x - r * 0.5, y, x + r * 0.05, y + r * 0.85); stroke(g, 'rgba(20,90,60,0.5)', r * 0.12); g.beginPath(); g.moveTo(x, y - r * 0.85); g.lineTo(x + r * 0.15, y - r * 1.4); stroke(g, '#5a3a1c', r * 0.2); leaf(-0.2); }
   else { oval(g, x, y + r * 0.35, r * 0.9, r * 0.75); body(g, '#5c9cf4', y - r * 0.4, y + r, { hi: 0.5, lw: r * 0.13 }); oval(g, x, y - r * 0.55, r * 0.55, r * 0.5); body(g, '#5c9cf4', y - r, y, { hi: 0.5, lo: 0.1, lw: r * 0.13 }); g.fillStyle = '#5c9cf4'; g.fillRect(x - r * 0.38, y - r * 0.32, r * 0.76, r * 0.24); g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + r * 0.3, y - r * 1.3, x + r * 0.1, y - r * 1.5); stroke(g, '#5a3a1c', r * 0.18); g.beginPath(); g.moveTo(x - r * 0.8, y - r * 0.12); g.lineTo(x + r * 0.8, y - r * 0.12); stroke(g, '#e23b3a', r * 0.2); }
   g.fillStyle = 'rgba(255,255,255,0.85)'; oval(g, x - r * 0.38, y - r * 0.32, r * 0.2, r * 0.13, -0.6); g.fill();
+}
+
+// 食材: 道に落ちている姿。めずらしいものは光の筋がまわる
+export function drawFood(g, x, y, r, k, f = 0, { aura = true, bob = true } = {}) {
+  const F = FOODS[k], y1 = y + (bob ? sin(f * 0.07 + x) * 1.3 : 0); if (aura) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y1, r * (F.rare ? 3.6 : 2.3), F.rare ? '#ffe28a' : lite(F.col, 0.25), F.rare ? 0.75 + 0.15 * sin(f * 0.1) : 0.42); if (F.rare) { g.translate(x, y1); g.rotate(f * 0.014); for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); poly(g, [-r * 0.16, 0, 0, -r * 2.5, r * 0.16, 0]); g.fillStyle = 'rgba(255,236,170,0.2)'; g.fill(); } } g.restore(); }
+  drawItem(g, { k, st: 'raw' }, x, y1, r / 8.4);
 }
 
 // お供の蛙: 赤い前かけと笹の葉の傘

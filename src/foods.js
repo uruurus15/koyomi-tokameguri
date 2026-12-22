@@ -98,6 +98,9 @@ export const shopEff = (sv, e) => Object.assign({}, e, { chop: e.chop * (shopHas
 // ---------- 満願 ----------
 export const SECRETS = PLACE_KEYS.filter(p => PLACE_FOOD[p]).flatMap(p => PLACES[p].stages.map((_, i) => p + i)); // 段ごとに一つ
 export const secretId = (p, st) => p + st;
+export const SECRET_HINT = { koudou: '坑道の奥で、{金の蛍}が光っている。逃げきられる前に斬る', kairou: '{石灯籠}に火をともして歩くと、木の実がはぜる音がする', niwa: '灯をためて、庭の{花のそばで舞う}と、月のにおいがする', horiba: '岩にとざされた{水の部屋}がある。花火玉で岩をくずす' };
+// 四か所の「かご」。拾うと知らせ（food）を出し、蔵へ入るのは一日の終わり
+export function bag(s, k, n, x, y) { s.basket[k] = (s.basket[k] || 0) + n; s.fx.push({ t: 'food', k, n, x, y, rare: !!FOODS[k].rare }); }
 export const stockAdd = (sv, got) => { const out = {}; for (const k in got) { const n = gainFood(sv, k, got[k]); if (n) out[k] = n; } return out; };
 export function completion(sv) {
   const has = (o, L) => L.filter(k => o && o[k]).length, q = { lamps: [litCount(sv), PLACE_KEYS.length], fruits: [Object.keys(sv.fruits).length, fruitTotal()], dishes: [has(sv.dishes, DISH_KEYS), DISH_KEYS.length], secrets: [has(sv.secrets, SECRETS), SECRETS.length] };

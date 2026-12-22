@@ -1,6 +1,7 @@
 // sim.js — 庭守の庭の中身（60Hz 固定・画面に触らない）
 // こよみが庭を歩いて虫を斬り、足もとに番人を置き、そばで応援して社の灯を守る
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
+import { bag } from '../../foods.js';
 export { KAGURA };
 export const HOP_P = 100, HOP_L = 18;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, J: 64, S: 128, F: 256, E: 512, Q: 1024 };
@@ -37,10 +38,24 @@ export function newGame(stage, { eff, seed = 1, have = [], lv = { hp: 1, boss: 1
   s.bush = null; if (!s.have[0]) { const [c, r] = st.bush; s.grid[r][c] = 2; s.bush = Object.assign({ c, r, hp: 4, sh: 0 }, tileCenter(c, r)); }
   const p0 = tileCenter(...st.start);
   s.p = { x: p0.x, y: p0.y, vx: 0, vy: 0, face: 0, atk: 0, atkN: 0, atkA: 0, comboT: 0, buf: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, stun: 0, inv: 0, dance: 0, throwT: 0, eatT: 0, run: false, hits: null };
+  placeCrops(s);
   if (eff.frog) { const t = addTower(s, 'frog', ...st.frogAt); t.lv = 2; t.pal = true; }
   return s;
 }
 export function applyEff(s, eff) { const d = eff.lives - s.eff.lives, w = eff.dew - s.eff.dew; s.eff = eff; s.maxLives += d; if (!s.over) s.lives += Math.max(0, d); s.dew += Math.max(0, w); }
+
+// ---------- 食材 ----------
+// 青菜: 道のそばの五つの畝。波を片づけるたびに一つ育つ。蜜: 羽の虫を追い払うと落ちる。月見うり: 花のそばで舞うと実る（場所は段で決まる。rnd は使わない）
+export const CROP_N = 5, MITSU_N = 6, URI_R = 30;
+function placeCrops(s) {
+  const L = [], p0 = tileCenter(...s.st.start); for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) if (s.grid[r][c] === 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => s.grid[r + b][c + a] === 1)) { const q = tileCenter(c, r); L.push({ c, r, ...q, v: ((c * 73 + r * 151 + s.stage * 37) % 97) / 97 + hyp(q.x - p0.x, q.y - p0.y) / 260 }); }
+  L.sort((a, b) => a.v - b.v); s.crops = []; for (const q of L) { if (s.crops.length >= CROP_N) break; if (s.crops.some(o => hyp(o.x - q.x, o.y - q.y) < 50)) continue; s.crops.push({ x: q.x, y: q.y, k: 'aona', t: 0, ripe: false, at: s.crops.length + 1 }); }
+  const f = s.st.deco.find(q => q[2] === 'flower'); s.uri = Object.assign({ got: false }, tileCenter(f[0], f[1])); s.nFly = 0; s.basket = {}; s.foods = [];
+}
+function takeFoods(s, all) {
+  const p = s.p; for (const q of s.foods) { q.t++; if (q.vx) { q.x += q.vx; q.y += q.vy; q.vx *= 0.9; q.vy *= 0.9; } const d = hyp(q.x - p.x, q.y - p.y) || 1; if (q.t > 30 && d < 46) { const v = Math.min(d, 1.4 + q.t * 0.01); q.x += (p.x - q.x) / d * v; q.y += (p.y - q.y) / d * v; } if (all || (q.t > 24 && d < 11)) { q.dead = true; bag(s, q.k, 1, q.x, q.y); snd(s, 'drop'); } }
+  s.foods = s.foods.filter(q => !q.dead); for (const q of s.crops) { q.t++; if (q.ripe && (all || (q.t > 24 && hyp(q.x - p.x, q.y - p.y) < 13))) { q.dead = true; bag(s, q.k, 1, q.x, q.y); snd(s, 'drop'); } } s.crops = s.crops.filter(q => !q.dead);
+}
 
 // ---------- 番人 ----------
 function addTower(s, id, c, r) { const p = tileCenter(c, r), t = { uid: s.uid++, id, c, r, x: p.x, y: p.y, lv: 1, cd: 10, ang: -Math.PI / 2, anim: 0, kills: 0, buddy: [], cheer: 0, dizzy: 0 }; s.towers.push(t); s.grid[r][c] = 3; relink(s); return t; }
@@ -80,7 +95,7 @@ function startWave(s) {
   s.wave++; s.calm = false; s.cd = 0; const boss = w === s.st.waves.length - 1; snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss });
 }
 function endWave(s) {
-  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; s.dew += 14 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
+  const w = s.wave - 1; s.calm = true; s.cd = 60 * 9; for (const q of s.crops) if (!q.ripe && q.at <= s.wave) { q.ripe = true; q.t = 0; fx(s, 'ripe', { x: q.x, y: q.y }); } s.dew += 14 + 3 * w; fx(s, 'waveEnd', { n: s.wave });
   if (w === s.st.pure && !s.have[2]) { if (!s.leaks) { s.fruits.push({ x: s.goalP.x - 22, y: s.goalP.y, i: 2, t: 0 }); s.have[2] = true; msg(s, '一匹も通さなかった。社の灯から実がこぼれた'); } }
   if (FUDA_AT.includes(w) && s.wave < s.st.waves.length) {
     const pool = Object.keys(FUDA).filter(k => (s.lv[k] || 0) < FUDA[k].max && (k !== 'heal' || s.lives < s.maxLives)), cards = [];
@@ -109,6 +124,7 @@ function kill(s, e, by) {
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
   if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ x: e.x, y: e.y, i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
+  if (E.fly && !E.boss && !E.bonusBug && s.nFly++ % 2 === 0 && s.nFly < MITSU_N * 2) s.foods.push({ k: 'mitsu', x: e.x, y: e.y, t: 0 });
   if (E.stink) { s.stinks.push({ x: e.x, y: e.y, t: 240 }); fx(s, 'stink', { x: e.x, y: e.y }); snd(s, 'spore'); }
   if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   const n = E.boss ? 10 : E.dew >= 14 ? 3 : 1; for (let i = 0; i < n; i++) s.drops.push({ x: e.x, y: e.y, vx: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), vy: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), t: 0, v: E.dew * (E.boss || E.bonusBug ? 1 : s.st.dewK) / n });
@@ -116,7 +132,7 @@ function kill(s, e, by) {
     s.boss = null; for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
   }
 }
-function win(s) { s.over = 'win'; s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }
+function win(s) { takeFoods(s, true); s.over = 'win'; s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }
 function gain(s, v) { v *= 1 + 0.25 * (s.lv.dew || 0); s.dew += v; s.gotDew += v; return v; }
 function hurtLamp(s, n, x, y) { s.lives = Math.max(0, s.lives - n); s.leaks += n; snd(s, 'leak'); fx(s, 'leak', { x, y, n }); if (s.lives <= 0 && !s.over) { s.over = 'lose'; snd(s, 'lose'); } }
 function stunMe(s, t, x, y) { const p = s.p; if (p.inv > 0 || p.dash > 0 || p.dance > 0) return false; p.stun = t; p.inv = t + 50; p.atk = 0; const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 3.4; p.vy = Math.sin(a) * 3.4; snd(s, 'peb'); fx(s, 'stun', { x: p.x, y: p.y, n: t }); return true; }
@@ -159,7 +175,7 @@ function hero(s, b, aim) {
   if (P & K.F) { // 狐火: 狙った虫を追い、はじける
     if (s.fire <= 0) snd(s, 'no'); else { const a = aim ?? p.face, e = nearest(s, p.x + Math.cos(a) * 50, p.y + Math.sin(a) * 50, 110); s.fire--; p.throwT = 14; if (e) p.face = Math.atan2(e.y - p.y, e.x - p.x); const q = e ? p.face : a; s.bolts.push({ x: p.x + Math.cos(q) * 6, y: p.y - 6 + Math.sin(q) * 6, vx: Math.cos(q) * 3.4, vy: Math.sin(q) * 3.4, t: 0, tgt: e }); snd(s, 'throw'); }
   }
-  if (P & K.J) { if (s.calm && s.wave < s.st.waves.length) { if (s.cd > 40) { const n = Math.round(s.cd / 60); gain(s, n); s.cd = 0; fx(s, 'call', { n }); } } else if (s.kagura >= kaguraNeed(s)) { s.kagura = 0; p.dance = 44; p.inv = 60; snd(s, 'sunny'); fx(s, 'dance', { x: p.x, y: p.y }); } else snd(s, 'no'); }
+  if (P & K.J) { if (s.calm && s.wave < s.st.waves.length) { if (s.cd > 40) { const n = Math.round(s.cd / 60); gain(s, n); s.cd = 0; fx(s, 'call', { n }); } } else if (s.kagura >= kaguraNeed(s)) { s.kagura = 0; p.dance = 44; p.inv = 60; if (!s.uri.got && hyp(p.x - s.uri.x, p.y - s.uri.y) < URI_R) { s.uri.got = true; s.foods.push({ k: 'uri', x: s.uri.x, y: s.uri.y, t: -40 }); msg(s, '舞に誘われて、花のかげに月見うりが実った'); snd(s, 'ok'); } snd(s, 'sunny'); fx(s, 'dance', { x: p.x, y: p.y }); } else snd(s, 'no'); }
   if (P & K.E && s.musubi > 0 && s.lives < s.maxLives) { s.musubi--; s.lives = Math.min(s.maxLives, s.lives + 4); p.eatT = 30; snd(s, 'heal'); fx(s, 'musubi', { x: s.goalP.x, y: s.goalP.y, px: p.x, py: p.y }); }
   pick(s);
 }
@@ -167,7 +183,7 @@ function hit(s, e, d, kb, big) { const n = damage(s, e, d, 'me'); if (!n) return
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
-  s.drops = s.drops.filter(d => !d.dead);
+  s.drops = s.drops.filter(d => !d.dead); takeFoods(s);
   for (const q of s.fruits) if (++q.t > 20 && hyp(q.x - p.x, q.y - p.y) < 13) { q.dead = true; fx(s, 'fruit', { i: q.i, x: q.x, y: q.y }); } s.fruits = s.fruits.filter(q => !q.dead);
 }
 function rain(s) { s.rainT = 300; const d = (26 + s.wave * 7) * (1 + 0.4 * (s.lv.kagura || 0)); for (const e of [...s.enemies]) if (!e.dead) { const v = e.boss ? d * 1.6 : d; damage(s, e, v, 'me', true); fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(v) }); } snd(s, 'rain'); fx(s, 'rain'); }

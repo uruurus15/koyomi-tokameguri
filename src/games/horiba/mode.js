@@ -21,7 +21,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
-    if (e.t === 'fruit') host.fruit(e.i);
+    if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'boss') host.banner('鐘を抱くもの', '大ミミズ');
     if (e.t === 'win') host.slow(1.6);
     R.onFx(s, e);

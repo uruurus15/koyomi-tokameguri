@@ -1,5 +1,6 @@
 // sim.js — 掘り場の中身（60Hz 固定・DOM 非依存）: 三つの鈴をさがし、封を解いて、鐘を掘り出す
 import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, TREASURES, POL, need, oreXp, setWorld, dep, depthM, PUP_R, PUP_SP, PUP_DIG, PUP_CD } from './data.js';
+import { bag } from '../../foods.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -44,7 +45,21 @@ function genWorld(s) {
   // はじまり: 地上の入口、または縦穴の底の野営地
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
+  buryFood(s, g, sub, q, keep);
   s.g = g; s.sub = sub; s.mobs = spawnMobs(s); s.worms = spawnWorms(s);
+}
+// 食材: 大根と山芋は土の中（葉の先が見える）。黄金れんこんは岩にとざされた水の部屋（くじは geodeHash で引き、rnd は使わない）
+export const FOOD_SUB = { 20: 'daikon', 21: 'yamaimo' }, FOOD_ROWS = 12;
+function buryFood(s, g, sub, q, keep) {
+  const top = SURF + (s.st.hard ? 8 : 3), bot = q.r0 - 5;
+  for (const k of [20, 21]) for (let i = 0; i < FOOD_ROWS; i++) for (let t = 0; t < 12; t++) { const r = top + Math.floor((i + geodeHash(s.seed + k, i, t)) * (bot - top) / FOOD_ROWS), c = 3 + Math.floor(geodeHash(s.seed + k * 3, t, i) * (W - 6)), j = r * W + c; if (g[j] !== DIRT || sub[j] !== 0) continue; sub[j] = k; break; }
+  s.basket = {}; s.pond = null; const rows = bot - top;
+  for (let t = 0; t < 200 && !s.pond; t++) {
+    const r = top + 6 + Math.floor(geodeHash(s.seed + 31, t, 3) * rows * 0.6), c0 = 4 + Math.floor(geodeHash(s.seed + 37, t, 5) * (W - 11)); let ok = true;
+    for (let y = r - 3; y <= r + 2 && ok; y++) for (let c = c0 - 2; c <= c0 + 4; c++) { const j = y * W + c, v = g[j]; if (keep.has(j) || v === AIR || v === WALL || v === HARD || v === SEAL || v === CORE) { ok = false; break; } }
+    if (!ok) continue; for (let y = r - 2; y <= r + 1; y++) for (let c = c0 - 1; c <= c0 + 3; c++) { const j = y * W + c, inn = y >= r - 1 && y <= r && c >= c0 && c < c0 + 3; g[j] = inn ? AIR : ROCK; sub[j] = 0; if (!inn) keep.add(j); }
+    s.pond = { c0, r, c: c0 + 1, got: false };
+  }
 }
 export const tileAt = (s, c, r) => (c < 0 || c >= W || r >= H) ? WALL : r < 0 ? AIR : s.g[r * W + c];
 const solid = v => v !== AIR;
@@ -276,6 +291,7 @@ function updateFuses(s) {
 function breakTile(s, c, r) {
   const i = r * W + c, v = s.g[i], k = s.sub[i], x = c * T + 8, y = r * T + 8, p = s.p; s.g[i] = AIR; s.sub[i] = 0; s.dug++; loosen(s, c, r - 1); fx(s, 'break', { c, r, v, k });
   if (v === DIRT && k === OIL_K) { const a = Math.min(30, maxOil(s) - p.oil); p.oil += a; fx(s, 'oil', { x, y, add: Math.round(a) }); snd(s, 'fuelup'); }
+  if (v === DIRT && FOOD_SUB[k]) { bag(s, FOOD_SUB[k], 1, x, y); snd(s, 'ore'); }
   if (v === ORE) {
     snd(s, 'ore'); fx(s, 'got', { x, y, col: ORES[k].color, k, n: 1 + (k > 3) }); gain(s, oreXp(k), x, y);
     if (rnd(s) < VEIN_P) { const tiles = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (Math.abs(a) + Math.abs(b) > 2 || (!a && !b)) continue; const cc = c + a, rr = r + b; if (cc < 0 || cc >= W || rr <= SURF || rr >= H) continue; const j = rr * W + cc; if (s.g[j] === DIRT && rnd(s) < 0.65) { s.g[j] = ORE; s.sub[j] = k; tiles.push([cc, rr]); } } if (tiles.length >= 2) { fx(s, 'vein', { x, y, tiles, col: ORES[k].color, name: ORES[k].name, n: tiles.length }); snd(s, 'rare'); } }
@@ -289,6 +305,7 @@ function rooms(s) {
   const p = s.p, near = (c, r, d) => Math.abs(p.x - (c * T + 8)) < d && Math.abs(p.y - (r * T + 8)) < d;
   for (const b of s.suzu) if (!b.got && near(b.c, b.r, 15)) { b.got = true; s.bells++; fx(s, 'suzu', { x: b.c * T + 8, y: b.r * T, n: s.bells }); snd(s, 'suzu'); if (s.bells === 3) { msg(s, '三つの鈴がそろった。底の封が解けた'); const q = s.hall; for (let r = q.r0 - 2; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = AIR; s.open = true; } else msg(s, `鈴を見つけた（${s.bells}/3）`); }
   for (const b of s.fruits) if (!b.got && near(b.c, b.r, 15)) { b.got = true; fx(s, 'fruit', { i: b.i, x: b.c * T + 8, y: b.r * T, kind: b.kind }); }
+  { const d = s.pond; if (d && !d.got) { if (near(d.c, d.r, 26) && s.g[playerRow(s) * W + Math.floor(p.x / T)] === AIR && Math.abs(p.x - (d.c * T + 8)) < 20 && playerRow(s) >= d.r - 1 && playerRow(s) <= d.r) { d.got = true; bag(s, 'renkon', 1, d.c * T + 8, d.r * T + 4); snd(s, 'treasure'); msg(s, '岩の奥の水の部屋で、黄金れんこんを引きぬいた'); } else if (!d.seen && near(d.c, d.r, 72)) { d.seen = true; msg(s, '岩の向こうから、水のにおいがする'); snd(s, 'rare'); } } }
   const inn = (d, y0) => p.x > d.c0 * T && p.x < (d.c0 + d.w) * T && playerRow(s) <= d.r && playerRow(s) > d.r - y0;
   p.soak = inn(s.spring, 1); if (p.soak) { if (!s.springSeen) { s.springSeen = true; msg(s, '地の底の湯だ。つかると体力が戻る'); snd(s, 'rare'); } if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.0016); if (s.f % 40 === 0) fx(s, 'soak', { x: p.x, y: p.y }); } }
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }

@@ -2,6 +2,8 @@
 import { RX0, RX1, RY0, RY1, K, rnd, rint, pick, shuffle, clamp, dist, angTo, angDiff, collideRoom, blocked, circleRect, sight, fx, snd } from './core.js';
 import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DUOS, DUO_P } from './data.js';
 
+import { bag } from '../../foods.js';
+
 export { K };
 
 const LAYOUTS = [
@@ -31,7 +33,7 @@ export function newRun(opt, seed = 1) {
       shield: false, revive: lv('revive'), dmgMul: opt.dmg, stones: 0, moving: false,
     },
     boons: { atk: null, sp: null, dash: null, cast: null }, pas: { fire: 0, thunder: 0, frost: 0, guard: 0, moon: 0, wind: 0 }, boonLog: [], duo: {},
-    gold: 0, bells: 0, kills: 0, roomsCleared: 0,
+    gold: 0, bells: 0, kills: 0, roomsCleared: 0, basket: {},
     enemies: [], bullets: [], shots: [], zones: [], warns: [], picks: [], nums: [], later: [],
     room: null, pend: null, over: null, uid: 1, banner: null, musubi: opt.musubi, picksLeft: opt.picks || 0, eclipse: 0,
     frog: opt.frog ? { x: 226, y: 240, t: 0, face: 1, hop: 0, tg: null } : null,
@@ -123,6 +125,8 @@ function spikeStep(s) {
 function lightToro(s, o) {
   if (o.lit) return;
   o.lit = true; o.t = TORO_CD - 20; s.toros = (s.toros || 0) + 1;
+  const need = s.opt.toroNeed; // 隠し: 段のあいだに石灯籠を決まった数ともすと、天狗ぐるみがはぜる
+  if (need && s.room.kind === 'combat' && s.toros <= need) { if (s.toros < need) fx(s, 'toast', { text: `石灯籠に火が入った（${s.toros}/${need}）。どこかで木の実がはぜる音がする` }); else { s.picks.push({ kind: 'food', k: 'kurumi', n: 1, x: o.x, y: o.y + 14, r: 9, t: 0 }); fx(s, 'toast', { text: '灯籠の火に、天狗ぐるみがはぜて落ちた' }); snd(s, 'orb'); } }
   fx(s, 'toroLit', { x: o.x, y: o.y }); snd(s, 'cast');
 }
 function toroStep(s) {
@@ -354,7 +358,8 @@ function lampStep(s) {
 }
 
 function goDoor(s, d) {
-  if (d.kind === 'home') { for (const k of s.picks) if (k.kind === 'fruit' && !k.got) collect(s, k); s.over = 'win'; snd(s, 'win'); return; }
+  if (d.kind === 'home') { for (const k of s.picks) if ((k.kind === 'fruit' || k.kind === 'food') && !k.got) collect(s, k); s.over = 'win'; snd(s, 'win'); return; }
+  for (const k of s.picks) if (k.kind === 'food' && !k.got) collect(s, k);
   s.roomsCleared++;
   s.step++; s.area = s.plan[s.step].a; s.roomNo = s.plan[s.step].n;
   enterRoom(s, d);
@@ -384,6 +389,7 @@ function roomCleared(s) {
     s.picks.push({ kind: 'heal', x: spot.x, y: spot.y, r: 9, t: 0, reward: true, big: true });
   }
   { const fr = s.plan[s.step].fr; if (fr !== undefined && !s.opt.have[fr]) { const q = rewardSpot(s); s.picks.push({ kind: 'fruit', fr, x: q.x + (q.x > 240 ? -46 : 46), y: q.y - 6, r: 10, t: 0 }); snd(s, 'orb'); } }
+  if (s.opt.food) for (const [i, k] of ['takenoko', 'sansai'].entries()) { const q = rewardSpot(s); s.picks.push({ kind: 'food', k, n: 1, x: clamp(q.x + (i ? 30 : -30), RX0 + 14, RX1 - 14), y: q.y + 26, r: 8, t: -i * 10 }); }
   // 落ちている銭を吸い寄せる
   for (const k of s.picks) if (k.kind === 'coin') k.magnet = true;
   snd(s, 'clear');
@@ -702,7 +708,8 @@ function updatePicks(s, P) {
       const d = Math.hypot(p.x - k.x, p.y - k.y);
       if (k.magnet || d < 40) { const sp = k.magnet ? 4 : 2; k.x += (p.x - k.x) / d * Math.min(sp, d); k.y += (p.y - k.y) / d * Math.min(sp, d); }
     }
-    if (Math.hypot(p.x - k.x, p.y - k.y) < p.r + k.r) collect(s, k);
+    if (k.kind === 'food' && k.t > 50) { const d = Math.hypot(p.x - k.x, p.y - k.y) || 1, v = Math.min(d, 1 + (k.t - 50) * 0.05); k.x += (p.x - k.x) / d * v; k.y += (p.y - k.y) / d * v; }
+    if (k.t >= 0 && Math.hypot(p.x - k.x, p.y - k.y) < p.r + k.r) collect(s, k);
   }
   s.picks = s.picks.filter(k => !k.got);
   // 店
@@ -743,6 +750,7 @@ function collect(s, k) {
   const p = s.p;
   k.got = true;
   if (k.kind === 'fruit') { s.opt.have[k.fr] = true; fx(s, 'fruit', { i: k.fr, x: k.x, y: k.y }); return; }
+  if (k.kind === 'food') { bag(s, k.k, k.n, k.x, k.y); snd(s, 'ammo'); return; }
   if (k.kind === 'coin') { s.gold += 1; snd(s, 'coin'); return; }
   if (k.reward) s.room.rewardTaken = true;
   if (k.kind === 'boon') { s.pend = offerBoons(s, k.spirit, k.trial ? 1 : 0); s.room.rewardTaken = false; snd(s, 'orb'); }

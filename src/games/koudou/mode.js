@@ -22,7 +22,7 @@ export function create(ctx, cfg, host) {
   R.resetLevel(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v); return; }
-    if (e.t === 'fruit') host.fruit(e.i);
+    if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'bigboom') host.slow(0.9);
     R.onFx(s, e);
   }

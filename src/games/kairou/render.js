@@ -3,7 +3,7 @@ import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
-import { drawFruit, drawFrog, drawGuideLamp } from '../../things.js';
+import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { getFloor, drawObstacle, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
@@ -51,6 +51,7 @@ export function createRenderer(ctx) {
     const p = s.p;
     if (e.t === 'eat') { burst(e.x, e.y - 8, 12, '#fff2c8', 1.4, 26, 2, true); return; }
     if (e.t === 'fruit') { burst(e.x, e.y - 6, 26, '#fff0b0', 2.6, 34, 2, true); P({ x: e.x, y: e.y - 6, life: 26, ring: true, size: 8, color: '#ffe9a0', add: true }); return; }
+    if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
     if (e.t === 'eclipse') { eclF = 60; return; }
     if (e.t === 'lampAll') { eclF = 0; finFlash = 16; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
@@ -258,6 +259,7 @@ export function createRenderer(ctx) {
   function drawPick(k, s) {
     const bob = Math.sin((frame + k.x) * 0.1) * 1.5; shadow(ctx, k.x, k.y + 5, k.kind === 'coin' ? 3 : 7, k.kind === 'coin' ? 1.2 : 2.6, 0.45);
     if (k.kind === 'fruit') { drawFruit(ctx, k.x, k.y - 7 + bob, 6, s.opt.fruits[k.fr], frame); return; }
+    if (k.kind === 'food') { if (k.t < 0) return; const z = k.t < 22 ? Math.sin(k.t / 22 * 3.14) * 16 : 0; drawFood(ctx, k.x, k.y - 5 - z, 7, k.k, frame); return; }
     if (k.kind === 'coin') { glow(ctx, k.x, k.y, 7, '#ffd050', 0.45); coin(ctx, k.x, k.y, 3.1, frame + k.x * 3); return; }
     if (!k.small) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const c = k.kind === 'boon' && SPIRITS[k.spirit] ? SPIRITS[k.spirit].color : '#ffd890', g = ctx.createLinearGradient(0, k.y - 54, 0, k.y + 4); g.addColorStop(0, css(c, 0)); g.addColorStop(1, css(c, 0.5)); ctx.fillStyle = g; poly(ctx, [k.x - 9, k.y - 54, k.x + 9, k.y - 54, k.x + 6, k.y + 4, k.x - 6, k.y + 4]); ctx.fill(); glow(ctx, k.x, k.y - 4, 26 + Math.sin(frame * 0.1) * 3, c, 0.7); ctx.restore(); for (let i = 0; i < 4; i++) { const t = (frame * 0.012 + i / 4) % 1; ctx.fillStyle = css(lite(c, 0.6), 1 - t); oval(ctx, k.x + Math.sin(i * 2.4 + frame * 0.03) * 9, k.y + 4 - t * 34, 0.8 * (1 - t) + 0.3); ctx.fill(); } }
     rewardIcon(ctx, k.x, k.y - 5 + bob, { reward: k.kind, spirit: k.spirit }, frame, k.small ? 6 : 9.4);

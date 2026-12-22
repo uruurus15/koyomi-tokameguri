@@ -1,6 +1,7 @@
 // sim.js — ゲームの進行（60Hz 固定・DOM 非依存）
 import { T, VW, K, PHYS, TL, CH, tileAt, isSolid, overlap, moveX, moveY, touchesHazard, boxSolid, rnd, fx, snd, cx, cy, approach, clamp, shoot, groundBelow, BLINK_P } from './core.js';
 import { LEVELS, RUSH } from './levels.js';
+import { bag } from '../../foods.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
 export const FRUIT_SPOT = { 0: [[78, 8], [187, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]] };
@@ -109,6 +110,7 @@ export function newGame(stage, opts = {}) {
       s.hotaruAt = { x: sp.x, y, gx: L.gateX };
     }
   }
+  s.basket = {}; if (stage < 100 && L.gateX !== null) placeFood(s);
   spawnEnemies(s, true);
   applyEff(s, s.eff, true);
   return s;
@@ -119,6 +121,17 @@ export function applyEff(s, e, first) {
   s.runV = PHYS.run * (e.run || 1); s.chgN = e.chg || 30; s.gain = e.gain || 1; s.pow = e.pow || 0; s.darkV = s.def.dark * (e.lamp ? 0.42 : 1);
   if (first) s.musubi = e.musubi || 0; if (e.dash !== undefined) { s.ab.dash = !!e.dash; s.ab.djump = !!e.djump; s.ab.wall = !!e.wall; }
   if (e.frog && !s.frog) s.frog = { x: p.x, y: p.y + p.h, face: 1, hop: 0, t: 0, tg: null };
+}
+// 食材: きのこは道の床に五つ、岩魚は灯のかけらと同じ所の水玉の中（場所は坑道の番号で決まる。rnd は使わない）
+const FOOD_N = 5;
+function placeFood(s) {
+  const L = s.L, x0 = L.start.x + 12, x1 = L.gateX - 8, taken = new Set(L.spawns.map(q => q.x)), stars = s.picks.filter(k => k.kind === 'shard').sort((a, b) => a.x - b.x);
+  for (let i = 0; i < FOOD_N; i++) {
+    const c = x0 + (x1 - x0) * (i + 0.5) / FOOD_N; let at = null;
+    for (let d = 0; d < 30 && !at; d++) for (const q of [d, -d]) { const x = Math.round(c + q); if (taken.has(x) || taken.has(x - 1) || taken.has(x + 1)) continue; let y = s.h - 2; while (y > 2 && tileAt(s, x, y) === TL.SOLID) y--; if (tileAt(s, x, y) !== TL.EMPTY || tileAt(s, x, y + 1) !== TL.SOLID) continue; if ([-1, 1].some(a => tileAt(s, x + a, y + 1) !== TL.SOLID || tileAt(s, x + a, y) !== TL.EMPTY)) continue; at = [x, y]; break; }
+    if (at) s.picks.push({ kind: 'food', k: 'kinoko', n: 1, x: at[0] * T + 2, y: at[1] * T + 3, w: 12, h: 13, t: i * 17 });
+  }
+  for (let i = 0; i < FOOD_N && stars.length; i++) { const q = stars[Math.floor((i + 0.5) * stars.length / FOOD_N) % stars.length]; q.food = 'iwana'; q.n = (q.n || 0) + 1; }
 }
 function addMeter(s, n) { s.p.meter = Math.min(99, s.p.meter + n * s.gain); }
 // お供の蛙: 通った道をついて来て、近くの敵を舌で打つ
@@ -517,9 +530,11 @@ function updatePicks(s) {
       if (boxSolid(s, k.x, k.y, k.w, k.h)) { k.y -= k.vy; k.vy = 0; }
     }
     if (p.deadT || p.hazT) continue;
+    if (k.kind === 'food' || k.food) { const dx = cx(p) - cx(k), dy = cy(p) - cy(k), d = Math.hypot(dx, dy); if (d < 44 && d > 1) { k.pull = Math.min(4.4, (k.pull || 0) + 0.24); k.x += dx / d * Math.min(d, k.pull); k.y += dy / d * Math.min(d, k.pull); } }
     if (overlap(p, k)) {
       k.gone = true;
-      if (k.kind === 'shard') { s.shards++; addMeter(s, 25); snd(s, 'shard'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffd76a' }); }
+      if (k.food) bag(s, k.food, k.n, cx(k), cy(k)); if (k.kind === 'food') { bag(s, k.k, k.n, cx(k), cy(k)); snd(s, 'shard'); }
+      else if (k.kind === 'shard') { s.shards++; addMeter(s, 25); snd(s, 'shard'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffd76a' }); }
       else if (k.kind === 'fruit') { snd(s, 'relic'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ffe9a0', big: true }); fx(s, 'fruit', { i: k.fr }); }
       else if (k.kind === 'heart') { if (p.hp < p.maxHp) p.hp++; snd(s, 'heal'); fx(s, 'sparkle', { x: cx(k), y: cy(k), color: '#ff7a8a' }); }
       else if (k.kind === 'mote') { addMeter(s, 6); snd(s, 'mote'); }
@@ -715,7 +730,7 @@ function kill(s, e) {
   if (e.type === 'hotaru') {
     s.hotaruGot = true; s.p.meter = Math.min(99, s.p.meter + HOT_METER); dropMotes(s, e, HOT_MOTES);
     fx(s, 'hotaruGot', { x: cx(e), y: cy(e) }); snd(s, 'relic'); s.hitstop = Math.max(s.hitstop || 0, 6); s.shake = Math.max(s.shake || 0, 5);
-    s.msg = { text: '金の蛍をつかまえた！', t: 130 };
+    bag(s, 'shio', 1, cx(e), cy(e)); s.msg = { text: '金の蛍をつかまえた！ とまっていた水晶塩が手に残った', t: 170 };
     return;
   }
   if (e.type === 'slime' && !e.mini) { // ふたつに分かれる
