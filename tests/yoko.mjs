@@ -1,0 +1,10 @@
+// 奥の院だけを測る: node tests/yoko.mjs [回数] [std|oni|nodoka] [実の数]
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+import { spawn } from 'child_process';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const N = +process.argv[2] || 21, tier = process.argv[3] || 'oni', fr = +(process.argv[4] || 7), JOB = process.argv[5], P = 7;
+if (JOB) { const mod = await import('../src/games/kairou/mode.js'), { makeBot } = await import('./bots/kairou.js'), a = Object.fromEntries('musubi dash djump frog claw lamp'.split(' ').map(k => [k, 1])), out = [];
+  for (let i = +JOB; i < N; i += P) { let x = i * 7 + 5; const r = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }, pend = [], M = mod.create(fakeCtx(), { stage: 0, final: true, eff: { inochi: fr, chikara: fr, ashi: fr, ki: fr, a }, seed: 100 + i * 77, have: [], fruits: [], goal: '', tier }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, choose(o) { pend.push(o); } }), bot = makeBot(r, M); let f = 0; while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; } const b = M.s.enemies.find(e => e.isBoss); out.push([M.over === 'win' ? 1 : 0, Math.round(f / 60), M.where ? M.where() : '', b ? Math.round(b.hp / b.maxHp * 100) : 0]); }
+  console.log(JSON.stringify(out)); process.exit(0); }
+const L = (await Promise.all(Array.from({ length: P }, (_, j) => new Promise(d => { const p = spawn(process.execPath, [process.argv[1], N, tier, fr, j]); let o = '', e = ''; p.stdout.on('data', q => o += q); p.stderr.on('data', q => e += q); p.on('close', c => { if (c) { console.log(e.slice(0, 500)); process.exitCode = 1; } d(c ? [] : JSON.parse(o)); }); })))).flat();
+const at = {}; for (const q of L) if (!q[0]) at[q[2]] = (at[q[2]] || 0) + 1; console.log(tier, '実', fr, `勝ち ${L.filter(q => q[0]).length}/${L.length}`, '負けた所', JSON.stringify(at), '負けたとき主の残り%', L.filter(q => !q[0]).map(q => q[3]).sort((a, b) => a - b).join(' '));

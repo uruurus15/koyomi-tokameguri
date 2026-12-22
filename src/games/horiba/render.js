@@ -65,7 +65,7 @@ export function createRenderer(g) {
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
       case 'soak': for (let i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 2, vx: 0, vy: -0.5, life: 34, max: 34, col: '#a8ffb8', grav: 0, k: 'g', r: 0.7, a: 0 }); break;
       case 'dugout': say(e.x, e.y - 14, '発掘！', '#ffe080', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
-      case 'cave': say(e.x, e.y - 12, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
+      case 'cave': say(e.x, e.y - 34, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
       case 'popEnd': say(e.x, e.y - 10, `鉱脈くずし ×${e.n}`, e.col, e.n >= 5); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;

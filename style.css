@@ -37,7 +37,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.12em 0.7em 0.12em 0.3em; border-radius: 2em; background: rgba(184,48,31,0.1); border: 1px solid rgba(184,48,31,0.4); font-weight: 700; font-size: 0.98em; } .tag.no { background: rgba(60,50,70,0.12); border-color: rgba(60,50,70,0.4); color: #6a5a64; } .tag.ok { background: rgba(70,130,60,0.14); border-color: rgba(70,130,60,0.5); }
 .eff { display: grid; grid-template-columns: auto 1fr; gap: 0.2em 0.9em; font-size: 1.02em; line-height: 1.5; margin: 0.3em 0; } .eff b { color: #7a3a2a; font-weight: 700; white-space: nowrap; }
 .warn { color: #9a2418; font-weight: 700; }
-.menu { display: flex; flex-direction: column; gap: 0.5em; margin-top: 0.9em; } .menu.h { flex-direction: row; justify-content: flex-end; }
+.menu { display: flex; flex-direction: column; gap: 0.5em; margin-top: 0.9em; } .menu.h { flex-flow: row wrap; justify-content: flex-end; }
 .menu button { position: relative; white-space: nowrap; padding: 0.5em 1.4em; font-family: var(--serif); font-size: 1.2em; font-weight: 700; letter-spacing: 0.05em; color: #5a2a20; background: linear-gradient(180deg, #fffdf4, #ecdab2); border: 1px solid #a8783c; border-radius: 0.24em; box-shadow: 0 0.14em 0.3em rgba(60,20,10,0.3); outline: none; }
 .menu button:focus { color: #fff8e6; background: linear-gradient(180deg, #d8452c, #9c2016); border-color: #f0c468; box-shadow: 0 0 0.9em rgba(255,120,60,0.5); }
 .menu button[disabled] { opacity: 0.45; pointer-events: none; }
@@ -95,7 +95,7 @@ table.vows td, table.vows th { padding: 0.1em 0.4em !important; } .fr { white-sp
 .washi { scrollbar-width: thin; scrollbar-color: #c8a060 transparent; } .menu.grid button.on::after { top: auto; bottom: 1.1em; }
 #place-body { width: 33em; padding-top: 1.1em; } #place-body h3 { margin: 0.45em 0 0.2em; } #place-body p { margin: 0.2em 0; line-height: 1.5; }
 .washi > .menu.h { position: sticky; bottom: -1.3em; margin: 0.5em -0.6em -0.5em; padding: 0.5em 0.6em; background: linear-gradient(180deg, rgba(241,228,196,0), #f1e4c4 26%); }
-#place-body .menu button { font-size: 1.08em; padding: 0.45em 1.1em; } .vow span { white-space: nowrap; }
+#place-body .menu button { font-size: 1.08em; padding: 0.45em 1.1em; } #place-body .menu.h:has(button:nth-child(4)) { gap: 0.36em; } #place-body .menu.h:has(button:nth-child(4)) button { font-size: 1em; padding: 0.4em 0.85em; } .vow span { white-space: nowrap; }
 .npc { display: grid; grid-template-columns: 7.6em 1fr; gap: 0.5em; align-items: center; margin: 0.1em 0 0.2em; } .npc canvas { width: 7.6em; height: 7.9em; display: block; margin: -0.4em 0 -0.2em; } .npc > div { position: relative; background: #fffaf0; border: 1px solid #c8a070; border-radius: 0.7em; padding: 0.4em 0.7em 0.45em; } .npc > div::before { content: ''; position: absolute; left: -0.42em; top: 45%; width: 0.7em; height: 0.7em; background: #fffaf0; border: solid #c8a070; border-width: 0 0 1px 1px; transform: rotate(45deg); } .npc b { font-family: var(--serif); color: #b04a34; font-size: 0.92em; } .npc p { margin: 0.1em 0 0 !important; line-height: 1.45 !important; }
 
 /* 腕だめしの印・もののけ帖・衣 */
