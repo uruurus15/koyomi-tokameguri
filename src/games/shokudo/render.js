@@ -57,6 +57,8 @@ export function createRenderer(g) {
       else if (e.t === 'hpUp') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 16, text: '信用がもどった', col: '#ffb0c0', life: 70, big: 0 });
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
+      else if (e.t === 'kasane') { const x = OX + s.p.x, y = OY + s.p.y; floats.push({ x, y: y - 34, text: e.n + '枚', col: '#fff0c0', life: 34, big: 0 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; chips.push({ x: x + s.p.fx * 9, y: y - 4, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 0.8 - 0.6, life: 18, col: i % 2 ? '#fff0a0' : '#ffffff' }); } }
+      else if (e.t === 'tsura') { const x = OX + e.c * T + 12, y = OY + e.r * T + 6; for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tsura) floats.splice(i, 1); floats.push({ x: x - 34, y: y - 26, tsura: 1, text: (e.n >= 3 ? '三枚' : '二枚') + '連ね！ +' + e.v, col: e.n >= 3 ? '#ffd84a' : '#ffe9a8', life: 84, big: 1 }); const m = e.n >= 3 ? 34 : 18; for (let i = 0; i < m; i++) { const a = i / m * 6.28, v = 1.6 + (i % 3) * 0.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 44, col: ['#ffe070', '#ff9a5a', '#fff6d0'][i % 3] }); } }
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
         floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.hot || 0) + (e.show || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1, sv: 1 });
@@ -165,7 +167,7 @@ export function createRenderer(g) {
     if (p.dash > 0) o.pose = 'dash'; else if (p.chopping) o.pose = 'chop'; else if (p.hold) o.pose = 'carry';
     if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; }
     const up = p.fy < 0 && !p.fx, hx = up ? x - 8.8 : x + p.fx * 9.6, hy = y + (up ? 0.4 : p.fx ? 1.6 : 3.4) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0); // 顔をかくさない所に持つ
-    drawHero(g, H, o); if (p.hold) drawItem(g, p.hold, hx, hy, 1.02);
+    drawHero(g, H, o); if (p.hold) { const L = [...(p.pile || []), p.hold]; const sx = L.length > 1 && p.fy > 0 && !p.fx ? 11 : 0; if (L.length > 1) shadow(g, hx + sx, hy + 5, 9, 2.6, 0.3); L.forEach((q, i) => drawItem(g, q, hx + sx + Math.sin(f * 0.16 + i * 0.9) * i * (p.mv ? 0.8 : 0.25), hy + (L.length - 1) * 1.6 - i * 5.8, 1.02)); }
     if (p.chopping) { const ft = facing(s); if (ft) { const k = Math.abs(Math.sin(f * 0.42)); knife(g, OX + ft.c * T + 13, OY + ft.r * T + 2 - k * 6, 0.1); } }
   }
   // 注文の札: 壁にかかる。料理・材料と手間・残りの時間

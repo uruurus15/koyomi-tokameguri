@@ -21,12 +21,13 @@ export function itemName(it) {
   return PART_NAME[partId(it)] || ING[it.k].name;
 }
 
+import { whole, canPile, pileUp, refill, bringUp, TSURA_GAP, TSURA_PTS } from './pile.js';
 export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
 // extra: menu 品書き / stock 蔵の食材（使うと減る。三膳では続けて同じものを渡す）/ hp・hpMax / offer お供えの客
 export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
   orderSeq = (seed >>> 0) % 997; // 日ごとに、来る客の顔ぶれが変わる
   const st = STAGES[stageIdx], menu = extra.menu && extra.menu.length ? extra.menu.slice() : BASIC.slice(), kinds = kindsOf(menu);
-  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, kao: {}, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, ev: extra.ev || null, gifts: extra.gifts || [], show: null, dishCount: {}, used: {} };
+  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, kao: {}, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, tsura: null, najimi: extra.najimi || null, offerAt: 0.3, ev: extra.ev || null, gifts: extra.gifts || [], show: null, dishCount: {}, used: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = MAP[r][c], slot = ch >= '1' && ch <= '8' ? kinds[+ch - 1] : null;
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : slot ? { kind: 'crate', ing: slot } : { kind: STATIONS[ch] || 'counter' };
@@ -34,8 +35,8 @@ export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
     s.tiles.push(t);
   }
   if (extra.ura) { s.ura = true; setKawa(s); }
-  setMeal(s);
-  s.p = { x: 8 * T, y: 2 * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0 };
+  setMeal(s); if (s.ev === 'yoi') s.nextOrder = 30;
+  s.p = { x: 8 * T, y: 2 * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0, pile: [] };
   s.timeLeft = st.time * 60;
   // のら猫: 1日に2回ほど裏口から入ってくる
   s.catAt = st.cat ? [0.25 + rnd(s) * 0.15, 0.6 + rnd(s) * 0.15] : [];
@@ -59,7 +60,7 @@ export function facing(s) {
 // ---------- 食材の数 ----------
 export const left = (s, k) => (isStaple(k) || s.st.feast || s.st.bustle ? Infinity : s.stock[k] || 0);
 const itemHas = (it, k) => (!it ? 0 : it.plate ? it.parts.filter(p => p.startsWith(k + ':')).length : it.k === k && it.st !== 'burn' ? 1 : 0);
-export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); for (const q of s.boats || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
+export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const q of s.p.pile) n += itemHas(q, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); for (const q of s.boats || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
 const wanted = (s, k) => s.orders.reduce((a, o) => a + (RECIPES[o.id].foods.includes(k) ? 1 : 0), 0);
 export const SERVE_MAX = 2; // 品書きの一品は、ひと晩（ひと膳）に 2皿まで
 export const plates = (s, id) => s.st.bustle ? 9 : (s.st.night || !BASIC.includes(id) ? SERVE_MAX : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
@@ -106,7 +107,8 @@ export function step(s, inp) {
   // 動く
   const moved = walk(s, inp, P);
   // 持つ・置く
-  if (P & K.A) interact(s);
+  if (P & K.A) { interact(s); refill(p); }
+  tsuraStep(s);
   // 投げる
   if (P & K.C) throwItem(s);
   flyStep(s);
@@ -380,7 +382,7 @@ export function interact(s) {
       return;
     case 'serve':
       if (!h || !h.plate || !h.parts.length) { say('料理をお皿にのせて出そう'); return; }
-      serve(s, t);
+      if (s.tsura) return; bringUp(p, q => !!orderFor(s, q)); { const n0 = s.served; serve(s, t); if (s.served > n0) s.tsura = { n: 1, at: s.f + TSURA_GAP, t }; }
       return;
     case 'pot': case 'pan': case 'fry': {
       if (t.toss) land(s, t); if (t.item) markZep(s, t);
@@ -408,8 +410,9 @@ export function interact(s) {
     case 'irori': if (h && !h.plate && !t.item) { say('いろりには、皿に盛った料理を置こう。温まると「あつあつ」'); return; } // 皿なら台と同じ
     case 'counter':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
-      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); return; }
+      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('仕上がった皿は三枚まで{重ねて持てる}。まとめて出すと「連ね出し」'); } return; }
       if (h && t.item) {
+        if (canPile(p, t.item)) { pileUp(p, t.item); t.item = null; snd(s, 'kasane' + p.pile.length); fx(s, 'kasane', { n: p.pile.length + 1 }); return; } // 仕上がった皿どうしは重ねて持つ
         // 皿と材料を合わせる
         if (t.item.plate && !h.plate && canAddToPlate(t.item, h)) { addToPlate(s, t.item, h); p.hold = null; return; }
         if (h.plate && !t.item.plate && canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; return; }
@@ -420,6 +423,12 @@ export function interact(s) {
   }
 }
 
+// 連ね出し: 出したあとも手もとに注文の皿があれば、トン・トンと続けて出す
+function tsuraStep(s) {
+  const q = s.tsura, p = s.p; if (!q || s.f < q.at) return; refill(p);
+  if (facing(s) !== q.t || !p.hold || !bringUp(p, h => !!h && !!h.plate && !!orderFor(s, h))) { if (q.n > 1) { s.tsuras = (s.tsuras || 0) + 1; s.tsuraBest = Math.max(s.tsuraBest || 0, q.n); } s.tsura = null; return; }
+  q.n++; q.at = s.f + TSURA_GAP; const v = TSURA_PTS[Math.min(q.n, TSURA_PTS.length) - 1]; serve(s, q.t); refill(p); s.score += v; snd(s, 'tsura' + q.n); fx(s, 'tsura', { n: q.n, v, c: q.t.c, r: q.t.r });
+}
 // いちばん待っている（残りの短い）注文から合うものを探す
 function orderFor(s, plate) {
   const key = plate.parts.slice().sort().join('|');

@@ -20,7 +20,7 @@ export function native() {
   };
 }
 
-const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI');
+const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI'), PILE = ENV('PILE');
 const tilesOf = (s, kind, extra = () => true) => s.tiles.filter(t => t.kind === kind && extra(t) && approach(s, t));
 function approach(s, t) { // 届く床
   for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const f = tile(s, t.c + dc, t.r + dr); if (f && f.kind === 'floor') return true; }
@@ -39,7 +39,9 @@ function plan(s, reserved) {
   for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry' || t.kind === 'board') && t.item && t.item.st === 'burn') { steps.push(...actAt(() => t), ...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 台に残っている出来上がりのお皿が注文に合えば、それを出す
   const keyOf = arr => arr.slice().sort().join('|');
-  for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) {
+  // PILE=1: 急がない皿は台にためて、二枚・三枚そろったら重ねて出す
+  if (PILE) { const used = new Set(), L = []; for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) { const t = tilesOf(s, 'counter', t => !used.has(t) && t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0]; if (t) { used.add(t); L.push([t, od]); } } if (L.length >= 3 || (L.length && (L[0][1].left < 60 * 14 || s.orders.length <= L.length))) { for (const [t] of L.slice(0, 3)) steps.push(...actAt(() => t)); steps.push(...actAt(() => tilesOf(s, 'serve')[0]), q => q.tsura ? 0 : 'done'); return steps; } }
+  for (const od of PILE ? [] : s.orders.slice().sort((a, b) => a.left - b.left)) {
     const ready = tilesOf(s, 'counter', t => t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0];
     if (ready) { steps.push(...actAt(() => ready), ...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || near(s, tilesOf(s, 'serve')))); return steps; }
   }
@@ -48,7 +50,7 @@ function plan(s, reserved) {
   if (stale.length >= 2) { const t0 = stale[0]; steps.push(...actAt(() => t0), ...actAt(() => near(s, tilesOf(s, 'trash'))), ...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
   const urg = o => o.kind === 'bento' ? o.left * 0.3 : o.left;
   // 回る台にもうのっているお皿の注文は、作り直さない
-  const riding = (s.belts || []).filter(t => t.item && t.item.plate).map(t => keyOf(t.item.parts));
+  const riding = (PILE ? tilesOf(s, 'counter') : s.belts || []).filter(t => t.item && t.item.plate).map(t => keyOf(t.item.parts));
   let o = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(od => { const i = riding.indexOf(keyOf(RECIPES[od.id].parts)); if (i >= 0) { riding.splice(i, 1); return od.kind === 'bento'; } return true; })[0];
   // 昼のお重: 注文に余裕があれば、まだ入っていない品をつめる（NOJUU=1 で使わない）
   const juu = !NOJUU && s.juu && !s.juu.off && !s.juu.done && !s.orders.some(q => q.left < 60 * 30) ? s.menu.filter(id => !s.juu.ids.includes(id)).sort((a, b) => RECIPES[b].value / RECIPES[b].parts.length - RECIPES[a].value / RECIPES[a].parts.length)[0] : null;
@@ -103,7 +105,7 @@ function plan(s, reserved) {
   if (o.juu) { steps.push(...actAt(() => near(s, tilesOf(s, 'juu')) || near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
   // 宵のいろり: 急がない皿は温めてから出す（NOIRORI=1 で使わない）
   let hot = null; if (!NOIRORI && s.ev === 'yoi') steps.push(q => { if (hot === null) hot = o.left > 60 * 14 && near(q, tilesOf(q, 'irori', t => !t.item)) || false; return 'done'; }, q => hot ? goFace(q, hot) : 'done', q => { if (!hot || !q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; }, q => !hot || !hot.item || hot.item.hot ? 'done' : 0, q => { if (!hot || q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; });
-  steps.push(...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
+  steps.push(...actAt(() => PILE && !s.last && o.left > 60 * 16 ? tilesOf(s, 'counter', t => !t.item).sort((a, b) => md(a, serveT) - md(b, serveT))[0] || serveT : near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
   return steps;
 }
 

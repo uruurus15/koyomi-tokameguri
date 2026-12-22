@@ -26,7 +26,7 @@ export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], pick
 export const AID_MAX = 4;
 export function optOf(cfg) {
   const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
-  return Object.assign({}, e, { plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
+  return Object.assign({}, e, { oni: cfg.tier === 'oni', plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;

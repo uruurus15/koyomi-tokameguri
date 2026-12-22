@@ -11,11 +11,11 @@ if (JOB) {
   const [d, alt, map, a, b] = JOB.split(':').map(Number), final = d === 11, [place, stage] = final ? ['kairou', 0] : COURSE[d - 1], mod = await import(`../src/games/${place}/mode.js`), { makeBot } = await import(`./bots/${place}.js`), out = [];
   for (let i = a; i < b; i++) {
     const r = rng(i * 7919 + d * 131 + 5); for (let k = 0; k < 5; k++) r(); const eff = { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: {} };
-    for (const [p, st] of COURSE.slice(0, Math.min(10, d - 1))) { const S = PLACES[p].stages[st]; if (S.give) eff.a[S.give] = 1; for (const k of FRUIT_AT[p][st]) if (r() < 0.75) eff[k]++; }
+    for (const [p, st] of COURSE.slice(0, process.env.TIER ? 10 : Math.min(10, d - 1))) { const S = PLACES[p].stages[st]; if (S.give) eff.a[S.give] = 1; for (const k of FRUIT_AT[p][st]) if (r() < 0.75) eff[k]++; }
     const kinds = final ? [] : FRUIT_AT[place][stage], got = new Set(), pend = []; let M = null, f = 0, cur = null;
     const hp = () => (place === 'niwa' ? M.s.lives / M.s.maxLives : M.s.p.hp / M.s.p.maxHp), close = w => { if (cur) { out.push({ id: cur.id, w, t: f - cur.f, lost: cur.lost, d: (M.s.deaths || 0) - cur.d }); cur = null; } };
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, bossIn(o) { if (cur && cur.id === o.id) return; close(1); cur = { id: o.id, f, lost: 0, d: M.s.deaths || 0, hp: hp() }; }, bossDown() { close(1); }, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; M?.refresh?.(eff); }, choose(o) { pend.push(o); } };
-    M = mod.create(fakeCtx(), { stage, final, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: !!alt, map, stock: {}, menu: null, noFest: 1 }, host); const bot = makeBot(r, M);
+    M = mod.create(fakeCtx(), { stage, final, tier: process.env.TIER || undefined, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: !!alt, map, stock: {}, menu: null, noFest: 1 }, host); const bot = makeBot(r, M);
     while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (cur) { const h = hp(); if (h < cur.hp) cur.lost += cur.hp - h; cur.hp = h; } }
     close(M.over === 'win' ? 1 : 0);
   }

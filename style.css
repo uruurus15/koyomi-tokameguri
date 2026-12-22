@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #banner small { display: block; font-size: 1.2em; letter-spacing: 0.5em; color: #ffd98a; font-weight: 700; } #banner b { display: block; font-size: 3em; letter-spacing: 0.24em; color: #fff8e8; font-weight: 800; text-shadow: 0 0 0.5em rgba(255,120,60,0.55); }
 #banner.go { animation: bn 2.3s ease forwards; } @keyframes bn { 0% { opacity: 0; transform: translateX(1.4em); } 14% { opacity: 1; transform: none; } 76% { opacity: 1; } 100% { opacity: 0; transform: translateX(-1em); } }
 #gain { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); pointer-events: none; opacity: 0; display: flex; align-items: center; gap: 0.9em; padding: 0.55em 1.5em 0.55em 0.8em; border-radius: 0.5em; background: linear-gradient(180deg, #fffaec, #f2e4c4); border: 1px solid #b8863c; box-shadow: 0 0.4em 1.4em rgba(20,4,16,0.6), inset 0 0 0 0.2em #fffaec, inset 0 0 0 0.26em rgba(184,48,31,0.5); }
-#wrap.village #toast { top: 9.5%; }
+#wrap.village #toast { top: 13.4%; }
 .michi { color: #1c5aa8; font-weight: 700; }
 #wrap.cut #toast, #wrap.cut #gain, #wrap.cut #hint { visibility: hidden; }
 #gain img { width: 3.6em; height: 3.6em; } #gain b { font-family: var(--serif); font-size: 1.5em; font-weight: 800; color: var(--shu); } #gain span { display: block; font-size: 0.98em; font-weight: 600; }

@@ -8,7 +8,7 @@ const h = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul
 // 立てる床のまんなか
 const floors = s => { const L = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (tile(s, c, r).kind === 'floor') L.push([c, r]); return L; };
 export function startFest(s) {
-  s.orders = []; s.cat = null; s.flying = []; s.outT = 0; s.rush = false; s.ikioi = 0; s.p.hold = null; s.p.chopping = false; s.p.dash = 0; for (const t of s.tiles) { t.item = null; t.t = 0; t.fire = null; t.toss = null; t.high = false; }
+  s.orders = []; s.cat = null; s.flying = []; s.outT = 0; s.rush = false; s.ikioi = 0; s.p.hold = null; s.p.pile = []; s.tsura = null; s.p.chopping = false; s.p.dash = 0; for (const t of s.tiles) { t.item = null; t.t = 0; t.fire = null; t.toss = null; t.high = false; }
   s.fest = { f: 0, n: 0, got: 0, run: 0, runT: 0, best: 0, wave: 0, L: [], fl: floors(s), gifts: [] };
 }
 function toss(s, c, r, k, wait, who) { const F = s.fest, i = F.wave * 31 + F.L.length, x = (c + 0.5) * T + (h(i, 1) - 0.5) * 7, y = (r + 0.5) * T + (h(i, 2) - 0.5) * 7; F.L.push({ x, y, k, t: -wait, who, x0: 92 + who * 40, y0: -14, a: h(i, 3) * 6.28 }); }

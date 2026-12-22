@@ -21,6 +21,11 @@ export const SFX = {
   hanjo: () => norm(mix(ring(mk(0.7), 1180, WOOD, 0.7, 0, 0.05), env(hp(noise(mk(0.05), 77), 1800), 0.001, 0.015), ring(mk(0.7), 1180, WOOD, 0.75, 0.16, 0.06), ring(mk(0.7), 1240, WOOD, 0.3, 0.16, 0.05)), 0.36),
   pat: () => norm(mix(env(lp(noise(mk(0.14), 52), 600), 0.002, 0.08), sine(mk(0.14), 95, 0.5, 0, 0.05)), 0.3),
   trash: () => norm(mix(env(lp(noise(mk(0.25), 36), 800), 0.002, 0.18), sine(mk(0.25), 80, 0.6, 0, 0.06)), 0.3),
+  // 重ね持ち: 皿の触れ合う音 / 連ね出し: 一枚ごとに上がる鈴
+  kasane1: () => norm(mix(ring(mk(0.3), 1568, GLASS, 0.5, 0, 0.06), ring(mk(0.3), 2349, GLASS, 0.3, 0.03, 0.05)), 0.2),
+  kasane2: () => norm(mix(ring(mk(0.3), 1760, GLASS, 0.5, 0, 0.06), ring(mk(0.3), 2637, GLASS, 0.3, 0.03, 0.05)), 0.2),
+  tsura2: () => norm(mix(ring(mk(0.9), 1319, BELL, 0.6, 0, 0.35), ring(mk(0.9), 1976, BELL, 0.45, 0.06, 0.35)), 0.3),
+  tsura3: () => norm(mix(ring(mk(1.2), 1568, BELL, 0.6, 0, 0.45), ring(mk(1.2), 2093, BELL, 0.5, 0.06, 0.45), ring(mk(1.2), 2637, BELL, 0.4, 0.12, 0.5)), 0.34),
   serve: () => norm(mix(ring(mk(1), 1047, BELL, 0.6, 0, 0.4), ring(mk(1), 1568, BELL, 0.5, 0.12, 0.45)), 0.34),
   order: () => norm(ring(mk(0.6), 1760, BELL, 0.5, 0, 0.2), 0.18),
   miss: () => norm(mix(ring(mk(0.6), 220, WOOD, 0.8, 0, 0.12), ring(mk(0.6), 165, WOOD, 0.8, 0.18, 0.14)), 0.32),
