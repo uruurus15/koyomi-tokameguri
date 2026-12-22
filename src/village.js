@@ -13,6 +13,7 @@ import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
 import { luckyOf } from './calendar.js';
+import { STALLS, stallNear, stalls, ropes, wearToy, fireworks } from './matsuri.js';
 const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
 let talkTo = null;
 // 里の者のひとこと（頭の上の紙）
@@ -137,22 +138,23 @@ const LIGHTS = [[-42, -30, 24, '#ffb050'], [42, -30, 24, '#ffb050'], [0, -20, 34
 const LANTERNS = [['shokudo', -30, -52, 0.86], ['shokudo', 30, -52, 0.86], ['shokudo', -66, -46, 0.8], ['shokudo', 66, -46, 0.8], ['kairou', -42, -30, 0.8], ['kairou', 42, -30, 0.8], ['okunoin', -52, -46, 0.9], ['okunoin', 52, -46, 0.9], ['horiba', -18, -44, 0.74], ['horiba', 20, -44, 0.74]];
 
 export function createVillage(sv, host) {
-  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0;
+  if (!strip) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null;
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, day,
     go(p) { walkTo = p; }, setX(v) { x = v; },
     step(b, tap) { // tap: このコマに新しく押されたビット
-      f++; let d = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0); const fast = b & (B.S | B.J) ? 1 : 0; if (d) walkTo = null; if (walkTo) { const q = SPOT[walkTo] - x; if (Math.abs(q) < 4) { const w = walkTo; walkTo = null; host.enter(w); } else d = Math.sign(q); }
-      const sp = walkTo ? 4.4 : fast ? (sv.arts.dash ? 4.8 : 3.4) : 2.3; vx += (d * sp - vx) * 0.24; if (Math.abs(vx) < 0.04) vx = 0; x = Math.max(24, Math.min(1500, x + vx)); if (d) facing = d; if (d && f % (fast ? 11 : 15) === 0) host.ui('step', 0.8);
+      f++; let d = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0); const fast = b & (B.S | B.J) ? 1 : 0; if (d) walkTo = walkX = null; let grab = false; if (walkX !== null) { const q = walkX - x; if (Math.abs(q) < 5) { walkX = null; grab = true; } else d = Math.sign(q); } if (walkTo) { const q = SPOT[walkTo] - x; if (Math.abs(q) < 4) { const w = walkTo; walkTo = null; host.enter(w); } else d = Math.sign(q); }
+      const sp = walkTo || walkX !== null ? 4.4 : fast ? (sv.arts.dash ? 4.8 : 3.4) : 2.3; vx += (d * sp - vx) * 0.24; if (Math.abs(vx) < 0.04) vx = 0; x = Math.max(24, Math.min(sv.lit.koudou ? 1600 : 1500, x + vx)); if (d) facing = d; if (d && f % (fast ? 11 : 15) === 0) host.ui('step', 0.8);
       const tx = Math.max(0, Math.min(W - VW, T.focus ? SPOT[T.focus] - 134 : x - 240 + facing * 26)); cam += (tx - cam) * 0.09;
       near = null; for (const p of ORDER) if (Math.abs(SPOT[p] - x) < 46) near = p; if (greet > 0) greet--;
       if (near && !walkTo && tap & (B.A | B.U)) host.enter(near);
+      if (toyT > 0) toyT--; if (grab || (!near && !walkTo && tap & (B.A | B.U))) { const q = stallNear(sv, x); if (q) { toyN = sv.toy === STALLS[q].toy ? 1 : 0; sv.toy = STALLS[q].toy; toyAt = q; toyT = 260; greet = 70; host.ui('ok'); host.toy?.(q); } }
       if (sv.arts.frog) { const gx = x - facing * 37, q = gx - frog.x; if (Math.abs(q) > 5) { frog.x += Math.sign(q) * Math.min(5, 0.6 + Math.abs(q) * 0.06); frog.face = Math.sign(q); frog.hop = (frog.hop + 1) % 22; } else if (frog.hop) frog.hop = (frog.hop + 1) % 22; }
     },
-    click(mx, my) { const wx = mx + cam; for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else walkTo = p; return; } },
+    click(mx, my) { const wx = mx + cam; { const q = stallNear(sv, wx); if (q && my > 150) { walkTo = null; walkX = STALLS[q].at; return; } } for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else { walkTo = p; walkX = null; } return; } },
     draw(g) {
-      const P = drawSky(g, VW, GY, cam * 0.5, day, f), n = P.night, X = p => SPOT[p] - cam, m = tint(P, day);
+      const P = drawSky(g, VW, GY, cam * 0.5, day, f), n = P.night, X = p => SPOT[p] - cam, m = tint(P, day); if (sv.won && n > 0.25) fireworks(g, f, cam);
       g.drawImage(m.c, Math.round(cam * SS), 0, VW * SS, (VH - TOP) * SS, 0, TOP, VW, VH - TOP);
       const vis = (p, w = 110) => X(p) > -w && X(p) < VW + w, lit = 0.35 + 0.65 * Math.max(n, (day - 3) / 9);
       g.save(); g.globalCompositeOperation = 'lighter'; for (const [p, a, b, r, c] of LIGHTS) if (vis(p, 150)) glow(g, X(p) + a, GY + b, r * (1 + sin(f * 0.06 + a) * 0.03), c, 0.5 * lit); g.restore();
@@ -162,17 +164,19 @@ export function createVillage(sv, host) {
       if (vis('okunoin', 90)) { const ox = X('okunoin'), oy = GY; if (final) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, ox, oy - 74, 60 + sin(f * 0.05) * 4, '#ff5a50', 0.8); glow(g, ox, oy - 74, 22, '#ffe0c0', 0.9); const q = g.createLinearGradient(0, oy - 62, 0, oy + 20); q.addColorStop(0, 'rgba(255,120,90,0.4)'); q.addColorStop(1, 'rgba(255,90,70,0)'); g.fillStyle = q; poly(g, [ox - 12, oy - 62, ox + 12, oy - 62, ox + 46, oy + 20, ox - 46, oy + 20]); g.fill(); g.restore(); } else { rr(g, ox - 11.4, oy - 88, 22.8, 27, 0.4); body(g, P.tint === 'rgb(255,255,255)' ? '#7a2c22' : css(mix('#7a2c22', P.sky0, 0.18)), oy - 88, oy - 61, { lw: 0.6 }); g.beginPath(); g.moveTo(ox, oy - 88); g.lineTo(ox, oy - 61); stroke(g, '#2a0c0c', 0.9); for (const s of [-1, 1]) { oval(g, ox + s * 2.6, oy - 74, 1); g.fillStyle = '#f0c460'; g.fill(); } }
         for (let i = 0; i < 5; i++) { const k = (i - 2) / 2, on = sv.lit[PLACE_KEYS[i]], c = LAMP_COL[PLACE_KEYS[i]], px = ox + k * 28, py = oy - 97 + k * k * -2 - (1 - k * k) * -4; g.save(); if (on) { g.globalCompositeOperation = 'lighter'; glow(g, px, py, 13, c[0], 0.8); g.globalCompositeOperation = 'source-over'; flame(g, px, py + 4, 4.4, 8, f + i * 13, [c[0], c[1], '#ffffff']); } else { oval(g, px, py + 1, 1.8); g.fillStyle = 'rgba(20,16,30,0.75)'; g.fill(); stroke(g, 'rgba(220,200,180,0.5)', 0.5); } g.restore(); } }
       for (const p of PLACE_KEYS) { const lx = LAMPX[p] - cam; if (lx > -40 && lx < VW + 40) { shadow(g, lx, GY + 5, 14, 3, 0.5); drawGuideLamp(g, lx, GY + 5, 1.15, sv.lit[p] ? 1 : 0, p, f); } }
+      ropes(g, sv, cam, f, lit); stalls(g, sv, cam, f, lit, x);
       // 里の者たち
       const fk = (wx, fn) => { const q = wx - cam; if (q > -40 && q < VW + 40) fn(q); };
       fk(246, q => { drawCat(g, q, FY - 8, { face: -1, mode: 'sit' }, f); }); 
       for (const [i, ax, bx, sp] of STROLL) { const t = f * sp + i * 1.7, wx = (ax + bx) / 2 + sin(t) * (bx - ax) / 2, st = Math.abs(Math.cos(t)) > 0.25; fk(wx, q => { shadow(g, q, FY - 8, 7, 2, 0.4); guestSprite(g, q, FY - 7.6, 0.17, i * 5 + 2 + sv.day * 3, i % 4 === 3 ? 'kid' : '', 2, f, st ? 'walk' : 'wait'); }); }
       talkTo = null; for (const p of PLACE_KEYS) { const wx = FOLKX[p], close = Math.abs(x - wx) < 52; fk(wx, q => { shadow(g, q, FY - 5, 13, 3, 0.45); bossSprite(g, FOLK[p].id, q, FY - 5 - (close && sv.lit[p] ? Math.abs(sin(f * 0.12)) * 1.6 : 0), 0.215, (f + wx >> 2) << 2, { flip: FLIP[p] ? x > wx : x < wx, k: { happy: close && (f % 260) < 60, key: close && (f % 260) < 60 ? 'h' : '' } }); }); if (close && !T.focus) talkTo = p; }
       if (sv.arts.frog) { shadow(g, frog.x - cam, FY + 1, 8, 2.4, 0.4); drawFrog(g, frog.x - cam, FY + 1, { face: frog.face, hop: frog.hop / 22, f, scale: 1.1 }); }
-      const hx = x - cam; shadow(g, hx, FY + 3, 13, 3.4, 0.5); if (n > 0.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, FY - 12, 46, '#ffb060', 0.28 * n); g.restore(); } drawHero(g, H, { x: hx, y: FY + 3, scale: 1.6, f, cx: facing, sy: 0.35, run: Math.abs(vx) > 0.4, arts: sv.arts, happy: greet > 0, pace: 0.86 });
+      const hx = x - cam; shadow(g, hx, FY + 3, 13, 3.4, 0.5); if (n > 0.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, FY - 12, 46, '#ffb060', 0.28 * n); g.restore(); } wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, true); drawHero(g, H, { x: hx, y: FY + 3, scale: 1.6, f, cx: facing, sy: 0.35, run: Math.abs(vx) > 0.4, arts: sv.arts, happy: greet > 0, pace: 0.86 }); wearToy(g, sv.toy, hx, FY + 3, facing, Math.abs(vx) > 0.4, f, false);
       // 花びら（後半は火の粉）
       for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else { g.save(); g.translate(px, py); g.rotate(f * 0.03 + i); oval(g, 0, 0, 2.2, 1.2); g.fillStyle = `rgba(255,${178 + (i % 4) * 14},200,${sin(t * Math.PI) * 0.95})`; g.fill(); g.restore(); } }
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
-      if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
+      if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) bubble(g, STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
+      else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
