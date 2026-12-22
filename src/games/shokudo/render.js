@@ -192,7 +192,7 @@ export function createRenderer(g) {
   // 受け渡し口の外に並ぶお客さん
   function drawGuests(s) {
     const serves = s.tiles.filter(t => t.kind === 'serve'), baseY = serves.length ? OY + serves[0].r * T + 10 : OY + 40, alive = new Set();
-    s.orders.forEach((o, i) => { alive.add(o.n); let q = guests.get(o.n); if (!q) { q = { n: o.n, id: o.id, x: 461, y: VH + 20, state: 'wait', t: 0, o }; guests.set(o.n, q); } q.o = o; q.ty = baseY + i * 26; });
+    s.orders.forEach((o, i) => { alive.add(o.n); let q = guests.get(o.n); if (!q) { q = { n: o.n, id: o.id, x: 461, y: Math.max(VH + 20, ...[...guests.values()].filter(z => z.state === 'wait').map(z => z.y + 26)), state: 'wait', t: 0, o }; guests.set(o.n, q); } q.o = o; q.ty = baseY + i * 26; });
     for (const q of [...guests.values()].sort((a, b) => a.y - b.y)) {
       q.t++; if (q.state === 'wait') { if (!alive.has(q.n)) { q.state = 'happy'; q.t = 0; } q.y += Math.max(-2.5, Math.min(2.5, q.ty - q.y)); } else if (q.state === 'happy') { q.x += 0.6; q.y -= q.t < 12 ? 1.5 - q.t * 0.12 : 0; if (q.t > 50) { guests.delete(q.n); continue; } } else { q.y += 1.6; if (q.t > 60) { guests.delete(q.n); continue; } }
       const r = q.o.left / q.o.max, mood = q.state === 'happy' ? 2 : q.state === 'angry' ? 0 : r > 0.5 ? 2 : r > 0.25 ? 1 : 0, a = q.state === 'wait' ? 1 : Math.max(0, 1 - q.t / 60); g.save(); g.globalAlpha = a; drawGuest(g, { x: q.x, y: q.y, n: q.n, kind: q.o.kind, who: q.o.who, vip: q.o.vip, state: q.state }, s.f, mood);
