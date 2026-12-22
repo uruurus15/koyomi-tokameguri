@@ -142,7 +142,7 @@ export function step(s, inp) {
   if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
   for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
-  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer') s.hp--; s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
+  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer' && o.kind !== 'najimi') s.hp--; if (o.kind !== 'najimi') s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   if (st.feast) { if (s.missed) { s.over = s.closed = true; return; } if (!s.orders.length) { s.over = s.won = true; snd(s, 'end'); return; } if (--s.timeLeft <= 0) { s.over = s.closed = true; } return; }
   if (s.f % 30 === 0) shortage(s);

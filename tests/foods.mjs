@@ -27,7 +27,7 @@ for (const lost of ['fruits', 'secrets', 'dishes']) for (let k = 0; k < 30; k++)
 // 越えた段をもう一度訪ねても、越えた数・灯は変わらず、日だけ過ぎる
 { const sv = D.newSave(); D.endDay(sv, 'koudou', true); const b = JSON.stringify([sv.clear, sv.lit]); if (!D.canEnter(sv, 'koudou', 0)) NG('越えた段に戻れない'); const o = D.endDay(sv, 'koudou', true, 0); if (JSON.stringify([sv.clear, sv.lit]) !== b || sv.day !== 3 || o.art || o.lit) NG('越えた段の再訪', o); }
 // 巻き戻っても、料理・幻・蔵は残る
-{ const sv = D.newSave(); sv.stock.aona = 3; sv.dishes.miso = 1; sv.secrets.niwa0 = 1; for (let i = 0; i < 10; i++) D.endDay(sv, 'shokudo', false); if (sv.loop !== 2 || sv.stock.aona !== 3 || !sv.dishes.miso || !sv.secrets.niwa0) NG('巻き戻しで消えた'); }
+{ const sv = D.newSave(); sv.stock.aona = 3; sv.dishes.miso = 1; sv.secrets.niwa0 = 1; sv.naji.niwa = 4; for (let i = 0; i < 10; i++) D.endDay(sv, 'shokudo', false); if (sv.loop !== 2 || sv.stock.aona !== 3 || !sv.dishes.miso || !sv.secrets.niwa0 || sv.naji.niwa !== 4) NG('巻き戻しで消えた'); }
 console.log(`料理 ${DISH_KEYS.length}品（里${DISH_KEYS.filter(i => DISHES[i].rank === 1).length}・一か所${DISH_KEYS.filter(i => DISHES[i].rank === 2).length}・二か所${DISH_KEYS.filter(i => DISHES[i].rank === 3).length}・幻${DISH_KEYS.filter(i => DISHES[i].rank === 4).length}）、幻の食材 ${SECRETS.length}か所、食材 ${GATHER.length}種`);
 // 日替わり: 客筋ごとに喜ばれる料理があり、続けて同じ夜にならない。吉方は入れる場所だけ
 { const C = await import('../src/calendar.js'), seen = {}; for (const k of C.NIGHT_KEYS) { const n = Object.keys(C.likes(k, D.newSave())).length; if (k !== 'shizuka' && n < 3) { ng++; console.log('NG 喜ばれる料理が少ない', k, n); } }
