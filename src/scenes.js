@@ -2,7 +2,8 @@
 import { mk, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, clamp01, smooth, vignette, noise } from './core/art.js';
 import { drawSky, moon, palOf } from './sky.js';
 import { newHero, drawHero } from './hero.js';
-import { drawFruit, LAMP_COL } from './things.js';
+import { drawFrog, drawFruit, drawGuideLamp, LAMP_COL } from './things.js';
+import { PLACE_KEYS } from './days.js';
 import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
 const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, hillM = null, H = newHero(), H2 = newHero();

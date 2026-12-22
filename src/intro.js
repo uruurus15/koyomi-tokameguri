@@ -53,7 +53,7 @@ export function drawIntro(g) {
     // 帯のふち
     for (const q of [-1, 1]) { g.beginPath(); g.moveTo(-10, my + q * h + sl * 1); g.lineTo(VW + 10, my + q * h - sl); stroke(g, lite(F.c, 0.55), 1.4); }
     // 立ち姿
-    const p = back(seg(t, IN + 3, IN + 19)), drift = u * 0.05; g.save(); g.globalAlpha = seg(t, IN + 3, IN + 9) * (1 - close); g.translate(344 + (1 - p) * 190 - drift + close * 60, 146 + (F.y || 0) + Math.sin(t * 0.04) * 1.2); const z = (1.2 + u * 0.0005) * (F.z || 1); g.scale(z, z); BOSS_ART[it.id](g, t + 40, {}); g.restore();
+    const p = back(seg(t, IN + 3, IN + 19)), drift = u * 0.05; g.save(); g.globalAlpha = seg(t, IN + 3, IN + 9) * (1 - close); g.translate(344 + (F.x || 0) + (1 - p) * 190 - drift + close * 60, 146 + (F.y || 0) + Math.sin(t * 0.04) * 1.2); const z = (1.2 + u * 0.0005) * (F.z || 1); g.scale(z, z); BOSS_ART[it.id](g, t + 40, {}); g.restore();
     // 向かいあう、こよみ（ひとことのある再会だけ）
     if (it.again && it.say) { const a = back(seg(t, IN + 6, IN + 22)), x = 62 - (1 - a) * 170 + drift - close * 60; H ||= newHero(); g.save(); g.globalAlpha = seg(t, IN + 6, IN + 12) * (1 - close); glow(g, x, 158, 74, it.oni ? '#ff6a3c' : '#ffb060', 0.34); drawHero(g, H, { x, y: 229, scale: 3.7, f: t, cx: 0.85, sy: 0.5, mood: MOOD[it.kind], happy: it.kind === 'old', alpha: 1, every: 1 }); g.restore(); }
     // 名
