@@ -44,7 +44,7 @@ export function create(ctx, cfg, host) {
   const api = {
     s, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; }, get fest() { return !!s.fest; },
-    get hint() { if (s.fest) return !s.over && s.fest.f > 80 && s.fest.f < 460 ? '{青い輪}をくぐると速くなる。{闇だまり}は {A} で斬る' : ''; const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; if (s.kage && s.kage.st === 'idle' && s.kage.near && !s.over) return '{A} で石像を斬ると、{自分の影}が追ってくる。22秒 逃げきれば、金の蛍が心をゆるす'; return s.nearSign && !s.over ? s.nearSign.text : s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT ? '{E} で{おむすび}を食べる' : ''; },
+    get hint() { if (s.fest) return !s.over && s.fest.f > 80 && s.fest.f < 460 ? '{青い輪}をくぐると速くなる。{闇だまり}は {A} で斬る' : ''; const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; if (s.nearSign && !s.over) return s.nearSign.text; if (s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT) return '{E} で{おむすび}を食べる'; const kg = s.kage; return kg && kg.st === 'idle' && kg.near && !s.over ? (kg.arm ? 'もう一度 {A} で斬ると、{自分の影}が起きる。22秒 逃げきれば、金の蛍が心をゆるす' : '{A} で斬ると目をさます、{影踏みの石像}。斬らずに通ってもよい') : ''; },
     where: () => (s.boss && s.arena && !s.bossDone ? s.boss.name : `道の${Math.floor(cx(s.p) / (s.L.gateX * T) * 10)}割`),
     hud() {
       const p = s.p, e = s.eff, b = s.boss, chips = []; for (let i = 0; i < s.lives; i++) chips.push({ t: '狐', col: i < s.lives - s.deaths ? '#ffb45a' : '#4a4048' });

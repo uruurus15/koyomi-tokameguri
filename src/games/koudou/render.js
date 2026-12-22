@@ -101,6 +101,7 @@ export function createRenderer(ctx) {
       case 'blazeBoom': burst(e.x, e.y, 22, '#ffa040', 2.8, 26, 0.04, 2, true); burst(e.x, e.y, 8, '#fff2c0', 1.6, 16, 0, 2, true); P({ x: e.x, y: e.y, life: 22, ring: true, size: 6, color: 'rgba(255,170,70,0.9)' }); P({ x: e.x, y: e.y, life: 14, ring: true, size: 16, color: 'rgba(255,230,150,0.8)' }); break;
       case 'slimeSplit': burst(e.x, e.y, 12, '#b8f070', 2, 22, 0.12, 2); break;
       case 'kage': burst(e.x, e.y, 26, '#b07cff', 2.4, 44, -0.02, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 10, color: '#b07cff', add: true }); break;
+      case 'kageArm': burst(e.x, e.y, 10, '#b07cff', 1.4, 30, -0.02, 1.6, true); break;
       case 'kageHit': burst(e.x, e.y, 20, '#8a50e0', 2.4, 34, 0, 2, true); break;
       case 'kageGone': burst(e.x, e.y, 12, '#8a50e0', 1.4, 30, -0.02, 1.6, true); break;
       case 'kageWon': banners.push({ text: '逃げきった！', t: 0 }); burst(e.x, e.y, 34, '#ffe070', 2.6, 54, -0.02, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#ffe9a0', add: true }); break;
