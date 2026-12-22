@@ -1,6 +1,8 @@
 // terrain.js — 坑道の岩肌。升目の地形から、ふちが自然に欠けた凹凸のある岩を焼く（当たり判定は升目のまま。床の高さは合わせる）
 import { T, TL } from './core.js';
 import { SS, mk, noise, cells, relief, h2, smooth, clamp01, rgb, css, lite, dark, mix, glow, blob, poly, body, oval, rr } from '../../core/art.js';
+import { findSites } from './sites.js';
+import { paintSite } from './buried.js';
 
 const N = 384; // 岩の模様ひとつ（論理 128px）
 const ROCK = {
@@ -100,8 +102,10 @@ export function makeTerrain(s, themeName, th) {
     if (themeName === 'moss' || themeName === 'dawn') { g.lineCap = 'round'; for (let i = 0; i < 3; i++) if (r(i) > 0.55) { const x = X + r(3 + i) * T, h = 4 + r(6 + i) * 15, sw = (r(9 + i) - 0.5) * 6; const lc = themeName === 'dawn' ? ['#6a7a4a', '#a8a860', '#46502e'] : [css(th.top), css(th.top2), dark(th.top, 0.45)]; g.strokeStyle = lc[2]; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, Y - 1); g.quadraticCurveTo(x + sw, Y + h * 0.5, x + sw * 0.4, Y + h); g.stroke(); for (let k = 0.25; k < 1; k += 0.24) { g.fillStyle = k > 0.6 ? lc[1] : lc[0]; oval(g, x + sw * (k < 0.5 ? k * 1.6 : 1.2 - k * 0.7) + (k * 10 % 2 < 1 ? 1 : -1), Y + h * k, 1.3, 0.7, 0.6); g.fill(); } } }
     else if (r(1) > 0.6) { const x = X + 3 + r(2) * 10, h = 4 + r(4) * 9, w = 1.6 + r(5) * 1.8; poly(g, [x - w, Y - 1.5, x + w, Y - 1.5, x + w * 0.25, Y + h * 0.6, x, Y + h]); body(g, css(mix(R.a, R.b, 0.45)), Y - 2, Y + h, { hi: 0, lo: 0.5, lw: 0.4 }); if (themeName === 'crystal') { poly(g, [x - w * 0.4, Y - 1, x + w * 0.1, Y - 1, x, Y + h * 0.8]); g.fillStyle = 'rgba(160,226,255,0.55)'; g.fill(); } if (themeName === 'forge') { g.fillStyle = 'rgba(255,140,50,0.8)'; oval(g, x, Y + h - 0.6, 0.6, 1); g.fill(); } }
   }
+  const sites = findSites(s).filter(o => o.k || o.cy > 3); // 岩の中の見もの
   function deco(m, x0) {
     const g = m.g; g.save(); g.translate(-x0, 0);
+    for (const o of sites) { const l = (o.cx - o.w / 2) * T; if (l > x0 + CW || l + o.w * T < x0) continue; if (o.img === undefined) o.img = paintSite(themeName, o); if (o.img) g.drawImage(o.img.c, l, (o.cy - o.h / 2) * T, o.w * T, o.h * T); }
     const c0 = Math.floor(x0 / T) - 1, c1 = Math.floor((x0 + CW) / T) + 1;
     for (let ty = 0; ty < H; ty++) for (let tx = Math.max(0, c0); tx <= Math.min(W - 1, c1); tx++) {
       const t = tiles[ty * W + tx], X = tx * T, Y = ty * T;
