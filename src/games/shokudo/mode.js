@@ -25,7 +25,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
     host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
@@ -35,6 +35,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'fruit') host.fruit(e.i);
     if (e.t === 'dish') { if (host.dish && !feast) host.dish(e.id); }
     if (e.t === 'offer') host.toast(`お供えの客が来た！ 待たせず「${e.name}」を出すと、実をくれる`);
+    if (e.t === 'najimi') host.toast(`${cfg.najimi.name}が来た。「${e.fav ? cfg.najimi.come : `${e.name}をもらおうかな`}」`); if (e.t === 'najimiOk') host.toast(`${cfg.najimi.name}「${e.fav ? cfg.najimi.yum : cfg.najimi.so}」`);
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
     if (e.t === 'outage' && e.on) host.toast('ふっと明かりが消えた。狐火だけがたより');
     if (e.t === 'last') host.toast('まもなく閉める。出せるだけ出そう');
@@ -62,7 +63,7 @@ export function create(ctx, cfg, host) {
     get over() { return over; }, get hint() { return feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
     tally: () => ({ missed, fires, streak, okawari, tsuu, score: total() }),
-    result: () => ({ stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
+    result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
     hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
       goal: feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),
     keys: () => [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],

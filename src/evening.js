@@ -48,7 +48,7 @@ export function drawEvening(g, f, sv, menu, arts) {
 // ---------- 紙の中身 ----------
 const part = (ico, sv) => k => `<i class="pt${isStaple(k) || (sv.stock[k] || 0) > 0 ? '' : ' no'}">${ico('food', k, 'xs')}</i>`;
 // 品書きの升目。cells は { id, ok 作れる皿数, isNew }
-export function dishCell(id, sv, ico, like) { const D = DISHES[id], n = servings(sv.stock, id); return `${ico('dish', id, 'm')}<span class="nm">${D.name}</span><span class="pts">${D.foods.map(part(ico, sv)).join('')}</span>${sv.dishes[id] ? '' : '<em class="new">初</em>'}${like && like[id] ? '<em class="like">好</em>' : ''}<small>${n === Infinity ? '里の味' : n > 0 ? `${Math.min(n, 9)}皿ぶん` : '食材が足りない'}</small>`; }
+export function dishCell(id, sv, ico, like, fav = []) { const D = DISHES[id], n = servings(sv.stock, id); return `${ico('dish', id, 'm')}<span class="nm">${D.name}</span><span class="pts">${D.foods.map(part(ico, sv)).join('')}</span>${sv.dishes[id] ? '' : '<em class="new">初</em>'}${like && like[id] ? '<em class="like">好</em>' : ''}${fav.includes(id) ? '<em class="fav">♥</em>' : ''}<small>${n === Infinity ? '里の味' : n > 0 ? `${Math.min(n, 9)}皿ぶん` : '食材が足りない'}</small>`; }
 export function bentoText(id) { const b = bentoOf(id); return `${FRUITS[b.k].name} ${b.n}つ分`; }
 export function listDishes(sv) { const K = DISH_KEYS.filter(id => known(sv, id)), v = id => (servings(sv.stock, id) > 0 ? 0 : 1000) + (sv.dishes[id] ? 100 : 0) - DISHES[id].rank * 10; return K.sort((a, b) => v(a) - v(b)); }
 

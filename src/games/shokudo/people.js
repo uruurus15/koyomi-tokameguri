@@ -2,6 +2,7 @@
 import { css, lite, dark, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke } from '../../core/art.js';
 import { drawItem } from './food.js';
 import { guestSprite } from '../../guests.js';
+import { bossSprite } from '../../bossart.js';
 const L = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const limb = (g, c, w, x0, y0, x1, y1, x2, y2) => { g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.strokeStyle = dark(c, 0.62); g.lineWidth = w + 1; g.stroke(); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.strokeStyle = css(c); g.lineWidth = w; g.stroke(); };
 const SKIN = '#ffd6ae';
@@ -11,7 +12,8 @@ export const holdBehind = (g, x, y, hold) => { if (hold) drawItem(g, hold, x, y 
 
 export function drawGuest(g, q, f, mood) { // q: {x,y,n,kind,vip,state}
   shadow(g, q.x, q.y + 9.4, 8, 2.6, 0.5); if ((q.vip || q.kind === 'offer') && q.state === 'wait') glow(g, q.x, q.y - 1, 20, '#ffd050', 0.55 + 0.2 * Math.sin(f * 0.15));
-  guestSprite(g, q.x, q.y + 9.6, q.state === 'wait' ? 0.142 : 0.148, q.n, q.vip ? 'vip' : q.kind, mood, f, q.state);
+  if (q.kind === 'najimi') { const walk = q.state !== 'wait'; if (!walk) glow(g, q.x, q.y - 2, 22, '#ff9ab8', 0.45 + 0.15 * Math.sin(f * 0.12)); bossSprite(g, q.who, q.x, q.y + 9.8 - (walk ? Math.abs(Math.sin(f * 0.25)) * 1.6 : 0), 0.165, f, { k: { happy: mood === 2 && (walk || f % 200 > 150), key: mood === 2 && (walk || f % 200 > 150) } }); }
+  else guestSprite(g, q.x, q.y + 9.6, q.state === 'wait' ? 0.142 : 0.148, q.n, q.vip ? 'vip' : q.kind, mood, f, q.state);
   if (mood === 0 && q.state === 'wait') for (const a of [0, 1.57]) { g.save(); g.translate(q.x + 7, q.y - 11); g.scale(0.8, 0.8); g.rotate(0.78 + a); L(g, '#e83420', 1, -2, 0.7, 2, 0.7); L(g, '#e83420', 1, -2, -0.7, 2, -0.7); g.restore(); }
 }
 export function drawBubble(g, x, y, w, h, tip, c = '#fffdf2') { shadow(g, x + w / 2, y + h, w * 0.5, 2, 0.3); g.beginPath(); const r = 3.4; g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.lineTo(x + w, y + h / 2 - 2); g.lineTo(x + w + tip, y + h / 2); g.lineTo(x + w, y + h / 2 + 2); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); body(g, c, y, y + h, { hi: 0.3, lo: 0.08, lw: 0.75, line: 0.62 }); }

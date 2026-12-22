@@ -2,6 +2,7 @@
 // val(M, tally) = いまの数。cap は「n 以下で越える」、need は「n 以上」。tally = { hurts, f }（main の host が数える）
 // 目安は tests/marks.mjs の実測から。守り・早さは二、三割の挑戦で届くところ、技は狙えば届くところに置く
 import { foeCount } from './album.js';
+import { allHearts } from './najimi.js';
 
 const S = f => M => f(M.s) || 0, sec = (M, t) => Math.round(t.f / 60), mmss = n => (n >= 60 ? `${Math.floor(n / 60)}分` : '') + (n % 60 ? `${n % 60}秒` : '');
 const hurt = n => ({ k: 'mamori', t: n ? `受けた傷を${n}つまでに` : '傷ひとつ受けずに', cap: n, u: 'つ', val: (M, t) => t.hurts });
@@ -42,6 +43,7 @@ export const WEARS = {
   sakura: { name: '桜の衣', need: sv => markCount(sv) >= 25, how: '腕だめしの印 25', c: { red: '#f07aa0', redL: '#ffaec4', redD: '#c84f7c', redDD: '#8a2c54', lnRed: '#6a1c40', obi: '#4a7a5a', obiL: '#78aa84', obiD: '#2c5038' } },
   yuki: { name: '白銀の衣', need: sv => oniCount(sv) >= 6, how: '鬼の段を6つ越える', c: { red: '#b4c4e6', redL: '#e6eeff', redD: '#8496c4', redDD: '#53628e', lnRed: '#36426a', obi: '#2f4c8c', obiL: '#5a7cc4', obiD: '#1c2e5a' } },
   sumi: { name: '墨の衣', need: sv => foeCount(sv) >= 12, how: 'もののけ帖の主をみなしずめる', c: { red: '#454a62', redL: '#727a98', redD: '#2c3046', redDD: '#181a2a', lnRed: '#0c0e1a', obi: '#a8322c', obiL: '#d85a48', obiD: '#701c1a' } },
+  yuge: { name: '湯気の衣', need: sv => allHearts(sv), how: '里の五人と、いちばんのなじみになる', c: { red: '#e88a4a', redL: '#ffc48a', redD: '#b85e2a', redDD: '#743414', lnRed: '#52200a', obi: '#2f7a78', obiL: '#5cb4ac', obiD: '#1a4a4a' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
 export const WEAR_KEYS = Object.keys(WEARS);

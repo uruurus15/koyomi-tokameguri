@@ -19,7 +19,7 @@ export const EFF0 = { wait: 1, chop: 1, spd: 1, heat: 1, dash: false };
 // extra: menu 品書き / stock 蔵の食材（使うと減る。三膳では続けて同じものを渡す）/ hp・hpMax / offer お供えの客
 export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
   const st = STAGES[stageIdx], menu = extra.menu && extra.menu.length ? extra.menu.slice() : BASIC.slice(), kinds = kindsOf(menu);
-  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, offerAt: 0.3, dishCount: {}, used: {} };
+  const s = { stage: stageIdx, st, menu, stock: extra.stock || {}, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], eff, hp: extra.hp ?? 6, hpMax: extra.hpMax ?? 6, offer: extra.offer || null, like: extra.like || {}, najimi: extra.najimi || null, offerAt: 0.3, dishCount: {}, used: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = MAP[r][c], slot = ch >= '1' && ch <= '8' ? kinds[+ch - 1] : null;
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : slot ? { kind: 'crate', ing: slot } : { kind: STATIONS[ch] || 'counter' };
@@ -153,6 +153,9 @@ export function step(s, inp) {
   }
   if (s.offer && !s.offerDone && el >= s.offerAt && s.orders.length < MAX_ORDERS) { // お供えの客: 間に合えば実をくれる
     s.offerDone = true; const pat = Math.round(PATIENCE(RECIPES[s.offer.id].parts.length) * 0.85 * s.eff.wait); s.orders.push({ id: s.offer.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'offer', fr: s.offer.fr }); snd(s, 'vip'); fx(s, 'offer', { name: RECIPES[s.offer.id].name });
+  }
+  if (s.najimi && !s.najimi.in && el >= 0.05 && s.orders.length < MAX_ORDERS) { // なじみの客: 品書きに好物があれば、それを頼む
+    const L = s.menu.filter(id => canOrder(s, id)), q = s.najimi, id = q.fav.filter(k => L.includes(k)).sort((a, b) => RECIPES[b].value - RECIPES[a].value)[0] || L[0]; if (id) { q.in = true; const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 1.25 * s.eff.wait); s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'najimi', who: q.who }); snd(s, 'vip'); fx(s, 'najimi', { fav: q.fav.includes(id), name: RECIPES[id].name }); }
   }
   if (--s.nextOrder <= 0) {
     if (s.orders.length < MAX_ORDERS) newOrder(s, el);
@@ -408,8 +411,9 @@ function serve(s, t) {
   const okaPts = cand.kind === 'okawari' ? Math.round(rc.value * 0.5) : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
   const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0;
+  const najPts = cand.kind === 'najimi' && s.najimi.fav.includes(cand.id) ? Math.round(rc.value * 0.5) : 0; if (cand.kind === 'najimi') { s.najimi.got = cand.id; fx(s, 'najimiOk', { fav: najPts > 0 }); }
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
-  s.score += likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });
@@ -422,6 +426,6 @@ function serve(s, t) {
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip: tip + najPts, naj: najPts > 0, like: likePts, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
