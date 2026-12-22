@@ -406,6 +406,8 @@ function updatePlayer(s) {
   }
 }
 
+// 主の体に触れた傷: 体当たりの技でなければ、ハートはひとつだけ（予告がないから）。鬼はもとのまま
+const BODY = new Set(['roll', 'leap', 'swoop', 'slam', 'jump', 'dash']);
 export function hurt(s, dmg, srcX, haz) {
   const p = s.p;
   if (p.deadT || p.hazT) return;
@@ -620,7 +622,7 @@ function combat(s) {
       continue;
     }
     const harm = e.harm !== undefined ? e.harm : !def.harmless;
-    if (harm && overlap({ x: p.x + 1, y: p.y + 2, w: p.w - 2, h: p.h - 2 }, e)) hurt(s, 1, cx(e));
+    if (harm && overlap({ x: p.x + 1, y: p.y + 2, w: p.w - 2, h: p.h - 2 }, e)) hurt(s, e.isBoss && s.soft && !BODY.has(e.state) && s.lv.hit > 1 ? 1 / s.lv.hit : 1, cx(e));
     if (e.boxes) for (const bx of e.boxes) if (overlap(p, bx)) hurt(s, 1, cx(e));
   }
   // 弾

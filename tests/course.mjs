@@ -27,7 +27,8 @@ if (JOB) {
     const kinds = final ? [] : FRUIT_AT[place][stage], got = new Set(), pend = []; let M = null, f = 0, hold = 0, last = 0; const r2 = rng(i * 104729 + d * 31 + 7);
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; if (M && M.refresh) M.refresh(eff); }, choose(o) { pend.push(o); } };
     M = mod.create(fakeCtx(), { stage, final, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1, menu: place === 'shokudo' ? F.suggest(sv, F.menuMax(sv, true)) : null, stock: sv.stock }, host); const bot = makeBot(r, M);
-    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); if (SLIP) { if (hold > 0) { hold--; o.b = last; } else if (r2() < 1 / (SLIP[0] * 60)) hold = SLIP[1]; last = o.b; } M.step(o.b, () => o.aim ?? null); f++; }
+    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } if (SLIP && place === 'shokudo' && hold > 0) { hold--; M.step(last & 15, () => null); f++; continue; } const o = bot(M); if (SLIP) { // 食堂の遊び手は手順を順に進めるだけなので、とちる間は手順を止める（押しそこないに気づけず総崩れになるのを避ける）
+      if (hold > 0) { hold--; o.b = last; } else if (r2() < 1 / (SLIP[0] * 60)) hold = SLIP[1]; last = o.b; } M.step(o.b, () => o.aim ?? null); f++; }
     out.push({ i, w: M.over === 'win' ? 1 : 0, f, fr: got.size, rest: M.bossRest, dead: place === 'koudou' ? M.s.deaths : undefined, sc: place === 'shokudo' ? M.scores.reduce((x, y) => x + y, 0) : undefined, at: M.over === 'win' ? '' : M.over && M.where ? M.where() : '時間切れ' });
   }
   console.log(JSON.stringify(out)); process.exit(0);
