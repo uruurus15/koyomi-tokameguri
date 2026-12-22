@@ -20,7 +20,7 @@ export const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |
 const mmss = f => { const t = Math.max(0, Math.ceil(f / 60)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 export function create(ctx, cfg, host) {
-  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let raged = false, shown = null, lastMsg = '';
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier), alt: cfg.alt }), R = createRenderer(ctx); let raged = false, shown = null, lastMsg = '';
   const NUM = '一二三四五';
   s.noFest = !!cfg.rush; if (cfg.rush) { const q = s.hall; for (const b of s.suzu) b.got = true; s.bells = 3; s.open = true; s.mobs.length = 0; s.rushPol = 3; s.p.x = (q.c0 + 4) * T; s.p.y = q.r1 * T + 8; s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; }
   function fx(e) {
@@ -29,8 +29,8 @@ export function create(ctx, cfg, host) {
     if (e.t === 'coil' && e.first) host.toast('百足が鐘に巻きついた！ 殻が削れない。{A} で三度斬ってはがす'.replace('{A}', keyName('A')));
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'dugout') { host.sight?.(`h${s.stage}.${e.k}`); host.toast(`${sightOf(`h${s.stage}.${e.k}`).name}を掘り出した！ 油が満ち、体力が戻った`); }
-    if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: st.lord, at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘の間', '主があらわれた'); }
-    if (e.t === 'win') { host.slow(1.6); host.bossDown?.(st.lord); }
+    if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: s.st.lord, at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘の間', '主があらわれた'); }
+    if (e.t === 'win') { host.slow(1.6); host.bossDown?.(s.st.lord); }
     R.onFx(s, e);
   }
   function choose() {
@@ -40,7 +40,7 @@ export function create(ctx, cfg, host) {
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
   const api = {
     s, place: 'horiba',
-    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: st.lord }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
+    step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: s.st.lord }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; }, get fest() { return !!s.fest; },

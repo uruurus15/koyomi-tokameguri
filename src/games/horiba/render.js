@@ -1,5 +1,6 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
 import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
+import { drawYado, yadoTell } from './yadoview.js';
 import { drawMukade, mukadeTell } from './mukadeview.js';
 import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
@@ -75,6 +76,8 @@ export function createRenderer(g) {
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;
       case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; say(e.x, e.y - 20, '狐掘り！', '#ffc060', true); ringAt(e.x, e.y, '#ffb040', 34, 2.8); P(e.x, e.y, 30, '#ffb040', 3, 40, -0.01, 'g'); break;
       case 'boss': shake(8); break;
+      case 'bonk': shake(6); ringAt(e.x, e.y, '#ffe6b0', 22, 2.4); P(e.x, e.y, 12, '#a08a78', 2.4, 34, 0.12); break;
+      case 'bubPop': ringAt(e.x, e.y, '#c8f4ff', 11, 1.6); P(e.x, e.y, 8, '#d8f6ff', 1.6, 18, 0, 'g'); break;
       case 'coil': shake(5); ringAt(e.x, e.y + 20, '#5ae0b8', 44, 3); break;
       case 'coilHit': shake(4); P(e.x, e.y, 12, '#ffd050', 2.4, 28, 0.08, 'g'); P(e.x, e.y, 5, '#ff8436', 2, 26, 0.08); ringAt(e.x, e.y, '#fff2c0', 18, 2.2); if (e.n > 0) say(e.x, e.y - 14, `あと${e.n}`, '#ffe28a', true); break;
       case 'ember': shake(2.4); P(e.x, e.y, 12, '#ff8a2c', 2.2, 26, 0.08, 'g'); ringAt(e.x, e.y, '#ffb060', 16, 2); break;
@@ -137,7 +140,7 @@ export function createRenderer(g) {
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
     for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawFlyer(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96, m.kind);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
-    if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);
+    if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);
     for (const q of s.falls) { // 落石
       if (q.t < 0) continue; const x = q.c * T - ox + 8, y = (q.fall ? q.y : q.r * T) - oy + 8; if (!vis(x, y, 16)) continue; const j = q.fall ? 0 : Math.sin(q.t * 1.7) * (0.8 + q.t / FALL_SHAKE), on = !q.fall && (q.t >> 3) % 2; g.save(); g.translate(x + j, y); g.rotate(q.fall ? Math.sin(q.y * 0.05) * 0.25 : j * 0.04); if (on) glow(g, 0, 0, 20, '#ff5020', 0.75); g.drawImage(rockSprite(Math.floor(h2(q.c, q.r, 1) * 6), dep(q.r), false).c, -12, -12, 24, 24); if (q.fall) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-5 + i * 5, -9); g.lineTo(-5 + i * 5, -15 - i % 2 * 4); stroke(g, 'rgba(230,214,190,0.55)', 1); } g.restore(); if (on) label('!', x, y - 9, 8, '#ff9a60');
       if (q.free && !q.fall) { const yy = (s.hall.r1 + 1) * T - oy; oval(g, x, yy - 1, 9, 2); g.fillStyle = `rgba(255,90,50,${0.3 + 0.25 * Math.sin(f * 0.5)})`; g.fill(); }
@@ -241,7 +244,7 @@ export function createRenderer(g) {
     drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); if (!won) shell(k); g.restore(); if (!won && s.weak && s.weak.age > 0) drawWeak(g, s.weak, xm, top, f, add);
     if (won) add(() => { for (let i = 0; i < 4; i++) { const u = (f * 0.012 + i / 4) % 1; oval(g, xm, top + 16, 16 + u * 130); g.strokeStyle = `rgba(255,222,130,${(1 - u) * 0.6})`; g.lineWidth = 2; g.stroke(); } });
     // 予告: 土煙の口
-    const b = s.boss; if (b && b.lord === 'mukade') mukadeTell(g, s, ox, oy, f, add, label); else if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = 0.45 + 0.35 * Math.sin(f * 0.45); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
+    const b = s.boss; if (b && b.lord === 'mukade') mukadeTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'yado') yadoTell(g, s, ox, oy, f, add, label); else if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = 0.45 + 0.35 * Math.sin(f * 0.45); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
   }
   function shell(k) { // 鐘をおおう岩の殻。割れるほど少なくなる
     for (let i = 0; i < 17; i++) { if (i / 17 >= k) continue; const a = h2(i, 5, 2), y = -1 + (i * 11.9) % 31, x = (-17 + (i * 7.3) % 34) * (0.45 + 0.55 * (y + 1) / 31), r = 4.8 + a * 2.6; blob(g, [x - r, y + r * 0.3, x - r * 0.5, y - r * 0.8, x + r * 0.5, y - r, x + r, y, x + r * 0.5, y + r * 0.8, x - r * 0.4, y + r]); body(g, i % 3 ? '#7a6470' : '#94808a', y - r, y + r, { hi: 0.4, lo: 0.45, lw: 0.8 }); }
