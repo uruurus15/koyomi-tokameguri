@@ -2,7 +2,7 @@
 import { css, lite, dark, mix, glow, poly, blob, rr, oval, body, ball, eye, stroke, h2 } from '../../core/art.js';
 const S = Math.sin, C0 = Math.cos;
 const sprout = (g, x, y, s, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-0.3, -1.6, 0, -2.8); stroke(g, dark(c, 0.4), 0.6); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -2.6); g.quadraticCurveTo(d * 0.8, -5, d * 3.4, -4.6); g.quadraticCurveTo(d * 2.6, -2.2, 0, -2.6); g.closePath(); body(g, c, -5, -2, { hi: 0.45, lo: 0.2, lw: 0.35 }); } g.restore(); };
-const SHELL = { moss: '#8a6238', crystal: '#4468b0', forge: '#a8482a', dawn: '#96586a', abyss: '#50448a' }, BAT = { moss: '#64508c', crystal: '#465ab0', forge: '#8a3a48', dawn: '#8c567e', abyss: '#54429a' };
+const SHELL = { momiji: '#a45430', moss: '#8a6238', crystal: '#4468b0', forge: '#a8482a', dawn: '#96586a', abyss: '#50448a' }, BAT = { momiji: '#844858', moss: '#64508c', crystal: '#465ab0', forge: '#8a3a48', dawn: '#8c567e', abyss: '#54429a' };
 const ART = {
   // 甲羅虫: 苔と石を背負った、のそのそ歩き
   crawler(g, e, f, sd, C, L, white, th, nm, dir) {

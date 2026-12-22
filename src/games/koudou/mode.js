@@ -14,14 +14,14 @@ import { landmarkAt } from './landmark.js';
 import { HANG } from './hang.js';
 bank('koudou', SFX);
 
-export const NATIVE = [0, 2, 3], NATIVE2 = [0, 1, 4]; // 段 → もとの坑道の番号。NATIVE2 は偶数の周（水晶の鉱脈・夜明けの帰り道）
+export const NATIVE = [0, 2, 3], NATIVE2 = [5, 1, 4]; // 段 → もとの坑道の番号。NATIVE2 は偶数の周（もみじの切り通し・水晶の鉱脈・夜明けの帰り道）
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
   if (b & B.J) k |= K.J; if (b & B.A) k |= K.A; if (b & B.S) k |= K.S; if (b & (B.F | B.B)) k |= K.F; if (b & B.E) k |= K.E; return k;
 }
 export function create(ctx, cfg, host) {
   setShade(false);
-  if (!cfg.rush && cfg.stage && (cfg.map || cfg.alt)) cfg.goal = cfg.map ? ['', '水晶の鉱脈の主を倒す', '夜明けの坂の主を倒す'][cfg.stage] : cfg.stage === 1 ? '炉の奥の主を倒す' : cfg.goal;
+  if (!cfg.rush && (cfg.map || (cfg.stage && cfg.alt))) cfg.goal = cfg.map ? ['もみじの切り通しの主を倒す', '水晶の鉱脈の主を倒す', '夜明けの坂の主を倒す'][cfg.stage] : cfg.stage === 1 ? '炉の奥の主を倒す' : cfg.goal;
   const NO = (cfg.map ? NATIVE2 : NATIVE)[cfg.stage], s = newGame(NO, { alt: !!cfg.alt, eff: EFF.koudou(cfg.eff), fruits: cfg.fruits, have: cfg.have, seed: cfg.seed % 997, lv: levelOf('koudou', cfg.stage, cfg.tier) }), R = createRenderer(ctx); let lastMsg = null, lastBoss = null, deaths = 0, best = 0;
   R.resetLevel(s);
   function fx(e) {

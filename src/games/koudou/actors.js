@@ -21,7 +21,7 @@ export function crescent(g, x, y, r, a0, a1, w, k, c) {
 
 // ---------- 敵 ----------
 // 描き込んだ絵は foeart.js。ここは残り（蜘蛛・蛍・火の玉・仕掛け）
-const PAL = { crawler: { moss: '#8a6a3c', crystal: '#4f74b8', forge: '#b8542c', dawn: '#a0606c', abyss: '#54488c' }, bat: { moss: '#6a5490', crystal: '#4a5cb0', forge: '#8a3c48', dawn: '#905880', abyss: '#584494' } };
+const PAL = { crawler: { momiji: '#a85c34', moss: '#8a6a3c', crystal: '#4f74b8', forge: '#b8542c', dawn: '#a0606c', abyss: '#54488c' }, bat: { momiji: '#8a4a5c', moss: '#6a5490', crystal: '#4a5cb0', forge: '#8a3c48', dawn: '#905880', abyss: '#584494' } };
 export function drawFoe(g, e, s, f, th) {
   const nm = s.def.theme, white = e.flash > 0 && e.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {}, dir = e.face || 1, X = e.x + (e.shakeX || 0), Y = e.y, mx = X + e.w / 2, by = Y + e.h, sd = (e.sx || 0) * 1.7;
   const ground = !['bat', 'wisp', 'hotaru', 'rock', 'jet'].includes(e.type) && !(e.type === 'drop' && e.state < 2);

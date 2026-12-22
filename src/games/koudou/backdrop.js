@@ -2,6 +2,7 @@
 import { VW, VH } from './core.js';
 import { mk, put, noise, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, puff, poly, oval, blob, rr, body } from '../../core/art.js';
 import { crystals } from './terrain.js';
+import { backTrees, frontTwig } from './momiji.js';
 import { drawLandmarks } from './landmark.js';
 
 const LW = 960, LH = VH + 40, S = 1.5, N = 512;
@@ -11,13 +12,14 @@ const BD = {
   crystal: { sky: ['#0d1440', '#2c4c98', '#142458'], haze: '#6c9ae8', light: '#bfe6ff', cols: ['#30509a', '#1e3470', '#111d48'], rim: ['#7cb4f0', '#5488d0', '#345ca0'], src: [0.4, 0.55] },
   forge: { sky: ['#2a0e10', '#8a3018', '#e06a20'], haze: '#ff8a40', light: '#ffc070', cols: ['#7c2e1c', '#4c1c16', '#2a1010'], rim: ['#ff9850', '#d86430', '#8a3a20'], src: [0.55, 1.0] },
   dawn: { sky: ['#2c2350', '#8a5070', '#f0a070'], haze: '#ffc090', light: '#ffe6b8', cols: ['#a06a80', '#6c4464', '#3c2844'], rim: ['#ffd0a0', '#e09880', '#a06470'], src: [0.72, 0.6] },
+  momiji: { sky: ['#4a7ca0', '#a8c8c8', '#f4dcae'], haze: '#ffe0b0', light: '#fff4d0', cols: ['#9c8494', '#7a5a62', '#4a3440'], rim: ['#ecd0b8', '#c89c84', '#96685c'], src: [0.66, 0.1] },
   abyss: { sky: ['#0a0818', '#241c50', '#123844'], haze: '#4a6ab0', light: '#8affea', cols: ['#2c2860', '#1c1a44', '#100e2a'], rim: ['#6a74c8', '#4458a0', '#2c4474'], src: [0.5, 0.7] },
 };
 const wave = (nz, x, row) => { const u = ((x / LW) % 1 + 1) % 1 * N, a = u | 0, f = u - a; return nz[row * N + a] * (1 - f) + nz[row * N + (a + 1) % N] * f; };
 
 function rockLayer(name, li) {
   const B = BD[name], m = mk(LW, LH, S), w = m.c.width, hh = m.c.height, im = m.g.createImageData(w, hh), d = im.data;
-  const n1 = noise(N, 8, 100 + li, 5), n2 = noise(N, 32, 120 + li, 4), base = rgb(B.cols[li]), rim = rgb(B.rim[li]), haze = rgb(B.haze), open = name === 'dawn';
+  const n1 = noise(N, 8, 100 + li, 5), n2 = noise(N, 32, 120 + li, 4), base = rgb(B.cols[li]), rim = rgb(B.rim[li]), haze = rgb(B.haze), open = name === 'dawn' || name === 'momiji';
   const top = new Float32Array(w), bot = new Float32Array(w), amp = [70, 66, 58][li];
   for (let x = 0; x < w; x++) {
     const X = x / S, a = wave(n1, X, 40), b = wave(n1, X, 200), c = wave(n1, X, 330);
@@ -49,6 +51,7 @@ function rockLayer(name, li) {
     for (let i = 0; i < 6; i++) { const x = (i + R(i, 1) * 0.6) / 6 * LW, y = floorY(x) + 10, h = 70 + R(i, 2) * 70, w = 7 + R(i, 3) * 5; wrap(x, 70, () => { const pil = dx => { const gr = g.createLinearGradient(dx - w, 0, dx + w, 0); gr.addColorStop(0, css(mix(col, rimc, 0.6))); gr.addColorStop(0.35, css(mix(col, rimc, 0.12))); gr.addColorStop(1, dark(col, 0.4)); g.fillStyle = gr; g.fillRect(dx - w * 0.7, y - h, w * 1.4, LH - y + h); rr(g, dx - w, y - h - 5, w * 2, 6, 1); g.fill(); rr(g, dx - w, y - 8, w * 2, 8, 1); g.fill(); }; pil(-26); if (R(i, 4) > 0.35) { pil(26); g.beginPath(); g.moveTo(-34, y - h - 4); g.quadraticCurveTo(0, y - h - 44, 34, y - h - 4); g.lineTo(24, y - h - 4); g.quadraticCurveTo(0, y - h - 28, -24, y - h - 4); g.closePath(); g.fillStyle = css(mix(col, rimc, 0.26)); g.fill(); } for (let k = 0; k < 4; k++) { const yy = y - 18 - k * h * 0.2; glow(g, -26, yy, 9, '#6affe0', 0.55); g.fillStyle = 'rgba(160,255,236,0.8)'; g.fillRect(-27, yy - 2, 0.9, 4); g.fillRect(-26, yy - 0.5, 1.8, 0.9); } }); }
     for (let i = 0; i < n * 3; i++) { const x = R(i, 21) * LW, y = 60 + R(i, 22) * 150; glow(g, x, y, 5 + R(i, 23) * 8, R(i, 24) > 0.5 ? '#6affe0' : '#a080ff', 0.4); }
   }
+  if (name === 'momiji') backTrees(g, li, { R, wrap, floorY, ceilY, col, LW });
   if (name === 'dawn') {
     for (let i = 0; i < 34 + li * 8; i++) { const x = (i + R(i, 1)) / (34 + li * 8) * LW, y = floorY(x) + 7, h = (13 + R(i, 2) * 20) * [0.7, 1.1, 1.7][li]; wrap(x, 30, () => { for (let k = 0; k < 4; k++) { const yy = y - h * k * 0.23, w = h * (0.28 - k * 0.055); poly(g, [-w, yy, 0, yy - h * 0.42, w, yy]); const gr = g.createLinearGradient(-w, 0, w, 0); gr.addColorStop(0, css(mix(col, '#1c1430', 0.35))); gr.addColorStop(0.7, css(mix(col, '#1c1430', 0.12))); gr.addColorStop(1, css(mix(col, rimc, 0.55))); g.fillStyle = gr; g.fill(); } }); }
   }
@@ -98,6 +101,7 @@ export function makeFront(name) {
   const B = BD[name], m = mk(1200, VH + 20, 0.75), g = m.g, c = css(mix(B.cols[2], '#04030a', 0.72));
   for (let i = 0; i < 9; i++) for (const lap of [-1200, 0, 1200]) { const x = h2(i, 3, 41) * 1200 + lap, w = 46 + h2(i, 3, 42) * 80, h = 14 + h2(i, 3, 43) * 30, up = i % 2; if (x < -170 || x > 1370) continue; g.save(); g.translate(x, up ? 0 : VH + 20); if (!up) g.scale(1, -1); blob(g, [-w, -20, -w * 0.7, h * 0.3, -w * 0.3, h * 0.75, 0, h, w * 0.3, h * 0.55, w * 0.7, h * 0.35, w, -20]); g.fillStyle = c; g.fill();
     if ((name === 'moss' || name === 'dawn') && !up) for (let k = 0; k < 5; k++) { const d = k % 2 ? 1 : -1, L = 26 + h2(i, k, 44) * 22, x0 = d * k * 3, y0 = h * 0.6, ax = x0 + d * L, ay = y0 + L * (0.5 - k * 0.07); g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + d * L * 0.35, ay + 7, ax, ay); g.stroke(); for (let q = 0.15; q < 1; q += 0.09) { const px = x0 * (1 - q) * (1 - q) + 2 * q * (1 - q) * (x0 + d * L * 0.35) + q * q * ax, py = y0 * (1 - q) * (1 - q) + 2 * q * (1 - q) * (ay + 7) + q * q * ay, z = 7 * (1 - q * 0.8); for (const e of [-1, 1]) { oval(g, px + d * z * 0.25, py + e * z * 0.5, z * 0.2, z * 0.62, -d * e * 0.5); g.fill(); } } }
+    if (name === 'momiji' && !up) frontTwig(g, c, h, i);
     if (name === 'crystal') for (let k = 0; k < 3; k++) { g.save(); g.translate((k - 1) * 10, h * 0.4); g.rotate((k - 1) * -0.4); poly(g, [-4, 0, -4, 20, 0, 28 + k * 5, 4, 20, 4, 0]); g.fill(); g.restore(); }
     g.restore(); }
   void rr; void body; void lite; void smooth; return m;

@@ -1,5 +1,6 @@
 // landmark.js — 坑道の名所。奥の岩と手前の岩のあいだに立つ大きな景色（段ごとに三つ、場所は決まっている）
 import { mk, put, css, mix, lite, dark, glow, puff, poly, oval, blob, rr, stroke, flame, h2 } from '../../core/art.js';
+import { ART as MOMIJI, LIT as MLIT } from './momiji.js';
 const W = 300, H = 230, S = 2, PAR = 0.32, BASE = 238, TAU = 6.2832; // 絵の土台は (W/2, H)
 const T = {
   moss: { c: '#4a6a54', d: '#22382e', r: '#b4d49a', l: '#e8ffc0', fog: '#86a878', at: [250, 640, 1080] },
@@ -7,6 +8,7 @@ const T = {
   abyss: { c: '#38387a', d: '#14122e', r: '#8a9cf0', l: '#8affea', fog: '#33508c', at: [240, 660, 1090] },
   crystal: { c: '#3c5488', d: '#141c40', r: '#a8ccf8', l: '#d8f4ff', fog: '#3c62a8', at: [250, 670, 1100] },
   dawn: { c: '#8a5868', d: '#3a2038', r: '#ffd0a0', l: '#fff0c0', fog: '#c87878', at: [260, 680, 1100] },
+  momiji: { c: '#a08478', d: '#46303a', r: '#ffe4c0', l: '#fff0c0', fog: '#e8b890', at: [250, 640, 1080] },
 };
 const lg = (g, x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), css(v))); return q; };
 // 石の面: 左上から光、右下が影
@@ -80,8 +82,9 @@ ART.dawn = [
     for (let i = 7; i >= 0; i--) { const y = 118 + (7 - i) * 16, w = 60 + (7 - i) * 13; rr(g, 150 - w / 2, y, w, 18, 1); g.fillStyle = lg(g, 0, y, 0, y + 18, mix('#ffdca8', P.c, (7 - i) * 0.06), mix(P.c, P.d, 0.2)); g.fill(); stroke(g, css(P.d, 0.8), 1.2); g.beginPath(); g.moveTo(150 - w / 2 + 2, y + 1.6); g.lineTo(150 + w / 2 - 2, y + 1.6); g.strokeStyle = 'rgba(255,248,210,0.85)'; g.lineWidth = 1.6; g.stroke(); } torii(g, P, 150, 120, 74, 74, '#c84a3c'); moss(g, P, 50, 74, 28, 6, 95); moss(g, P, 226, 70, 26, 6, 97);
     for (const [x, y] of [[78, 200], [222, 200], [96, 154], [204, 154]]) { rr(g, x - 3, y, 6, 26, 1); face(g, P, x - 3, x + 3); rr(g, x - 7, y - 13, 14, 14, 2); g.fillStyle = '#fff0b0'; g.fill(); stroke(g, css(P.d), 1.3); poly(g, [x - 11, y - 12, x, y - 21, x + 11, y - 12]); face(g, P, x - 11, x + 11); } },
 ];
+ART.momiji = MOMIJI.map(f => (g, P) => f(g, P, face));
 // ともる所: [絵の番号, x, y, 半径, 色]
-const LIT = { moss: [[2, 36, 164, 34, '#ffd070'], [2, 264, 174, 30, '#ffd070'], [1, 152, 20, 60, '#d8ffb0'], [0, 150, 120, 90, '#d8ffb0']], forge: [[0, 150, 200, 90, '#ff8a30'], [0, 150, 16, 50, '#ff8a30'], [2, 104, 94, 34, '#ffb040'], [2, 196, 94, 34, '#ffb040'], [2, 158, 190, 62, '#ff8a30'], [1, 150, 214, 70, '#ff7a28']], abyss: [[0, 200, 150, 60, '#8affea'], [1, 40, 104, 18, '#8affea'], [1, 260, 104, 18, '#8affea'], [1, 150, 120, 66, '#6a8aff'], [2, 130, 84, 96, '#8ad8ff']], crystal: [[0, 152, 180, 90, '#7ac8ff'], [1, 152, 60, 100, '#a0c8ff'], [1, 72, 90, 40, '#8affea'], [1, 234, 90, 40, '#b0a0ff'], [2, 150, 166, 46, '#9ae0ff'], [2, 44, 190, 34, '#a0b0ff']], dawn: [[0, 87, 168, 34, '#ffb060'], [0, 213, 168, 34, '#ffb060'], [1, 194, 60, 70, '#ffc890'], [2, 150, 92, 110, '#ffc070']] };
+const LIT = { momiji: MLIT, moss: [[2, 36, 164, 34, '#ffd070'], [2, 264, 174, 30, '#ffd070'], [1, 152, 20, 60, '#d8ffb0'], [0, 150, 120, 90, '#d8ffb0']], forge: [[0, 150, 200, 90, '#ff8a30'], [0, 150, 16, 50, '#ff8a30'], [2, 104, 94, 34, '#ffb040'], [2, 196, 94, 34, '#ffb040'], [2, 158, 190, 62, '#ff8a30'], [1, 150, 214, 70, '#ff7a28']], abyss: [[0, 200, 150, 60, '#8affea'], [1, 40, 104, 18, '#8affea'], [1, 260, 104, 18, '#8affea'], [1, 150, 120, 66, '#6a8aff'], [2, 130, 84, 96, '#8ad8ff']], crystal: [[0, 152, 180, 90, '#7ac8ff'], [1, 152, 60, 100, '#a0c8ff'], [1, 72, 90, 40, '#8affea'], [1, 234, 90, 40, '#b0a0ff'], [2, 150, 166, 46, '#9ae0ff'], [2, 44, 190, 34, '#a0b0ff']], dawn: [[0, 87, 168, 34, '#ffb060'], [0, 213, 168, 34, '#ffb060'], [1, 194, 60, 70, '#ffc890'], [2, 150, 92, 110, '#ffc070']] };
 const memo = {};
 function get(name) { if (memo[name]) return memo[name]; const P = T[name]; return (memo[name] = ART[name].map(f => { const m = mk(W, H + 20, S), g = m.g; f(g, P); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(P.fog, 0.2); g.fillRect(0, 0, W, H + 20); const q = g.createLinearGradient(0, H * 0.35, 0, H); q.addColorStop(0, css(P.fog, 0)); q.addColorStop(1, css(P.fog, 0.62)); g.fillStyle = q; g.fillRect(0, 0, W, H + 20); g.globalCompositeOperation = 'source-over'; return m; })); }
 export function drawLandmarks(g, name, ox, dy, vw, f) {

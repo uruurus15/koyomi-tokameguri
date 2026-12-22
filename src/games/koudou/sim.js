@@ -5,7 +5,7 @@ import { bag } from '../../foods.js';
 import { startFest, festStep } from './fest.js';
 const DEF = i => (i >= 100 ? RUSH[i - 100] : LEVELS[i]);
 // 実の置き場所（段の中の升）。3つ目は古い灯籠のあった隠し場所（H）
-export const FRUIT_SPOT = { 0: [[78, 8], [185, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]], 1: [[76, 7], [206, 8]], 4: [[51, 5], [172, 10]] };
+export const FRUIT_SPOT = { 0: [[78, 8], [185, 8]], 2: [[54, 8], [80, 6]], 3: [[51, 5], [176, 7]], 1: [[76, 7], [206, 8]], 4: [[51, 5], [172, 10]], 5: [[77, 6], [173, 7]] };
 export const ALT = { beetle: 'moth', eater: 'shade', golem: 'sansho' }; // 二度目から入れかわりに出る主
 const LV0 = { boss: 1, foe: 1, lives: 3, heart: 0.4, hit: 1, refill: 0.25 };
 export const FROG_CD = 78, FROG_R = 74;
@@ -80,12 +80,12 @@ export function newGame(stage, opts = {}) {
   // ぬめり玉: 1面はいちばん奥の這い虫ひとつ、2面からは這い虫みんなと跳ね虫の半分をぬめり玉に（並びで決める。rnd は使わない）
   if (stage < 100) {
     const ground = s.spawnList.filter(sp => sp.ch === 'c' || sp.ch === 'h').sort((a, b) => a.x - b.x);
-    const conv = new Set(stage === 0 ? ground.filter(sp => sp.ch === 'c').slice(-1) : ground.filter((sp, i) => sp.ch === 'c' || i % 2 === 0));
+    const conv = new Set(stage === 0 || stage === 5 ? ground.filter(sp => sp.ch === 'c').slice(-1) : ground.filter((sp, i) => sp.ch === 'c' || i % 2 === 0));
     s.spawnList = s.spawnList.map(sp => conv.has(sp) ? { ch: 'l', x: sp.x, y: sp.y } : sp);
   }
-  if (stage >= 1 && stage < 100) { if (!L.dspots) L.dspots = ceilingSpots(def.rows, L.start, L.gateX, 2 + stage); s.spawnList = s.spawnList.concat(L.dspots); }
+  if (stage >= 1 && stage < 5) { if (!L.dspots) L.dspots = ceilingSpots(def.rows, L.start, L.gateX, 2 + stage); s.spawnList = s.spawnList.concat(L.dspots); }
   // 振り子の鉄球（ステージ3〜5。天井から吊るされて道の上を行き来する）
-  if (stage >= 2 && stage < 100) {
+  if (stage >= 2 && stage < 5) {
     if (!L.pspots) L.pspots = pendulumSpots(def.rows, L.start, L.gateX, stage === 2 ? 2 : 3, L.dspots || []);
     for (const q of L.pspots) { const len = (q.floor - 1.1) * T; s.pends.push({ ax: q.x * T + 8, ay: q.y * T, len, amp: Math.min(PEND_A, Math.asin(Math.min(1, 60 / len))), per: Math.round(PEND_F * Math.sqrt(len / 80)), ph: (q.x * 37) % PEND_F, ang: 0, bx: 0, by: 0, r: 7 }); }
     updatePends(s);

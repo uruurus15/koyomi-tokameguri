@@ -2,6 +2,7 @@
 import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } from './core.js';
 import { attackBox, SPIN_T } from './sim.js';
 import { SS, mk, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
+import { fallLeaves } from './momiji.js';
 import { makeTerrain, crystals } from './terrain.js';
 import { drawHall, drawHangs } from './hangview.js';
 import { HANG } from './hang.js';
@@ -16,6 +17,7 @@ export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
   forge: { sky: ['#160909', '#2a130e'], rock: '#3a2925', rock2: '#2a1d1a', spot: '#4a3530', edge: '#1a100e', top: '#b8582a', top2: '#ffb050', liquid: 'rgba(255,90,20,0.95)', liquidTop: '#ffe070', far: '#220f0c', mid: '#2e1611', glow: [255, 180, 110], amb: [255, 120, 60], plank: '#6a4a3a', particle: '#ffb050' },
+  momiji: { sky: ['#4a6c84', '#c8a888'], rock: '#5a4a4c', rock2: '#463a40', spot: '#6c5a58', edge: '#2e2228', top: '#c04a28', top2: '#f0904a', liquid: 'rgba(70,140,176,0.8)', liquidTop: '#d8f4ff', far: '#5a4650', mid: '#6c4c4c', glow: [255, 226, 160], amb: [255, 190, 120], plank: '#9a6a40', particle: '#ffc890' },
   dawn: { sky: ['#1e1430', '#5a3448'], rock: '#463848', rock2: '#382a3a', spot: '#584658', edge: '#24182a', top: '#e89a60', top2: '#ffd8a0', liquid: 'rgba(90,130,210,0.82)', liquidTop: '#c8e0ff', far: '#2a1c30', mid: '#382438', glow: [255, 215, 170], amb: [255, 170, 140], plank: '#7a5a4a', particle: '#ffd8b0' },
   abyss: { sky: ['#06050b', '#100c1a'], rock: '#221e31', rock2: '#18152a', spot: '#2c2742', edge: '#0d0b16', top: '#3fbfb0', top2: '#9ffff0', liquid: 'rgba(80,50,150,0.85)', liquidTop: '#b49aff', far: '#0c0a16', mid: '#141026', glow: [200, 255, 240], amb: [120, 255, 230], plank: '#4a4566', particle: '#9ffff0' },
 };
@@ -117,7 +119,7 @@ export function createRenderer(ctx) {
       case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); if (e.n >= 2) banners.push({ text: `巻きこみ ×${e.n}`, t: 0 }); break;
       case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
       case 'hangCut': burst(e.x, e.y, 14, '#fff0b0', 2, 22, 0.04, 2, true); break;
-      case 'hangLand': { const c = { moss: ['#8c9484', '#7cb850', '#c8ccb8'], forge: ['#ff8a2c', '#ffe08a', '#ff5a20'], abyss: ['#8affea', '#ffffff', '#9ab0ff'], crystal: ['#a0e0ff', '#ffffff', '#8a9cf8'], dawn: ['#ffd070', '#fff6d0', '#ff9a70'] }[e.k], air = !!HANG[e.k].burst; for (let i = 0; i < (e.got ? 34 : 20); i++) { const a = air ? Math.random() * 6.28 : -Math.random() * 3.14, v = 1.4 + Math.random() * 3.4; P({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 4 - (air ? 14 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: air ? 0 : 0.16, life: 26 + Math.random() * 24, color: c[i % 3], size: 1.6 + Math.random() * 2.2, add: e.k !== 'moss' }); } if (e.got) banners.push({ text: HANG[e.k].say, t: 0 }); break; }
+      case 'hangLand': { const c = { momiji: ['#a8b048', '#e8c890', '#9a4c24'], moss: ['#8c9484', '#7cb850', '#c8ccb8'], forge: ['#ff8a2c', '#ffe08a', '#ff5a20'], abyss: ['#8affea', '#ffffff', '#9ab0ff'], crystal: ['#a0e0ff', '#ffffff', '#8a9cf8'], dawn: ['#ffd070', '#fff6d0', '#ff9a70'] }[e.k], air = !!HANG[e.k].burst; for (let i = 0; i < (e.got ? 34 : 20); i++) { const a = air ? Math.random() * 6.28 : -Math.random() * 3.14, v = 1.4 + Math.random() * 3.4; P({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 4 - (air ? 14 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: air ? 0 : 0.16, life: 26 + Math.random() * 24, color: c[i % 3], size: 1.6 + Math.random() * 2.2, add: e.k !== 'moss' }); } if (e.got) banners.push({ text: HANG[e.k].say, t: 0 }); break; }
       case 'broken': if (s.boss && s.boss.great && s.boss.great.cd !== undefined) break; banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
       case 'crit': burst(e.x, e.y, 9, '#fff2b0', 3, 16, 0, 2, true); break;
       case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
@@ -178,7 +180,7 @@ export function createRenderer(ctx) {
   // 夜明けの進み具合（0〜1）。いちばん右まで行ったところで1。ボス部屋ではいっぱいに
   function dawnK(s) { return s.arena || s.bossDone ? 1 : clamp((s.p.x / (s.w * T) - 0.05) / 0.85, 0, 1); }
   // 床のふちの草（坑道ごとの色）。風でそよいで、主人公が通ると押しのけられる。液体に落ちるとしぶき
-  const GRASS = { moss: ['#5f8f4a', '#86b860', '#3f6a38'], crystal: ['#4f8fb8', '#8ad0f0', '#30608a'], forge: ['#7a5a40', '#a07850', '#50382a'], dawn: ['#c89a60', '#f0c890', '#8a6a48'], abyss: ['#3fbf9f', '#7af0d0', '#20806a'] };
+  const GRASS = { momiji: ['#c8642c', '#f0a048', '#8c3420'], moss: ['#5f8f4a', '#86b860', '#3f6a38'], crystal: ['#4f8fb8', '#8ad0f0', '#30608a'], forge: ['#7a5a40', '#a07850', '#50382a'], dawn: ['#c89a60', '#f0c890', '#8a6a48'], abyss: ['#3fbf9f', '#7af0d0', '#20806a'] };
   let lastHaz = 0;
   function drawGrass(s, ox, oy) {
     const cols = GRASS[s.def.theme] || GRASS.moss, p = s.p, pcx = p.x + p.w / 2, pfy = p.y + p.h;
@@ -377,7 +379,8 @@ export function createRenderer(ctx) {
   }
 
   // 漂う粒: 画面の少し外までを輪にして、カメラより遅く動かす（奥行き）
-  const AMB = { moss: { n: 34, col: [170, 230, 120], vy: -0.12, sway: 0.25, size: 1, a: 0.45, par: 0.7 },
+  const AMB = { momiji: { n: 26, col: [255, 230, 170], vy: 0.05, sway: 0.3, size: 1, a: 0.4, par: 0.6 },
+    moss: { n: 34, col: [170, 230, 120], vy: -0.12, sway: 0.25, size: 1, a: 0.45, par: 0.7 },
     crystal: { n: 40, col: [190, 235, 255], vy: 0.02, sway: 0.08, size: 1, a: 0.6, par: 0.55, twinkle: true },
     forge: { n: 60, col: [255, 150, 60], vy: -0.45, sway: 0.4, size: 1, a: 0.7, par: 0.85 },
     abyss: { n: 30, col: [120, 255, 230], vy: 0.08, sway: 0.15, size: 1, a: 0.35, par: 0.5, twinkle: true },
@@ -387,6 +390,7 @@ export function createRenderer(ctx) {
     const A = AMB[s.def.theme]; if (!A) return;
     const AW = VW + 60, AH = VH + 60;
     if (ambFor !== s.def.theme) { ambFor = s.def.theme; amb = []; for (let i = 0; i < A.n; i++) amb.push({ x: Math.random() * AW, y: Math.random() * AH, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8, big: Math.random() < 0.3 }); }
+    if (s.def.theme === 'momiji') { ctx.save(); fallLeaves(ctx, frame, ox, oy, VW, VH); ctx.restore(); }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const q of amb) {
       q.y += A.vy * q.sp; q.ph += 0.03 * q.sp; q.x += Math.sin(q.ph) * A.sway * 0.3;
@@ -524,7 +528,7 @@ export function createRenderer(ctx) {
   }
 
   // ---------- 明かり ----------
-  const DARKC = { moss: '#060d12', crystal: '#050a22', forge: '#160507', dawn: '#170c24', abyss: '#05031a' };
+  const DARKC = { momiji: '#1c1018', moss: '#060d12', crystal: '#050a22', forge: '#160507', dawn: '#170c24', abyss: '#05031a' };
   function drawLight(s, ox, oy) {
     const dk = clamp(s.darkV * 0.56 + (s.darkBoost || 0) - (s.def.theme === 'dawn' ? dawnK(s) * 0.2 : 0), 0, 0.95);
     if (dk <= 0.01) return;

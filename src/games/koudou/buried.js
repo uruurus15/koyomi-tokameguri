@@ -84,5 +84,5 @@ const GREAT = {
     floor(g, y, '#54486e'); curve(g, 'rgba(20,10,24,0.8)', 0.7, -56, -22, 0, -8, 56, -22); for (let i = 0; i < 9; i++) { const k = (i + 0.5) / 9, x = -56 + k * 112, yy = -22 + 28 * k * (1 - k); glow(g, x, yy + 3, 8, i % 2 ? '#ff8a5a' : '#ffd070', 0.7); lump(g, i % 2 ? '#ff7a50' : '#ffd070', x, yy + 3, 2, 2.4, 0, { lw: 0.4 }); } mole(g, -12, y + 1.6, 0.6, false, '#e0b040'); mouse(g, 16, y + 1.8, 0.7); mole(g, 45, y + 1.4, -0.6, false, '#7ab070'); })],
 };
 export function paintSite(theme, o) { // 見ものを一枚に
-  const B = [TINY, ROOM, GREAT][o.k], set = B[theme] || B[{ crystal: 'abyss', dawn: 'moss' }[theme]]; if (!set) return null; const m = mk(o.w * 16, o.h * 16), g = m.g; g.save(); g.translate(o.w * 8, o.h * 8); if (o.k === 0) { g.rotate((h2(o.cx, o.cy, 3) - 0.5) * 0.34); if (h2(o.cx, o.cy, 4) > 0.5) g.scale(-1, 1); g.globalAlpha = 0.86; } set[o.n % set.length](g); g.restore(); return m;
+  const B = [TINY, ROOM, GREAT][o.k], set = B[theme] || B[{ crystal: 'abyss', dawn: 'moss', momiji: 'moss' }[theme]]; if (!set) return null; const m = mk(o.w * 16, o.h * 16), g = m.g; g.save(); g.translate(o.w * 8, o.h * 8); if (o.k === 0) { g.rotate((h2(o.cx, o.cy, 3) - 0.5) * 0.34); if (h2(o.cx, o.cy, 4) > 0.5) g.scale(-1, 1); g.globalAlpha = 0.86; } set[o.n % set.length](g); g.restore(); return m;
 }

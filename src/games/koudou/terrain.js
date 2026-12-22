@@ -1,6 +1,7 @@
 // terrain.js — 坑道の岩肌。升目の地形から、ふちが自然に欠けた凹凸のある岩を焼く（当たり判定は升目のまま。床の高さは合わせる）
 import { T, TL } from './core.js';
 import { SS, mk, noise, cells, relief, h2, smooth, clamp01, rgb, css, lite, dark, mix, glow, blob, poly, body, oval, rr } from '../../core/art.js';
+import { litter } from './momiji.js';
 import { findSites } from './sites.js';
 import { paintSite } from './buried.js';
 
@@ -10,6 +11,7 @@ const ROCK = {
   crystal: { a: [20, 26, 56], b: [98, 118, 176], tint: [70, 150, 214], seam: 0.55, cx: 8, cy: 8 },
   forge: { a: [30, 17, 17], b: [140, 98, 78], tint: [190, 76, 34], seam: 0.6, cx: 7, cy: 10 },
   dawn: { a: [44, 28, 52], b: [184, 138, 134], tint: [232, 152, 104], seam: 0.5, cx: 9, cy: 12 },
+  momiji: { a: [46, 34, 40], b: [150, 132, 122], tint: [196, 130, 74], seam: 0.5, cx: 9, cy: 11 },
   abyss: { a: [16, 13, 32], b: [92, 82, 134], tint: [54, 158, 150], seam: 0.55, cx: 8, cy: 9 },
 };
 const texMemo = {};
@@ -79,11 +81,11 @@ export function makeTerrain(s, themeName, th) {
     const x0 = X - (lf ? 0 : 1.2), x1 = X + T + (rt ? 0 : 1.2);
     // 厚みのある面: 下へ垂れるふち
     const drip = (d, lo, hi) => { g.beginPath(); g.moveTo(x0, Y - 0.6); g.lineTo(x1, Y - 0.6); let first = true; for (let x = x1; x >= x0 - 0.01; x -= 1.6) { const v = lo + (hi - lo) * h2(Math.round(x * 5), ty, d); g.lineTo(x, Y + v); first = false; } void first; g.lineTo(x0, Y + lo); g.closePath(); };
-    if (themeName === 'moss' || themeName === 'dawn') {
+    if (themeName === 'moss' || themeName === 'dawn' || themeName === 'momiji') {
       drip(1, 2.6, 6.5); g.fillStyle = dark(th1, 0.5); g.fill(); drip(2, 1.8, 5); g.fillStyle = css(th1); g.fill(); drip(3, 0.8, 2.4); g.fillStyle = css(th2); g.fill();
       g.lineCap = 'round';
       for (let i = 0; i < 11; i++) { const x = X + 0.6 + r(40 + i) * (T - 1), h = 1.6 + r(60 + i) * 3.4, le = (r(80 + i) - 0.5) * 3; g.strokeStyle = i % 3 === 0 ? lite(th2, 0.25) : i % 3 === 1 ? css(th2) : dark(th1, 0.15); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, Y + 0.6); g.quadraticCurveTo(x, Y - h * 0.6, x + le, Y - h); g.stroke(); }
-      if (r(7) > 0.86) { const x = X + 4 + r(8) * 8, c = themeName === 'moss' ? ['#f2e9c8', '#ffd76a', '#c8b0ff'][Math.floor(r(9) * 3)] : ['#ffd0dc', '#fff0c8', '#ffb09a'][Math.floor(r(9) * 3)]; g.strokeStyle = dark(th1, 0.1); g.lineWidth = 0.5; g.beginPath(); g.moveTo(x, Y); g.lineTo(x + 0.6, Y - 5); g.stroke(); g.fillStyle = c; for (let k = 0; k < 5; k++) { oval(g, x + 0.6 + Math.cos(k * 1.26) * 1.1, Y - 5.4 + Math.sin(k * 1.26) * 1.1, 0.75); g.fill(); } g.fillStyle = '#e8a030'; oval(g, x + 0.6, Y - 5.4, 0.6); g.fill(); }
+      if (themeName === 'momiji') litter(g, X, Y, r); else if (r(7) > 0.86) { const x = X + 4 + r(8) * 8, c = themeName === 'moss' ? ['#f2e9c8', '#ffd76a', '#c8b0ff'][Math.floor(r(9) * 3)] : ['#ffd0dc', '#fff0c8', '#ffb09a'][Math.floor(r(9) * 3)]; g.strokeStyle = dark(th1, 0.1); g.lineWidth = 0.5; g.beginPath(); g.moveTo(x, Y); g.lineTo(x + 0.6, Y - 5); g.stroke(); g.fillStyle = c; for (let k = 0; k < 5; k++) { oval(g, x + 0.6 + Math.cos(k * 1.26) * 1.1, Y - 5.4 + Math.sin(k * 1.26) * 1.1, 0.75); g.fill(); } g.fillStyle = '#e8a030'; oval(g, x + 0.6, Y - 5.4, 0.6); g.fill(); }
       if (themeName === 'moss' && r(11) > 0.88) { const x = X + 3 + r(12) * 10; for (const [dx, h, w] of [[0, 4.6, 2.6], [3.2, 3, 1.8]]) { rr(g, x + dx - 0.6, Y - h + 0.6, 1.2, h, 0.5); g.fillStyle = '#e6dcc4'; g.fill(); g.beginPath(); g.ellipse(x + dx, Y - h + 0.9, w, w * 0.8, 0, Math.PI, 0); g.closePath(); body(g, '#b8583e', Y - h - 1.4, Y - h + 1.2, { lw: 0.4 }); g.fillStyle = 'rgba(255,240,220,0.85)'; oval(g, x + dx - w * 0.35, Y - h, 0.4); g.fill(); oval(g, x + dx + w * 0.3, Y - h - 0.3, 0.35); g.fill(); } }
     } else if (themeName === 'crystal') {
       drip(1, 1.6, 4.2); g.fillStyle = 'rgba(34,74,140,0.95)'; g.fill(); drip(2, 0.9, 2.6); g.fillStyle = css(th1, 0.9); g.fill(); drip(3, 0.3, 1.1); g.fillStyle = css(th2); g.fill();
@@ -99,7 +101,7 @@ export function makeTerrain(s, themeName, th) {
   }
   function hangBlock(g, X, Y, tx, ty) { // 天井の下: 根・つらら石・つた
     const r = i => h2(tx, ty, i + 200);
-    if (themeName === 'moss' || themeName === 'dawn') { g.lineCap = 'round'; for (let i = 0; i < 3; i++) if (r(i) > 0.55) { const x = X + r(3 + i) * T, h = 4 + r(6 + i) * 15, sw = (r(9 + i) - 0.5) * 6; const lc = themeName === 'dawn' ? ['#6a7a4a', '#a8a860', '#46502e'] : [css(th.top), css(th.top2), dark(th.top, 0.45)]; g.strokeStyle = lc[2]; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, Y - 1); g.quadraticCurveTo(x + sw, Y + h * 0.5, x + sw * 0.4, Y + h); g.stroke(); for (let k = 0.25; k < 1; k += 0.24) { g.fillStyle = k > 0.6 ? lc[1] : lc[0]; oval(g, x + sw * (k < 0.5 ? k * 1.6 : 1.2 - k * 0.7) + (k * 10 % 2 < 1 ? 1 : -1), Y + h * k, 1.3, 0.7, 0.6); g.fill(); } } }
+    if (themeName === 'moss' || themeName === 'dawn' || themeName === 'momiji') { g.lineCap = 'round'; for (let i = 0; i < 3; i++) if (r(i) > 0.55) { const x = X + r(3 + i) * T, h = 4 + r(6 + i) * 15, sw = (r(9 + i) - 0.5) * 6; const lc = themeName === 'dawn' ? ['#6a7a4a', '#a8a860', '#46502e'] : [css(th.top), css(th.top2), dark(th.top, 0.45)]; g.strokeStyle = lc[2]; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, Y - 1); g.quadraticCurveTo(x + sw, Y + h * 0.5, x + sw * 0.4, Y + h); g.stroke(); for (let k = 0.25; k < 1; k += 0.24) { g.fillStyle = k > 0.6 ? lc[1] : lc[0]; oval(g, x + sw * (k < 0.5 ? k * 1.6 : 1.2 - k * 0.7) + (k * 10 % 2 < 1 ? 1 : -1), Y + h * k, 1.3, 0.7, 0.6); g.fill(); } } }
     else if (r(1) > 0.6) { const x = X + 3 + r(2) * 10, h = 4 + r(4) * 9, w = 1.6 + r(5) * 1.8; poly(g, [x - w, Y - 1.5, x + w, Y - 1.5, x + w * 0.25, Y + h * 0.6, x, Y + h]); body(g, css(mix(R.a, R.b, 0.45)), Y - 2, Y + h, { hi: 0, lo: 0.5, lw: 0.4 }); if (themeName === 'crystal') { poly(g, [x - w * 0.4, Y - 1, x + w * 0.1, Y - 1, x, Y + h * 0.8]); g.fillStyle = 'rgba(160,226,255,0.55)'; g.fill(); } if (themeName === 'forge') { g.fillStyle = 'rgba(255,140,50,0.8)'; oval(g, x, Y + h - 0.6, 0.6, 1); g.fill(); } }
   }
   const sites = findSites(s).filter(o => o.k || o.cy > 3); // 岩の中の見もの
