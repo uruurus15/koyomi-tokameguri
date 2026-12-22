@@ -60,7 +60,7 @@ export function station(g, t, x, y, seed, ev) { switch (t.kind) { case 'shelf': 
 
 // ---------- 店をまるごと焼く ----------
 export function bakeKitchen(s, ss = SS) {
-  const m = mk(VW, VH, ss), g = m.g, K = LOOK[s.stage % LOOK.length], at = {}; for (const t of s.tiles) at[t.c + ',' + t.r] = t; const kind = (c, r) => (at[c + ',' + r] || { kind: 'out' }).kind, top = (c, r) => { const k = kind(c, r); return k !== 'floor' && k !== 'out'; }, solid = (c, r) => { const k = kind(c, r); return k !== 'floor' && k !== 'out'; };
+  const m = mk(VW, VH, ss), g = m.g, K = LOOK[s.stage % LOOK.length], at = {}; for (const t of s.tiles) at[t.c + ',' + t.r] = t; const kind = (c, r) => { const k = (at[c + ',' + r] || { kind: 'out' }).kind; return k === 'kawa' ? 'floor' : k; }, top = (c, r) => { const k = kind(c, r); return k !== 'floor' && k !== 'out'; }, solid = (c, r) => { const k = kind(c, r); return k !== 'floor' && k !== 'out'; };
   const fm = mat(K.floor, K.fc, 11), tm = mat('top', K.top, 31), wm = mat('plank', K.wall, 51), W = COLS * T, H = ROWS * T;
   tileFill(g, fm, OX, OY, W, H); // 床
   // 奥の壁: 板張りと棚
@@ -70,7 +70,7 @@ export function bakeKitchen(s, ss = SS) {
   // 台の下へ落ちる影
   g.save(); g.filter = 'none'; for (const t of s.tiles) if (t.kind !== 'floor' && kind(t.c, t.r + 1) === 'floor') { const x = OX + t.c * T, y = OY + (t.r + 1) * T; const q = g.createLinearGradient(0, y, 0, y + 13); q.addColorStop(0, 'rgba(24,8,10,0.62)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x - (solid(t.c - 1, t.r) ? 0 : 0), y, T, 13); } for (const t of s.tiles) if (t.kind === 'floor') { const x = OX + t.c * T, y = OY + t.r * T; if (solid(t.c - 1, t.r)) { const q = g.createLinearGradient(x, 0, x + 7, 0); q.addColorStop(0, 'rgba(24,8,10,0.4)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x, y, 7, T); } if (solid(t.c + 1, t.r)) { const q = g.createLinearGradient(x + T, 0, x + T - 4, 0); q.addColorStop(0, 'rgba(24,8,10,0.26)'); q.addColorStop(1, 'rgba(24,8,10,0)'); g.fillStyle = q; g.fillRect(x + T - 4, y, 4, T); } } g.restore();
   const tone = K.top.map(rgb), hi = css(lite(tone[2], 0.35)), dk = dark(K.face, 0.62);
-  const list = s.tiles.filter(t => t.kind !== 'floor').sort((a, b) => a.r - b.r || a.c - b.c);
+  const list = s.tiles.filter(t => t.kind !== 'floor' && t.kind !== 'kawa').sort((a, b) => a.r - b.r || a.c - b.c);
   for (const t of list) { // 天板
     const x = OX + t.c * T, y = OY + t.r * T, up = top(t.c, t.r - 1), dn = solid(t.c, t.r + 1), y0 = up ? y : y - RISE, y1 = dn ? y + T : y + LIP; tileFill(g, tm, x, y0, T, y1 - y0);
     if (!dn && kind(t.c, t.r + 1) !== 'out') { // 前板

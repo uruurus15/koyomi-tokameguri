@@ -5,7 +5,8 @@ import { getGround } from './games/kairou/ground.js';
 import { bakeGarden } from './games/niwa/garden.js';
 import { STAGES as NIWA } from './games/niwa/data.js';
 import { bakeKitchen } from './games/shokudo/kitchen.js';
-import { bakeScene } from './games/shokudo/scene.js';
+import { bakeScene, drawWall } from './games/shokudo/scene.js';
+import { drawRiver } from './games/shokudo/kawaview.js';
 import { newGame as newKitchen } from './games/shokudo/sim.js';
 import { glow } from './core/art.js';
 
@@ -23,7 +24,7 @@ export const SIGHTS = [
   yard(0, '朝露の庭', '朝いちばんの露をのむと、その日は転ばないという'), yard(1, '月夜の庭', '虫たちも、ほんとうは灯のそばで眠りたいだけ'),
   { id: 's0', place: 'shokudo', st: 0, win: true, name: 'まかない食堂', say: '湯気のむこうに、いつもだれかがいる。旅のはじまりと、おわりの場所', how: '食堂の一日をやりきる', draw: (g, w, h) => { const m = bakeKitchen(newKitchen(0, 1)), c = bakeScene(0), A = m.c || m, D = c.c || c, q = A.width / 480; for (const z of [D, A]) g.drawImage(z, 0, 0, 432 * q, 243 * q, 0, 0, w, h); glow(g, w * 0.3, h * 0.2, h * 0.8, '#ffd890', 0.35); } },
 ];
-// 裏十二景: 二周目から（偶数の周に）通れる、いつもと違う道の景色。二十四景には数えない
+// 裏十三景: 二周目から（偶数の周に）通れる、いつもと違う道の景色。二十四景には数えない
 const u3 = (th, st, L) => k3(th, st, L).map((q, i) => ({ ...q, id: `u${st}.${i}`, how: '偶数の周の坑道で見えてくる' })), uy = (st, name, say) => ({ id: 'un' + st, place: 'niwa', st, name, say, how: '偶数の周に、裏の道へ入る', draw: (g, w, h) => { const c = bakeGarden({ ...NIWA[st], ...NIWA[st].ura }, 1).c, q = c.width / 480; g.drawImage(c, 60 * q, 30 * q, 384 * q, 216 * q, 0, 0, w, h); } });
 export const URA = [
   ...u3('crystal', 1, [['割れた大晶洞', '山がくしゃみをした日に割れて、中の空がこぼれ出た'], ['水晶の大樹', '根は地の底の月までとどくという。実は、風のない日にだけ鳴る'], ['巻き上げの櫓', '最後のひと籠は、まだ上がりきっていない。だれも急がせない']]),
@@ -31,6 +32,7 @@ export const URA = [
   { ...room('uk0', 0, 'fuji', 1, '藤波の蓮池', '花が水にうつり、水がまた花にうつる。渡りきるまで、どちらが上かわからない', 4), how: '偶数の周の回廊で足をふみ入れる' }, { ...room('uk1', 1, 'nagisa', 3, '月の渚', '山の上の宮に、なぜか潮がみちる夜がある。貝がらは朝には消えている', 0), how: '偶数の周の回廊で足をふみ入れる' },
   uy(0, '朝露の裏道', '表の道がこむ日は、虫たちもこちらへまわる'), uy(1, '月夜の裏道', '橋の上でいちど立ちどまるのは、水にうつる灯を見るため'),
   ...h4(2, [['氷の中の大鯉', '冬のはじまりの日、およぎながら凍った。とけたら、つづきをおよぐつもり'], ['沈んだ竜宮の門', '山がまだ海の底だったころの門。あけると、いまも潮の音がする']]).map((q, i) => ({ ...q, id: 'uh' + i, st: i, how: '偶数の周の掘り場で、ほら穴のまわりを掘り広げる' })),
+  { id: 'us0', place: 'shokudo', st: 0, name: '川床の出店', say: '川の音がいちばんのごちそう、と宮司はいう。おみつさんは、だまって大盛りにする', how: '偶数の周に、食堂の一日をはじめる', draw: (g, w, h) => { const k = newKitchen(1, 1, undefined, { ura: true }), m = bakeKitchen(k), c = bakeScene(1, null, undefined, true), A = m.c || m, D = c.c || c, q = A.width / 480; drawWall(m.g, 1, true); const o = document.createElement('canvas'); o.width = A.width; o.height = A.height; const z = o.getContext('2d'); z.drawImage(A, 0, 0); z.drawImage(D, 0, 0); z.setTransform(q, 0, 0, q, 0, 0); drawRiver(z, { f: 40, stage: 1, boats: [] }, f => f()); g.drawImage(o, 0, 27 * q, 432 * q, 243 * q, 0, 0, w, h); } },
 ];
 export const uraCount = sv => URA.filter(q => (sv.sights || {})[q.id]).length;
 export const SIGHT_N = SIGHTS.length, sightOf = id => SIGHTS.find(q => q.id === id) || URA.find(q => q.id === id);

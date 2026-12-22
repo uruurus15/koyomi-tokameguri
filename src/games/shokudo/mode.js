@@ -32,7 +32,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, ura: !!cfg.map && !one, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
     host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
@@ -55,6 +55,7 @@ export function create(ctx, cfg, host) {
   const told = {}; let furiSaid = false; const furiOn = () => { const t = s.over ? null : facing(s); return !!t && (!!t.toss || furiOk(t)); };
   function close() { served += s.served; missed += s.missed; fires += s.fires || 0; okawari += s.okawari || 0; tsuu += s.tsuuOk || 0; furi += s.furiAll || 0; streak = Math.max(streak, s.bestStreak); for (const k in s.kao) kao[k] = (kao[k] || 0) + s.kao[k]; for (const k in s.dishCount) dishes[k] = (dishes[k] || 0) + s.dishCount[k]; for (const it of [s.p.hold, ...s.tiles.map(t => t.item), ...(s.flying || []).map(q => q.it)]) if (it && !it.plate && it.st === 'raw' && left(s, it.k) !== Infinity) stock[it.k] = (stock[it.k] || 0) + 1; } // 手つかずの材料は蔵へ戻る
   function step1(bits) {
+    if (s.ura && s.f === 300 && meal === 0) host.sight?.('us0');
     if (s.fest && !over) { s.fx = []; if (festStep(s, toKeys(bits), cfg.festGift || [])) { s.won = true; over = 'win'; } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e); return; }
     if (s.over) {
       if (++wait === 1) {

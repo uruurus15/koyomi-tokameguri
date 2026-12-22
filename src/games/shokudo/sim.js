@@ -5,6 +5,7 @@ import { speciesOf } from '../../kao.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
 import { mixOf, showOn, showStep, DAIKU_HEAT, TAIKO_K } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
+import { setKawa, kawaPut, kawaStep } from './kawa.js';
 import { setMeal, mealStep, juuPut, hotPtsOf } from './meals.js';
 export { K };
 
@@ -32,6 +33,7 @@ export function newGame(stageIdx = 0, seed = 1, eff = EFF0, extra = {}) {
     t.c = c; t.r = r; t.item = null; t.t = 0; // t: 切る・煮る進み
     s.tiles.push(t);
   }
+  if (extra.ura) { s.ura = true; setKawa(s); }
   setMeal(s);
   s.p = { x: 8 * T, y: 2 * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0 };
   s.timeLeft = st.time * 60;
@@ -57,7 +59,7 @@ export function facing(s) {
 // ---------- 食材の数 ----------
 export const left = (s, k) => (isStaple(k) || s.st.feast || s.st.bustle ? Infinity : s.stock[k] || 0);
 const itemHas = (it, k) => (!it ? 0 : it.plate ? it.parts.filter(p => p.startsWith(k + ':')).length : it.k === k && it.st !== 'burn' ? 1 : 0);
-export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
+export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); for (const q of s.boats || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
 const wanted = (s, k) => s.orders.reduce((a, o) => a + (RECIPES[o.id].foods.includes(k) ? 1 : 0), 0);
 export const SERVE_MAX = 2; // 品書きの一品は、ひと晩（ひと膳）に 2皿まで
 export const plates = (s, id) => s.st.bustle ? 9 : (s.st.night || !BASIC.includes(id) ? SERVE_MAX : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
@@ -158,6 +160,7 @@ export function step(s, inp) {
   // 注文
   showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s) });
   mealStep(s, el, (t, o) => fx(s, t, o), n => snd(s, n));
+  if (s.ura) { if (s.f === 150 && s.stage === 0) fx(s, 'msg', { text: '今日は川床の出店。できた料理を下の川に浮かべると、客のところまで流れていく' }); kawaStep(s, it => { if (!orderFor(s, it)) return false; serve(s, { c: 14, r: 8 }, it); return true; }, text => fx(s, 'msg', { text })); }
   if (!showOn(s, 'tsukimi')) for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
   for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer' && o.kind !== 'najimi') s.hp--; if (o.kind !== 'najimi') s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
@@ -400,6 +403,7 @@ export function interact(s) {
       if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('{B} を押し続けるか、連打して切る'); return; }
       if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
       return;
+    case 'kawa': { const no = kawaPut(s, t, n => snd(s, n)); if (no) { say(no); if (h) snd(s, 'no'); } return; }
     case 'juu': { if (!h || !h.plate || !h.parts.length) { say('皿に盛った料理を、お重へつめよう。ちがう品を三つ'); return; } const no = juuPut(s, h, (t, o) => fx(s, t, o), n => snd(s, n), id => RECIPES[id].value); if (no) { say(no); snd(s, 'no'); } else p.hold = null; return; }
     case 'irori': if (h && !h.plate && !t.item) { say('いろりには、皿に盛った料理を置こう。温まると「あつあつ」'); return; } // 皿なら台と同じ
     case 'counter':
@@ -421,8 +425,8 @@ function orderFor(s, plate) {
   const key = plate.parts.slice().sort().join('|');
   return s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
 }
-function serve(s, t) {
-  const p = s.p, h = p.hold, cand = orderFor(s, h);
+function serve(s, t, it = null) { // it: 川を流れてきた皿
+  const p = s.p, h = it || p.hold, cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
   const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : 0, showPts = showOn(s, 'matsuri') ? Math.round(rc.value * TAIKO_K) : 0;
@@ -439,7 +443,7 @@ function serve(s, t) {
   const likePts = s.like[cand.id] ? Math.round(rc.value * (s.like[cand.id] - 1)) : 0; if (likePts) s.likes = (s.likes || 0) + 1;
   s.score += hotPts + showPts + najPts + likePts + rc.value + tip + bonus + rushPts + vipPts + grpPts + okaPts + zepPts + furiPts + lastPts + tsuuPts; s.served++; s.dishCount[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.kind !== 'najimi' && cand.kind !== 'feast') { const sp = speciesOf(cand.n, cand.vip ? 'vip' : cand.kind); s.kao[sp] = (s.kao[sp] || 0) + 1; } if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
-  p.hold = null;
+  if (!it) p.hold = null;
   if (s.dishCount[cand.id] === 1) fx(s, 'dish', { id: cand.id });
   if (cand.kind === 'offer') fx(s, 'fruit', { i: cand.fr, x: t.c * T + 12, y: t.r * T });
   if (s.streak > 0 && s.streak % (s.st.bustle ? 8 : 4) === 0 && s.hp < s.hpMax) { s.hp++; fx(s, 'hpUp', { c: t.c, r: t.r }); }

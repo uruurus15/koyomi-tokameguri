@@ -4,6 +4,7 @@ import { facing, ZEP_T, left, plates, servable } from './sim.js';
 import { isStaple } from '../../foods.js';
 import { SS, mk, css, glow, puff, flame, shadow, oval, rr, poly, blob, body, ball, stroke, h2, vignette } from '../../core/art.js';
 import { drawItem } from './food.js';
+import { chimes, drawRiver } from './kawaview.js';
 import { LOOK, bakeKitchen, drawCrate, knife, potBack } from './kitchen.js';
 import { bakeScene, drawWall, lantern, L } from './scene.js';
 import { drawGuest, drawBubble, drawCat } from './people.js';
@@ -33,7 +34,7 @@ export function createRenderer(g) {
   const begin = () => { g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   function label(t, x, y, size, col, font = FONT, line = 'rgba(44,14,8,0.95)') { g.font = `bold ${size}px ${font}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = line; g.lineWidth = size * 0.32; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
-  function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage); scn = bakeScene(s.stage, s.ev); bgStage = s.stage + ':' + s.seedTag; }
+  function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage, s.ura); scn = bakeScene(s.stage, s.ev, undefined, !!s.ura); bgStage = s.stage + ':' + s.seedTag; }
   // 進みの棒
   function bar(x, y, w, k, col) { k = Math.max(0, Math.min(1, k)); rr(g, x - 0.8, y - 0.8, w + 1.6, 4, 1.8); g.fillStyle = 'rgba(30,12,10,0.92)'; g.fill(); if (k > 0.02) { rr(g, x, y, w * k, 2.4, 1.1); body(g, col, y, y + 2.4, { hi: 0.5, lo: 0.2, lw: 0 }); } }
 
@@ -86,11 +87,11 @@ export function createRenderer(g) {
     events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
-    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label);
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.ura) { chimes(g, f); drawRiver(g, s, add, s.over || s.fest ? null : facing(s)); } if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label);
     // 設備の中身
     const ft0 = s.over ? null : facing(s);
     for (const t of s.tiles) {
-      if (t.kind === 'floor') continue; const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 7, heat = t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry';
+      if (t.kind === 'floor' || t.kind === 'kawa') continue; const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 7, heat = t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry';
       if (t.fire) { fire(cx, cy + 5, f + t.c * 9); if (f % 5 === 0) steam.push({ big: 1, x: cx - 6 + Math.random() * 12, y: cy - 12, vy: -0.6, life: 60, col: '40,36,36' }); for (let i = 0; i < t.fire.hp; i++) ball(g, x + 5 + i * 5, y - 7, 1.9, '#ff7a3c', { hi: 0.7, lw: 0.6 }); continue; }
       if (t.kind === 'crate') { const n = left(s, t.ing); drawCrate(g, t.ing, x, y, n === Infinity ? 9 : n); if (n !== Infinity) stockTag(x + 12, y + 16.4, n, f); continue; }
       if (!t.item) { if (t.kind === 'board') knife(g, x + 18.4, y + 7, 0.24); continue; }

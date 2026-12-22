@@ -13,6 +13,7 @@ export const SFX = {
   boil: () => { const d = mk(0.35); const r = rng(33); for (let k = 0; k < 4; k++) { const t0 = Math.abs(r()) * 0.25, f = 380 + Math.abs(r()) * 300; sine(d, f, 0.5, t0, 0.025); } return norm(lp(d, 2500), 0.08); },
   sizzle: () => norm(env(hp(noise(mk(0.45), 34), 3500), 0.05, 0.35, 1.2), 0.07),
   pick: () => norm(mix(ring(mk(0.1), 700, WOOD, 0.8, 0, 0.03), env(lp(noise(mk(0.06), 35), 2000), 0.001, 0.03)), 0.2),
+  kawa: () => norm(mix(ring(mk(0.3), 520, WOOD, 0.5, 0, 0.05), sine(mk(0.3), 300, 0.5, 0.03, 0.05), env(lp(noise(mk(0.3), 91), 1400), 0.02, 0.16)), 0.24), // 笹舟を水へ
   put: () => norm(mix(ring(mk(0.12), 420, WOOD, 1, 0, 0.04), sine(mk(0.12), 120, 0.4, 0, 0.03)), 0.24),
   plate: () => norm(mix(ring(mk(0.35), 2400, GLASS, 0.5, 0, 0.1), ring(mk(0.35), 3100, GLASS, 0.3, 0.02, 0.08)), 0.2),
   fire: () => norm(env(lp(bp(noise(mk(0.6), 51), 420, 0.6), 1400), 0.12, 0.45, 1.5), 0.16),

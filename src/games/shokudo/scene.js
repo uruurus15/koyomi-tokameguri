@@ -4,6 +4,7 @@ import { SS, mk, h2, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, o
 import { LOOK, mat } from './kitchen.js';
 import { SKY, dressStreet } from './yoi.js';
 import { season } from '../../season.js';
+import { valley, sudare } from './kawaview.js';
 import * as shiki from './shiki.js';
 const L = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const W = OX, grad = (g, y0, y1, ...st) => { const q = g.createLinearGradient(0, y0, 0, y1); st.forEach((c, i) => q.addColorStop(i / (st.length - 1), c)); g.fillStyle = q; g.fillRect(-2, y0, W + 4, y1 - y0 + 0.5); };
@@ -34,17 +35,18 @@ function village(g, q) {
 }
 const paint = TIME.map(q => g => { village(g, q); shiki.near(g, q, season()); });
 const memo = new Map();
-export function bakeScene(st, ev = null, ss = SS) { // 左の景色＋右の通り＋柱
-  const key = st + ':' + (ev || '') + ':' + ss + ':' + season(); if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); if (SKY[ev]) { const q = { ...TIME[3], ...SKY[ev] }; village(g, q); shiki.near(g, q, season()); } else paint[st % paint.length](g); g.restore();
+export function bakeScene(st, ev = null, ss = SS, ura = false) { // 左の景色＋右の通り＋柱
+  const key = st + ':' + (ev || '') + ':' + ss + ':' + season() + (ura ? 'u' : ''); if (memo.has(key)) return memo.get(key); const m = mk(VW, VH, ss), g = m.g, K = LOOK[st % LOOK.length]; g.save(); g.beginPath(); g.rect(0, 0, OX, VH); g.clip(); if (ura) valley(g, shiki.tone(TIME[st % TIME.length], season()), { grad, ridge, trunk, crown, grass: (g, y, a, b, [x0]) => { g.save(); g.beginPath(); g.rect(x0, 0, 60, VH); g.clip(); grass(g, y, a, b); g.restore(); } }); else if (SKY[ev]) { const q = { ...TIME[3], ...SKY[ev] }; village(g, q); shiki.near(g, q, season()); } else paint[st % paint.length](g); g.restore();
   const q = g.createLinearGradient(OX - 12, 0, OX, 0); q.addColorStop(0, 'rgba(10,4,12,0)'); q.addColorStop(1, 'rgba(10,4,12,0.42)'); g.fillStyle = q; g.fillRect(OX - 12, 0, 12, VH);
   // 右: お客さんの通り
   const X = VW - OX, tone = [css(mix(K.fc[0], '#40383c', 0.4)), css(mix(K.fc[1], '#8c8078', 0.45)), css(mix(K.fc[2], '#d0c4b4', 0.4))]; tileFill(g, mat('stone', tone, 71), X, 0, OX, VH); const e = g.createLinearGradient(X, 0, X + 13, 0); e.addColorStop(0, 'rgba(12,4,10,0.6)'); e.addColorStop(1, 'rgba(12,4,10,0)'); g.fillStyle = e; g.fillRect(X, 0, 13, VH); if (K.night) { g.fillStyle = `rgba(20,12,50,${K.night * 0.55})`; g.fillRect(X, 0, OX, VH); } if (st > 1) glow(g, X + 26, 120, 90, '#ffa050', 0.4, 120);
+  if (ura) { g.fillStyle = 'rgba(120,170,200,0.2)'; g.fillRect(X, 0, OX, VH); }
   shiki.street(g, season(), st); dressStreet(g, ev);
   // 店の柱
   for (const x of [OX - 3.4, X - 0.6]) { rr(g, x, 0, 4, VH, 0.4); body(g, K.face, -80, VH, { hi: 0.3, lw: 0.9 }); g.fillStyle = 'rgba(255,236,200,0.35)'; g.fillRect(x + 0.7, 0, 0.7, VH); }
   memo.set(key, m); return m;
 }
 // 奥の壁の飾り: 棚・器・干し物・つるした道具（注文の札が前に来るので、右寄りが見える）
-export function drawWall(g, st) { const K = LOOK[st % LOOK.length], y = OY - 5; rr(g, OX, y - 13, VW - OX * 2, 2.6, 0.4); body(g, lite(K.wall[2], 0.1), y - 13, y - 10, { lw: 0.7 }); const cols = ['#4c74b0', '#f4ecd8', '#b84c38', '#7c9c74', '#e8c070']; for (let i = 0; i < 17; i++) { const x = OX + 14 + i * 21.6, c = cols[Math.floor(h2(i, 4) * 5)], k = i % 4; if (k === 0) { for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(x - 6, y - 16.5 - j * 2.4); g.quadraticCurveTo(x, y - 9.6 - j * 2.4, x + 6, y - 16.5 - j * 2.4); g.closePath(); body(g, j % 2 ? '#f4ecd8' : c, y - 17 - j * 2.4, y - 12 - j * 2.4, { lw: 0.55 }); } } else if (k === 1) { rr(g, x - 4, y - 24, 8, 11, 2.4); body(g, c, y - 24, y - 13, { hi: 0.4, lw: 0.65 }); rr(g, x - 2.4, y - 26.4, 4.8, 2.8, 0.6); body(g, '#c89860', y - 27, y - 23, { lw: 0.5 }); rr(g, x - 2.4, y - 20.6, 4.8, 4.4, 0.3); g.fillStyle = '#fff8e4'; g.fill(); } else if (k === 2) { for (const a of [-4, 0, 4]) { rr(g, x + a - 1.7, y - 21, 3.5, 8, 0.6); body(g, a ? c : '#fff4dc', y - 21, y - 13, { hi: 0.4, lw: 0.5 }); } } else { L(g, '#d8b878', 0.6, x, y - 10, x, y - 7); oval(g, x, y - 3.6, 3.4, 3.2); body(g, '#b8bcc8', y - 7, y, { hi: 0.5, lw: 0.6 }); L(g, '#8c5c34', 1.3, x, y - 10.4, x, y - 6); } } shiki.wall(g, season()); }
+export function drawWall(g, st, ura) { const K = LOOK[st % LOOK.length], y = OY - 5; if (ura) return sudare(g, K, st); rr(g, OX, y - 13, VW - OX * 2, 2.6, 0.4); body(g, lite(K.wall[2], 0.1), y - 13, y - 10, { lw: 0.7 }); const cols = ['#4c74b0', '#f4ecd8', '#b84c38', '#7c9c74', '#e8c070']; for (let i = 0; i < 17; i++) { const x = OX + 14 + i * 21.6, c = cols[Math.floor(h2(i, 4) * 5)], k = i % 4; if (k === 0) { for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(x - 6, y - 16.5 - j * 2.4); g.quadraticCurveTo(x, y - 9.6 - j * 2.4, x + 6, y - 16.5 - j * 2.4); g.closePath(); body(g, j % 2 ? '#f4ecd8' : c, y - 17 - j * 2.4, y - 12 - j * 2.4, { lw: 0.55 }); } } else if (k === 1) { rr(g, x - 4, y - 24, 8, 11, 2.4); body(g, c, y - 24, y - 13, { hi: 0.4, lw: 0.65 }); rr(g, x - 2.4, y - 26.4, 4.8, 2.8, 0.6); body(g, '#c89860', y - 27, y - 23, { lw: 0.5 }); rr(g, x - 2.4, y - 20.6, 4.8, 4.4, 0.3); g.fillStyle = '#fff8e4'; g.fill(); } else if (k === 2) { for (const a of [-4, 0, 4]) { rr(g, x + a - 1.7, y - 21, 3.5, 8, 0.6); body(g, a ? c : '#fff4dc', y - 21, y - 13, { hi: 0.4, lw: 0.5 }); } } else { L(g, '#d8b878', 0.6, x, y - 10, x, y - 7); oval(g, x, y - 3.6, 3.4, 3.2); body(g, '#b8bcc8', y - 7, y, { hi: 0.5, lw: 0.6 }); L(g, '#8c5c34', 1.3, x, y - 10.4, x, y - 6); } } shiki.wall(g, season()); }
 export { L };
 void mix; void lite;
