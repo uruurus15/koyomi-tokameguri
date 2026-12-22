@@ -689,7 +689,7 @@ export function killEnemy(s, e) {
 
 // 見切り: ダッシュの最中に弾や予兆の攻撃をかわすと、MIKIRI_T フレームのあいだ斬りと大技の傷が MIKIRI_K 倍（ダッシュ1回につき1度）
 export const MIKIRI_T = 100, MIKIRI_K = 1.3;
-// 主の体に触れた傷。体当たりの技のときは技の重さ、ただ漂っている・構えている体に触れただけなら半分（予告がないから）。鬼と最後の夜はもとのまま
+// 主の体に触れた傷。体当たりの技のときは技の重さ、ただ漂っている・構えている体に触れただけなら半分（予告がないから）。鬼はもとのまま
 const BODY = new Set(['swoop', 'pounce', 'chase', 'rush', 'rev', 'air']);
 function bump(s, e) { hurtPlayer(s, e.dmg * (s.opt.oni || BODY.has(e.state) ? 1 : 0.5), e.x, e.y); }
 export function hurtPlayer(s, dmg, sx, sy, atk) {
@@ -1293,7 +1293,7 @@ const BOSS_AI = {
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; }
     if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
-    if (d < e.r + p.r) hurtPlayer(s, e.dmg, e.x, e.y);
+    if (d < e.r + p.r) bump(s, e);
     switch (e.state) {
       case 'idle':
         moveToward(s, e, 240 + Math.sin(e.t * 0.025) * 110, 105 + Math.sin(e.t * 0.05) * 35, 1.1 * slow);
