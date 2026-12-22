@@ -8,6 +8,9 @@ const S = f => M => f(M.s) || 0, sec = (M, t) => Math.round(t.f / 60), mmss = n 
 const hurt = n => ({ k: 'mamori', t: n ? `受けた傷を${n}つまでに` : '傷ひとつ受けずに', cap: n, u: 'つ', val: (M, t) => t.hurts });
 const time = s => ({ k: 'hayasa', t: `${mmss(s)}以内に越える`, cap: s, u: '秒', val: sec });
 const waza = (t, need, f, how) => ({ k: 'waza', t, need, how, u: '', val: S(f) });
+// 奥義: 新しい技を使いこなす四つめの印。三つの印とは別に数え、狐火の衣だけがひらく
+const ougi = (t, need, f, how) => ({ k: 'ougi', t, need, how, u: '', val: typeof f === 'function' ? S(f) : f.val });
+const rings = ougi('輪くぐりを二つともやりきる', 2, s => s.ringDone, '青い輪をくぐると、先の輪に火がともる。消える前に順にぜんぶ');
 const lamp = { k: 'mamori', t: '灯を一度もかじらせずに', cap: 0, u: '回', val: M => M.s.leaks || 0 };
 export const MARKS = {
   shokudo0: [{ k: 'mamori', t: '客をひとりも帰さず、火も出さずに', cap: 0, u: '回', val: M => M.tally().missed + M.tally().fires }, { k: 'hayasa', t: '評判を850まで集める', need: 850, u: '', val: M => M.tally().score }, { k: 'waza', t: '間をあけず7皿つづけて出す', need: 7, u: '皿', val: M => M.tally().streak, how: '先に下ごしらえをためておくと、続けて出せる' }],
@@ -22,11 +25,23 @@ export const MARKS = {
   horiba1: [hurt(5), time(110), waza('無心に3回なる', 3, s => s.zens, '掘りつづけて熱がたまったら {B}。しばらく掘るのが速くなる')],
   final0: [hurt(5), time(130), waza('見切りを5回きめる', 5, s => s.mikiris, '当たるすれすれで身をかわすと「見切り」')],
 };
+for (const [k, q] of Object.entries({
+  shokudo0: ougi('鍋ふりの火柱を5回立てる', 5, { val: M => M.tally().furi }, '火が通った品の前で {B}。輪が金になる拍子に、続けて三度'),
+  kairou0: ougi('弾を30返す', 30, s => s.returns, '飛んでくる弾を斬ると、狐火になって妖へ返る'),
+  kairou1: ougi('九尾の舞を3回舞う', 3, s => s.nines, '祓う・見切る・返すで尾がともる。九つで {Q}'),
+  koudou0: rings, koudou1: rings, koudou2: rings,
+  niwa0: ougi('番人をひとり開花させる', 1, s => s.blooms, '三段目まで育てた番人を、もう一度育てる'),
+  niwa1: ougi('番人をふたり開花させる', 2, s => s.blooms, '開花は一種につきひとり。ちがう番人を二種'),
+  horiba0: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, 'トロッコに乗ったら左右で舵をとり、鉱脈の濃いほうへ'),
+  horiba1: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, 'トロッコに乗ったら左右で舵をとり、鉱脈の濃いほうへ'),
+  final0: { k: 'ougi', t: '結びの狐火を5秒で押しきる', cap: 5, u: '秒', how: '最後の押し合いは、斬るキーの連打で', val: M => (M.s.clashF ? M.s.clashF / 60 : 99) },
+})) MARKS[k].push(q);
 export const markState = (q, M, t) => (q.cap !== undefined ? q.val(M, t) <= q.cap : q.val(M, t) >= q.need);
-export const MARK_KEYS = Object.keys(MARKS), MARK_TOTAL = MARK_KEYS.length * 3, KIND = { mamori: '守', hayasa: '早', waza: '技' };
+export const MARK_KEYS = Object.keys(MARKS), MARK_TOTAL = MARK_KEYS.length * 3, KIND = { mamori: '守', hayasa: '早', waza: '技', ougi: '奥' };
 export const markKey = (place, st, final) => (final ? 'final0' : place + st);
 export const hasMark = (sv, key, i) => !!((sv.marks || {})[key] || {})[i];
 export const markCount = sv => MARK_KEYS.reduce((a, k) => a + [0, 1, 2].filter(i => hasMark(sv, k, i)).length, 0);
+export const ougiCount = sv => MARK_KEYS.filter(k => hasMark(sv, k, 3)).length;
 export const oniCount = sv => MARK_KEYS.filter(k => (sv.oni || {})[k]).length;
 // 越えたときに印を書き足す。返り値は新しくついた印の番号
 export function gainMarks(sv, key, M, tally) {
@@ -44,6 +59,7 @@ export const WEARS = {
   yuki: { name: '白銀の衣', need: sv => oniCount(sv) >= 6, how: '鬼の段を6つ越える', c: { red: '#b4c4e6', redL: '#e6eeff', redD: '#8496c4', redDD: '#53628e', lnRed: '#36426a', obi: '#2f4c8c', obiL: '#5a7cc4', obiD: '#1c2e5a' } },
   sumi: { name: '墨の衣', need: sv => foeCount(sv) >= 12, how: 'もののけ帖の主をみなしずめる', c: { red: '#454a62', redL: '#727a98', redD: '#2c3046', redDD: '#181a2a', lnRed: '#0c0e1a', obi: '#a8322c', obiL: '#d85a48', obiD: '#701c1a' } },
   yuge: { name: '湯気の衣', need: sv => allHearts(sv), how: '里の五人と、いちばんのなじみになる', c: { red: '#e88a4a', redL: '#ffc48a', redD: '#b85e2a', redDD: '#743414', lnRed: '#52200a', obi: '#2f7a78', obiL: '#5cb4ac', obiD: '#1a4a4a' } },
+  kitsunebi: { name: '狐火の衣', need: sv => ougiCount(sv) >= MARK_KEYS.length, how: '奥義の印をすべて', c: { red: '#1f8fa8', redL: '#6fe0ea', redD: '#14607c', redDD: '#0c3850', lnRed: '#082638', obi: '#f08a2c', obiL: '#ffc070', obiD: '#a4501a' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
 export const WEAR_KEYS = Object.keys(WEARS);

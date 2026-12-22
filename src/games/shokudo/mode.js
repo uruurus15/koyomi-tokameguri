@@ -23,7 +23,7 @@ export function create(ctx, cfg, host) {
   setShade(true);
   const night = !!cfg.night, feast = !!cfg.feast, one = night || feast, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [feast ? FEAST_ST : NIGHT] : [0, 1, 2];
   const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; if (cfg.event) { e.wait *= cfg.event.wait || 1; e.gap *= cfg.event.gap || 1; } return e; };
-  const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0;
+  const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0, furi = 0;
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
@@ -46,7 +46,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'soldout') host.toast('食材を使いきった。売り切れ御礼！');
   }
   let furiSaid = false; const furiOn = () => { const t = s.over ? null : facing(s); return !!t && (!!t.toss || furiOk(t)); };
-  function close() { served += s.served; missed += s.missed; fires += s.fires || 0; okawari += s.okawari || 0; tsuu += s.tsuuOk || 0; streak = Math.max(streak, s.bestStreak); for (const k in s.dishCount) dishes[k] = (dishes[k] || 0) + s.dishCount[k]; for (const it of [s.p.hold, ...s.tiles.map(t => t.item), ...(s.flying || []).map(q => q.it)]) if (it && !it.plate && it.st === 'raw' && left(s, it.k) !== Infinity) stock[it.k] = (stock[it.k] || 0) + 1; } // 手つかずの材料は蔵へ戻る
+  function close() { served += s.served; missed += s.missed; fires += s.fires || 0; okawari += s.okawari || 0; tsuu += s.tsuuOk || 0; furi += s.furiAll || 0; streak = Math.max(streak, s.bestStreak); for (const k in s.dishCount) dishes[k] = (dishes[k] || 0) + s.dishCount[k]; for (const it of [s.p.hold, ...s.tiles.map(t => t.item), ...(s.flying || []).map(q => q.it)]) if (it && !it.plate && it.st === 'raw' && left(s, it.k) !== Infinity) stock[it.k] = (stock[it.k] || 0) + 1; } // 手つかずの材料は蔵へ戻る
   function step1(bits) {
     if (s.over) {
       if (++wait === 1) {
@@ -66,7 +66,7 @@ export function create(ctx, cfg, host) {
     get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) { close(); over = 'quit'; } },
     get over() { return over; }, get hint() { return feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
-    tally: () => ({ missed, fires, streak, okawari, tsuu, score: total() }),
+    tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total() }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
     hud: () => ({ hp: s.hp, max: HEARTS, hearts: true, gauge: [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
       goal: feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : `評判 ${total()} / ${GOAL}`, prog: feast ? 1 - s.orders.length / FEAST.length : night ? undefined : total() / GOAL, progCol: total() >= GOAL ? '#8ae878' : '#ffcf60', happy: over === 'win' || s.streak >= 4 }),

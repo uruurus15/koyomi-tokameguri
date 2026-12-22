@@ -2,7 +2,7 @@
 import { BOSSES, BOSS_KEYS } from './foes.js';
 import { BOSS_ART } from './portraits2.js';
 import { PLACES, PLACE_KEYS } from './days.js';
-import { MARKS, MARK_KEYS, MARK_TOTAL, KIND, markKey, markCount, hasMark, oniCount, WEARS, WEAR_KEYS } from './marks.js';
+import { MARKS, MARK_KEYS, MARK_TOTAL, KIND, markKey, markCount, ougiCount, hasMark, oniCount, WEARS, WEAR_KEYS } from './marks.js';
 import { keyName } from './core/input.js';
 import { newHero, drawHero, setWear } from './hero.js';
 
@@ -33,7 +33,7 @@ const how = t => t.replace(/\{([A-Z])\}/g, (_, k) => `<kbd>${keyName(k)}</kbd>`)
 export const markTags = (sv, key) => MARKS[key].map((m, i) => `<span class="mk ${m.k} ${hasMark(sv, key, i) ? 'got' : ''}" title="${m.t}"><i>${KIND[m.k]}</i>${m.t}</span>`).join('');
 export function markPage(sv) {
   const rows = [...PLACE_KEYS.flatMap(p => PLACES[p].stages.map((S, st) => [markKey(p, st), PLACES[p].short, S.name])), ['final0', '奥の院', '月下の妖狐']];
-  return `<p class="mlead">段を越えるとき、三つの印を狙える。十日めぐりの進み具合には関わらない。</p><div class="mgrid">${rows.map(([k, a, b]) => `<div class="mrow"><b>${a}<small>${b}</small></b><div>${markTags(sv, k)}${MARKS[k][2].how ? `<p>${how(MARKS[k][2].how)}</p>` : ''}</div><em class="${(sv.oni || {})[k] ? 'got' : ''}" title="鬼の段">鬼</em></div>`).join('')}<div class="msum"><p>印　<b>${markCount(sv)}</b> / ${MARK_TOTAL}</p><p>鬼の段　<b>${oniCount(sv)}</b> / ${MARK_KEYS.length}</p><p>しずめた主　<b>${foeCount(sv)}</b> / ${BOSS_KEYS.length}</p><small>鬼の段は、十一日目に、越えた段の札から挑める。集めた数で、下の衣がひらく。</small></div></div>`;
+  return `<p class="mlead">段を越えるとき、三つの印と、奥義の印を狙える。十日めぐりの進み具合には関わらない。</p><div class="mgrid">${rows.map(([k, a, b]) => `<div class="mrow"><b>${a}<small>${b}</small></b><div>${markTags(sv, k)}${MARKS[k].slice(2).map(m => (m.how ? `<p>${how(m.how)}</p>` : '')).join('')}</div><em class="${(sv.oni || {})[k] ? 'got' : ''}" title="鬼の段">鬼</em></div>`).join('')}<div class="msum"><p>印　<b>${markCount(sv)}</b> / ${MARK_TOTAL}</p><p>奥義　<b>${ougiCount(sv)}</b> / ${MARK_KEYS.length}</p><p>鬼の段　<b>${oniCount(sv)}</b> / ${MARK_KEYS.length}</p><p>しずめた主　<b>${foeCount(sv)}</b> / ${BOSS_KEYS.length}</p><small>鬼の段は、十一日目に、越えた段の札から挑める。集めた数で、下の衣がひらく。</small></div></div>`;
 }
 // 衣ごとのこよみ。描くあいだだけ色を替え、終わったら今の衣へもどす
 export function paintWears(box, sv) { for (const b of box.querySelectorAll('[data-wear]')) { const W = WEARS[b.dataset.wear], c = b.querySelector('canvas'), g = c.getContext('2d'); setWear(W.c); const H = newHero(); g.setTransform(3, 0, 0, 3, 96, 184); for (let i = 0; i < 24; i++) { g.clearRect(-60, -80, 120, 120); drawHero(g, H, { x: 0, y: 0, scale: 1.85, f: i, cx: 0.2, sy: 1, staff: false, happy: true }); } if (!W.need(sv)) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#4a3440'; g.fillRect(0, 0, 190, 200); g.globalCompositeOperation = 'source-over'; } } setWear((WEARS[sv.wear] || WEARS.aka).c); }
