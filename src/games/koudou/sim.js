@@ -77,6 +77,8 @@ export function newGame(stage, opts = {}) {
     }
     else if (sp.ch === 'i') s.signs.push({ x: sp.x * T, y: (sp.y + 1) * T - 14, w: 16, h: 14, text: '' });
   }
+  for (const [x, y] of MORE_LAMP[stage] || []) s.beacons.push({ x: x * T + 2, y: (y + 1) * T - 22, w: 12, h: 22, lit: false, tx: x, ty: y });
+  s.beacons.sort((a, b) => a.x - b.x);
   s.signs.sort((a, b) => a.x - b.x).forEach((g, i) => { g.text = def.signs[i] || ''; si++; });
   s.spawnList = L.spawns.filter(sp => SPAWN_TYPE[sp.ch]);
   // ぬめり玉: 1面はいちばん奥の這い虫ひとつ、2面からは這い虫みんなと跳ね虫の半分をぬめり玉に（並びで決める。rnd は使わない）
@@ -144,6 +146,8 @@ function placeFood(s) {
 // 影踏みに勝ったら、飛び去った金の蛍も、もとの所へ戻ってくる
 const wakeHotaru = s => { const e = makeEnemy('hotaru', s.hotaruAt.x, s.hotaruAt.y); e.gx = (s.hotaruAt.gx - 1) * T; s.enemies.push(e); };
 const KAGE = { A: K.A, hurt: (...a) => hurt(...a), bag, wake: wakeHotaru };
+// 初日の坑道に足す道の灯籠: 鎧武者の手前と、崩れる足場の水場の手前（とちる遊び手の倒れがここに集まっていた）
+const MORE_LAMP = { 0: [[91, 14], [162, 14]] };
 function addMeter(s, n) { s.p.meter = Math.min(99, s.p.meter + n * s.gain); }
 // お供の蛙: 通った道をついて来て、近くの敵を舌で打つ
 const FROG_BOSS = 0.3; // 主への舌の傷。1 のままだと、立っているだけで蛙が主を倒してしまう
