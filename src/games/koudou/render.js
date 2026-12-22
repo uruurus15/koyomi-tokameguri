@@ -8,6 +8,7 @@ import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, d
 
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
+import { drawRings } from './ringview.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -20,7 +21,7 @@ function hash(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 214748
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
 // できごと → こよみの気持ち（顔と、その長さ）
-const FEELS = { hotaruGot: ['joy', 80], beacon: ['happy', 70], breakWall: ['wow', 40], reflect: ['wink', 40], touka: ['fierce', 60], chain: ['happy', 50], respawn: ['worry', 60], stomp: ['happy', 24] };
+const FEELS = { ringAll: ['joy', 110], ring: ['happy', 40], hotaruGot: ['joy', 80], beacon: ['happy', 70], breakWall: ['wow', 40], reflect: ['wink', 40], touka: ['fierce', 60], chain: ['happy', 50], respawn: ['worry', 60], stomp: ['happy', 24] };
 export function createRenderer(ctx) {
   const H = newHero();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -123,6 +124,7 @@ export function createRenderer(ctx) {
       case 'sparkle': burst(e.x, e.y, e.big ? 30 : 10, e.color, e.big ? 2.4 : 1.6, 30, -0.02, 2, true); break;
       case 'mote': break;
       case 'rubble': for (let i = 0; i < 8; i++) P({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5, g: 0.2, life: 30, color: theme.rock2, size: 3 }); break;
+      case 'ring': case 'ringAll': case 'ringOut': { const all = e.t === 'ringAll', out = e.t === 'ringOut', n = all ? 60 : out ? 8 : 16; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = all ? 1 + Math.random() * 3 : 1.6; P({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (all ? 0.8 : 0), g: all ? 0.05 : 0, life: all ? 50 + Math.random() * 20 : 24, color: out ? '#7a8ab0' : ['#ffd45a', '#ff8a3a', '#fff4c8', '#8ad8ff'][i % 4], size: 2, add: !out }); } if (all) { flashL.push({ x: e.x, y: e.y, t: 60 }); banners.push({ text: `輪くぐり ×${e.n}！`, t: 0 }); } break; }
       case 'crumbleBreak': case 'breakWall': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, vx: (Math.random() - 0.5) * 2.5, vy: -Math.random() * 2, g: 0.2, life: 34, color: i % 2 ? theme.rock : theme.spot, size: 3 }); break;
       case 'pop': burst(e.x, e.y, 6, e.kind === 'fire' ? '#ff9a40' : e.kind === 'orb' ? '#b08aff' : e.kind === 'shard' || e.kind === 'icicle' ? '#bff2ff' : '#ccc', 1.6, 14, 0.06, 2); break;
       case 'reflect': burst(e.x, e.y, 14, '#ffe7a0', 2.6, 16, 0, 2, true); burst(e.x, e.y, 6, '#ffffff', 1.4, 10, 0, 2, true); break;
@@ -205,7 +207,7 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox += snap((Math.random() - 0.5) * s.shake * 0.5); oy += snap((Math.random() - 0.5) * s.shake * 0.5); }
     const th = theme;
     drawBackdrop(ctx, bg, ox, oy, s.h * T - VH, frame, s.def.theme === 'dawn' ? dawnK(s) : 0);
-    ctx.save(); ctx.translate(-ox, -oy);
+    const inView = x => x > ox - 40 && x < ox + VW + 40; ctx.save(); ctx.translate(-ox, -oy);
     // 地形
     tileLayer.draw(ctx, ox, oy, VW, VH);
     drawDynTiles(s, ox, oy);
@@ -272,6 +274,7 @@ export function createRenderer(ctx) {
     }
     // 拾い物
     for (const k of s.picks) drawPick(k, s);
+    drawRings(ctx, s, frame, false, inView);
     // 敵
     for (const e of s.enemies) if (!e.dead) drawEnemy(e, s);
     for (const q of s.flung) { // はじき飛ばした敵: くるくる回って飛ぶ
@@ -293,7 +296,7 @@ export function createRenderer(ctx) {
     ctx.globalAlpha = 1;
     if (s.p.onGround && !s.p.deadT) shadow(ctx, cx(s.p), s.p.y + s.p.h, 6, 1.6, 0.4);
     if (s.frog && !s.p.deadT) drawFrog(ctx, s.frog.x, s.frog.y, { face: s.frog.face, hop: s.frog.hop / 20, f: frame, scale: 0.72, tongue: s.frog.tg && { x: s.frog.tg.x, y: s.frog.tg.y, k: s.frog.tg.t / 12 } });
-    drawPlayer(s);
+    drawPlayer(s); drawRings(ctx, s, frame, true, inView);
     // 弾
     for (const q of s.projs) drawProj(q, s);
     // 粒（ふつう）
@@ -529,6 +532,7 @@ export function createRenderer(ctx) {
     const flick = 1 + Math.sin(frame * 0.13) * 0.03 + Math.sin(frame * 0.37) * 0.02;
     if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
+    for (const r of s.rings) if (r.st !== 'done') for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
     for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4);
     for (const e of s.enemies) {
       if (e.dead) continue;

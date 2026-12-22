@@ -16,6 +16,9 @@ function field(s, tx, ty) {
   for (let i = 0; i < q.length; i++) { const c = q[i], x = c % W, y = (c / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, n = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || D[n] < 1e8) continue; const c2 = s.tiles[n]; if (c2 === 1 || c2 === 6 || c2 === 3 || c2 === 4 || c2 === 9) continue; D[n] = D[c] + 1; q.push(n); } }
   return D;
 }
+// 輪くぐりをねらう遊び手（RINGS=1）: いちばん近い、終わっていない輪の列を追う
+let RINGS = false;
+function ringV(c) { let v = 0; for (const r of c.rings) { if (r.st === 'done') { v += 60 + r.at.length * 14; continue; } const [x, y] = r.at[r.i], d = Math.hypot(cx(c.p) - x, cy(c.p) - y); if (r.st === 'run') v += r.i * 14 + 40 - Math.min(160, d) * 0.16; else if (d < 150) v += 20 - d * 0.13; } return v; }
 const D = d => (d > 0 ? K.R : d < 0 ? K.L : 0);
 function plans(s) {
   const P = [], ab = s.ab; P.push(() => 0);
@@ -33,7 +36,7 @@ function plans(s) {
 }
 const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['J', 'J'], ['A', 'A'], ['S', 'S'], ['F', 'F'], ['E', 'E']]) if (k & K[a]) b |= B[q]; return b; };
 export function makeBot(rand) {
-  let F = null, goal = null, plan = null, pf = 0, len = 0, stall = 0, bestD = 1e9; const skip = new Set();
+  RINGS = typeof process !== 'undefined' && !!process.env.RINGS; let F = null, goal = null, plan = null, pf = 0, len = 0, stall = 0, bestD = 1e9; const skip = new Set();
   return M => {
     const s = M.s, p = s.p; if (s.over || p.deadT || p.hazT || s.bossDone) { plan = null; return { b: 0 }; }
     if (s.musubi > 0 && p.hp <= p.maxHp - 3 && s.f % 30 === 0) return { b: B.E };
@@ -50,7 +53,7 @@ export function makeBot(rand) {
         for (let f = 0; f < hor; f++) { step(c, P[i](f)); c.hitstop = 0; if (c.p.deadT || c.p.hazT) break; if (!s.arena && c.arena) { gain += 40; break; } }
         const q = c.p; let v = gain - (hp0 - q.hp) * 14 - (q.deadT ? 30 : 0) - (q.hazT ? 24 : 0);
         if (s.arena) { const b = c.boss; if (b) { v += (bh - b.hp) * 7; const dx = Math.abs(cx(b) - cx(q)); v -= Math.abs(dx - 34) * 0.02; } else v += 60; }
-        else { const X = cx(q), Y = cy(q), tx = Math.max(0, Math.min(s.w - 1, Math.floor(X / T))), ty = Math.max(0, Math.min(s.h - 1, Math.floor(Y / T))); const d = F[ty * s.w + tx]; v -= Math.min(400, d) + (q.onGround ? 0 : 1.5); v += (eh - c.enemies.reduce((a, e) => a + Math.max(0, e.hp || 0), 0)) * 0.5; if (stall > 200) v += rand() * Math.min(16, stall / 40); }
+        else { const X = cx(q), Y = cy(q), tx = Math.max(0, Math.min(s.w - 1, Math.floor(X / T))), ty = Math.max(0, Math.min(s.h - 1, Math.floor(Y / T))); const d = F[ty * s.w + tx]; if (RINGS) v += ringV(c); v -= Math.min(400, d) * (RINGS && c.rings.some(r => r.st === 'run') ? 0.2 : 1) + (q.onGround ? 0 : 1.5); v += (eh - c.enemies.reduce((a, e) => a + Math.max(0, e.hp || 0), 0)) * 0.5; if (stall > 200) v += rand() * Math.min(16, stall / 40); }
         sc.push(v + rand() * 1.2); if (sc[i] > best) { best = sc[i]; bi = i; }
       }
       if (rand() < 0.1) bi = Math.floor(rand() * P.length); // 選びそこない

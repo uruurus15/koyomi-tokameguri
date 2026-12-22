@@ -10,6 +10,7 @@ export const FROG_CD = 78, FROG_R = 74;
 import { ENEMY, SPAWN_TYPE, makeEnemy, ceilingSpots, pendulumSpots, cartSpots, HOT_MOTES, HOT_METER } from './enemies.js';
 import { BOSS } from './bosses.js';
 import { great, BREAK_DMG } from './great.js';
+import { makeRings, stepRings } from './rings.js';
 
 export { K, T };
 
@@ -111,7 +112,7 @@ export function newGame(stage, opts = {}) {
       s.hotaruAt = { x: sp.x, y, gx: L.gateX };
     }
   }
-  s.basket = {}; if (stage < 100 && L.gateX !== null) placeFood(s);
+  s.rings = makeRings(stage); s.basket = {}; if (stage < 100 && L.gateX !== null) placeFood(s);
   if (stage < 100 && L.gateX !== null) s.spawnList = s.spawnList.concat(kidSpots(s));
   spawnEnemies(s, true);
   applyEff(s, s.eff, true);
@@ -204,7 +205,7 @@ export function step(s, input) {
   const b = s.boss;
   if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; if (!great(s, b)) BOSS[b.type].update(s, b); clampBoss(s, b); }
   updateProjs(s); if (s.flung.length) updateFlung(s);
-  updatePicks(s);
+  updatePicks(s); if (s.rings.length) stepRings(s);
   combat(s);
   checkArena(s);
   if (s.bossDone) {
