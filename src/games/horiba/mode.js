@@ -1,0 +1,55 @@
+// mode.js — もぐら掘り場を十日めぐりの一日に合わせる（三つの鈴 → 封 → 鐘と大ミミズ、日暮れまで）
+import { newGame, step, applyEff, choosePol, maxOil, target, playerRow, K, ZEN_MAX, ZEN_T } from './sim.js';
+import { POL, need, depthM, STAGES, H, SURF, T } from './data.js';
+import { createRenderer } from './render.js';
+import { polImg } from './icons.js';
+import { SFX } from './sfx.js';
+import { B } from '../../core/input.js';
+import { bank } from '../../core/audio.js';
+import { setShade } from '../../core/art.js';
+import { EFF } from '../../effects.js';
+bank('horiba', SFX);
+
+const MAP = [[B.L, K.L], [B.R, K.R], [B.D, K.D], [B.J | B.U, K.FLY], [B.A, K.A], [B.B, K.B], [B.S, K.S], [B.F, K.F], [B.E, K.E]];
+export const toKeys = b => { let k = 0; for (const [a, q] of MAP) if (b & a) k |= q; return k; };
+const mmss = f => { const t = Math.max(0, Math.ceil(f / 60)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+export function create(ctx, cfg, host) {
+  setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have }), R = createRenderer(ctx); let shown = null, lastMsg = '';
+  const NUM = '一二三四五';
+  function fx(e) {
+    if (e.t === 'snd') { host.snd(e.n); return; }
+    if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
+    if (e.t === 'fruit') host.fruit(e.i);
+    if (e.t === 'boss') host.banner('鐘を抱くもの', '大ミミズ');
+    if (e.t === 'win') host.slow(1.6);
+    R.onFx(s, e);
+  }
+  function choose() {
+    const p = s.pend; shown = p;
+    host.choose({ title: p.free ? '休み処の石みがき' : '石がたまった', sub: '磨きをひとつ選ぶ（この日だけ効く）', cards: p.cards.map(k => { const q = POL[k], n = s.lv[k] || 0; return { head: q.name, text: q.text, img: polImg(k), color: q.col, tag: q.max < 9 ? `${NUM[n]}の磨き` : '', foot: '' }; }), pick: i => { choosePol(s, i); drain(); shown = null; } });
+  }
+  function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
+  const api = {
+    s, place: 'horiba',
+    step(bits) { if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
+    draw() { setShade(true); R.draw(s); },
+    refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
+    get over() { return s.over; },
+    get hint() {
+      const p = s.p; if (s.over) return ''; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
+      if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
+      if (s.f < 420) return '横は{←→}、下は{↓}で掘る。{J} を押すあいだ浮く'; if (s.f < 900 && !s.bells) return '矢じるしの先に{鈴}がある。三つそろうと底の封が解ける'; return '';
+    },
+    where: () => (s.boss ? '鐘の間' : `鈴${s.bells} ${depthM(playerRow(s))}m`) + (s.over === 'dusk' ? '・日暮れ' : ''),
+    hud() {
+      const p = s.p, left = s.limit - s.f, low = left < 45 * 60, chips = []; for (let i = 0; i < 3; i++) chips.push({ t: '鈴', col: i < s.bells ? '#ffd45a' : '#5a4a48' }); chips.push({ t: '玉', col: s.nBomb ? '#ff9a5a' : '#5a4a48', n: s.nBomb }); chips.push({ t: '狐', col: p.zen > 0 || p.heat >= ZEN_MAX ? '#ffb45a' : '#6a5a58', n: p.zen > 0 ? '' : p.heat < ZEN_MAX ? `${Math.floor(p.heat / ZEN_MAX * 100)}` : '' });
+      const t = target(s), side = [{ t: `日暮れまで ${mmss(left)}`, col: low ? (s.f % 40 < 20 ? '#ff8a70' : '#ffd0c0') : '#ffe9c0', px: 8 }, { t: `石 ${Math.floor(Math.min(1, s.xp / need(s.nPol)) * 100)}%`, col: '#d8e8ff', px: 7 }];
+      void t; void ZEN_T;
+      return { hp: p.hp, max: p.maxHp, gauge: [p.oil, maxOil(s), '#ffb648', '油'], musubi: [s.musubi, s.eff.musubi], chips, side, happy: s.over === 'win', goal: s.bells < 3 ? `鈴 ${s.bells}/3　深さ ${depthM(playerRow(s))}m` : s.boss ? `${st.bell}の殻を割る` : `底の${st.bell}へ　深さ ${depthM(playerRow(s))}m`, prog: Math.min(1, (playerRow(s) - SURF) / (H - 6 - SURF)), boss: s.boss && !s.over ? { name: `${st.bell}の殻`, hp: s.shell, max: s.shellMax, phase: s.shell < s.shellMax / 2 ? 2 : 1 } : null };
+    },
+    keys: () => [{ k: 'A', t: '斬る・掘る' }, { k: 'J', t: '浮く', off: s.p.oil <= 0 }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []), { k: 'F', t: '花火玉', off: !s.nBomb }, { k: 'B', t: '狐掘り', off: s.p.heat < ZEN_MAX || s.p.zen > 0 }, ...(s.eff.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi || s.p.hp >= s.p.maxHp }] : [])],
+    report: () => (s.over === 'win' ? `掘ったます ${s.dug}　残り ${mmss(s.limit - s.f)}` : `${s.over === 'dusk' ? '日が暮れた。' : ''}深さ ${depthM(s.maxRow)}m・鈴 ${s.bells}/3 まで`),
+  };
+  void T; return api;
+}

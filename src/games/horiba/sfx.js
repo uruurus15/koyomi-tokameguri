@@ -14,18 +14,18 @@ export const SFX = {
   hurt: () => norm(mix(sine(mk(0.25), 90, 1, 0, 0.07), env(lp(noise(mk(0.2), 27), 900), 0.002, 0.12), ring(mk(0.25), 430, METAL, 0.25, 0, 0.06)), 0.5),
   land: () => norm(mix(sine(mk(0.15), 75, 1, 0, 0.04), env(lp(noise(mk(0.1), 28), 700), 0.001, 0.06)), 0.3),
   rescue: () => norm(mix(ring(mk(1.2), 392, BELL, 0.6, 0, 0.5), ring(mk(1.2), 330, BELL, 0.5, 0.25, 0.5), ring(mk(1.2), 262, BELL, 0.5, 0.5, 0.6)), 0.4),
-  sell: () => { let d = mk(0.6); for (let k = 0; k < 6; k++) ring(d, 2200 + (k % 3) * 340, METAL, 0.5, k * 0.06, 0.06); return norm(d, 0.24); },
   fuelup: () => norm(env(bp(noise(mk(0.5), 29), 700, 2), 0.05, 0.4, 1.3), 0.22),
   repair: () => norm(mix(ring(mk(0.5), 980, METAL, 0.6, 0, 0.06), ring(mk(0.5), 980, METAL, 0.6, 0.14, 0.06), ring(mk(0.5), 1180, METAL, 0.6, 0.28, 0.08)), 0.26),
   upgrade: () => norm(mix(ring(mk(0.8), 784, BELL, 0.5, 0, 0.3), ring(mk(0.8), 988, BELL, 0.45, 0.07, 0.3), ring(mk(0.8), 1175, BELL, 0.4, 0.14, 0.35)), 0.34),
-  buy: () => norm(mix(ring(mk(0.3), 2637, METAL, 0.5, 0, 0.07), ring(mk(0.3), 2093, METAL, 0.4, 0.05, 0.07)), 0.2),
   no: () => norm(ring(mk(0.15), 300, WOOD, 1, 0, 0.05), 0.28),
-  mile: () => norm(mix(ring(mk(1.6), 784, BELL, 0.5, 0, 0.5), ring(mk(1.6), 988, BELL, 0.45, 0.12, 0.5), ring(mk(1.6), 1175, BELL, 0.4, 0.24, 0.6), ring(mk(1.6), 1568, BELL, 0.35, 0.36, 0.7)), 0.34),
   zen: () => norm(mix(env(bp(noise(mk(0.7), 61), 420, 0.8), 0.02, 0.6, 1.5), sine(mk(0.7), 98, 0.6, 0, 0.3), ring(mk(0.7), 1175, BELL, 0.25, 0, 0.3), ring(mk(0.7), 1568, BELL, 0.22, 0.08, 0.3)), 0.4), // ドリル全開: うなりと鈴
-  pup: () => norm(mix(ring(mk(0.6), 1319, BELL, 0.5, 0, 0.18), ring(mk(0.6), 1760, BELL, 0.45, 0.09, 0.2), env(bp(noise(mk(0.2), 66), 900, 0.6), 0.004, 0.08, 2)), 0.26), // 子分もぐら: ぽんと鈴ふたつ
   rare: () => norm(mix(ring(mk(1.2), 2093, GLASS, 0.5, 0, 0.35), ring(mk(1.2), 2637, GLASS, 0.4, 0.06, 0.35), ring(mk(1.2), 3136, GLASS, 0.3, 0.12, 0.4)), 0.26),
-  click: () => norm(ring(mk(0.08), 1400, WOOD, 1, 0, 0.03), 0.2),
-  tele: () => norm(mix(env(hp(noise(mk(0.8), 30), 4000), 0.3, 0.4, 1.2), ring(mk(0.8), 1760, GLASS, 0.3, 0.25, 0.3), ring(mk(0.8), 2349, GLASS, 0.3, 0.35, 0.3)), 0.3),
   win: () => norm(mix(ring(mk(3), 262, BELL, 0.7, 0, 1.4), ring(mk(3), 523, BELL, 0.5, 0.4, 1), ring(mk(3), 659, BELL, 0.5, 0.55, 1), ring(mk(3), 784, BELL, 0.5, 0.7, 1.1)), 0.5),
   low: () => norm(mix(ring(mk(0.4), 880, WOOD, 0.7, 0, 0.06), ring(mk(0.4), 880, WOOD, 0.7, 0.18, 0.06)), 0.26),
+  slash: () => norm(env(bp(noise(mk(0.16), 6), 2600, 0.7), 0.012, 0.13, 2), 0.36),
+  dash: () => norm(env(bp(noise(mk(0.15), 14), 1500, 0.6), 0.005, 0.12, 2), 0.36),
+  float: () => norm(env(lp(noise(mk(0.3), 44), 700), 0.08, 0.2, 1.4), 0.1), // 狐火で浮く
+  throw: () => norm(env(bp(noise(mk(0.2), 45), 1100, 1.2), 0.02, 0.15, 2), 0.26),
+  suzu: () => { const d = mk(1.4); for (const [t, f] of [[0, 2093], [0.09, 2637], [0.2, 2093], [0.32, 3136]]) ring(d, f, BELL, 0.4, t, 0.35); return norm(d, 0.4); },
+  ring: () => norm(mix(ring(mk(2), 330, BELL, 0.8, 0, 0.8), ring(mk(2), 660, METAL, 0.2, 0, 0.12)), 0.5),
 };

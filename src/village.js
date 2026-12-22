@@ -4,7 +4,7 @@ import { drawSky, palOf } from './sky.js';
 import { newHero, drawHero } from './hero.js';
 import { drawGuideLamp, drawFrog, LAMP_COL } from './things.js';
 import { stalk, leaves, paperLantern, drawTorii, drawShopKeeper } from './games/kairou/scene.js';
-import { drawFolk, drawPup } from './games/horiba/crew.js';
+import { drawFolk } from './games/horiba/crew.js';
 import { drawCat } from './games/shokudo/people.js';
 import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
@@ -170,6 +170,6 @@ export function createVillage(sv, host) {
       const w = Math.max(g.measureText(name).width, (g.font = `bold 6px ${SANS}`, g.measureText(sub).width)) + 14; g.save(); g.globalAlpha = on ? 1 : 0.82; rr(g, sx - w / 2, sy - 9, w, 21, 3); const q = g.createLinearGradient(0, sy - 9, 0, sy + 12); q.addColorStop(0, 'rgba(48,18,26,0.92)'); q.addColorStop(1, 'rgba(22,8,18,0.92)'); g.fillStyle = q; g.fill(); stroke(g, on ? '#ffd880' : 'rgba(226,180,96,0.7)', on ? 1.1 : 0.6); label(g, name, sx, sy + 0.8, 8, '#fff4de', '#1c080c', 'center'); label(g, sub, sx, sy + 8.6, 6, col, '#1c080c', 'center', SANS); g.restore(); },
     hello() { greet = 60; },
   };
-  void clamp01; void drawTorii; void drawPup;
+  void clamp01; void drawTorii;
   return T;
 }

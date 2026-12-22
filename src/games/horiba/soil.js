@@ -1,6 +1,6 @@
 // soil.js — 地層。土と奥の壁を画素ごとに焼き、4×4マスのかたまり（チャンク）に重ねて使う。
 // 掘られたマスは周りの署名が変わるので、そのかたまりだけ作り直す（sim からの合図はいらない）
-import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, ORES } from './data.js';
+import { T, W, H, SURF, VW, VH, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, mk, noise, cells, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, blob, poly, rr, oval, body, ball, stroke } from '../../core/art.js';
 
 // 深さ（行）ごとの土の色 [影, 中, 日なた]
@@ -19,7 +19,7 @@ export function strip(cy, back) {
   if (!nz) nz = { big: noise(N, 3, 5, 4), mid: noise(N, 12, 9, 4), fine: noise(N, 72, 3, 3), peb: cells(N, 26, 32, 11, 1), peb2: cells(N, 12, 15, 23, 1) };
   const h = CP * SS, c = document.createElement('canvas'); c.width = N; c.height = h; const g = c.getContext('2d'), im = g.createImageData(N, h), D = im.data, H0 = new Float32Array(N * (h + 3)), S = new Float32Array(N * (h + 3));
   for (let y = 0; y < h + 3; y++) for (let x = 0; x < N; x++) { const gy = cy * h + y + (back ? 211 : 0), Y = ((gy % N) + N) % N, X = back ? (x + 170) % N : x, i = Y * N + X, w = (nz.big[i] - 0.5) * 84 + (nz.mid[i] - 0.5) * 22, lay = Math.sin((gy + w) * 0.052) * 0.5 + Math.sin((gy + w) * 0.127 + 2) * 0.3, crack = smooth(0.94, 1, Math.sin((gy + w * 1.15) * 0.043 + 1)); let v = 0.5 + lay * 0.1 + (nz.mid[i] - 0.5) * 0.45 + (nz.fine[i] - 0.5) * 0.34 - crack * 0.22, s = 0; const p = nz.peb, q = nz.peb2; if (p.id[i] > 0.86) { const k = smooth(0.16, 0.44, p.gap[i]); v += k * 0.3; s = k * 0.5; } if (q.id[i] > 0.92) { const k = smooth(0.12, 0.34, q.gap[i]); v += k * 0.34; s = Math.max(s, k * 0.7); } const o = y * N + x; H0[o] = v; S[o] = s; }
-  for (let y = 0; y < h; y++) { const row = (cy * h + y) / (T * SS) - SURF; for (let x = 0; x < N; x++) { const o = (y + 1) * N + x, r = (y + 1) * N + (x + 1) % N, l = (y + 1) * N + (x + N - 1) % N, i = (y * N + x) * 4, sh = ((H0[o] - H0[o - N]) + (H0[o] - H0[l]) * 0.8 + (H0[o + N] - H0[o]) * 0.5 + (H0[r] - H0[o]) * 0.3); const k = clamp01(0.42 + (H0[o] - 0.5) * 0.62 + sh * (back ? 1.5 : 1.9)), t = lut(row + (H0[o] - 0.5) * 6), a = ((k * 63) | 0) * 3, gr = S[o]; let R = t[a], G = t[a + 1], B = t[a + 2]; const gray = 40 + k * 150; R += (gray - R) * gr * 0.55; G += (gray - G) * gr * 0.55; B += (gray * 1.02 - B) * gr * 0.55; const m2 = back ? 0.3 : 1; D[i] = R * m2 + (back ? 5 : 0); D[i + 1] = G * m2 + (back ? 3 : 0); D[i + 2] = B * m2 + (back ? 11 : 0); D[i + 3] = 255; } }
+  for (let y = 0; y < h; y++) { const row = (cy * h + y) / (T * SS); const dd = dep(row); for (let x = 0; x < N; x++) { const o = (y + 1) * N + x, r = (y + 1) * N + (x + 1) % N, l = (y + 1) * N + (x + N - 1) % N, i = (y * N + x) * 4, sh = ((H0[o] - H0[o - N]) + (H0[o] - H0[l]) * 0.8 + (H0[o + N] - H0[o]) * 0.5 + (H0[r] - H0[o]) * 0.3); const k = clamp01(0.42 + (H0[o] - 0.5) * 0.62 + sh * (back ? 1.5 : 1.9)), t = lut(dd + (H0[o] - 0.5) * 6), a = ((k * 63) | 0) * 3, gr = S[o]; let R = t[a], G = t[a + 1], B = t[a + 2]; const gray = 40 + k * 150; R += (gray - R) * gr * 0.55; G += (gray - G) * gr * 0.55; B += (gray * 1.02 - B) * gr * 0.55; const m2 = back ? 0.3 : 1; D[i] = R * m2 + (back ? 5 : 0); D[i + 1] = G * m2 + (back ? 3 : 0); D[i + 2] = B * m2 + (back ? 11 : 0); D[i + 3] = 255; } }
   g.putImageData(im, 0, 0); c.px = D; strips.set(key, c); return c;
 }
 // 土の濃さの場: まわり ±R の四角に土がどれだけあるか（タイルの境目が丸くなり、模様でゆらせる）
@@ -55,6 +55,14 @@ export function drawTreasure(g, k) {
 function oil(g, sd) { blob(g, [-6.6, 1, -4, -3.4, 1, -4.6, 5.6, -2, 6.8, 2.6, 2, 5.4, -4.4, 5]); const q = g.createLinearGradient(0, -5, 0, 6); q.addColorStop(0, '#3a3044'); q.addColorStop(0.4, '#120c14'); q.addColorStop(1, '#040206'); g.fillStyle = q; g.fill(); stroke(g, '#000', 0.7); g.save(); g.clip(); for (const [c, y] of [['rgba(150,90,255,0.55)', -1.6], ['rgba(60,220,200,0.5)', -0.2], ['rgba(255,190,80,0.45)', 1.2]]) { g.beginPath(); g.moveTo(-5, y + 1); g.quadraticCurveTo(-1, y - 1.6, 4.6, y + 0.4); stroke(g, c, 1); } g.fillStyle = 'rgba(255,255,255,0.75)'; oval(g, -2.4, -2.4, 1.7, 0.6, -0.4); g.fill(); g.restore(); oval(g, -5.6 + sd, 6, 1.1, 1.4); g.fillStyle = '#0c0810'; g.fill(); }
 function fossil(g, k) { if (k < 0.5) { for (const [w, c, o] of [[1.5, 'rgba(50,28,16,0.6)', 0.4], [0.9, '#ecdcb4', 0]]) { g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i * 0.42, r = 0.6 + i * 0.16; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, o + Math.sin(a) * r); } stroke(g, c, w); } } else { g.save(); g.rotate(k * 3); for (const s of [-1, 1]) for (const q of [-1, 1]) { oval(g, s * 5, q * 1.2, 1.5); body(g, '#ecdcb4', q - 1, q + 2, { lw: 0.5 }); } rr(g, -5, -1.1, 10, 2.2, 0.8); body(g, '#ecdcb4', -1, 1.4, { lw: 0.5 }); g.fillStyle = '#ecdcb4'; g.fillRect(-5, -0.7, 10, 1.4); g.restore(); } }
 
+function drawHard(g, v) { // かたい層: 黒鉄の板石。爪あとの筋が光る
+  rr(g, -8.2, -8.2, 16.4, 16.4, 1.6); const q = g.createLinearGradient(-8, -8, 8, 8); q.addColorStop(0, '#7c88a8'); q.addColorStop(0.35, '#4a5270'); q.addColorStop(1, '#232840'); g.fillStyle = q; g.fill(); stroke(g, '#10121e', 1);
+  poly(g, [-7, -7, 7, -7, 5, -4.6, -4.6, -4.6, -4.6, 5, -7, 7]); g.fillStyle = 'rgba(190,206,240,0.35)'; g.fill(); for (let i = 0; i < 3; i++) { const x = -5 + h2(v, i, 4) * 8, y = -3 + i * 3.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3 + h2(i, v, 5) * 3, y - 1.6); stroke(g, i % 2 ? 'rgba(20,24,40,0.7)' : 'rgba(170,190,230,0.6)', 0.6); } for (const [x, y] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) ball(g, x, y, 1.1, '#98a4c4', { lw: 0.35 });
+}
+function drawSeal(g, k) { // 封: 石の板に札
+  rr(g, -8.2, -8.2, 16.4, 16.4, 0.8); body(g, '#8a7a94', -8, 8, { hi: 0.35, lo: 0.45, lw: 0.9 }); if (k) { glow(g, 0, 0, 11, '#ffb040', 0.5); rr(g, -3.4, -6.6, 6.8, 13.2, 0.4); body(g, '#fbf0d0', -7, 7, { lo: 0.16, lw: 0.6 }); g.font = 'bold 6px "Yu Mincho",serif'; g.textAlign = 'center'; g.fillStyle = '#c02a20'; g.fillText('封', 0, 0.4); g.fillText('鈴', 0, 6); } else { g.beginPath(); g.moveTo(-8, -3); g.quadraticCurveTo(0, 2, 8, -3); stroke(g, '#f0e2c0', 1.7); for (const x of [-4, 3]) { poly(g, [x, -1.4, x + 2, -1.4, x + 1, 1.4, x + 3, 1.4, x + 1, 5, x + 1.4, 2.4, x - 0.6, 2.4]); g.fillStyle = '#fffaf0'; g.fill(); } }
+}
+
 // ---------- かたまり ----------
 const solid = v => v !== AIR && v !== LAVA && v !== CORE;
 const spriteMemo = new Map();
@@ -66,14 +74,14 @@ function bake(s, cx, cy, out) {
   const wide = (x, y) => { x += 2 * TP; y += 2 * TP; const c = (x / TP) | 0, r = (y / TP) | 0, a = W2[x - c * TP], b = W2[y - r * TP], q = r * 8 + c; return (L[q - 9] * a[0] + L[q - 8] * a[1] + L[q - 7] * a[2]) * b[0] + (L[q - 1] * a[0] + L[q] * a[1] + L[q + 1] * a[2]) * b[1] + (L[q + 7] * a[0] + L[q + 8] * a[1] + L[q + 9] * a[2]) * b[2]; };
   for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
     const c = cx * CH + i, r = cy * CH + j; if (r < SURF) continue; let n = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) n += S[b * 3 + a] = r + b - 1 < SURF && r === SURF ? solid(G(c + a - 1, SURF)) : solid(G(c + a - 1, r + b - 1)) ? 1 : 0;
-    const S9 = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, q) => G(c + q % 3 - 1, r + (q / 3 | 0) - 1) === LAVA), lx = S9.some(Boolean) && G(c, r) !== AIR, lava = G(c, r) === LAVA, warm = lite(soilAt(r - SURF)[2], 0.2).match(/[\d.]+/g).map(Number);
+    const S9 = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, q) => G(c + q % 3 - 1, r + (q / 3 | 0) - 1) === LAVA), lx = S9.some(Boolean) && G(c, r) !== AIR, lava = G(c, r) === LAVA, warm = lite(soilAt(dep(r))[2], 0.2).match(/[\d.]+/g).map(Number);
     for (let y = 0; y < TP; y++) { const py = j * TP + y, a1 = W1[y], qy = j * TP + y, ny = ((cy * P + py) % N) * N; for (let x = 0; x < TP; x++) {
       const pxl = i * TP + x, X = (off + pxl) % N, si = (py * N + X) * 4, o = (py * P + pxl) * 4; if (n === 9) { D[o] = F[si]; D[o + 1] = F[si + 1]; D[o + 2] = F[si + 2]; D[o + 3] = 255; continue; }
       const b1 = W1[x], qx = i * TP + x, e1 = S[0] * b1[0] + S[1] * b1[1] + S[2] * b1[2], e2 = S[3] * b1[0] + S[4] * b1[1] + S[5] * b1[2], e3 = S[6] * b1[0] + S[7] * b1[1] + S[8] * b1[2];
       const f1 = e1 * a1[0] + e2 * a1[1] + e3 * a1[2] + (mid[ny + X] - 0.5) * 0.62 + (fin[ny + X] - 0.5) * 0.34, k = clamp01((f1 - 0.5) * 6 + 0.5);
       let R0 = 0, G0 = 0, B0 = 0, A = 255;
       if (k > 0) { const full = wide(qx, qy), edge = 1 - smooth(0.5, 1, full), gy = (wide(qx, qy + 10) - wide(qx, qy - 10)) * 2.2 + (wide(qx + 10, qy) - wide(qx - 10, qy)) * 1.1, li = clamp01(gy) * edge, da = clamp01(-gy) * edge, rim = li * (1 - smooth(0.5, 0.86, f1)); let u = F[si], v = F[si + 1], w = F[si + 2]; u += (warm[0] - u) * rim * 0.72 + u * li * 0.3; v += (warm[1] - v) * rim * 0.72 + v * li * 0.3; w += (warm[2] - w) * rim * 0.72 + w * li * 0.3; const d = 1 - da * 0.8 - edge * 0.12; R0 = u * d; G0 = v * d; B0 = w * d + da * 6; }
-      if (k < 1) { if (lava || (lx && (x < 24 ? S9[3] : S9[5]) && Math.min(x, 47 - x) < Math.min(y, 47 - y)) || (lx && (y < 24 ? S9[1] : S9[7]) && Math.min(x, 47 - x) >= Math.min(y, 47 - y))) { A = k * 255; } else { const sh = wide(qx - 7, qy - 17), ao = 1 - clamp01(sh * 1.5) * 0.74 - clamp01((f1 - 0.1) * 2) * 0.12; R0 = R0 * k + B[si] * ao * (1 - k); G0 = G0 * k + B[si + 1] * ao * (1 - k); B0 = B0 * k + B[si + 2] * ao * (1 - k); } }
+      if (k < 1) { if (lava || (lx && (x < TP / 2 ? S9[3] : S9[5]) && Math.min(x, TP - 1 - x) < Math.min(y, TP - 1 - y)) || (lx && (y < TP / 2 ? S9[1] : S9[7]) && Math.min(x, TP - 1 - x) >= Math.min(y, TP - 1 - y))) { A = k * 255; } else { const sh = wide(qx - 7, qy - 17), ao = 1 - clamp01(sh * 1.5) * 0.74 - clamp01((f1 - 0.1) * 2) * 0.12; R0 = R0 * k + B[si] * ao * (1 - k); G0 = G0 * k + B[si + 1] * ao * (1 - k); B0 = B0 * k + B[si + 2] * ao * (1 - k); } }
       D[o] = R0; D[o + 1] = G0; D[o + 2] = B0; D[o + 3] = A;
     } }
   }
@@ -82,10 +90,11 @@ function bake(s, cx, cy, out) {
   set(g); each((c, r, v, x, y) => { const oily = (a, b) => G(a, b) === DIRT && b >= SURF && a >= 0 && a < W && b < H && s.sub[b * W + a] === 7; if (oily(c, r)) for (const [a, b] of [[1, 0], [0, 1]]) if (oily(c + a, r + b)) { blob(g, a ? [x + 7, y + 3.4, x + 16, y + 3, x + 25, y + 3.4, x + 25, y + 13, x + 16, y + 13.6, x + 7, y + 13] : [x + 2.4, y + 7, x + 13.6, y + 7, x + 13, y + 16, x + 13.6, y + 25, x + 2.4, y + 25, x + 3, y + 16]); g.fillStyle = '#120c14'; g.fill(); } if (v !== ROCK || r < SURF) return; for (const [a, b] of [[1, 0], [0, 1]]) if (G(c + a, r + b) === ROCK && s.sub[r * W + c] !== 1) { blob(g, a ? [x + 11, y + 3, x + 21, y + 3, x + 22, y + 8, x + 21, y + 13, x + 11, y + 13, x + 10, y + 8] : [x + 3, y + 11, x + 13, y + 11, x + 14, y + 16, x + 13, y + 21, x + 3, y + 21, x + 2, y + 16]); g.fillStyle = 'rgba(22,16,30,0.86)'; g.fill(); for (let i = 0; i < 3; i++) ball(g, a ? x + 16 + (h2(c, r, i) - 0.5) * 3 : x + 4 + i * 4, a ? y + 4 + i * 4 : y + 16 + (h2(c, r, i) - 0.5) * 3, 1.4 + h2(r, c, i) * 0.9, i % 2 ? '#6e6a7e' : '#85828f', { lw: 0.5 }); } });
   // 埋まっているもの
   set(g); each((c, r, v, x, y) => {
-    if (r < SURF) return; const k = s.sub[r * W + c], vr = Math.floor(h2(c, r, 1) * 6), d = r - SURF, at = m => g.drawImage(m.c, x + 8 - 12, y + 8 - 12, 24, 24); if (c < 0 || c >= W || r >= H) { g.fillStyle = 'rgba(10,6,16,0.7)'; g.fillRect(x, y, T, T); return; }
+    if (r < SURF) return; const k = s.sub[r * W + c], vr = Math.floor(h2(c, r, 1) * 6), d = dep(r), at = m => g.drawImage(m.c, x + 8 - 12, y + 8 - 12, 24, 24); if (c < 0 || c >= W || r >= H) { g.fillStyle = 'rgba(10,6,16,0.7)'; g.fillRect(x, y, T, T); return; }
     if (v === ORE) at(sprite('o' + k + vr, q => drawOre(q, k, vr))); else if (v === ROCK) at(rockSprite(vr, d, k === 1)); else if (v === TREASURE) at(sprite('t' + k, q => drawTreasure(q, k)));
     else if (v === GAS) at(sprite('g' + vr, q => { glow(q, 0, 0, 12, '#b8f060', 0.62); for (let i = 0; i < 7; i++) { const a = i * 2.4 + vr, z = Math.sqrt(i / 7) * 6.4, rr2 = 1 + h2(i, vr, 9) * 1.5; oval(q, Math.cos(a) * z, Math.sin(a) * z, rr2); const p = q.createRadialGradient(Math.cos(a) * z - rr2 * 0.3, Math.sin(a) * z - rr2 * 0.4, 0, Math.cos(a) * z, Math.sin(a) * z, rr2); p.addColorStop(0, '#f4ffc8'); p.addColorStop(0.5, 'rgba(180,226,80,0.75)'); p.addColorStop(1, 'rgba(70,110,20,0.85)'); q.fillStyle = p; q.fill(); stroke(q, 'rgba(40,64,10,0.8)', 0.4); } }));
     else if (v === WALL) { g.fillStyle = 'rgba(14,10,24,0.72)'; g.fillRect(x, y, T, T); at(sprite('w' + vr, q => { q.globalAlpha = 0.95; drawRock(q, vr + 9, rgb('#1c1430'), false); q.globalAlpha = 0.5; drawRock(q, vr + 9, rgb('#000000'), false); })); }
+    else if (v === HARD) at(sprite('h' + vr, q => drawHard(q, vr))); else if (v === SEAL) at(sprite('s' + ((c + r) & 1), q => drawSeal(q, (c + r) & 1)));
     else if (v === DIRT && k === 7) at(sprite('oil' + vr, q => oil(q, vr))); else if (v === DIRT && d > 25 && h2(c * 7 + 3, r * 11 + 1) < 0.018) { const q = h2(c + 9, r + 4); at(sprite('f' + (q < 0.5 ? 0 : (q * 8 | 0)), z => fossil(z, q))); }
   });
   // 地面の草
@@ -95,12 +104,12 @@ export function createSoil() {
   const map = new Map(); let tick = 0;
   const sig = (s, cx, cy) => { let h = 17; for (let r = cy * CH - 1; r <= cy * CH + CH; r++) for (let c = cx * CH - 1; c <= cx * CH + CH; c++) h = (Math.imul(h, 31) + (r < 0 || r >= H || c < 0 || c >= W ? 99 : s.g[r * W + c] * 16 + s.sub[r * W + c])) | 0; return h; };
   function draw(g, s, ox, oy) {
-    tick++; const c0 = Math.max(0, Math.floor(ox / CP)), c1 = Math.min(Math.ceil(W / CH) - 1, Math.floor((ox + 480) / CP)), r0 = Math.max(Math.floor(SURF / CH), Math.floor(oy / CP)), r1 = Math.min(Math.ceil(H / CH) - 1, Math.floor((oy + 270) / CP));
-    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) { const key = cy * 64 + cx, h = sig(s, cx, cy); let m = map.get(key); if (!m) { m = { c: null, h: null }; if (map.size > 110) { let old = null; for (const [k, v] of map) if (!old || v.t < old[1].t) old = [k, v]; map.delete(old[0]); m.c = old[1].c; } else { m.c = document.createElement('canvas'); m.c.width = m.c.height = CP * SS; } map.set(key, m); } if (m.h !== h) { bake(s, cx, cy, m.c); m.h = h; } m.t = tick; g.drawImage(m.c, cx * CP - ox, cy * CP - oy, CP + 0.02, CP + 0.02); }
+    tick++; const c0 = Math.max(0, Math.floor(ox / CP)), c1 = Math.min(Math.ceil(W / CH) - 1, Math.floor((ox + VW) / CP)), r0 = Math.max(Math.floor(SURF / CH), Math.floor(oy / CP)), r1 = Math.min(Math.ceil(H / CH) - 1, Math.floor((oy + VH) / CP));
+    let n = 0; for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) { const key = cy * 64 + cx, h = sig(s, cx, cy); let m = map.get(key); if (!m) { m = { c: null, h: null }; if (map.size > 110) { let old = null; for (const [k, v] of map) if (!old || v.t < old[1].t) old = [k, v]; map.delete(old[0]); m.c = old[1].c; } else { m.c = document.createElement('canvas'); m.c.width = m.c.height = CP * SS; } map.set(key, m); } if (m.h !== h && (m.h === null || n < 2)) { bake(s, cx, cy, m.c); m.h = h; n++; } m.t = tick; g.drawImage(m.c, cx * CP - ox, cy * CP - oy, CP, CP); }
     // 次に入る段の帯を、少しずつ先に焼いておく
-    if (tick % 6 === 0) for (const cy of [r1 + 1, r0 - 1]) if (cy >= 1 && cy < H / CH) { if (!strips.has(cy * 2)) { strip(cy, false); break; } if (!strips.has(cy * 2 + 1)) { strip(cy, true); break; } }
+    if (tick % 6 === 0) for (const cy of [r1 + 1, r0 - 1]) if (cy >= 0 && cy < H / CH) { if (!strips.has(cy * 2)) { strip(cy, false); break; } if (!strips.has(cy * 2 + 1)) { strip(cy, true); break; } }
   }
-  return { draw, clear: () => map.clear() };
+  strips.clear(); return { draw, clear: () => map.clear() };
 }
 // マグマ: 冷えた皮の割れ目が光る面。少しずつ動く
 let lavaM = null;

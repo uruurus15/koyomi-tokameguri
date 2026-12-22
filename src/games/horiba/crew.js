@@ -1,7 +1,5 @@
-// crew.js — もぐら号・村のもぐらたち・地中の生き物・地下の店や温泉・眠り鐘・飾り
-import { ORES } from './data.js';
+// crew.js — 掘り場のもぐらたち・地中の生き物・休み処と湯・鐘・飾り
 import { css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, eye, stroke, flame } from '../../core/art.js';
-import { gem } from './soil.js';
 
 const line = (g, c, w, ...p) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
 const FUR = '#7a5644', PINK = '#ff9e94';
@@ -11,31 +9,6 @@ export function moleHead(g, r, hat = '#ffc62e', lamp = true) {
   ball(g, 0, 0, r, FUR, { hi: 0.32, lw: r * 0.16 }); oval(g, r * 0.62, r * 0.34, r * 0.62, r * 0.46); body(g, '#d8a888', 0, r * 0.8, { hi: 0.3, lw: r * 0.1 }); ball(g, r * 1.2, r * 0.16, r * 0.3, PINK, { hi: 0.7, lw: r * 0.1 }); eye(g, r * 0.38, -r * 0.12, r * 0.24); g.fillStyle = 'rgba(255,120,100,0.5)'; oval(g, r * 0.06, r * 0.38, r * 0.22, r * 0.14); g.fill();
   if (hat) { g.beginPath(); g.moveTo(-r * 1.08, -r * 0.24); g.bezierCurveTo(-r * 1.1, -r * 1.4, r * 0.9, -r * 1.5, r * 1, -r * 0.42); g.lineTo(r * 1.34, -r * 0.3); g.quadraticCurveTo(0, -r * 0.62, -r * 1.08, -r * 0.24); g.closePath(); body(g, hat, -r * 1.3, -r * 0.2, { hi: 0.5, lw: r * 0.15 }); if (lamp) { ball(g, r * 0.66, -r * 0.82, r * 0.28, '#fffbd0', { lw: r * 0.12 }); } }
 }
-export function drill(g, L, r, c, spin) { // 先が +x の円すい
-  g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(L * 0.62, -r * 0.62, L, 0); g.quadraticCurveTo(L * 0.62, r * 0.62, 0, r); g.closePath(); const q = g.createLinearGradient(0, -r, 0, r); q.addColorStop(0, lite(c, 0.35)); q.addColorStop(0.28, lite(c, 0.75)); q.addColorStop(0.55, css(c)); q.addColorStop(1, dark(c, 0.62)); g.fillStyle = q; g.fill(); g.save(); g.clip(); for (let i = -1; i < 5; i++) { const x = (i + spin) * L * 0.25; g.beginPath(); g.moveTo(x, -r * 1.1); g.quadraticCurveTo(x + L * 0.2, 0, x + L * 0.05, r * 1.1); g.lineTo(x - L * 0.05, r * 1.1); g.quadraticCurveTo(x + L * 0.1, 0, x - L * 0.08, -r * 1.1); g.closePath(); g.fillStyle = dark(c, 0.62); g.globalAlpha = 0.72; g.fill(); } g.restore(); g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(L * 0.62, -r * 0.62, L, 0); g.quadraticCurveTo(L * 0.62, r * 0.62, 0, r); g.closePath(); stroke(g, dark(c, 0.78), 0.75); rr(g, -1.6, -r * 1.08, 2.4, r * 2.16, 0.7); body(g, '#6c7080', -r, r, { hi: 0.5, lw: 0.6 });
-}
-const HULL = ['#ffb52e', '#ffb52e', '#ff9c28', '#f4801e', '#e8603a', '#c8406a'], DRILL = ['#aab0c4', '#c4cadc', '#ffcc40', '#ffb02c', '#6ee4ff', '#c4a0ff'];
-// もぐら号。中心が原点、キャタピラの底が y=+7
-export function drawRig(g, o) {
-  const { f = 0, lv = {}, down = false, face = 1, thrust = false, digging = false, moving = false, cargo = [], hurt = false } = o, spin = digging ? (f * 0.13) % 1 : (f * 0.012) % 1, hl = lv.hull || 0, c = hurt ? '#ffffff' : HULL[hl], dc = DRILL[lv.drill || 0], j = digging ? Math.sin(f * 1.9) * 0.35 : Math.sin(f * 0.22) * 0.12;
-  g.save(); g.scale(face, 1);
-  if (thrust) { const hot = (lv.engine || 0) >= 4, cs = hot ? ['#2c6cff', '#7ad0ff', '#ffffff'] : undefined, h = 9 + (lv.engine || 0) * 1.6 + Math.sin(f * 1.3) * 1.6; glow(g, -1, 10, 15, hot ? '#58a8ff' : '#ffa040', 0.7); for (const x of [-4.4, 2.6]) { g.save(); g.translate(x, 6.4); g.scale(1, -1); flame(g, 0, 0, 5.4, h, f, cs); g.restore(); } }
-  // 背中のタンクと排気管
-  const tl = lv.tank || 0, th = 6.4 + tl * 0.7; rr(g, -11, 2.6 - th, 4.4, th, 1.6); body(g, tl >= 3 ? '#e0523c' : '#8c94aa', 2.6 - th, 2.6, { hi: 0.5, lw: 0.7 }); for (const y of [0.3, 0.72]) { g.fillStyle = 'rgba(20,14,30,0.55)'; g.fillRect(-11, 2.6 - th * y - 0.4, 4.4, 0.8); } line(g, '#3a3444', 2.2, -5.6, -3, -5.6, -8.6 + j); line(g, '#a8acbc', 1.1, -5.6, -3, -5.6, -8.6 + j); rr(g, -7, -9.6 + j, 2.8, 1.6, 0.5); body(g, '#6c7080', -10, -8, { lw: 0.5 });
-  // キャタピラ
-  rr(g, -8.6, 1.6, 16.6, 5.8, 2.8); body(g, '#3c3848', 1.6, 7.4, { hi: 0.3, lo: 0.4, lw: 0.8 }); const tm = moving ? (f * 0.7) % 2.6 : 0; g.save(); rr(g, -8.6, 1.6, 16.6, 5.8, 2.8); g.clip(); for (let i = -1; i < 8; i++) { g.fillStyle = '#8a869c'; g.fillRect(-9 + i * 2.6 + tm, 6.4, 1.3, 1.2); g.fillRect(-9 + i * 2.6 - tm + 2.6, 1.4, 1.3, 1); } g.restore(); for (const x of [-5.6, -0.3, 5]) { ball(g, x, 4.5, 1.9, '#c0a878', { lw: 0.55 }); oval(g, x, 4.5, 0.6); g.fillStyle = '#4a3420'; g.fill(); }
-  g.translate(0, j);
-  // 荷台の鉱石
-  const n = Math.min(5, Math.ceil(cargo.length / 2)); for (let i = 0; i < n; i++) { const q = cargo[cargo.length - 1 - i], col = (q && ORES.find(z => z.name === q.name) || {}).color || '#ffe080'; gem(g, -7.4 + i * 1.7, -4.6 - (i % 2) * 1.4, 1.6, i, col, 1); }
-  // 車体
-  g.beginPath(); g.moveTo(-8, 2.4); g.lineTo(-8.4, -2.6); g.quadraticCurveTo(-8, -4.4, -6, -4.4); g.lineTo(4.4, -4.4); g.quadraticCurveTo(7.4, -3.6, 7.6, 2.4); g.closePath(); body(g, c, -4.4, 2.6, { hi: 0.5, lo: 0.34, lw: 0.9 }); g.save(); g.clip(); g.fillStyle = '#2c2230'; for (let i = 0; i < 9; i++) { poly(g, [-9 + i * 2.4, 2.8, -7.8 + i * 2.4, 2.8, -6.7 + i * 2.4, 0.9, -7.9 + i * 2.4, 0.9]); g.fill(); } g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(-7.4, -3.7, 11, 0.7); if (hl >= 2) { g.fillStyle = hl >= 4 ? '#6a7490' : '#a8aec0'; rr(g, -4, -2.6, 8.4, 2.8, 0.6); g.fill(); stroke(g, '#3a3a50', 0.4); } g.restore(); for (let i = 0; i < 4; i++) { oval(g, -6.6 + i * 4, -1.4, 0.5); g.fillStyle = i <= hl ? '#fff6d0' : '#8a5a1c'; g.fill(); }
-  for (let i = 0; i < Math.min(3, lv.rad || 0); i++) { rr(g, -10, -4 + i * 1.7, 2.6, 1, 0.3); body(g, '#5ac0ee', -4 + i * 1.7, -3 + i * 1.7, { hi: 0.5, lw: 0.4 }); }
-  // 運転席
-  g.save(); oval(g, 0.8, -6, 5, 5.2); const q = g.createLinearGradient(0, -11, 0, -2); q.addColorStop(0, '#c8f2ff'); q.addColorStop(1, '#5aa0c8'); g.fillStyle = q; g.fill(); g.clip(); g.translate(0.4, -5.2); moleHead(g, 3); g.restore(); g.beginPath(); g.ellipse(0.8, -6, 5, 5.2, 0, 0, 6.2832); stroke(g, '#2c2a44', 0.8); g.beginPath(); g.ellipse(0.8, -6, 4.2, 4.4, 0, 3.5, 4.5); stroke(g, 'rgba(255,255,255,0.9)', 0.8); rr(g, -4.6, -4.9, 10.8, 1.9, 0.7); body(g, c, -5, -3, { hi: 0.5, lw: 0.7 });
-  ball(g, 7, -4.4, 1.7, '#fffbd8', { hi: 0.9, lo: 0.1, lw: 0.6 });
-  if (down) { g.save(); g.translate(0, 5.6); g.rotate(1.5708); drill(g, 9.6, 5, dc, spin); g.restore(); } else { g.save(); g.translate(7.6, 0.2); drill(g, 9, 4.6, dc, spin); g.restore(); }
-  g.restore();
-}
 // 立っているもぐら（足もとが原点）
 export function drawFolk(g, x, y, d, hat, f, o = {}) {
   const w = o.walk ? Math.sin(f * 0.35) : 0, s = o.s || 1; g.save(); g.translate(x, y); g.scale(d * s, s); if (!o.noShadow) shadow(g, 0, 0, 5, 1.6, 0.45); for (const q of [-1, 1]) { oval(g, q * 1.6 + q * w * 1.2, -0.7, 1.7, 1); body(g, PINK, -1.7, 0.3, { lw: 0.45 }); }
@@ -43,11 +16,6 @@ export function drawFolk(g, x, y, d, hat, f, o = {}) {
   const up = o.wave ? Math.sin(f * 0.22) * 0.5 - 0.9 : 0.5 + w * 0.4; for (const [q, a] of [[-1, 0.5 - w * 0.4], [1, up]]) { const ex = q * 3 + Math.cos(a) * 2.8 * q, ey = -4 + Math.sin(a) * 2.8; line(g, dark(FUR, 0.65), 2.3, q * 2.8, -4, ex, ey); line(g, FUR, 1.4, q * 2.8, -4, ex, ey); ball(g, ex, ey, 1.2, PINK, { lw: 0.4 }); }
   g.translate(0.3, -8.4); moleHead(g, 3.5, hat, o.lamp !== false); g.restore();
 }
-export function drawBuddy(g, x, y, f, waving) { // 迷子の仲間
-  if (waving) glow(g, x, y - 4, 24, '#ffd880', 0.6); drawFolk(g, x, y + 3, 1, '#ffd23c', f, { wave: waving, cloth: '#5a8ad8' });
-  if (waving) { const b = Math.sin(f * 0.1) * 0.8; g.beginPath(); g.moveTo(x + 5, y - 11 + b); g.lineTo(x + 2.4, y - 14 + b); g.bezierCurveTo(x - 3, y - 25 + b, x + 15, y - 25 + b, x + 11, y - 14 + b); g.closePath(); body(g, '#ffffff', y - 24, y - 11, { lo: 0.1, lw: 0.7 }); g.font = 'bold 8px "BIZ UDPGothic",sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8402c'; g.fillText('!', x + 6.4, y - 14.6 + b); }
-}
-export function drawPup(g, x, y, f, d, dig, carry) { g.save(); g.translate(x, y); g.scale(d, 1); shadow(g, 0, 4, 6, 2, 0.4); blob(g, [-5.6, 3.6, -5.8, -0.6, -2, -3, 2.4, -2, 4, 3.6, 0, 4.4]); body(g, '#94694e', -3, 4, { lw: 0.65 }); const q = dig ? Math.sin(f * 0.9) * 1.6 : 0; for (const s of [-1, 1]) { ball(g, 4.4 + q * s, 2 + s * 1.2, 1.5, PINK, { lw: 0.45 }); } g.save(); g.translate(2, -2.4); moleHead(g, 3.1); g.restore(); if (carry) { gem(g, 0, -10 + Math.sin(f * 0.15) * 0.6, 2.6, 0.2, carry, 1.1); } g.restore(); }
 export function drawBat(g, x, y, f, angry) {
   const k = Math.sin(f * 0.4); g.save(); g.translate(x, y); glow(g, 0, 0, 13, angry ? '#ff5030' : '#a070e0', 0.4); for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.rotate(-k * 0.5); g.beginPath(); g.moveTo(1.4, -1); g.quadraticCurveTo(5, -6, 11, -4); g.quadraticCurveTo(10, -0.6, 10, 2); g.quadraticCurveTo(7.6, 0, 6.4, 3); g.quadraticCurveTo(4.6, 0.8, 1.4, 2.4); g.closePath(); body(g, '#6a4890', -6, 3, { hi: 0.4, lw: 0.65 }); line(g, 'rgba(230,200,255,0.4)', 0.5, 2, -0.6, 9.6, -3); line(g, 'rgba(230,200,255,0.4)', 0.5, 2, 0, 6.4, 2.2); g.restore(); }
   for (const s of [-1, 1]) { poly(g, [s * 0.8, -2.6, s * 3.2, -6, s * 3, -1.4]); body(g, '#7c58a4', -6, -1, { lw: 0.5 }); } ball(g, 0, 0, 3.6, '#8a64b4', { hi: 0.4, lw: 0.65 }); for (const s of [-1, 1]) { oval(g, s * 1.4, -0.6, 1.1); g.fillStyle = angry ? '#ff5030' : '#ffe070'; g.fill(); eye(g, s * 1.4, -0.6, 0.6); poly(g, [s * 1.1, 1.4, s * 0.3, 1.4, s * 0.7, 2.6]); g.fillStyle = '#fff'; g.fill(); } g.restore();

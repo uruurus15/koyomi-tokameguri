@@ -1,0 +1,47 @@
+// 掘り場の自動プレイ: ます目の最短路で 実（ときどき）→ 鈴 → 底 と進み、鐘の間では予告を見てよける
+import { T, W, H, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL } from '../../src/games/horiba/data.js';
+import { digTime, playerRow, target, maxOil } from '../../src/games/horiba/sim.js';
+import { B } from '../../src/core/input.js';
+export function makeBot(rand, M) {
+  let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
+  const s = M.s, p = s.p;
+  function route(goal) { // 目的地から逆向きに
+    const D = new Float64Array(W * H).fill(1e9), N = new Int32Array(W * H).fill(-1), q = [], st = goal.r * W + goal.c; D[st] = 0; const push = (i, d) => { q.push([d, i]); let k = q.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } }, pop = () => { const a = q[0], b = q.pop(); if (q.length) { q[0] = b; let k = 0; for (;;) { let m = k; const l = k * 2 + 1; if (l < q.length && q[l][0] < q[m][0]) m = l; if (l + 1 < q.length && q[l + 1][0] < q[m][0]) m = l + 1; if (m === k) break; [q[m], q[k]] = [q[k], q[m]]; k = m; } } return a; };
+    const enter = (i, r) => { const v = s.g[i]; if (v === AIR) return 0; if (v === ROCK || v === WALL || v === SEAL || v === CORE) return 1e9; if (v === HARD && !s.eff.hard) return 1e9; let t = digTime(s, r, v); if (v === GAS) t += 160; if (v === LAVA) t += 220; if (v === ORE) t -= Math.min(t - 2, 26); if (v === TREASURE) t = 3; if (v === DIRT && s.sub[i] === 7 && s.p.oil < maxOil(s) - 20) t = 4; return t; };
+    push(st, 0); const pc = Math.floor(s.p.x / T), pr = playerRow(s), me = pr * W + pc;
+    while (q.length) { const [d, i] = pop(); if (d > D[i]) continue; if (i === me) break; const c = i % W, r = (i / W) | 0, e = enter(i, r); if (e >= 1e9) continue;
+      // i へ入ってくる前のマス
+      for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const pc2 = c + dc, pr2 = r + dr; if (pc2 < 1 || pc2 >= W - 1 || pr2 < 0 || pr2 >= H) continue; const j = pr2 * W + pc2; let w; if (dr === 1) { if (s.g[i] !== AIR) continue; w = 11; } else if (dr === -1) w = 5 + e; else w = 7 + e + (e > 0 && s.g[(pr2 + 1) * W + pc2] === AIR ? 40 : 0); if (D[i] + w < D[j]) { D[j] = D[i] + w; N[j] = i; push(j, D[j]); } } }
+    return { N, me, ok: N[me] >= 0 || me === st, d: D[me] };
+  }
+  function goalNow() {
+    const pr = playerRow(s), left = (s.limit - s.f) / 60; if (p.oil < 45) { let bd = 13, bt = null; for (let r = pr - 3; r < pr + 9; r++) for (let c = 1; c < W - 1; c++) if (r > 0 && r < H && s.g[r * W + c] === DIRT && s.sub[r * W + c] === 7) { const d = Math.abs(c - p.x / T) + Math.abs(r - pr); if (d < bd) { bd = d; bt = { c, r }; } } if (bt) { if (oilT && oilT.c === bt.c && oilT.r === bt.r) return oilT; return oilT = bt; } } for (const f of s.fruits) if (!f.got && want[f.i] && left > 70 && f.r > pr - 6 && f.r < pr + 14 && !f.skip) return f;
+    const t = target(s); if (t && t.k === 'bell') return belt || (belt = { c: s.coreAt.c, r: s.hall.r1 - 2 }); return t || { c: s.coreAt.c, r: s.hall.r1 };
+  }
+  return () => {
+    let b = 0; const tap = k => { if (!(prevA & k)) b |= k; };
+    if (p.hp < p.maxHp * 0.42 && s.musubi) tap(B.E);
+    if (s.boss) { const q = s.boss, w = s.hall, bx = s.coreAt.c * T + 8, F = (w.r1 + 1) * T; const side = Math.sign(p.x - bx) || 1; if (p.heat >= 45) tap(B.B);
+      if (p.y < F - 30 && Math.abs(p.x - bx) < 30) { if (!wig) wig = 1, wd = rand() < 0.5 ? -1 : 1; b |= wd > 0 ? B.R : B.L; prevA = b; return { b, aim: null }; } wig = 0; let act = false; if (q.st === 'tell' || q.st === 'rush') { act = true; const seen = q.st === 'rush' || q.t < 34 + slow * 60;
+        if (seen && q.kind === 'low') { const x = q.st === 'rush' ? q.x : q.tx, d = (p.x - x) * q.dir[0]; if (q.st === 'rush' && d > -84 && d < 86) { if (p.y > F - 44) b |= B.J; } else if (q.st === 'rush' && Math.hypot(q.x - p.x, q.y - p.y) < 30) tap(B.A); else act = false; }
+        else if (seen && q.kind === 'high') act = false;
+        else if (seen && q.kind === 'up') { const x = q.st === 'rush' ? q.x : q.tx; if (Math.abs(p.x - x) < 30) b |= p.x > x || (p.x === x && side > 0) ? B.R : B.L; else act = false; } else act = false; }
+      if (!act) { const f = s.falls.find(z => z.free && Math.abs(z.c * T + 8 - p.x) < 15 && z.y < p.y); if (f) b |= p.x > f.c * T + 8 ? B.R : B.L; else b |= side > 0 ? B.L : B.R; }
+      prevA = b; return { b, aim: null }; }
+    // 近くのコウモリ・ミミズを払う
+    for (const m of [...s.mobs.filter(m => !m.dead), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }
+    if (p.drill) { prevA = b; return { b, aim: null }; }
+    if (p.heat >= 45) tap(B.B);
+    if (Math.hypot(p.x - lx, p.y - ly) < 1) stuck++; else { stuck = 0; lx = p.x; ly = p.y; }
+    if (stuck > 70) { stuck = 0; wig = 26; wd = rand() < 0.5 ? -1 : 1; plan = null; if (rand() < 0.5 && s.nBomb) tap(B.F); }
+    if (wig > 0) { wig--; b |= (wd > 0 ? B.R : B.L) | (wig % 2 ? B.J : 0); prevA = b; return { b, aim: null }; }
+    const pc = Math.floor(p.x / T), pr = playerRow(s), me = pr * W + pc; const g = goalNow();
+    if (!plan || --planT <= 0 || plan.g !== g || plan.N[me] < 0) { plan = route(g); plan.g = g; planT = 90; if (!plan.ok) { if (g.kind) g.skip = true; plan = null; if (s.nBomb) tap(B.F); b |= rand() < 0.5 ? B.L : B.R; prevA = b; return { b, aim: null }; } }
+    const n = plan.N[me]; if (n < 0) { prevA = b; return { b, aim: null }; }
+    const nc = n % W, nr = (n / W) | 0, cx = pc * T + 8, below = s.g[(pr + 1) * W + pc] === AIR;
+    if (nr > pr) { if (Math.abs(p.x - cx) > 2 && below) b |= p.x < cx ? B.R : B.L; else if (!below) b |= B.D; }
+    else if (nr < pr) { if (Math.abs(p.x - cx) > 2) b |= p.x < cx ? B.R : B.L; b |= B.J; }
+    else { b |= nc > pc ? B.R : B.L; if (!p.ground && (s.g[n] !== AIR || (p.y > pr * T + 8.5 && p.vy > -0.3))) b |= B.J; if (s.eff.dash && p.dashCd <= 0 && p.ground && s.g[n] === AIR && s.g[pr * W + nc + (nc - pc)] !== AIR) tap(B.S); }
+    prevA = b; return { b, aim: null };
+  };
+}
