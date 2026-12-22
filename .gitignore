@@ -1,2 +1,3 @@
-node_modules
-*.log
+shots/
+.claude/
+node_modules/

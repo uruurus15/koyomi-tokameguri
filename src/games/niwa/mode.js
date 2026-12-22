@@ -4,7 +4,7 @@ import { FUDA, STAGES, ENEMIES, TOWERS, TOWER_KEYS, upCost } from './data.js';
 import { createRenderer } from './render.js';
 import { fudaImg } from './icons.js';
 import { SFX } from './sfx.js';
-import { B, digits } from '../../core/input.js';
+import { B, digits, mouse, mouseActive } from '../../core/input.js';
 import { bank } from '../../core/audio.js';
 import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
@@ -28,7 +28,7 @@ export function create(ctx, cfg, host) {
   const calling = () => s.calm && s.wave < st.waves.length;
   const api = {
     s, place: 'niwa',
-    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), d = digits.length ? digits[digits.length - 1] : 0; digits.length = 0; step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
+    step(bits, aim) { if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = mouseActive() && bits & B.A ? R.slotAt(mouse.x, mouse.y) : 0, d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) bits &= ~B.A; step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.niwa(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; },

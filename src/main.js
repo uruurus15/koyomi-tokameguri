@@ -71,7 +71,7 @@ function closePlace() { V.focus = null; setMode('village'); screen(null); clearI
 // ---------- 一日のはじまり ----------
 function enter(p) {
   if (V) vx = V.x; audio.ui('bell'); wipeTo(async () => {
-    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : nextStage(sv, p); audio.use(place); resetHud();
+    screen(null); setMode('loading'); fade = 1; fadeDir = 0; const final = !p, place = p || 'kairou', st = final ? 0 : nextStage(sv, p); audio.use(place); wrap.dataset.place = place; resetHud();
     let mod; try { mod = await LOADERS[place](); } catch (e) { console.error(e); village(); toast('まだ支度ができていない'); fadeDir = -1; return; }
     cur = { place, stage: st, final, day: sv.day, got: [], name: final ? '奥の院' : PLACES[p].name, t0: 0 };
     const cfg = { stage: st, final, eff: effOf(sv), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, have: final ? [] : FRUIT_AT[p][st].map((k, i) => !!sv.fruits[fruitId(p, st, i)]), fruits: final ? [] : FRUIT_AT[p][st], goal: final ? '月下の妖狐をしずめる' : PLACES[p].stages[st].goal, alt: Math.random() < 0.5 };

@@ -10,7 +10,7 @@ import { newHero, drawHero } from '../../hero.js';
 import { drawFruit, drawFrog, drawGuideLamp } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.86, sin = Math.sin, cos = Math.cos;
+const RS = 4, snap = v => Math.round(v * RS) / RS, LS = 0.6, FONT = '"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif', HERO = 0.86, BAR = [7, 45, 27, 25.4], sin = Math.sin, cos = Math.cos;
 
 export function createRenderer(ctx, kinds = []) {
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
@@ -256,10 +256,11 @@ export function createRenderer(ctx, kinds = []) {
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.5; ctx.strokeRect(mx(ox), my(oy), CW / T * k, CH / T * k); const dot = (x, y, r, c) => { oval(ctx, mx(x), my(y), r); ctx.fillStyle = c; ctx.fill(); };
     for (const t of s.towers) dot(t.x, t.y, 1.1, '#b8f080'); dot(s.goalP.x, s.goalP.y, 2 + sin(frame * 0.1) * 0.3, goalShake && frame % 8 < 4 ? '#ff4030' : '#ffe060'); for (const e of s.enemies) if (e.id !== 'gold') dot(e.x, e.y, e.boss ? 2 : 0.9, '#ff5040'); else dot(e.x, e.y, 1.4, '#ffe860'); if (s.bush && frame % 60 < 40) dot(s.bush.x, s.bush.y, 1.2, '#ffa0c8'); dot(s.p.x, s.p.y, 1.8, '#ffffff'); dot(s.p.x, s.p.y, 1.2, '#ff8a30'); ctx.restore();
   }
+  const faces = {}, face = id => faces[id] || (faces[id] = (() => { const m = mk(32, 32, 4); m.g.translate(16, 16); m.g.scale(0.8, 0.8); drawTower(m.g, { id, x: 0, y: 0, lv: 1, ang: 0.6, anim: 0, cd: 0, kills: 0 }, 0); return m.c; })());
   function bar(s) { // 番人の札（左）
-    const x = 7, w = 27, h = 25.4; TOWER_KEYS.forEach((id, i) => { const y = 45 + i * (h + 2), on = s.sel === i, ok = s.dew >= TOWERS[id].cost; ctx.save(); if (!on) ctx.globalAlpha = 0.86; rr(ctx, x, y, w, h, 3); const q = ctx.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, on ? '#fff0c8' : 'rgba(44,24,32,0.9)'); q.addColorStop(1, on ? '#e8c080' : 'rgba(22,10,20,0.9)'); ctx.fillStyle = q; ctx.fill(); stroke(ctx, on ? '#ff8a40' : 'rgba(226,180,96,0.55)', on ? 1.5 : 0.6); if (!ok) ctx.globalAlpha *= 0.45; ctx.save(); ctx.translate(x + w / 2, y + 11.4); ctx.scale(0.8, 0.8); drawTower(ctx, { id, x: 0, y: 0, lv: 1, ang: 0.6, anim: 0, cd: 0, kills: 0 }, frame); ctx.restore(); ctx.globalAlpha = 1; lab(String(TOWERS[id].cost), x + w - 2, y + h - 1.6, 6.4, ok ? '#c8f4ff' : '#e0988a', 'right'); lab(String(i + 1), x + 2.6, y + 7.4, 5.6, on ? '#fff' : '#d8c8a8', 'left'); ctx.restore(); });
+    const [x, , w, h] = BAR; TOWER_KEYS.forEach((id, i) => { const y = 45 + i * (h + 2), on = s.sel === i, ok = s.dew >= TOWERS[id].cost; ctx.save(); if (!on) ctx.globalAlpha = 0.86; rr(ctx, x, y, w, h, 3); const q = ctx.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, on ? '#fff0c8' : 'rgba(44,24,32,0.9)'); q.addColorStop(1, on ? '#e8c080' : 'rgba(22,10,20,0.9)'); ctx.fillStyle = q; ctx.fill(); stroke(ctx, on ? '#ff8a40' : 'rgba(226,180,96,0.55)', on ? 1.5 : 0.6); if (!ok) ctx.globalAlpha *= 0.45; ctx.drawImage(face(id), x + w / 2 - 16, y + 11.4 - 16, 32, 32); ctx.globalAlpha = 1; lab(String(TOWERS[id].cost), x + w - 2, y + h - 1.6, 6.4, ok ? '#c8f4ff' : '#e0988a', 'right'); lab(String(i + 1), x + 2.6, y + 7.4, 5.6, on ? '#fff' : '#d8c8a8', 'left'); ctx.restore(); });
     if (selT > 0 || (s.calm && !s.wave)) { const d = TOWERS[TOWER_KEYS[s.sel]], y = 45 + s.sel * (h + 2); ctx.save(); ctx.globalAlpha = selT ? Math.min(1, selT / 20) : 0.95; ctx.font = `bold 6.6px ${FONT}`; const W = ctx.measureText(d.desc).width + 12; rr(ctx, x + w + 4, y + 1, W, 22, 3); ctx.fillStyle = 'rgba(28,14,24,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); lab(d.name, x + w + 10, y + 10, 7.4, '#ffd98a', 'left'); lab(d.desc, x + w + 10, y + 19, 6.6, '#fff4e0', 'left'); ctx.restore(); }
   }
   void maple; void lite; void dark; void flame; void reach; void ENEMIES; void wind;
-  return { draw, tick, onFx, toScreen: (x, y) => [(x - cam.x) * Z, (y - cam.y) * Z] };
+  return { draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - cam.x) * Z, (y - cam.y) * Z] };
 }

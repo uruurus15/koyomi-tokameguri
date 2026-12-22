@@ -637,6 +637,7 @@ function killEnemy(s, e) {
 // 見切り: ダッシュの最中に弾や予兆の攻撃をかわすと、MIKIRI_T フレームのあいだ斬りと大技の傷が MIKIRI_K 倍（ダッシュ1回につき1度）
 export const MIKIRI_T = 100, MIKIRI_K = 1.3;
 export function hurtPlayer(s, dmg, sx, sy, atk) {
+  dmg *= s.opt.hurtK || 1;
   const p = s.p;
   if (atk && p.dashT > 0 && !s.over && p.mikiriDash !== p.dashId) {
     p.mikiriDash = p.dashId; p.mikiri = MIKIRI_T; s.mikiris = (s.mikiris || 0) + 1; s.hitstop = Math.max(s.hitstop, 5);

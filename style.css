@@ -75,3 +75,5 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; padding: 0 0.
 #wrap.boss #hint { bottom: 6em; }
 #wrap.touch.play #hint { bottom: 13em; }
 #wrap.village #hint { bottom: 0.7em; }
+#wrap[data-place="shokudo"] #toast { top: 34%; }
+h2 small { white-space: nowrap; }

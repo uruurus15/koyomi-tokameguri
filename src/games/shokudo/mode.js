@@ -9,7 +9,7 @@ import { setShade } from '../../core/art.js';
 import { EFF } from '../../effects.js';
 bank('shokudo', SFX);
 
-export const GOAL = 320; // 三膳の評判の合計
+export const GOAL = 300; // 三膳の評判の合計
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
   if (b & (B.A | B.J)) k |= K.A; if (b & B.B) k |= K.B; if (b & B.F) k |= K.C; if (b & B.S) k |= K.S; return k;

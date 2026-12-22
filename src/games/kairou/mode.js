@@ -16,10 +16,10 @@ export const PLANS = [
   { plan: [c(0, 0), c(0, 1, 0), c(0, 2), c(0, 3, 1), c(0, 4), shop(0), boss(0, 2)], picks: 0, gold: 0, boss: { tengu: 0.86 } },
   { plan: [c(1, 0), c(1, 2, 0), boss(1), shop(2), c(2, 0), c(2, 2, 1), boss(2, 2)], picks: 3, gold: 60 },
 ];
-export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 5, gold: 160, boss: { yoko: 1.5 } };
+export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 5, gold: 160, boss: { yoko: 2 }, hurt: 1.2 };
 export function optOf(cfg) {
   const e = EFF.kairou(cfg.eff), P = cfg.final ? FINAL : PLANS[cfg.stage];
-  return Object.assign({}, e, { plan: P.plan, picks: P.picks, gold: P.gold, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, bossMul: P.boss || {} });
+  return Object.assign({}, e, { plan: P.plan, picks: P.picks, gold: P.gold, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, arts: cfg.eff.a, bossMul: P.boss || {}, hurtK: P.hurt || 1 });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
