@@ -1,7 +1,8 @@
 // fest.js — 蛍の宴: 最後の波を守りきったあとのごほうびの時間（DOM 非依存）。蛍の光が列になって飛ぶ。追いかけて集める。負けはない
+import { FEST_GOALS } from '../../festgoals.js';
 import { WW, WH, T, OX, OY, COLS, ROWS } from './data.js';
 import { bag } from '../../foods.js';
-export const FEST_T = 60 * 18, WAIT = 80, GOALS = [50, 100, 160], GIFT = ['mitsu', 'aona', 'mitsu'];
+export const FEST_T = 60 * 18, WAIT = 80, GOALS = FEST_GOALS.niwa, GIFT = ['mitsu', 'aona', 'mitsu'];
 const hyp = Math.hypot, h = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function startFest(s) { s.fest = { f: 0, n: 0, got: 0, wave: 0, L: [], best: 0, run: 0, runT: 0 }; s.shots = []; s.bolts = []; s.rolls = []; s.stinks = []; s.spawnQ = []; s.spot = null; s.rainT = 0; s.boss = null; s.p.stun = 0; s.p.dance = 0; }
 // 池や木の上に出た光は、いちばん近い歩ける所へ寄せる

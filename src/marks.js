@@ -2,6 +2,7 @@
 // val(M, tally) = いまの数。cap は「n 以下で越える」、need は「n 以上」。tally = { hurts, f }（main の host が数える）
 // 目安は tests/marks.mjs の実測から。守り・早さは二、三割の挑戦で届くところ、技は狙えば届くところに置く
 import { foeCount } from './album.js';
+import { festTotal, FEST_NEED } from './fests.js';
 import { allHearts } from './najimi.js';
 import { rushDone } from './rush.js';
 import { sightCount, SIGHT_N } from './sights.js';
@@ -66,6 +67,7 @@ export const WEARS = {
   akatsuki: { name: '朝焼けの衣', need: sv => rushDone(sv), how: '主めぐりを通しきる', c: { red: '#e8604a', redL: '#ffb07a', redD: '#b03a48', redDD: '#6c1e3c', lnRed: '#48122c', obi: '#5a4a9c', obiL: '#8f7fd0', obiD: '#362a68' } },
   hotaru: { name: '蛍の衣', need: sv => ((sv.endless || {}).niwa || 0) >= 19, how: '終わらない夜で「名人」', c: { red: '#2c5a5e', redL: '#5e9a90', redD: '#1c3e46', redDD: '#10252e', lnRed: '#081820', obi: '#b8d83c', obiL: '#e8ff8a', obiD: '#748c1c' } },
   azuki: { name: '小豆の衣', need: sv => ((sv.endless || {}).shokudo || 0) >= 32, how: '大繁盛の日で「看板娘」', c: { red: '#8a3048', redL: '#c0607a', redD: '#641e34', redDD: '#3e1020', lnRed: '#2a0814', obi: '#e8dcc0', obiL: '#fffaea', obiD: '#a8946c' } },
+  hanabi: { name: '花火の衣', need: sv => festTotal(sv) >= FEST_NEED, how: `ごほうびの時間の花まる ${FEST_NEED}`, c: { red: '#2c3a86', redL: '#5c74d8', redD: '#1c2660', redDD: '#10163c', lnRed: '#0a0e28', obi: '#e8488a', obiL: '#ff8ebc', obiD: '#982456' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
 export const WEAR_KEYS = Object.keys(WEARS);

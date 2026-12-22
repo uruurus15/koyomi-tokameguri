@@ -1,7 +1,8 @@
 // fest.js — おひねりの時間: 三膳に満足した里の人が、紙にくるんだお礼を厨房へ投げてくれる（DOM 非依存）。受けそこなっても失うものはない
+import { FEST_GOALS } from '../../festgoals.js';
 import { T, COLS, ROWS, K } from './data.js';
 import { walk, tile } from './sim.js';
-export const FEST_T = 60 * 15, IN_T = 70, STAY = 270, AIR = 58, GOALS = [30, 60, 90], NEAR = 14;
+export const FEST_T = 60 * 15, IN_T = 70, STAY = 270, AIR = 58, GOALS = FEST_GOALS.shokudo, NEAR = 14;
 const fx = (s, t, o = {}) => { o.t = t; s.fx.push(o); }, snd = (s, n, v = 1, r = 1) => s.fx.push({ t: 'snd', n, v, r });
 const h = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 // 立てる床のまんなか

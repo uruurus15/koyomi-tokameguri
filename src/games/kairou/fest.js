@@ -1,8 +1,9 @@
 // fest.js — 提灯まつり: 最後の主をしずめたあとのごほうびの時間（DOM 非依存）。提灯の群れが流れてくる。斬ると、となりへ火がうつって続けてはじける。
 // 鳥居は開いているので、いつ帰ってもよい。負けはない
+import { FEST_GOALS } from '../../festgoals.js';
 import { RX0, RX1, RY0, RY1 } from './core.js';
 import { bag } from '../../foods.js';
-export const FEST_T = 60 * 18, WAIT = 70, GAP = 58, GOALS = [55, 110, 170], GIFT = ['takenoko', 'sansai', 'takenoko'], SPREAD = 33, DEPTH = 2;
+export const FEST_T = 60 * 18, WAIT = 70, GAP = 58, GOALS = FEST_GOALS.kairou, GIFT = ['takenoko', 'sansai', 'takenoko'], SPREAD = 33, DEPTH = 2;
 const TAU = Math.PI * 2, h = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function startFest(s) { s.fest = { f: 0, n: 0, got: 0, wave: 0, L: [], run: 0, runT: 0, best: 0, left: FEST_T + WAIT, end: false }; }
 // 群れのかたち: 横の列・輪・山形・格子。端から流れて、部屋を横切っていく

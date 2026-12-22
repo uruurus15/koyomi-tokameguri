@@ -1,7 +1,8 @@
 // fest.js — 鐘の余韻: 大ミミズをしずめたあとのごほうびの時間（DOM 非依存）。鐘の間が光る石で埋まり、休まず狐掘りできる。負けはない
+import { FEST_GOALS } from '../../festgoals.js';
 import { T, W, AIR, ORE, DIRT, TREASURE, ORES } from './data.js';
 import { bag } from '../../foods.js';
-export const FEST_T = 60 * 16, WAIT = 70, ROW_T = 4, REFILL = 60 * 5, GOALS = [40, 85, 135], GIFT = ['daikon', 'yamaimo', 'daikon'];
+export const FEST_T = 60 * 16, WAIT = 70, ROW_T = 4, REFILL = 60 * 5, GOALS = FEST_GOALS.horiba, GIFT = ['daikon', 'yamaimo', 'daikon'];
 export function startFest(s) { s.fest = { f: 0, n: 0, got: 0, fill: null }; s.boss = null; s.weak = null; s.mobs = []; s.worms = []; s.falls = []; s.p.hurt = 0; s.p.drill = null; }
 const h = (a, b, c) => { let x = (a * 374761393 + b * 668265263 + c * 1442695041) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 // 石は四升ほどのかたまりで同じ種類。つながってはじけやすい

@@ -1,8 +1,9 @@
 // fest.js — 灯のぼり: 主をしずめたあとのごほうびの時間（DOM 非依存）。よみがえった灯の柱に乗って、坑道の底から空まで昇る。
 // 座標は画面のまま。灯が上から流れてくるのを、飛びながら集める。落ちることも傷つくこともない
+import { FEST_GOALS } from '../../festgoals.js';
 import { K, VW, VH } from './core.js';
 import { bag } from '../../foods.js';
-export const RISE_T = 60 * 17, IN_T = 50, SKY_AT = 60 * 12, GOALS = [50, 100, 155], GIFT = ['kinoko', 'iwana', 'kinoko'], X0 = 92, X1 = VW - 92;
+export const RISE_T = 60 * 17, IN_T = 50, SKY_AT = 60 * 12, GOALS = FEST_GOALS.koudou, GIFT = ['kinoko', 'iwana', 'kinoko'], X0 = 92, X1 = VW - 92;
 const h = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function startFest(s) { s.fest = { f: 0, n: 0, got: 0, wave: 0, L: [], run: 0, runT: 0, best: 0, x: VW / 2, y: VH - 74, vx: 0, vy: 0, face: s.p.face, atk: 0, atkN: 0, dash: 0, dashCd: 0, boost: 0, alt: 0, v: 0, done: false }; s.p.hurtT = 0; }
 // 灯の並び: くねる帯・二重らせん・矢じり・輪の列・闇だまり

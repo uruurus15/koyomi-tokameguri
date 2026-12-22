@@ -7,6 +7,8 @@ export const SEASONS = [
   { id: 'natsu', name: '夏', say: 'ずれた暦は、里を蛍の季節へ運びました。', grass: ['#58a43c', '#68b444', '#285e2c'], blade: ['#2c7a34', '#8cd850'], bush: ['#2c7a3c', '#58a848'], front: ['#0c2c1c', '#1c5428'], moss: [74, 108, 48], flower: ['#ffc830', '#ffd850', '#70a8ff', '#ffffff'] },
 ];
 export const seasonIx = loop => ((Math.max(1, loop || 1) - 1) % 4 + 4) % 4;
+// いまの季節。里を出て場所へ入るときに main が決め、庭と回廊の絵がこれを見る
+let now = 0; export const setSeason = ix => { now = ix; }, season = () => now;
 export const seasonOf = sv => SEASONS[seasonIx(sv.loop)];
 const MOMIJI = ['#d8432c', '#e8702c', '#f0a030', '#e8c040', '#c83028'], sin = Math.sin, TAU = Math.PI * 2;
 // 葉の色: 春の色 c を、その季節の色へ

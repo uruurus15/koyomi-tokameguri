@@ -8,6 +8,7 @@ import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
 import { festShadows, festItems, festFront, LAN } from './festview.js';
 import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
+import { season } from '../../season.js';
 import { nightSky, wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
@@ -147,7 +148,8 @@ export function createRenderer(ctx) {
     // 環境の粒
     if (frame % 8 === 0 && parts.length < 200 && s.room) {
       const x = RX0 + Math.random() * (RX1 - RX0), y = RY0 + Math.random() * (RY1 - RY0);
-      if (s.room.theme === 'bamboo') P({ x, y: RY0, vx: 0.3, vy: 0.4, life: 300, color: 'rgba(150,190,90,0.6)', size: 2, drag: 1, leaf: true });
+      const se = season(), out = s.room.theme === 'bamboo' || s.room.theme === 'grave'; if (out && se === 2) P({ x, y: RY0, vx: 0.18, vy: 0.4, life: 320, color: 'rgba(240,246,255,0.75)', size: 1, drag: 1 }); else if (out && se === 1) P({ x, y: RY0, vx: 0.3, vy: 0.4, life: 300, color: ['rgba(224,90,50,0.7)', 'rgba(240,150,60,0.7)', 'rgba(244,196,80,0.7)'][(frame >> 3) % 3], size: 2.2, drag: 1, leaf: true });
+      else if (s.room.theme === 'bamboo') P({ x, y: RY0, vx: 0.3, vy: 0.4, life: 300, color: 'rgba(150,190,90,0.6)', size: 2, drag: 1, leaf: true });
       else if (s.room.theme === 'grave') P({ x, y, vx: 0, vy: -0.1, life: 160, color: 'rgba(150,200,255,0.5)', size: 1, add: true, drag: 1 });
       else if (s.room.theme === 'moon') P({ x, y: RY0, vx: 0.15, vy: 0.35, life: 320, color: 'rgba(235,242,255,0.8)', size: 1, drag: 1 });
       else P({ x, y: RY1, vx: (Math.random() - 0.5) * 0.2, vy: -0.4, life: 220, color: 'rgba(255,170,90,0.7)', size: 1, add: true, drag: 1 });

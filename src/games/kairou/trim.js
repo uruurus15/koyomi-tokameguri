@@ -1,5 +1,6 @@
 // trim.js — 部屋の縁の茂みと小物。壁ぎわと四隅だけに置き、真ん中（弾と予告の見えるところ）はあける。一度だけ焼く。当たり判定はない
 import { RX0, RX1, RY0, RY1 } from './core.js';
+import { season } from '../../season.js';
 import { h2, css, mix, lite, dark, glow, puff, shadow, oval, blob, rr, body, stroke, poly } from '../../core/art.js';
 import { lily } from './scene.js';
 const TAU = Math.PI * 2, C = Math.cos, S = Math.sin;
@@ -40,5 +41,8 @@ const LAY = {
 const SEED = { bamboo: 11, grave: 37, shrine: 53, moon: 71 };
 export function trimLights(g, theme, v, f) { const L = LIGHTS[theme + v]; if (!L || !L.length) return; g.save(); g.globalCompositeOperation = 'lighter'; L.forEach(([x, y, k], i) => { const u = 0.78 + 0.14 * S(f * 0.11 + i * 1.7) + 0.08 * S(f * 0.27 + i * 3.1); if (k) { glow(g, x, y, 40, '#ff9a3c', 0.42 * u); rr(g, x - 3.8, y - 6, 7.6, 12, 1); g.fillStyle = `rgba(255,190,90,${0.4 * u})`; g.fill(); } else { glow(g, x, y + 2, 19, '#ff9a40', 0.4 * u, 14); oval(g, x + S(f * 0.13 + i) * 0.25, y - 0.2, 0.8, 1.9 * u); g.fillStyle = 'rgba(255,220,130,0.9)'; g.fill(); } }); g.restore(); }
 export function trim(g, theme, v) { cur = LIGHTS[theme + v] = []; const T = LAY[theme](g, SEED[theme] + (typeof v === 'number' ? v : String(v).length + 6) * 101); T.sort((a, b) => a[0] - b[0]); g.save(); for (const q of T) q[1](); g.restore();
+  // 外の部屋には季節がのる: 秋は落ち葉、冬は雪、夏は花。弾の見える真ん中はあけておく
+  const se = season(), out = theme === 'bamboo' || theme === 'grave'; if (se && out) { g.save(); if (se === 2) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(150,170,200,0.55)'; g.fillRect(RX0, RY0, RX1 - RX0, RY1 - RY0); g.globalCompositeOperation = 'source-over'; } g.fillStyle = ['', 'rgba(236,130,40,0.13)', 'rgba(206,224,255,0.2)', 'rgba(60,190,70,0.08)'][se]; g.fillRect(RX0, RY0, RX1 - RX0, RY1 - RY0); g.restore(); }
+  if (se && out) for (const [x, y, q, i] of spots(SEED[theme] + 5, se === 2 ? 60 : 84, 24)) { if (se === 1) for (let k = 0; k < 2; k++) maple(g, x + (h2(i, k, 15) - 0.5) * 20, y + (h2(i, k, 16) - 0.5) * 11, 1.8 + h2(i, k, 17) * 1.3, h2(i, k, 18) * TAU, theme === 'grave' ? ['#a84a34', '#b87038', '#8a3a3a'][(i + k) % 3] : ['#d8482c', '#e88430', '#f0b840'][(i + k) % 3]); else if (se === 2) { if (q < 0.7) drift(g, x, y, 5 + h2(i, 4, 15) * 9, i); } else if (q < 0.45) daisy(g, x, y, 1.2 + q, ['#ffd030', '#7aa8ff', '#ffffff'][i % 3]); }
   // 縁の茂みに落ちる色。奥まるほど沈む
   const c = { bamboo: '#1a3414', grave: '#141830', shrine: '#30100a', moon: '#1c2c60' }[theme]; for (const [x, y] of [[RX0, RY0], [RX1, RY0], [RX0, RY1], [RX1, RY1]]) puff(g, x, y, 30, c, 0.35, 1, 24); }

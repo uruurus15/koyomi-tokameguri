@@ -2,7 +2,8 @@
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
 import { drawFest } from './festview.js';
 import { SS, mk, css, glow, puff, shadow, oval, rr, poly, body, stroke, dark, lite, blob, flame, clamp01 } from '../../core/art.js';
-import { bakeGarden, TH, maple, flower } from './garden.js';
+import { bakeGarden, TH, themeOf, maple, flower } from './garden.js';
+import { season } from '../../season.js';
 import { drawBug } from './bugs.js';
 import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
@@ -127,13 +128,15 @@ export function createRenderer(ctx, kinds = []) {
     const V = () => [cam.x + Math.random() * CW, cam.y + Math.random() * CH];
     if (s.rainT > 0) for (let i = 0; i < 3; i++) P({ x: cam.x + Math.random() * (CW + 20), y: cam.y - 6, vx: -0.6, vy: 5.5, life: 46, color: 'rgba(200,220,255,0.55)', size: 1, rain: true });
     if (s.st.theme === 'night' && frame % 15 === 0) { const [x, y] = V(); P({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, life: 200, size: 1, firefly: true }); }
-    if (s.st.theme === 'day' && frame % 34 === 0) { const [x, y] = V(); P({ x, y, vx: 0.4, vy: 0.15, life: 160, color: ['#ffd0e0', '#ffffff', '#d8f0a0'][frame % 3], size: 1.6, leaf: true }); }
+    if (season() === 2 && frame % 9 === 0) { const [x, y] = V(); P({ x, y: y - 40, vx: 0.18, vy: 0.42, life: 190, color: 'rgba(255,255,255,0.9)', size: 0.8 + (frame % 5) * 0.2, g: 0 }); }
+    if (season() === 1 && frame % 26 === 0) { const [x, y] = V(); P({ x, y, vx: 0.35, vy: 0.3, life: 170, color: ['#e0502a', '#f08a30', '#f4bc48'][frame % 3], size: 1.9, leaf: true }); }
+    if (s.st.theme === 'day' && season() % 3 === 0 && frame % 34 === 0) { const [x, y] = V(); P({ x, y, vx: 0.4, vy: 0.15, life: 160, color: ['#ffd0e0', '#ffffff', '#d8f0a0'][frame % 3], size: 1.6, leaf: true }); }
   }
 
   // ---------- 絵 ----------
   const vis = (x, y, m = 26) => x > eye2.x - m && x < eye2.x + CW + m && y > eye2.y - m && y < eye2.y + CH + m;
   function draw(s, cine = 0) {
-    if (!bg) { th = TH[s.st.theme]; bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
+    if (!bg) { th = themeOf(s.st); bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
     const bs = s.boss, tx = bs ? Math.max(0, Math.min(WW - CW, bs.x - CW / 2)) : 0, ty = bs ? Math.max(0, Math.min(WH - CH, bs.y - CH / 2)) : 0; eye2.x = bs ? cam.x + (tx - cam.x) * cine : cam.x; eye2.y = bs ? cam.y + (ty - cam.y) * cine : cam.y; eye2.on = true; let ox = Math.round(eye2.x * RS) / RS, oy = Math.round(eye2.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(0, Math.min(WH - CH, oy));
     ctx.save(); ctx.scale(Z, Z); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, ox * RS, oy * RS, CW * RS, CH * RS, 0, 0, CW, CH); ctx.translate(-ox, -oy); ctx.lineCap = 'round';
     drawRiver(ctx, s.st, s.bridges || [], frame, !!th.dark, vis); drawGrass(s);
