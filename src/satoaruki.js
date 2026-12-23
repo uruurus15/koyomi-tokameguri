@@ -43,7 +43,7 @@ const B = {
   tengu: { box: [520, 470, 260, 250], body: tenguBody, base: TE.hover, pace: 1.2, beat: 0.13, stride: 0.07, want: w => tenguWant({ state: 'idle', t: 0, phase: 1, stunT: 0 }, w)[0], a: [[seq([0, TE.hover], [20, TE.wrap], [70, TE.wrap], [80, TE.open], [110, TE.open], [130, TE.hover]), 130]], hi: f => sway(TE.open, f, { y: [4, 0.12] }) },
   yoko: { z: 0.6, body: yokoBody, base: YO.stand, box: [860, 640, 470, 390], pace: 0.7, beat: 0, stride: 0.12, opt: () => ({ v: '', n: 9 }), want: (w, f) => yokoTrot(w.ph, w.v, f), a: [[seq([0, YO.stand], [26, YO.curl], [170, YO.curl], [196, YO.stand]), 196], [n => n > 26 && n < 110 ? sway(YO.howl, n, { kr: [0.03, 0.06] }) : mix(YO.stand, YO.howl, sm(n < 60 ? n / 26 : (136 - n) / 26)), 136]] },
 };
-export const ARUKI = Object.keys(B);
+export const ARUKI = Object.keys(B), BODIES = B;
 const SC = 0.62, W = 400, H = 350, OY = 215, ST = {}, WALK = 96; // 紙のこまかさは、里に出る大きさ（およそ八分の一の三倍）に合わせる
 // f コマめに、どこに居て何をしているか。歩く → 仕草 → もどる → 仕草
 const plan = (id, f) => { const A = B[id] ? B[id].a : [], g = A.reduce((s, q) => s + q[1] + 60, 90), L = WALK + g, t = ((f % (L * 2)) + L * 2) % (L * 2), back = t >= L, u = t - (back ? L : 0); return { A, u, back, x: (back ? -1 : 1) * (u < WALK ? sm(u / WALK) * 2 - 1 : 1) }; };
