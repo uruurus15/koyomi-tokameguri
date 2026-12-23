@@ -26,8 +26,9 @@ import { createTemoto } from './temoto.js';
 import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 import { season } from '../../season.js';
 import { falling } from './shiki.js';
+import { createKurai } from './kurai.js';
 export function createRenderer(g) {
-  const H = newHero(), fest = createFestView(g);
+  const H = newHero(), fest = createFestView(g), kurai = createKurai((...a) => label(...a));
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
@@ -93,7 +94,7 @@ export function createRenderer(g) {
     events(s); hands.track(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
-    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.ura) { chimes(g, f); drawRiver(g, s, add, s.over || s.fest ? null : facing(s)); } if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label);
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.ura) { chimes(g, f); drawRiver(g, s, add, s.over || s.fest ? null : facing(s)); } if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label); kurai.floor(g, s, add);
     // 設備の中身
     const ft0 = s.over ? null : facing(s);
     for (const t of s.tiles) {
@@ -124,7 +125,7 @@ export function createRenderer(g) {
     if (s.fest) fest.floor(s); yoiMid(g, s, add); chef(s); mealFront(g, s, add);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
-    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); if (s.fest) fest.front(s); g.restore();
+    drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); if (s.fest) fest.front(s); kurai.front(g, s); g.restore();
     if (s.p.pile && s.p.pile.length && !s.tsura) { const q = tsuraOf(s); if (q.n > 1) { const x = OX + 14 * T - 13, y = OY + 1.5 * T + Math.sin(f * 0.12) * 1.2; add(() => glow(g, x + 6, y, 30, '#ffc860', 0.4 + 0.15 * Math.sin(f * 0.12))); rr(g, x - 27, y - 7.4, 52, 14.8, 7.4); body(g, '#fff4d4', y - 7.4, y + 7.4, { hi: 0.3, lo: 0.14, lw: 1 }); g.beginPath(); g.moveTo(x + 24, y - 4); g.lineTo(x + 31, y); g.lineTo(x + 24, y + 4); g.closePath(); g.fillStyle = '#d8402c'; g.fill(); g.font = `bold 8px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#b03020'; g.fillText('連ね +' + q.pts, x - 1, y + 2.9); } }
     for (let i = floats.length - 1; i >= 0; i--) { const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; } p.age = (p.age || 0) + 1; const z = p.age < 6 ? 0.5 + p.age * 0.13 : p.age < 11 ? 1.28 - (p.age - 6) * 0.056 : 1, rise = Math.min(14, (70 - p.life) * 0.6); g.save(); g.globalAlpha = Math.min(1, p.life / 20); g.translate(p.x - 14, p.y - rise); g.scale(z, z); label(p.text, 0, 0, p.big ? 13 : 9, p.col); g.restore(); }
     // お祝い: 花びらと帯

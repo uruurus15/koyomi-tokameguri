@@ -1,5 +1,6 @@
 // mode.js — 里の食堂。昼の一日（朝・昼・宵の三膳）、夜の店、満願の膳を、同じ厨房でまわす
 import { CROWD, CROWD_T } from './bustle.js';
+import { rankNo, nextRank } from './kurai.js';
 import { newGame, step, left } from './sim.js';
 import { K, HEARTS, STAGES, NIGHT, FEAST_ST, BUSTLE, ING, RECIPES } from './data.js';
 import { createRenderer } from './render.js';
@@ -35,7 +36,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, ura: !!cfg.map && !one, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, ura: !!cfg.map && !one, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.best = bustle ? cfg.best || 0 : 0; s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
     host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
@@ -74,7 +75,7 @@ export function create(ctx, cfg, host) {
     }
     // はじめての厨房: 通算三皿まで、つぎの一手を矢じるしと言葉で出す。最初の一皿が出るまでは、客も日暮れも待ってくれる
     const novice = cfg.teach !== undefined && cfg.teach + served + s.served < TEACH_N; if (novice && cfg.teach + served + s.served === 0 && s.f < 60 * 90) { for (const o of s.orders) o.left = o.max; s.timeLeft++; }
-    step(s, toKeys(bits)); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
+    const r0 = bustle ? rankNo(s.served) : 0; step(s, toKeys(bits)); if (bustle && rankNo(s.served) > r0) host.snd('star'); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
@@ -84,7 +85,7 @@ export function create(ctx, cfg, host) {
     tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total(), grade: one ? 0 : Math.max(0, gradeOf(V, total())) }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, kao, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),
     hud: () => s.fest ? { hp: s.hp, max: HEARTS, hearts: true, side: [{ t: `あと ${festLeft(s)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])], goal: `おひねり ${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` } : ({ hp: s.hp, max: HEARTS, hearts: true, gauge: bustle ? [s.rush ? CROWD_T - (s.f % CROWD - CROWD + CROWD_T) : s.f % CROWD, s.rush ? CROWD_T : CROWD - CROWD_T, s.rush ? '#ff7a4a' : '#ffd070', s.rush ? '大入り' : '客足'] : [s.timeLeft, s.st.time * 60, s.last ? '#ff7a4a' : '#ffd070', `${feast ? '膳' : s.st.name[0]} ${mmss()}`],
-      goal: bustle ? `出した皿 ${s.served}` : feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : (q => q ? `評判 ${total()} / ${q[0]}${q[1] ? `　${GRADES[q[1]].name}` : ''}` : `評判 ${total()}　${GRADES[Math.max(0, gradeOf(V, total()))]?.name || '目あてに届いた'}`)(nextOf(V, total())), prog: bustle ? undefined : feast ? 1 - s.orders.length / FEAST.length : night ? undefined : (q => q ? total() / q[0] : 1)(nextOf(V, total())), progCol: ['#ffcf60', '#8ae878', '#ff9ad0', '#ffe070'][gradeOf(V, total()) + 1], happy: over === 'win' || s.streak >= 4 }),
+      goal: bustle ? `出した皿 ${s.served}${(q => q ? ` / ${q[0]}` : '')(nextRank(s.served))}` : feast ? `満願の膳 ${FEAST.length - s.orders.length} / ${FEAST.length}` : night ? `今夜の評判 ${total()}　${s.served}皿` : (q => q ? `評判 ${total()} / ${q[0]}${q[1] ? `　${GRADES[q[1]].name}` : ''}` : `評判 ${total()}　${GRADES[Math.max(0, gradeOf(V, total()))]?.name || '目あてに届いた'}`)(nextOf(V, total())), prog: bustle ? undefined : feast ? 1 - s.orders.length / FEAST.length : night ? undefined : (q => q ? total() / q[0] : 1)(nextOf(V, total())), progCol: ['#ffcf60', '#8ae878', '#ff9ad0', '#ffe070'][gradeOf(V, total()) + 1], happy: over === 'win' || s.streak >= 4 }),
     keys: () => s.fest ? (s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : []) : [{ k: 'A', t: '持つ・置く・出す' }, { k: 'B', t: furiOn() ? '鍋ふり' : '切る' }, { k: 'F', t: s.p.hold ? '投げる' : '火加減' }, ...(s.eff.dash ? [{ k: 'S', t: '疾駆', off: s.p.dashCd > 0 }] : [])],
     report: () => (bustle ? `${served}皿　評判 ${total()}` : one ? `${served}皿　評判 ${total()}` : `朝 ${scores[0]}・昼 ${scores[1]}・宵 ${scores[2]}　合計 ${total()}（目あて ${GOAL}）${(g => g > 0 ? `　<b>${GRADES[g].name}</b>` : '')(gradeOf(V, total()))}　${served}皿`),
     tips: () => '',
