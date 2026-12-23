@@ -50,14 +50,15 @@ export function toolFront(g, p, x, y, f, close) {
 }
 
 // 段を越えた所から、里の景色が直っていく。n = 越えた段の数（灯がともれば満ちる）
+export const LAMPS = [-47, 47, -86]; // 参道の灯（狐火回廊の入口からの横位置）
 export function mended(g, p, x, y, n, f, night, petals, winter) {
   if (n <= 0) return;
   if (p === 'niwa') { // 門の前の花だんと、蝶
     for (const s of [-1, 1]) for (let i = 0; i < 4 + n * 2; i++) { const q = x + s * (30 + i * 5.2), h = 6 + h2(i, s + 2, 71) * 5, w = S(f * 0.03 + i) * 0.7, P = petals || ['#ff8aa8', '#ffd45a', '#ffffff', '#b49aff'], c = P[(i + (s > 0 ? 1 : 0)) % P.length]; g.beginPath(); g.moveTo(q, y + 3); g.quadraticCurveTo(q, y - h * 0.5, q + w, y - h); stroke(g, '#4a8a3c', 0.9); for (let j = 0; j < 5; j++) { const a = j * 1.257; oval(g, q + w + Math.cos(a) * 1.7, y - h + S(a) * 1.7, 1.4); g.fillStyle = c; g.fill(); } oval(g, q + w, y - h, 1); g.fillStyle = '#ffb030'; g.fill(); }
     if (night < 0.6 && !winter) for (let i = 0; i < n + 1; i++) { const q = x - 40 + i * 44 + S(f * 0.013 + i * 2) * 22, u = y - 22 + S(f * 0.031 + i * 3) * 9, w = Math.abs(S(f * 0.24 + i)); for (const s of [-1, 1]) { oval(g, q + s * 1.9 * w, u, 2 * w + 0.3, 2.3); g.fillStyle = i % 2 ? '#fff2a8' : '#ffc0e0'; g.fill(); stroke(g, 'rgba(90,50,70,0.7)', 0.4); } }
   }
-  if (p === 'kairou') for (let i = 0; i < Math.min(6, 2 + n * 2); i++) { // 参道の灯（道しるべの灯と番頭をよけて並べる）
-    const q = x + [-47, 47, -86, 122, -104, 140][i], h = 19, s = i % 2; rr(g, q - 0.9, y - h, 1.8, h + 3, 0.4); body(g, '#7a3a28', y - h, y + 3, { lw: 0.6 }); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, q, y - h - 4, 15, '#ff9a48', 0.35 + 0.35 * night + S(f * 0.07 + i * 2 + s) * 0.05); g.restore(); rr(g, q - 4, y - h - 8.6, 8, 9.6, 1.6); body(g, '#ffe6b0', y - h - 8.6, y - h + 1, { lo: 0.16, lw: 0.8 }); rr(g, q - 4.8, y - h - 10, 9.6, 2.2, 0.6); body(g, '#b8382a', y - h - 10, y - h - 7.8, { lw: 0.6 }); flame(g, q, y - h - 1, 1.8, 4.6, f + i * 9); }
+  if (p === 'kairou') for (let i = 0; i < Math.min(LAMPS.length, 1 + n); i++) { // 参道の灯（道しるべの灯と番頭をよけて並べる）
+    const q = x + LAMPS[i], h = 19, s = i % 2; rr(g, q - 0.9, y - h, 1.8, h + 3, 0.4); body(g, '#7a3a28', y - h, y + 3, { lw: 0.6 }); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, q, y - h - 4, 15, '#ff9a48', 0.35 + 0.35 * night + S(f * 0.07 + i * 2 + s) * 0.05); g.restore(); rr(g, q - 4, y - h - 8.6, 8, 9.6, 1.6); body(g, '#ffe6b0', y - h - 8.6, y - h + 1, { lo: 0.16, lw: 0.8 }); rr(g, q - 4.8, y - h - 10, 9.6, 2.2, 0.6); body(g, '#b8382a', y - h - 10, y - h - 7.8, { lw: 0.6 }); flame(g, q, y - h - 1, 1.8, 4.6, f + i * 9); }
   if (p === 'horiba') { // 掘り出した石の箱
     const y0 = y; for (let j = 0; j < Math.min(2, n); j++) { const q = x + 36 + j, w = 19, y = y0 - j * 10.4; if (!j) shadow(g, q, y + 3, 12, 2.6, 0.4); for (let i = 0; i < 6; i++) { const c = ['#7ae0ff', '#ffd860', '#ff9ac0', '#a0f0a0', '#c8a8ff', '#7ae0ff'][(i + j * 2) % 6], a = q - 7 + i * 2.8, b = y - 9 - (i % 3 === 1 ? 3 : 0.4); poly(g, [a - 2.6, b + 2, a - 1.4, b - 2.4, a + 1.4, b - 2.4, a + 2.6, b + 2, a, b + 4]); body(g, c, b - 2.4, b + 4, { hi: 0.6, lw: 0.6 }); } rr(g, q - w / 2, y - 7.6, w, 10.4, 0.8); body(g, '#a8703e', y - 8, y + 3, { hi: 0.34, lw: 0.9 }); for (const u of [-4.2, -0.6]) { g.fillStyle = 'rgba(60,30,16,0.45)'; g.fillRect(q - w / 2 + 1, y + u, w - 2, 0.7); } const t = (f * 0.012 + j * 0.5) % 1; if (t < 0.3) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, q - 6 + ((f * 0.012 + j * 0.5) | 0) * 7 % 13, y - 11, 6 * S(t / 0.3 * Math.PI), '#ffffff', 0.9); g.restore(); } }
   }

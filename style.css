@@ -78,7 +78,7 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; padding: 0 0.
 .btns [data-b=A] { right: 4.4em; bottom: 0; } .btns [data-b=J] { right: 0; bottom: 1.6em; } .btns [data-b=S] { right: 0.6em; bottom: 6em; } .btns [data-b=B] { right: 8.4em; bottom: 0.8em; } .btns [data-b=F] { right: 4.6em; bottom: 4.4em; } .btns [data-b=E] { right: 8.8em; bottom: 5em; } .btns [data-b=Q] { right: 4.8em; bottom: 8.6em; }
 
 #wrap.touch.play #hint { bottom: 13em; }
-#wrap.village #hint { bottom: 0.7em; }
+#wrap.village #hint, #wrap.touch.play.village #hint { bottom: 0.7em; }
 #wrap[data-place="shokudo"] #toast { top: 34%; }
 h2 small { white-space: nowrap; }
 

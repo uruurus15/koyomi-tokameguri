@@ -3,9 +3,10 @@ globalThis.window ??= { addEventListener() {}, devicePixelRatio: 1 }; globalThis
 const { CHIBI } = await import('../src/chibi.js');
 const { STALLS } = await import('../src/matsuri.js');
 const { FOLKX, LAMPX, SPOT } = await import('../src/village.js');
-const { TOOLX } = await import('../src/shigoto.js');
+const { TOOLX, LAMPS } = await import('../src/shigoto.js');
 const fixed = []; for (const p in FOLKX) { fixed.push([`守人 ${p}`, FOLKX[p], 13, 1]); if (TOOLX[p]) fixed.push([`道具 ${p}`, FOLKX[p] + TOOLX[p], 12, 1]); }
 for (const p in STALLS) fixed.push([`屋台 ${STALLS[p].name}`, STALLS[p].at, 27, 0.35]); for (const p in LAMPX) fixed.push([`道の灯 ${p}`, LAMPX[p], 7, 0]);
+for (const q of LAMPS) for (const [t, x, r] of [...fixed]) if (t.startsWith('屋台') && Math.abs(SPOT.kairou + q - x) < r + 3) { console.log(`参道の灯 ${SPOT.kairou + q} が ${t} ${x} のうしろ`); process.exitCode = 1; }
 const ids = Object.keys(CHIBI).sort((a, b) => CHIBI[a].at - CHIBI[b].at), all = process.argv[2] === 'all'; let bad = 0;
 const lap = (a, ra, b, rb) => Math.max(0, Math.min(a + ra, b + rb) - Math.max(a - ra, b - rb)); // 横に重なる幅
 for (const id of ids) { const q = CHIBI[id], w = 11; for (const [t, x, r, weight] of fixed) { const n = lap(q.at, w + q.r * 0.6, x, r), k = n / (2 * w); if (weight && !(q.fly > 24 && t.startsWith('道具')) && k * weight > 0.3) { bad++; console.log(`${q.name} ${q.at}±${q.r} × ${t} ${x}: ${n.toFixed(0)}`); } else if (all && n > 0) console.log(`  (${q.name} × ${t}: ${n.toFixed(0)})`); } }
