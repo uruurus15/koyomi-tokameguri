@@ -3,7 +3,7 @@ import { crowdOn, paceAt, waitAt } from './bustle.js';
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
 import { speciesOf } from '../../kao.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
-import { mixOf, showOn, showStep, DAIKU_HEAT, TAIKO_K } from './shows.js';
+import { mixOf, showOn, showStep, DAIKU_HEAT, taikoK } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
 import { setKawa, kawaPut, kawaStep } from './kawa.js';
 import { setMeal, mealStep, juuPut, hotPtsOf } from './meals.js';
@@ -446,7 +446,7 @@ function serve(s, t, it = null) { // it: 川を流れてきた皿
   const p = s.p, h = it || p.hold, cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : 0, showPts = showOn(s, 'matsuri') ? Math.round(rc.value * TAIKO_K) : 0;
+  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : 0, showPts = Math.round(rc.value * taikoK(s));
   if (tsuu) { if (tsuuHit) s.tsuuOk = (s.tsuuOk || 0) + 1; else s.tsuuNg = (s.tsuuNg || 0) + 1; }
   const tip = tsuu && !tsuuHit ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);

@@ -24,7 +24,7 @@ export function toKeys(b) {
   if (b & (B.A | B.J)) k |= K.A; if (b & B.B) k |= K.B; if (b & B.F) k |= K.C; if (b & B.S) k |= K.S; return k;
 }
 // cfg: night 夜の店 / feast 満願の膳 / menu 品書き / stock 蔵の食材 / shop(eff) 店の格の効き目
-const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: '祭りの太鼓が来た！ 鳴っているあいだ、点が1.5倍', tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
+const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: ['はじめの太鼓が来た！ 鳴っているあいだ、点が1.3倍。あと二度来る', '中の太鼓！ 鳴っているあいだ、点が1.5倍', 'しめの太鼓！ 点が2倍。作りためた皿を出しきろう'], tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
 // 手の皿に合う注文がなくなって、しばらくたったか
 let lostT = 0; const lostDish = s => { const h = s.p.hold, lost = h && h.plate && h.parts.length && s.orders.length && !(s.juu && !s.juu.done && !s.juu.off) && !s.orders.some(o => { const L = RECIPES[o.id].parts.slice(); return h.parts.every(q => { const k = L.indexOf(q); if (k < 0) return false; L.splice(k, 1); return true; }); }); if (!lost) { lostT = 0; return false; } if (!lostT || s.f < lostT) lostT = s.f; return s.f - lostT > 100; };
 export function create(ctx, cfg, host) {
@@ -49,7 +49,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'pop' && !furiSaid && !s.teach) { const t = s.tiles.find(t => t.c === e.c && t.r === e.r); if (furiOk(t)) { furiSaid = true; if (tip('鍋ふり')) host.toast(`火が通ったら、こんろの前で ${keyName('B')}。落ちる拍子に合わせて三度「鍋ふり」`); } }
     if (e.t === 'rush' && e.on) host.toast('混んできた！ いまは点が1.5倍');
     if (e.t === 'outage' && e.on) host.toast(e.bolt ? 'ぴかっ、ごろごろ……雷で明かりが落ちた。狐火だけがたより' : 'ふっと明かりが消えた。狐火だけがたより');
-    if (e.t === 'show' && SAY[e.ev]) host.toast(e.ev === 'yama' ? (e.k ? `山の衆の差し入れ！ ${ING[e.k].name}を${'〇一二三'[e.n]}つもらった` : `山の衆の差し入れ話で、店が沸いた。評判 +${e.pts}`) : SAY[e.ev]);
+    if (e.t === 'show' && SAY[e.ev]) host.toast(e.ev === 'yama' ? (e.k ? `山の衆の差し入れ！ ${ING[e.k].name}を${'〇一二三'[e.n]}つもらった` : `山の衆の差し入れ話で、店が沸いた。評判 +${e.pts}`) : e.ev === 'matsuri' ? SAY.matsuri[e.w] : SAY[e.ev]); if (e.t === 'showSoon') host.toast(e.w > 1 ? '太鼓の音が近づいてくる。しめは点が2倍、皿を用意しておこう' : '太鼓の音が近づいてくる。皿を用意しておこう');
     if (e.t === 'asa' && e.n) host.toast('朝市のおばあさんが、切った野菜を下の台へ届けてくれた'); if (e.t === 'juu') host.toast('出前のお重！ 下の台の箱へ、ちがう料理をあと二皿つめよう'); if (e.t === 'juuDone') host.toast('お重がそろった！ 出前の兄さんが、喜んで持っていった'); if (e.t === 'juuOff') host.toast('お重は、また今度');
     if (e.t === 'last') host.toast('まもなく閉める。出せるだけ出そう');
     if (e.t === 'catIn') host.toast('のら猫が入ってきた！ 近づいて追い払おう');

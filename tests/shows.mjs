@@ -10,7 +10,7 @@ function play(ev, on, seed) {
   const r = rng(seed * 7919 + 3), e = EFF.shokudo({ a: {}, inochi: 1, chikara: 1, ashi: 1, ki: 1 }), Q = NIGHTS[ev], menu = ['tamago', 'yakikinoko', 'shioyaki', 'miso'], stock = { kinoko: 5, iwana: 5 }; e.wait *= LEVEL.night.wait * (Q.wait || 1); e.gap = LEVEL.night.gap * (Q.gap || 1);
   const s = newGame(NIGHT, seed, e, { menu, stock, like: likes(ev, { dishes: {} }), ev: on ? ev : null, gifts: ['kinoko', 'iwana'] }), bot = native(); let idle = 0, f = 0, shows = 0, ends = 0;
   while (!s.over && f++ < 36000) { if (idle > 0) idle--; else if (r() < 0.008) idle = 20 + Math.floor(r() * 50); step(s, idle ? 0 : bot(s)); for (const q of s.fx) { if (q.t === 'show') shows++; if (q.t === 'showEnd') ends++; } }
-  if (f >= 36000) bad('終わらない ' + ev); if (shows > 1) bad('二度起きた ' + ev); if (on && !s.show && s.f > 6500) bad('起きない ' + ev);
+  if (f >= 36000) bad('終わらない ' + ev); if (shows > (ev === 'matsuri' ? 3 : 1)) bad('二度起きた ' + ev); if (on && !s.show && s.f > 6500) bad('起きない ' + ev);
   const sum = left(s, 'kinoko') + left(s, 'iwana') + (s.used.kinoko || 0) + (s.used.iwana || 0), want = 10 + (on && ev === 'yama' && s.show ? 2 : 0); if (sum !== want) bad(`食材の数 ${ev} ${sum}≠${want}`);
   s.shown = shows; return s;
 }

@@ -136,7 +136,7 @@ export function yoiMid(g, s, add) {
   shadow(g, x, y + 0.6, 11, 3, 0.5); guestSprite(g, x, y + 1 - (1 - inn) * 10, 0.17, 3, 'okawari', 2, f, 'wait'); const w = S(f * 0.3) * 0.5; g.translate(x + 9, y - 9); g.rotate(0.4 + w); L(g, '#a87848', 1.3, 0, 4, 0, -2); g.beginPath(); g.moveTo(0, -1); g.arc(0, -3, 7, -2.6, -0.54); g.closePath(); body(g, '#e8503c', -10, -1, { hi: 0.5, lw: 0.6 }); g.restore();
   add(() => { for (const c of [4, 5, 7, 8, 9, 10]) glow(g, OX + c * T + 12, OY + 3 * T + 8, 17, '#ffa040', (0.26 + 0.1 * S(f * 0.2 + c)) * inn); });
 }
-const NAME = { ame: '雷の暗がり', kodomo: 'のら猫さわぎ', daiku: '棟梁の火加減', tsukimi: '月に見とれて', matsuri: '祭り太鼓 1.5倍' };
+const NAME = { ame: '雷の暗がり', kodomo: 'のら猫さわぎ', daiku: '棟梁の火加減', tsukimi: '月に見とれて', matsuri: ['はじめの太鼓 1.3倍', '中の太鼓 1.5倍', 'しめの太鼓 2倍'] };
 const gift = [];
 export function yoiEvent(s, e) { if (e.t === 'show' && e.ev === 'yama') { gift.length = 0; const q = e.k && s.tiles.find(t => t.kind === 'crate' && t.ing === e.k); for (let i = 0; i < (e.n || 3); i++) gift.push({ t: -i * 12, x: q ? OX + q.c * T + 12 : 240, y: q ? OY + q.r * T + 8 : 60, k: e.k }); } }
 export function yoiFront(g, s, add, item) {
@@ -147,6 +147,6 @@ export function yoiFront(g, s, add, item) {
   if (ev === 'ame') { const el = n - t, fl = el < 5 ? 0.5 : el < 26 ? 0.34 * (1 - (el - 5) / 21) : 0; if (fl) { g.fillStyle = `rgba(214,228,255,${fl})`; g.fillRect(0, 0, VW, VH); } }
   if (ev === 'tsukimi') add(() => { for (const [x, r] of [[160, 100], [326, 100]]) glow(g, x, 170, r, '#90b0ff', 0.32 * a, 60); for (let i = 0; i < 16; i++) { const k = (f * 0.004 + h2(i, 91)) % 1; glow(g, 70 + h2(i, 92) * 340, 60 + k * 170, 3, '#fff4c8', S(k * 3.14) * 0.8 * a); } });
   if (ev === 'matsuri') add(() => { const b = (t % 36) / 36; for (const x of [70, 150, 240, 330, 410]) glow(g, x, 36, 46, '#ff8848', (0.16 + 0.24 * b) * a, 30); });
-  if (NAME[ev] && !(ev === 'kodomo' && !s.cat)) { const w = 92, x = VW / 2 - w / 2, y = 219; g.save(); g.globalAlpha = a * 0.95; shadow(g, VW / 2, y + 13, w * 0.5, 3, 0.4); rr(g, x, y, w, 13, 6.5); body(g, '#3c1830', y, y + 13, { hi: 0.2, lw: 0.8 }); stroke(g, '#e8b858', 0.8); g.save(); rr(g, x + 1.4, y + 1.4, (w - 2.8) * t / n, 10.2, 5.1); g.clip(); g.fillStyle = 'rgba(255,170,70,0.4)'; g.fillRect(x, y, w, 13); g.restore(); kanji(g, NAME[ev], VW / 2, y + 9.4, 8, '#fff0cc', FONT); g.restore(); }
+  if (NAME[ev] && !(ev === 'kodomo' && !s.cat)) { const w = 92, x = VW / 2 - w / 2, y = 219; g.save(); g.globalAlpha = a * 0.95; shadow(g, VW / 2, y + 13, w * 0.5, 3, 0.4); rr(g, x, y, w, 13, 6.5); body(g, '#3c1830', y, y + 13, { hi: 0.2, lw: 0.8 }); stroke(g, '#e8b858', 0.8); g.save(); rr(g, x + 1.4, y + 1.4, (w - 2.8) * t / n, 10.2, 5.1); g.clip(); g.fillStyle = 'rgba(255,170,70,0.4)'; g.fillRect(x, y, w, 13); g.restore(); kanji(g, ev === 'matsuri' ? NAME.matsuri[s.show.w] : NAME[ev], VW / 2, y + 9.4, 8, '#fff0cc', FONT); g.restore(); }
 }
 void mix; void dark;
