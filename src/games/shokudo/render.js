@@ -174,9 +174,10 @@ export function createRenderer(g) {
   }
   // 注文の札: 壁にかかる。料理・材料と手間・残りの時間
   const HOW = { cook: { pot: '煮', pan: '焼', fry: '揚' }, chop: '切', raw: '生', soup: '切煮' };
+  const bornF = new WeakMap(); // 札が下りる動きは、出てからのコマで数える（はじめての店は残り時間を満タンに保つので、残り時間からは数えられない）
   function tickets(s) {
     const L0 = s.orders.slice().sort((a, b) => a.n - b.n), w = L0.length > 4 ? 47 : 60; L0.forEach((o, i) => {
-      const x = 135 + i * (w + 1.4), rc = RECIPES[o.id], r = o.left / o.max, hot = r < 0.25, age = o.max - o.left, y = 4 - Math.max(0, 14 - age) * 2.4 + (hot ? Math.sin(s.f * 0.5) * 0.5 : 0), off = o.kind === 'offer';
+      const x = 135 + i * (w + 1.4), rc = RECIPES[o.id], r = o.left / o.max, hot = r < 0.25, age = (bornF.has(o) || bornF.set(o, s.f), Math.max(0, s.f - bornF.get(o))), y = 4 - Math.max(0, 14 - age) * 2.4 + (hot ? Math.sin(s.f * 0.5) * 0.5 : 0), off = o.kind === 'offer';
       shadow(g, x + w / 2, y + 33, w * 0.46, 2.4, 0.35); rr(g, x, y, w, 32, 2.4); body(g, off ? '#ffe9a0' : hot ? '#ffd8c8' : '#fff8e6', y, y + 32, { hi: 0.4, lo: 0.1, lw: 0.8 }); rr(g, x, y, w, 8.6, 2.4); g.fillStyle = o.kind === 'najimi' ? '#d04a78' : off ? '#c88a1c' : o.vip ? '#b8862c' : hot ? '#d8402c' : '#8c3a24'; g.fill();
       g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff8e0'; const who = o.vip ? ['・常連', '常'] : o.kind === 'najimi' ? ['・なじみ', '♥'] : o.kind === 'kid' ? ['・子ども', '子'] : o.kind === 'group' ? ['・二人', '二'] : o.kind === 'okawari' ? ['・おかわり', '+1'] : null, tight = who && g.measureText(rc.name + who[0]).width > w - 6; // 入りきらない時は、料理名をつぶさず小さな印にする
       if (tight) { oval(g, x + 5.2, y + 4.3, 3.6); g.fillStyle = '#fff8e0'; g.fill(); g.font = `bold 5px ${FONT}`; g.fillStyle = '#8c3a24'; g.fillText(who[1], x + 5.2, y + 6.1); g.font = `bold 6.2px ${FONT}`; g.fillStyle = '#fff8e0'; g.fillText(rc.name, x + w / 2 + 3.6, y + 6.4, w - 12); } else g.fillText(rc.name + (who ? who[0] : ''), x + w / 2 - (off ? 4 : 0), y + 6.4, w - 6);

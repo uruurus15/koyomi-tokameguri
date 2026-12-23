@@ -174,7 +174,8 @@ export function createVillage(sv, host) {
       if (toyT > 0) toyT--; if (grab || (!near && !walkTo && tap & (B.A | B.U))) { const q = stallNear(sv, x); if (q) { toyN = sv.toy === STALLS[q].toy ? 1 : 0; sv.toy = STALLS[q].toy; toyAt = q; toyT = 260; greet = 70; host.ui('ok'); host.toy?.(q); } }
       if (sv.arts.frog) { const gx = x - facing * 37, q = gx - frog.x; if (Math.abs(q) > 5) { frog.x += Math.sign(q) * Math.min(5, 0.6 + Math.abs(q) * 0.06); frog.face = Math.sign(q); frog.hop = (frog.hop + 1) % 22; } else if (frog.hop) frog.hop = (frog.hop + 1) % 22; }
     },
-    click(mx, my) { const wx = mx + cam; { const q = stallNear(sv, wx); if (q && my > 150) { walkTo = null; walkX = STALLS[q].at; return; } } for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else { walkTo = p; walkX = null; } return; } },
+    click(mx, my) { const wx = mx + cam; { const q = stallNear(sv, wx); if (q && my > 150) { walkTo = null; walkX = STALLS[q].at; return; } } for (const p of ORDER) if (Math.abs(SPOT[p] - wx) < 62 && my > 84 && my < 250) { if (near === p && Math.abs(SPOT[p] - x) < 46) host.enter(p); else { walkTo = p; walkX = null; } return; }
+      if (my > 84) { walkTo = null; walkX = Math.max(26, Math.min(EAST.some(id => cameHome(sv, id)) || sv.lit.koudou ? 1688 : 1498, wx)); } }, // 場所のあいだの道を押しても、そこまで歩く
     draw(g) {
       const P = drawSky(g, VW, GY, cam * 0.5, day, f, { white: sv.won }), n = P.night, X = p => SPOT[p] - cam, m = tint(P, day); if (sv.won && n > 0.25) fireworks(g, f, cam);
       weatherBack(g, sora, f, cam, n, GY);

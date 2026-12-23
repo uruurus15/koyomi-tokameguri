@@ -77,11 +77,12 @@ let talk = null;
 function say(lines, done, who) { talk = { lines, i: -1, done, who }; next(); }
 function next() { if (!talk) return; if (++talk.i >= talk.lines.length) { const d = talk.done; talk = null; $('talk').classList.remove('on'); if (d) d(); return; } const [n, t] = talk.lines[talk.i]; $('talk-name').textContent = n; $('talk-text').textContent = t; $('talk').classList.add('on'); if (talk.i) audio.ui('page', 0.6); talk.at = performance.now(); }
 $('talk').addEventListener('click', () => talkOk()); function talkOk() { if (talk && performance.now() - talk.at > 220) next(); }
+addEventListener('pointerup', e => { if (talk && !(e.target.closest && e.target.closest('#wrap'))) talkOk(); }); // 縦持ちでは、絵の下のあいた所（親指の来る所）を押しても進む
 let tscene = null; function talkScene(sc, lines, done) { setMode('talk'); tscene = sc; screen(null); say(lines, done); }
 
 // ---------- 日めくり ----------
 function dayCard(from, to, isBack) { setMode('card'); screen(null); card = { from, to, back: isBack, t: from ? 0 : 1, wait: 0 }; if (from) audio.ui('tear'); }
-function village() { setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (homed.length) { toast(`${homed.map(k => CHIBI[k].name).join('と')}が、小さくなって里へ遊びに来た`); homed.length = 0; } if (sv.fresh) { delete sv.fresh; } }
+function village() { setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); for (const b of tbtn) { const n = { A: '押', S: '走' }[b.dataset.b]; b.style.display = n ? '' : 'none'; b.classList.remove('off'); if (n) b.textContent = n; } /* 里で使うのは二つだけ */ V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (homed.length) { toast(`${homed.map(k => CHIBI[k].name).join('と')}が、小さくなって里へ遊びに来た`); homed.length = 0; } if (sv.fresh) { delete sv.fresh; } }
 
 // ---------- 行き先の札 ----------
 function openPlace(p, pst) {
