@@ -5,7 +5,7 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
-import { createSeats } from '../../core/seat.js';
+import { layText } from '../../core/seat.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
@@ -53,7 +53,7 @@ export function createRenderer(ctx) {
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
   function burst(x, y, n, color, sp = 2, life = 22, size = 2, add = false) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); P({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.6), color, size, add }); } }
-  const foefall = createFalls(), rage = createRage(VW, VH), seats = createSeats(); let fallRoom = -1;
+  const foefall = createFalls(), rage = createRage(VW, VH); let fallRoom = -1;
   function onFxSpike(e) {
     if (e.t === 'spikeUp') { for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 28, y: e.y + (Math.random() - 0.5) * 28, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 16, color: 'rgba(200,190,180,0.7)', size: 1.5 }); }
     else if (e.t === 'spikeHit') { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 - 0.8, life: 20, color: i % 2 ? '#e8e8f0' : '#ff7060', size: 2 }); } }
@@ -222,7 +222,7 @@ export function createRenderer(ctx) {
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    seats.begin(); for (const n of s.nums) { const lift = seats.put(n, n.x, n.y, n.v, n.c && n.c !== '#fff' && n.c !== '#ffffff' ? 10.5 : 9.5); const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14); label(n.v, n.x, Math.max(16, n.y - lift - Math.min(12, n.t * 0.7)), (big ? 10.5 : 9.5) * pop, n.c); }
+    for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
     ctx.globalAlpha = 1;
     if (mikiriF > 0) {
       if (mikiriF > 34) { ctx.fillStyle = 'rgba(160,215,255,' + ((mikiriF - 34) / 6 * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, 480, 270); }

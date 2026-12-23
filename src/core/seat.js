@@ -1,13 +1,12 @@
-// seat.js — 浮かぶ数字や知らせの席決め。出たとき、近くの文字と重なるなら空いている所まで上へずらす（q.lift に覚える）
+// seat.js — 浮かぶ数字や知らせの席決め。毎コマ、昇りと端の寄せを済ませた「描く位置」で比べる。新しいものを定位置に置き、古いものを上へ押し上げる（q.lift は増えるだけなので震えない）
 export const textW = (s, z) => { let w = 0; for (const c of String(s)) w += c.charCodeAt(0) < 256 ? 0.6 : 1; return w * z; };
-export function createSeats() {
-  const L = []; return {
-    begin() { L.length = 0; },
-    // x まん中, y 出た高さ, z 文字の大きさ。古い順に呼ぶ。返り値は上へずらす量
-    put(q, x, y, s, z) {
-      const w = textW(s, z) + 2, h = z + 0.8;
-      if (q.lift === undefined) { let l = 0; for (let i = 0; i < 8; i++) { const c = L.find(o => Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - (y - l)) < (o.h + h) / 2 - 0.1); if (!c) break; l = y - c.y + (c.h + h) / 2; } q.lift = l > 60 ? 0 : l; }
-      L.push({ x, y: y - q.lift, w, h }); return q.lift;
-    },
-  };
+// L は古い順の [{ q 覚えておくもの, x まん中, y 文字の下, s, z 大きさ, top これより上へは行けない }]。o.y を席に直し、o.a（1 で濃い。上まで詰まったものは消えていく）をつけて返す
+export function layText(L) {
+  const P = []; for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i], w = textW(o.s, o.z) + 2, h = o.z + 0.8, q = o.q; let l = q.lift || 0;
+    for (let n = 0; n < 12 && !q.out; n++) { const c = P.find(p => Math.abs(p.x - o.x) < (p.w + w) / 2 - 0.05 && Math.abs(p.y - (o.y - l)) < (p.h + h) / 2 - 0.05); if (!c) break; l = o.y - c.y + (c.h + h) / 2; }
+    q.lift = l; const y = o.y - l; if (l && y < (o.top || 8)) q.out = (q.out || 0) + 0.2; else if (q.out) q.out += 0.2;
+    o.y = y; o.a = Math.max(0, 1 - (q.out || 0)); if (!q.out) P.push({ x: o.x, y, w, h });
+  }
+  return L;
 }

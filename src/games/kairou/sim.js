@@ -943,7 +943,7 @@ function updateEnemy(s, e) {
   e.x += e.kx; e.y += e.ky; e.kx *= 0.78; e.ky *= 0.78;
   e.t++;
   const d = dist(e, p), a = angTo(e, p);
-  if (e.isBoss) { e.wind = 0; BOSS_AI[e.ai](s, e, d, a, slow); collideRoom(s, e); return; }
+  if (e.isBoss) { const w0 = e.wind; e.wind = 0; BOSS_AI[e.ai](s, e, d, a, slow); if (e.wind > 0 && !w0) snd(s, 'tame'); collideRoom(s, e); return; }
   switch (e.ai) {
     case 'chase': {
       moveToward(s, e, p.x, p.y, e.spd * slow);
@@ -1112,7 +1112,7 @@ const BOSS_AI = {
         break;
       }
       case 'fade': { // 消える → 部屋の反対の端に出て、線の予兆のあと駆け抜ける
-        e.alpha = Math.max(0, 1 - e.t / 18);
+        if (e.t <= 20) e.alpha = Math.max(0, 1 - e.t / 18); // 端に出てからは、線の予告のあいだに濃くなる
         if (e.t === 20) {
           const fromR = p.x < 240, ty = clamp(p.y + (rnd(s) - 0.5) * 30, RY0 + 20, RY1 - 20);
           e.x = fromR ? RX1 - 24 : RX0 + 24; e.y = ty; e.alpha = 0.2;
