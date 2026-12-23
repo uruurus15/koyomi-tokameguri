@@ -190,3 +190,4 @@ body.port #wrap #pause-body { width: 100%; } body.port #pause-body .two { grid-t
 #tune-body .grid button { grid-template-columns: 1fr; justify-items: center; text-align: center; } #tune-body .grid small { grid-column: 1; } #tune-body .grid button.on::after { content: none; }
 body.port .rseals { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.7em; }
 body:not(.port) #wrap[data-mode="result"] #scr-result { justify-content: flex-end; background: none; padding-right: 1.6%; } body:not(.port) #wrap[data-mode="result"] #result-body { width: 57%; min-width: 0; box-sizing: border-box; }
+#ezu { display: block; width: 100%; height: auto; margin: 0.1em 0 0.5em; }
