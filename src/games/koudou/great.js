@@ -3,6 +3,7 @@ import { cx, cy, clamp, shoot, snd, fx, rnd } from './core.js';
 
 export const GREAT = { beetle: '天井ころがし', golem: '三度の火柱', eater: '灯喰らいの光', moth: '銀粉の渦', shade: '影の早駆け', sansho: '水晶ばしら' };
 export const BREAK_T = 105, BREAK_DMG = 1, GREAT_CD = 660; // 崩れの長さ・崩れのあいだに増える傷・次の大技まで
+const FIRE_T = 72; // 三度の火柱: 逃げ場が見えてから火が立つまで
 const REST = { beetle: 'idle', golem: 'walk', eater: 'hover', moth: 'move', shade: 'move', sansho: 'crawl' }; // この構えのときに入る
 const warn = (s, x, y, w, h, t, kind) => s.warns.push({ x, y, w, h, t, t0: t, kind });
 
@@ -47,12 +48,12 @@ const MOVE = {
     if (G.k === 'prep') { if (G.t <= 0) { G.k = 'fire'; G.n = 0; G.t = 0; G.x = cx(s.p); } return; }
     if (G.t <= 0) {
       if (G.n >= 3) return fall(s, b);
-      G.n++; G.t = 92; const x0 = A.x0 + 18, x1 = A.x1 - 18, m = cx(b), ok = g => g > x0 + 26 && g < x1 - 26 && Math.abs(g - m) >= 50; let g = clamp(G.x, x0 + 27, x1 - 27); // 逃げ場は、番人をまたがずに歩いて間に合う隣へ
+      G.n++; G.t = FIRE_T + 34; const x0 = A.x0 + 18, x1 = A.x1 - 18, m = cx(b), ok = g => g > x0 + 26 && g < x1 - 26 && Math.abs(g - m) >= 50; let g = clamp(G.x, x0 + 27, x1 - 27); // 逃げ場は、番人をまたがずに歩いて間に合う隣へ
       if (G.n === 1) { if (!ok(g)) { const d = g < m ? -1 : 1; g = ok(m + d * 56) ? m + d * 56 : m - d * 56; } }
       else { const d = rnd(s) < 0.5 ? -1 : 1; for (const q of [d * 84, -d * 84, d * 58, -d * 58]) if (ok(G.x + q) && (G.x + q < m) === (G.x < m)) { g = G.x + q; break; } }
       G.x = g;
-      for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, 58, 'floor'); s.later.push({ t: 58, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
-      fx(s, 'safe', { x: G.x, y: A.floor, n: 58 }); snd(s, 'rumble');
+      for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, FIRE_T, 'floor'); s.later.push({ t: FIRE_T, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
+      fx(s, 'safe', { x: G.x, y: A.floor, n: FIRE_T }); snd(s, 'rumble');
     }
   },
   // もぐっては足もとから跳び出すのを四度。跳び出した所に水晶の柱が残って道をせばめる。さいごは腹から落ちて伸びる
