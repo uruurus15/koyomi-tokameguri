@@ -9,7 +9,7 @@ export const probe = { fn: null, off: false }; // 確かめ用: 描いた直後�
 export function withRim(g, X, Y, R, draw, { color = '#ffeccc', a = 0.5, d = 0.45 } = {}) {
   if (probe.off) return draw(g);
   const h = Math.ceil(R * SS), n = h * 2; if (n > size) { size = n; A = cv(n); B = cv(h); }
-  const p = A.getContext('2d'), q = B.getContext('2d'); p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(0, 0, n, n); p.save(); p.setTransform(SS, 0, 0, SS, (R - X) * SS, (R - Y) * SS); draw(p); p.restore(); if (probe.fn) probe.fn(A, n);
+  const p = A.getContext('2d'), q = B.getContext('2d'); p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(0, 0, n + 2, n + 2); p.save(); p.beginPath(); p.rect(0, 0, n, n); p.clip(); /* 半分に縮めるとき、となりに残った絵を拾わないように */ p.setTransform(SS, 0, 0, SS, (R - X) * SS, (R - Y) * SS); draw(p); p.restore(); if (probe.fn) probe.fn(A, n);
   q.globalCompositeOperation = 'source-over'; q.fillStyle = color; q.fillRect(0, 0, h, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(A, 0, 0, n, n, 0, 0, h, h); q.drawImage(A, 0, 0, n, n, 0, 0, h, h); // 2回重ねて、うすい光の靄を型から消す
   const w = n / SS, x = X - R, y = Y - R, al = g.globalAlpha; g.globalAlpha = al * a; for (const [i, j] of DIR) g.drawImage(B, 0, 0, h, h, x + i * d, y + j * d, w, w); g.globalAlpha = al; g.drawImage(A, 0, 0, n, n, x, y, w, w);
 }
