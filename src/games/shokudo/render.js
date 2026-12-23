@@ -70,7 +70,7 @@ export function createRenderer(g) {
         if (e.naj) floats.push({ x: x - 44, y: y + 2, text: '♥', col: '#ff7aa8', life: 80, big: 1 });
         if (e.like) floats.push({ x: x - 26, y: y + 2, text: '好', col: '#ffb0c8', life: 70, big: 0 });
         if (e.zep) floats.push({ x, y: y + 24, text: '絶品 +' + e.zep, col: '#fff0a0', life: 70, big: 0, sv: 1 });
-        if (e.hot) floats.push({ x: x - 30, y: y + 14, text: 'あつあつ +' + e.hot, col: '#ffb070', life: 70, big: 0 });
+        if (e.hot) floats.push({ x: x - 50, y: y + 14, text: 'あつあつ +' + e.hot, col: '#ffb070', life: 70, big: 0 });
         if (e.tsuu > 0) { floats.push({ x: x - 78, y: y + 2, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
         else if (e.tsuu < 0) floats.push({ x, y: y - 14, text: 'ふむ…', col: '#b8b0c8', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
