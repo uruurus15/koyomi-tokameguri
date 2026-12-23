@@ -113,6 +113,13 @@ export function leftAt(sv, p, st = null) {
   let fruits = 0, secrets = 0; PLACES[p].stages.forEach((_, i) => { if (st !== null && i !== st) return; fruits += FRUIT_AT[p][i].filter((k, j) => !sv.fruits[fruitId(p, i, j)]).length; if (PLACE_FOOD[p] && !(sv.secrets || {})[secretId(p, i)]) secrets++; });
   const dishes = p === 'shokudo' ? unserved(sv).length : 0; return { fruits, secrets, dishes, n: fruits + secrets + dishes };
 }
+// 結びのあとの道しるべ: 完全踏破までに、つぎはどこへ行くか（採る四か所 → 足りない食材 → 店 → 満願の膳は奥の院）
+export function nextLeft(sv) {
+  if (sv.full) return null; const from = L => { const k = L.find(q => !(sv.stock[q] > 0) && FOODS[q].from !== 'sato'); return k ? FOODS[k].from : null; };
+  if (sv.feast || completion(sv).full) return from(sv.feast ? [] : FEAST.flatMap(id => DISHES[id].foods)) || 'okunoin';
+  const p = ['koudou', 'kairou', 'niwa', 'horiba'].find(q => leftAt(sv, q).n); if (p) return p; const L = unserved(sv);
+  return L.length && L.every(id => servings(sv.stock, id) < 1) ? from(DISHES[L[0]].foods) || 'shokudo' : 'shokudo';
+}
 export function completion(sv) {
   const has = (o, L) => L.filter(k => o && o[k]).length, q = { lamps: [litCount(sv), PLACE_KEYS.length], fruits: [Object.keys(sv.fruits).length, fruitTotal()], dishes: [has(sv.dishes, DISH_KEYS), DISH_KEYS.length], secrets: [has(sv.secrets, SECRETS), SECRETS.length] };
   q.got = q.fruits[0] + q.dishes[0] + q.secrets[0]; q.total = q.fruits[1] + q.dishes[1] + q.secrets[1]; q.full = q.got === q.total; return q; // full = 満願の膳がこしらえられる
