@@ -5,6 +5,7 @@ import { BOSSES } from './foes.js';
 import { drawHero, newHero } from './hero.js';
 import { FOE_WORDS, WORD_KIND } from './foewords.js';
 import { BOSS_ART } from './portraits2.js';
+import { drawSumika, drawNagare } from './sumika.js';
 import { drawMie, drawKuzure, mieHit } from './mie.js';
 
 const VW = 480, VH = 270;
@@ -86,10 +87,11 @@ export function drawIntro(g) {
     const h = 92 * Math.max(0, b), my = 138, sl = 26; // 斜めの帯
     const P = q => { g.beginPath(); g.moveTo(-10, my - h * q + sl * q); g.lineTo(VW + 10, my - h * q - sl * q); g.lineTo(VW + 10, my + h * q - sl * q); g.lineTo(-10, my + h * q + sl * q); g.closePath(); };
     g.save(); P(1.06); g.fillStyle = F.c; g.fill(); P(1); const gr = g.createLinearGradient(0, 0, VW, 0); gr.addColorStop(0, dark(F.d, 0.45)); gr.addColorStop(0.45, F.d); gr.addColorStop(0.75, dark(F.c, 0.42)); gr.addColorStop(1, dark(F.c, 0.62)); g.fillStyle = gr; g.fill(); g.clip();
-    // 放射の筋
-    g.save(); g.translate(338, 138); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832 + (i * 7 % 5) * 0.03 + t * 0.002, w = 0.02 + (i * 13 % 7) * 0.006, r0 = 78 + (i * 29 % 40) + Math.sin(t * 0.2 + i) * 6; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a - w) * 420, Math.sin(a - w) * 420); g.lineTo(Math.cos(a + w) * 420, Math.sin(a + w) * 420); g.closePath(); g.fillStyle = F.c; g.globalAlpha = 0.16 + 0.1 * (i % 3); g.fill(); } g.globalAlpha = 1; glow(g, 0, 0, 150, F.c, 0.5); g.restore();
+    drawSumika(g, it.id, F, u, 1 - close);
+    // 放射の筋（景色が見えるよう、うすく）
+    g.save(); g.translate(338, 138); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832 + (i * 7 % 5) * 0.03 + t * 0.002, w = 0.02 + (i * 13 % 7) * 0.006, r0 = 78 + (i * 29 % 40) + Math.sin(t * 0.2 + i) * 6; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a - w) * 420, Math.sin(a - w) * 420); g.lineTo(Math.cos(a + w) * 420, Math.sin(a + w) * 420); g.closePath(); g.fillStyle = F.c; g.globalAlpha = 0.05 + 0.05 * (i % 3); g.fill(); } g.globalAlpha = 1; glow(g, 0, 0, 150, F.c, 0.5); g.restore();
     // 走る横すじ
-    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const x = ((i * 97 - t * (5 + i % 4 * 2.4)) % 620 + 620) % 620 - 70, y = 52 + i * 11.3; g.globalAlpha = 0.12 + (i % 3) * 0.06; g.fillStyle = lite(F.c, 0.5); poly(g, [x, y, x + 60 + i % 5 * 20, y - 6 - i % 3, x + 60 + i % 5 * 20, y - 5 - i % 3]); g.fill(); } g.restore();
+    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const x = ((i * 97 - t * (5 + i % 4 * 2.4)) % 620 + 620) % 620 - 70, y = 52 + i * 11.3; g.globalAlpha = 0.12 + (i % 3) * 0.06; g.fillStyle = lite(F.c, 0.5); poly(g, [x, y, x + 60 + i % 5 * 20, y - 6 - i % 3, x + 60 + i % 5 * 20, y - 5 - i % 3]); g.fill(); } g.globalCompositeOperation = 'source-over'; drawNagare(g, it.id, u, 1 - close); g.restore();
     if (it.oni) oniFire(g, t, my, h, sl, 1 - close);
     // 帯のふち
     for (const q of [-1, 1]) { g.beginPath(); g.moveTo(-10, my + q * h + sl * 1); g.lineTo(VW + 10, my + q * h - sl); stroke(g, lite(F.c, 0.55), 1.4); }
@@ -99,6 +101,7 @@ export function drawIntro(g) {
     if (it.again && it.say) { const a = back(seg(t, IN + 6, IN + 22)), x = 62 - (1 - a) * 170 + drift - close * 60; H ||= newHero(); g.save(); g.globalAlpha = seg(t, IN + 6, IN + 12) * (1 - close); glow(g, x, 158, 74, it.oni ? '#ff6a3c' : '#ffb060', 0.34); drawHero(g, H, { x, y: 229, scale: 3.7, f: t, cx: 0.85, sy: 0.5, mood: MOOD[it.kind], happy: it.kind === 'old', alpha: 1, every: 1 }); g.restore(); }
     // 名
     const n = [...F.name].length, px = Math.min(36, 150 / n), gap = px * 1.08, y0 = 128 - (n - 1) * gap / 2, st = it.again ? 1 : 3; g.save(); g.globalAlpha = 1 - close; g.translate(-close * 50, 0);
+    { const m = [...F.sub].length * (big ? 13.1 : 12), k = seg(t, IN + 12, IN + 30); glow(g, big ? 190 : 191, (big ? 54 : 62) + m / 2 - 6, 17, '#000', 0.62 * k, m * 0.68); }
     vtext(g, F.name, 150, y0, px, gap, '#fffaf0', dark(F.d, 0.3), IN + 8, st, t); vtext(g, F.sub, big ? 190 : 191, big ? 54 : 62, big ? 12.6 : 10.4, big ? 13.1 : 12, lite(F.c, 0.55), dark(F.d, 0.3), IN + 14, 1, t);
     { const k = out(seg(t, IN + 10, IN + 34)); g.fillStyle = F.c; g.fillRect(173.4, 52, 0.9, 172 * k); }
     // 角印
