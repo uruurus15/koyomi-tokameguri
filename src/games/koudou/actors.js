@@ -111,7 +111,7 @@ export function drawBossArt(g, b, s, f, th) {
     }
     case 'shade': {
       const dash = b.state === 'dash', bob = b.broken ? 3 : Math.sin(f * 0.08) * 1.6, ga = g.globalAlpha, rage = b.hp <= b.maxHp / 2, x = X + b.w / 2, y = Y + b.h + 2 + bob, o = { flip: dir < 0, rot: dash ? dir * 0.42 : b.broken ? dir * 0.16 : 0, sy: b.broken ? 0.9 : 1 };
-      if (dash) for (let i = 4; i >= 1; i--) { g.globalAlpha = ga * 0.09 * (5 - i); bossSprite(g, 'shade', x - b.vx * i * 1.7, y, 0.22, f, o); } g.globalAlpha = ga; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 26, '#ffd0e0', 0.45); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; bossSprite(g, 'shade', x, y, 0.22, f, { ...o, white }); break;
+      if (dash) for (let i = 4; i >= 1; i--) { g.globalAlpha = ga * 0.09 * (5 - i); bossSprite(g, 'shade', x - b.vx * i * 1.7, y, 0.22, f, o); } g.globalAlpha = ga; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 34, '#ffd8e8', 0.62); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; withRim(g, x, y - 20, 48, g => bossSprite(g, 'shade', x, y, 0.22, f, { ...o, white }), { color: '#ffd8ec', a: 0.85, d: 0.6 }); break;
     }
     case 'eater': {
       const x = X + 18, y = Y + 18; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 54, '#7a48ff', 0.6); g.globalCompositeOperation = 'source-over';
