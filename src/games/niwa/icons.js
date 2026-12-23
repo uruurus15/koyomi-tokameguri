@@ -16,4 +16,4 @@ const DRAW = {
   heal(g) { g.save(); g.scale(0.78, 0.78); drawGuideLamp(g, 0, 15, 1, 1, 'niwa', 5); g.restore(); rr(g, 6.4, 2, 3, 9.6, 0.6); g.fillStyle = '#ff5a6a'; g.fill(); rr(g, 3.1, 5.3, 9.6, 3, 0.6); g.fill(); },
 };
 const memo = {};
-export const fudaImg = id => memo[id] || (memo[id] = (() => { const m = mk(28, 28, 4), g = m.g; g.save(); g.translate(14, 14); DRAW[id](g); g.restore(); return m.c.toDataURL(); })());
+export const fudaImg = id => memo[id] || (memo[id] = (() => { const m = mk(34, 34, 8), g = m.g; g.save(); g.translate(17, 17); DRAW[id](g); g.restore(); return m.c.toDataURL(); })());

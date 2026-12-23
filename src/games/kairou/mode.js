@@ -50,7 +50,7 @@ export function create(ctx, cfg, host) {
     const pend = s.pend, sp = SPIRITS[pend.spirit]; shown = pend;
     host.choose({ title: `<span style="color:${sp.color}">${sp.name}</span>のお守り`, sub: pend.start ? '旅立ちのお守りを選ぶ' : sp.word, img: R.spiritImg(pend.spirit),
       cards: pend.opts.map(o => { const rar = RARITY[o.rar], duo = o.slot === 'duo' ? DUOS[o.duo] : null, cur = o.slot !== 'pas' && !duo && s.boons[o.slot];
-        return { color: sp.color, rare: rar.color, img: R.spiritImg(pend.spirit), head: slotName(o.slot, s), tag: duo ? duo.name : rar.name, duo: !!duo, text: (duo ? duo.text : boonText(o.spirit, o.slot, rar.k)).replace(/ダッシュ/g, dashName(s)).replace(/ダメージ/g, '傷').replace(/術/g, '狐火'), foot: cur ? `今の${SPIRITS[cur.spirit].name}の${slotName(o.slot, s)}（${RARITY[cur.rar].name}）と入れ替え` : o.slot === 'pas' ? '加護は重ねがけできる' : '' }; }),
+        return { color: sp.color, rare: rar.color, kiwa: o.rar === 2 && !duo, pic: duo ? { elems: duo.elems, slot: 'duo' } : { elem: SPIRITS[o.spirit].elem, slot: o.slot }, head: duo ? duo.name : slotName(o.slot, s), tag: duo ? slotName(o.slot, s) : rar.name, duo: !!duo, text: (duo ? duo.text : boonText(o.spirit, o.slot, rar.k)).replace(/ダッシュ/g, dashName(s)).replace(/ダメージ/g, '傷').replace(/術/g, '狐火'), foot: cur ? `今の${SPIRITS[cur.spirit].name}の${slotName(o.slot, s)}（${RARITY[cur.rar].name}）と入れ替え` : o.slot === 'pas' ? '加護は重ねがけできる' : '' }; }),
       pick: i => { chooseBoon(s, i); drain(); shown = null; } });
   }
   let nagiT = 0; // 薙ぎ返しの手引き: 構えは一瞬なので、一度出たら4秒は読めるように残す
