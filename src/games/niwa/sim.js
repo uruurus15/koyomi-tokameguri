@@ -127,7 +127,7 @@ function damage(s, e, amt, by, pierce, quiet) {
   if (e.dead || e.under) return 0; const E = ENEMIES[e.id];
   if (!quiet && !e.curl && !e.curlCd && E.curl) { e.curl = 60; e.armor += 5; fx(s, 'curl', { x: e.x, y: e.y }); }
   if (E.mino) amt *= e.coat > 0 ? (by === 'me' ? 0.8 : COAT_K) : BARE_K;
-  const d = pierce ? amt : Math.max(1, amt - e.armor); e.hp -= d; if (!quiet) e.flash = 4;
+  const d = pierce ? amt : Math.max(1, amt - e.armor); e.hp -= d; if (e.boss && by === 'me') s.myBoss = (s.myBoss || 0) + d; if (!quiet) e.flash = 4;
   if (e.hp <= 0) kill(s, e, by); return d;
 }
 // 殻ころがし: こよみがカタツムリを追い払うか、丸まったダンゴムシを斬ると、殻が道をさかのぼって転がり、当たった地の虫をはねる

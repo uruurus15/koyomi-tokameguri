@@ -8,7 +8,7 @@ export function born(s) { return { lord: 'mukade', st: 'wait', t: 110, x: -99, y
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function stepMukade(s, A) { // A: { hurt, snd, fx, rnd, shellHit }
-  const b = s.boss, p = s.p, w = s.st.worm, B = box(s), { L, R, C, F, h } = B, U = 2 * h + B.w, k = 1 + 0.25 * (1 - s.shell / s.shellMax), bx = s.coreAt.c * T + 8, by = s.coreAt.r * T;
+  const b = s.boss, p = s.p, w = s.st.worm, B = box(s), { L, R, C, F, h } = B, U = 2 * h + B.w, k = 1 + 0.25 * (1 - s.shell / s.shellMax), bx = s.coreAt.c * T + 8, by = s.coreAt.r * T, top = F - 23, onBell = Math.abs(p.x - bx) < 30 && p.y < top + 4; // top: 鐘の上の面
   b.t--; b.run = false;
   const walk = sp => { const d = b.goal - b.u, m = Math.min(Math.abs(d), sp); b.u += Math.sign(d) * m; const [x, y, dx, dy] = along(B, b.u); b.x = x; b.y = y; if (m > 0.05) { b.run = true; b.dir = [dx * Math.sign(d), dy * Math.sign(d)]; } return Math.abs(d) <= sp; };
   const wait = t => { b.st = 'wait'; b.t = Math.round(t); b.goal = null; };
@@ -18,26 +18,28 @@ export function stepMukade(s, A) { // A: { hurt, snd, fx, rnd, shellHit }
     else if (b.kind === 'low') { const on = walk(6); if (b.t % 5 === 0) A.fx(s, 'bossTell', { x: b.tx, y: b.ty, d: b.dir2 }); if (b.t <= 0 && on) { b.st = 'rush'; b.t = 200; b.dir = b.dir2; b.y = F - 1; A.snd(s, 'boom'); A.fx(s, 'bossOut', { x: b.tx, y: b.ty }); } }
     else if (b.t <= 0) { b.st = 'spit'; b.t = 40; b.px = clamp(p.x, L + 6, R - 6); }
   } else if (b.st === 'rush') {
-    if (b.kind === 'drop') { b.vy += 0.42; b.y += b.vy; if (b.y >= F - 1) { b.y = F - 1; b.kind = 'low'; b.dir = [p.x === b.x ? (b.x < bx ? -1 : 1) : Math.sign(p.x - b.x), 0]; b.hold = 14; A.snd(s, 'boom'); A.fx(s, 'bossOut', { x: b.x, y: F + 8 }); } }
+    if (b.kind === 'drop' && b.bell && b.y >= top - 5) { // 鐘の上へ落ちた: ひと鳴りさせて、こよみの側へすべり落ちる
+      if (!b.slip) { b.y = top - 5; b.slip = Math.sign(p.x - b.x) || (A.rnd(s) < 0.5 ? -1 : 1); b.hold = 12; b.dir = [b.slip, 0]; A.snd(s, 'ring'); A.fx(s, 'bossOut', { x: b.x, y: top }); } else if (b.hold > 0) b.hold--; else { b.x += b.slip * 2.8; if (Math.abs(b.x - bx) > 35) { b.bell = false; b.vy = 1; b.dir = [0, 1]; } }
+    } else if (b.kind === 'drop') { b.vy += 0.42; b.y += b.vy; if (b.y >= F - 1) { b.y = F - 1; b.kind = 'low'; b.dir = [p.x === b.x ? (b.x < bx ? -1 : 1) : Math.sign(p.x - b.x), 0]; b.hold = 14; A.snd(s, 'boom'); A.fx(s, 'bossOut', { x: b.x, y: F + 8 }); } }
     else if (b.hold > 0) b.hold--; // 着地のひと呼吸
     else { b.x += b.dir[0] * w.sp * k; b.y = F - 1; if (b.x <= L || b.x >= R) { b.u = b.x <= L ? 0 : U; wait(w.wait / k); } }
     if (p.hurt === 0) for (const g of [b, ...b.segs.slice(0, 8)]) if (Math.hypot(g.x - p.x, g.y - p.y) < 12.5) { A.hurt(s, w.dmg, '鈴鳴り百足'); p.drill = null; p.hurt = 60; p.vx = Math.sign(p.x - g.x || 1) * 3; p.vy = -1.6; break; }
   } else if (b.st === 'spit') { // 火の玉を三つ。落ちた所は、しばらく熱い
-    if (b.t % 12 === 4) { const i = Math.floor(b.t / 12), x1 = clamp(b.px + [0, -46, 46][i % 3], L, R); b.shots.push({ x0: b.x, y0: b.y, x1, t: 0 }); A.snd(s, 'boo'); } if (b.t <= 0) wait(w.wait * 0.8 / k);
+    if (b.t % 12 === 4) { const i = Math.floor(b.t / 12), x1 = clamp(b.px + [0, -46, 46][i % 3], L, R); b.shots.push({ x0: b.x, y0: b.y, x1, dy: Math.abs(x1 - bx) < 26 ? -32 : 0, t: 0 }); A.snd(s, 'boo'); } if (b.t <= 0) wait(w.wait * 0.8 / k);
   } else if (b.st === 'coil') { // 鐘に巻きつく: 殻がほとんど削れなくなる。斬って手をはなさせる
     b.a = (b.a || 0) + 0.075; const tx = bx + Math.cos(b.a) * 27, ty = by - 2 + Math.sin(b.a) * 17, dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 4.2); b.x += dx / d * sp; b.y += dy / d * sp; b.dir = [dx / d, dy / d]; b.run = true; b.on = b.on || d < 10; if (b.jolt > 0) b.jolt--; if (b.t <= 0) back();
   } else if (b.st === 'back') { const e = b.x < bx ? L : R, dx = e - b.x, dy = F - 4 - b.y, d = Math.hypot(dx, dy); b.run = true; if (d < 5) { b.u = e === L ? 0 : U; wait(w.wait / k); } else { b.x += dx / d * 3.4; b.y += dy / d * 3.4; b.dir = [dx / d, dy / d]; } }
   else if (b.st === 'flee') { b.t++; b.vy = (b.vy || 0) + 0.2; b.y += Math.min(4, b.vy); b.dir = [0, 1]; if (b.y > F + 130) { b.u = b.x < bx ? -40 : U + 40; b.fresh = true; wait(w.wait * 1.5); } }
-  for (const q of b.shots) if (++q.t >= FLY) { q.done = true; A.fx(s, 'ember', { x: q.x1, y: F + 7 }); b.pools.push({ x: q.x1, t: POOL }); if (p.hurt === 0 && Math.abs(p.x - q.x1) < 13 && p.y > F - 20) { A.hurt(s, w.dmg * 0.8, '火の玉'); p.hurt = 60; p.drill = null; } }
+  for (const q of b.shots) if (++q.t >= FLY) { q.done = true; A.fx(s, 'ember', { x: q.x1, y: F + 7 + q.dy }); b.pools.push({ x: q.x1, dy: q.dy, t: POOL }); if (p.hurt === 0 && Math.abs(p.x - q.x1) < 13 && p.y > F + q.dy - 20 && p.y < F + q.dy + 12) { A.hurt(s, w.dmg * 0.8, '火の玉'); p.hurt = 60; p.drill = null; } }
   if (b.shots.length) b.shots = b.shots.filter(q => !q.done);
-  for (const q of b.pools) { q.t--; if (p.hurt === 0 && q.t > 12 && Math.abs(p.x - q.x) < 10 && p.y > F - 8) { A.hurt(s, w.dmg * 0.4, '残り火'); p.hurt = 50; p.vy = -2; } } if (b.pools.length) b.pools = b.pools.filter(q => q.t > 0);
+  for (const q of b.pools) { q.t--; if (p.hurt === 0 && q.t > 12 && Math.abs(p.x - q.x) < 10 && p.y > F + q.dy - 8 && p.y < F + q.dy + 12) { A.hurt(s, w.dmg * 0.4, '残り火'); p.hurt = 50; p.vy = -2; } } if (b.pools.length) b.pools = b.pools.filter(q => q.t > 0);
   let pr = b; for (const g of b.segs) { if (g.x < -90 && b.x > -90) { g.x = b.x; g.y = b.y + 4; } const ex = pr.x - g.x, ey = pr.y - g.y, d = Math.hypot(ex, ey); if (d > GAP) { g.x += ex / d * (d - GAP); g.y += ey / d * (d - GAP); } pr = g; }
 
   function back() { b.st = 'back'; b.t = 0; b.on = false; }
   function pickMove() {
     const m = A.rnd(s); b.n++; b.hit = false; b.sinceCoil++; b.st = 'tell'; b.t = Math.round(w.tell / k);
     if (s.shell < s.shellMax * 0.62 && b.sinceCoil > 4 && m < 0.55) { b.sinceCoil = 0; b.kind = 'coil'; b.st = 'coil'; b.t = COIL_T; b.grip = GRIP; b.on = false; b.a = Math.atan2(b.y - by, b.x - bx); b.told = (b.told || 0) + 1; A.fx(s, 'coil', { x: bx, y: by - 26, first: b.told === 1 }); A.snd(s, 'rumble'); return; }
-    if (b.n === 1 || m < 0.42) { b.kind = 'drop'; b.tx = clamp(p.x, L + 6, R - 6); if (Math.abs(b.tx - bx) < 34) b.tx = bx + (Math.sign(b.tx - bx) || 1) * 36; b.ty = C; }
+    if (b.n === 1 || m < 0.42) { b.kind = 'drop'; b.tx = clamp(p.x, L + 6, R - 6); b.bell = onBell; b.slip = 0; if (onBell) b.tx = clamp(p.x, bx - 20, bx + 20); else if (Math.abs(b.tx - bx) < 34) b.tx = bx + (Math.sign(b.tx - bx) || 1) * 36; b.ty = C; }
     else if (m < 0.72) { b.kind = 'spit'; b.tx = b.x; b.ty = b.y; }
     else { b.kind = 'low'; const left = b.x < bx; b.goal = left ? 0 : U; b.dir2 = [left ? 1 : -1, 0]; b.tx = left ? L - 8 : R + 8; b.ty = F - 1; }
     A.snd(s, 'rumble');

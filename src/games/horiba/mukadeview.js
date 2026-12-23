@@ -6,8 +6,8 @@ function bell(g, x, y, r) { oval(g, x, y, r + 0.7, r + 0.7); g.fillStyle = '#6a3
 export function drawMukade(g, s, ox, oy, f, add) {
   const b = s.boss, q = box(s), n = b.segs.length, jx = b.jolt > 0 ? S(f * 2.4) * 1.6 : 0; g.save(); g.beginPath(); g.rect(q.L - ox - 12, q.C - oy - 12, q.w + 24, q.h + 23); g.clip();
   // 残り火と火の玉の落ちる所
-  for (const z of b.pools) { const k = Math.min(1, z.t / 20), x = z.x - ox, y = q.F + 8 - oy; add(() => { glow(g, x, y - 1, 15, '#ff5a20', 0.55 * k); }); for (let i = 0; i < 5; i++) { const h = (5 + 3.4 * S(f * 0.3 + i * 2 + z.x)) * k, fx = x - 8 + i * 4; poly(g, [fx - 2.4, y + 1, fx - 1, y - h * 0.6, fx + S(f * 0.2 + i) * 1.4, y - h, fx + 1.4, y - h * 0.5, fx + 2.4, y + 1]); g.fillStyle = i % 2 ? '#ff8a2c' : '#ffd35a'; g.globalAlpha = k; g.fill(); g.globalAlpha = 1; } }
-  for (const z of b.shots) { const k = z.t / FLY, y = q.F + 7 - oy; g.save(); g.globalAlpha = 0.5 + 0.4 * S(f * 0.5); oval(g, z.x1 - ox, y, 13 - k * 4, 3.2); stroke(g, '#ff6a30', 1.4); g.restore(); }
+  for (const z of b.pools) { const k = Math.min(1, z.t / 20), x = z.x - ox, y = q.F + 8 + (z.dy || 0) - oy; add(() => { glow(g, x, y - 1, 15, '#ff5a20', 0.55 * k); }); for (let i = 0; i < 5; i++) { const h = (5 + 3.4 * S(f * 0.3 + i * 2 + z.x)) * k, fx = x - 8 + i * 4; poly(g, [fx - 2.4, y + 1, fx - 1, y - h * 0.6, fx + S(f * 0.2 + i) * 1.4, y - h, fx + 1.4, y - h * 0.5, fx + 2.4, y + 1]); g.fillStyle = i % 2 ? '#ff8a2c' : '#ffd35a'; g.globalAlpha = k; g.fill(); g.globalAlpha = 1; } }
+  for (const z of b.shots) { const k = z.t / FLY, y = q.F + 7 + (z.dy || 0) - oy; g.save(); g.globalAlpha = 0.5 + 0.4 * S(f * 0.5); oval(g, z.x1 - ox, y, 13 - k * 4, 3.2); stroke(g, '#ff6a30', 1.4); g.restore(); }
   // 節
   const P = [{ x: b.x, y: b.y }, ...b.segs];
   for (let i = n; i >= 1; i--) {
@@ -23,7 +23,7 @@ export function drawMukade(g, s, ox, oy, f, add) {
   else for (const d of [-1, 1]) { oval(g, 3, d * 4.5, 3.4, 3.1); g.fillStyle = '#fff6e0'; g.fill(); stroke(g, '#0a2a26', 0.8); oval(g, 4.2, d * 4.2, 1.6, 1.7); g.fillStyle = mad ? '#e02a18' : '#2a1410'; g.fill(); ln(g, '#0a2a26', 1.5, 0.4, d * 7.6, 6, d * (mad ? 6 : 7.4)); }
   g.restore();
   if (mad || b.st === 'spit') add(() => glow(g, x + dx * 6, y + dy * 6, 17, b.kind === 'spit' ? '#ff9a30' : '#ff4a28', 0.5 + 0.25 * S(f * 0.5)));
-  for (const z of b.shots) { const k = z.t / FLY, X = z.x0 + (z.x1 - z.x0) * k - ox, Y = z.y0 + (q.F + 6 - z.y0) * k * k - S(k * Math.PI) * 14 - oy; add(() => glow(g, X, Y, 15, '#ff7a28', 0.8)); ball(g, X, Y, 5, '#ff8a2c', { hi: 0.8, lo: 0.3, lw: 0.8 }); oval(g, X, Y, 2.4, 2.4); g.fillStyle = '#fff2b0'; g.fill(); }
+  for (const z of b.shots) { const k = z.t / FLY, X = z.x0 + (z.x1 - z.x0) * k - ox, Y = z.y0 + (q.F + 6 + (z.dy || 0) - z.y0) * k * k - S(k * Math.PI) * 14 - oy; add(() => glow(g, X, Y, 15, '#ff7a28', 0.8)); ball(g, X, Y, 5, '#ff8a2c', { hi: 0.8, lo: 0.3, lw: 0.8 }); oval(g, X, Y, 2.4, 2.4); g.fillStyle = '#fff2b0'; g.fill(); }
   // 巻きついているとき: 残りの手ごたえ
   if (b.st === 'coil' && b.on) for (let i = 0; i < 3; i++) bell(g, s.coreAt.c * 16 + 8 - ox - 12 + i * 12, s.coreAt.r * 16 - oy - 42 + S(f * 0.1 + i) * 1.2 + (i < b.grip ? 0 : 400), 4);
   g.restore();
@@ -31,7 +31,7 @@ export function drawMukade(g, s, ox, oy, f, add) {
 // 予告
 export function mukadeTell(g, s, ox, oy, f, add, label) {
   const b = s.boss, q = box(s), a = 0.45 + 0.35 * S(f * 0.45); if (b.st !== 'tell') return; const x = b.tx - ox;
-  if (b.kind === 'drop') { const y0 = q.C - 8 - oy, y1 = q.F + 8 - oy; add(() => { const h = g.createLinearGradient(0, y0, 0, y1); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, `rgba(255,80,40,${a * 0.12})`); g.fillStyle = h; g.fillRect(x - 13, y0, 26, y1 - y0); glow(g, x, y1, 20, '#ff5a30', a); }); label('!', x, y1 - 14, 12, '#ffd060'); }
+  if (b.kind === 'drop') { const y0 = q.C - 8 - oy, y1 = q.F + (b.bell ? -24 : 8) - oy; add(() => { const h = g.createLinearGradient(0, y0, 0, y1); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, `rgba(255,80,40,${a * 0.12})`); g.fillStyle = h; g.fillRect(x - 13, y0, 26, y1 - y0); glow(g, x, y1, 20, '#ff5a30', a); }); label('!', x, y1 - 14, 12, '#ffd060'); }
   else if (b.kind === 'low') { const y = b.ty - oy, d = b.dir2[0]; add(() => { const h = g.createLinearGradient(x, 0, x + d * 170, 0); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = h; g.fillRect(Math.min(x, x + d * 170), y - 10, 170, 20); glow(g, x, y, 24, '#ff5a30', a); }); label('!', x + d * 16, y - 14, 12, '#ffd060'); }
   else label('!', b.x - ox, b.y - oy + 24, 12, '#ffd060');
 }
