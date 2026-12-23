@@ -7,7 +7,7 @@ body { display: flex; align-items: center; justify-content: center; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
 #b-pause { position: absolute; right: 0.7em; bottom: 0.7em; width: 2em; height: 2em; border-radius: 50%; border: 1px solid #c8963c; background: rgba(30,12,24,0.8); color: #ffe6b0; font-family: var(--serif); font-weight: 700; display: block; opacity: 0.75; padding: 0; z-index: 8; }
-#wrap[data-mode="title"] #b-pause, #wrap[data-mode="loading"] #b-pause, #wrap.hold #b-pause { display: none; } #b-pause:hover { opacity: 1; } #wrap:is([data-mode="place"], [data-mode="gain"], [data-mode="eve"]) #b-pause { right: auto; left: 0.7em; }
+#wrap[data-mode="title"] #b-pause, #wrap[data-mode="loading"] #b-pause, #wrap.hold #b-pause { display: none; } #b-pause:hover { opacity: 1; } #wrap:is([data-mode="place"], [data-mode="gain"], [data-mode="eve"], [data-mode="result"]) #b-pause { right: auto; left: 0.7em; }
 
 /* 知らせ */
 #toast { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -0.4em); padding: 0.42em 1.5em; background: linear-gradient(90deg, transparent, rgba(24,8,20,0.9) 14%, rgba(24,8,20,0.9) 86%, transparent); color: #fff3dc; font-size: 1.12em; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; pointer-events: none; }
@@ -189,3 +189,4 @@ body.port #wrap #pause-body { width: 100%; } body.port #pause-body .two { grid-t
 #tune-body { width: 46em; } #tune-body .grid button { padding: 0.45em 0.6em; } #tune-body .grid button .nm { font-size: 1.02em; } #tune-body .menu:not(.grid) { max-width: 24em; } body.port #wrap #scr-tune { top: 0; } body.port #wrap #tune-body { width: 100%; }
 #tune-body .grid button { grid-template-columns: 1fr; justify-items: center; text-align: center; } #tune-body .grid small { grid-column: 1; } #tune-body .grid button.on::after { content: none; }
 body.port .rseals { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.7em; }
+body:not(.port) #wrap[data-mode="result"] #scr-result { justify-content: flex-end; background: none; padding-right: 1.6%; } body:not(.port) #wrap[data-mode="result"] #result-body { width: 57%; min-width: 0; box-sizing: border-box; }
