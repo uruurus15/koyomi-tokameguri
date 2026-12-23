@@ -37,7 +37,7 @@ function spider(g, e, f, by, nm, C, L, white, sd, dir) {
   const hx = run ? dir * 1.2 : 0, hy = -3.5; ball(g, hx, hy, 3.5, C(lite(c0, 0.12)), { ry: 2.9, lw: 0.7, ...L }); if (white) { g.restore(); return; }
   for (const d of [-1, 1]) { oval(g, hx + d * 1.45, hy - 0.3, 1.15, 1.25); g.fillStyle = '#fffbe8'; g.fill(); stroke(g, ink, 0.35); oval(g, hx + d * 1.3 + (run ? dir * 0.3 : 0), hy - 0.1 + (hang ? 0.3 : 0), 0.62, 0.78); g.fillStyle = '#c02838'; g.fill(); oval(g, hx + d * 1.3 + 0.15, hy - 0.45, 0.24); g.fillStyle = '#fff'; g.fill(); oval(g, hx + d * 0.55, hy - 1.95, 0.36); g.fillStyle = '#ff7a60'; g.fill(); g.beginPath(); g.moveTo(hx + d * 0.5, hy - 1.2); g.lineTo(hx + d * 2.5, hy - 2); stroke(g, ink, 0.5); poly(g, [hx + d * 0.25, hy + 1.5, hx + d * 1.15, hy + 1.4, hx + d * 0.55, hy + 2.9]); g.fillStyle = '#fff6dc'; g.fill(); stroke(g, ink, 0.25); }
   g.restore();
-  });
+  }, { key: e, tag: `${e.state}${dir}${white}`, f });
 }
 export function drawFoe(g, e, s, f, th) {
   const nm = s.def.theme, white = e.flash > 0 && e.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {}, dir = e.face || 1, X = e.x + (e.shakeX || 0), Y = e.y, mx = X + e.w / 2, by = Y + e.h, sd = (e.sx || 0) * 1.7;

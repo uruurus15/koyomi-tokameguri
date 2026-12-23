@@ -113,5 +113,5 @@ export function rokuHead(g, x, y, f, u, C, L, white, d, rd) {
   g.restore();
 }
 const y0 = c => c;
-export function foeArt(g, e, f, X, Y, d, white, C, L, face) { const a = ART[e.id]; if (!a) return false; withRim(g, X, Y, 32, g => { g.save(); g.translate(X, Y); if (e.id !== 'bomber') g.scale(d, 1); a(g, e, f, e.uid || 0, C, L, white, d, X, Y, face); g.restore(); }); return true; }
+export function foeArt(g, e, f, X, Y, d, white, C, L, face) { const a = ART[e.id]; if (!a) return false; withRim(g, X, Y, 32, g => { g.save(); g.translate(X, Y); if (e.id !== 'bomber') g.scale(d, 1); a(g, e, f, e.uid || 0, C, L, white, d, X, Y, face); g.restore(); }, { key: e, tag: e.state + d + white, f: f + (e.uid || 0) % 5 }); return true; }
 void lite; void dark; void flame;
