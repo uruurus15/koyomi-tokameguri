@@ -5,6 +5,17 @@ export const box = s => { const q = s.hall, L = q.c0 * T + 9, R = (q.c1 + 1) * T
 // 壁と天井の道のり: 0 左の床ぎわ → h 左上のかど → h+w 右上 → 2h+w 右の床ぎわ。外は床の下
 export function along(B, u) { const { L, R, C, F, h, w } = B; return u < h ? [L, F - u, 0, -1] : u < h + w ? [L + u - h, C, 1, 0] : [R, C + u - h - w, 0, 1]; }
 export function born(s) { return { lord: 'mukade', st: 'wait', t: 110, x: -99, y: -99, u: -150, goal: null, segs: Array.from({ length: SEG }, () => ({ x: -99, y: -99 })), dir: [0, -1], n: 0, shots: [], pools: [], sinceCoil: 9, fresh: true }; }
+// 体の節は、頭の通った道をそのままたどる。壁と天井では道のり u の上でつながり、離れているあいだは足あと b.tr をたどる
+const snap = (B, z) => { const { L, R, C, F, h, w } = B, D = [[Math.abs(z.x - L), clamp(F - z.y, -200, h)], [Math.abs(z.y - C), h + clamp(z.x - L, 0, w)], [Math.abs(z.x - R), h + w + clamp(z.y - C, 0, h + 200)]].reduce((a, c) => c[0] < a[0] ? c : a); return D; };
+function follow(b, B) {
+  const onWall = b.st === 'wait' || b.st === 'tell' || b.st === 'spit';
+  if (b.fresh && b.st === 'wait' && b.rail !== 1) { b.rail = 1; for (const g of b.segs) g.u = b.u; }
+  if (!onWall) b.rail = 0; else if (!b.rail) { const N = b.segs.map(g => snap(B, g)); if (N.every(d => d[0] < 1.5)) { b.rail = 1; b.segs.forEach((g, i) => { g.u = N[i][1]; }); } }
+  if (b.rail) { let u = b.u; for (const g of b.segs) { const d = u - g.u; if (Math.abs(d) > GAP) g.u += d - Math.sign(d) * GAP; u = g.u; [g.x, g.y] = along(B, g.u); } b.tr = null; return; }
+  if (!b.tr) { b.tr = []; let p = b; for (const g of b.segs) { const n = Math.max(1, Math.round(Math.hypot(g.x - p.x, g.y - p.y) / 2)); for (let k = 0; k < n; k++) b.tr.push([p.x + (g.x - p.x) * k / n, p.y + (g.y - p.y) * k / n]); p = g; } b.tr.push([p.x, p.y]); }
+  if (Math.hypot(b.x - b.tr[0][0], b.y - b.tr[0][1]) >= 1) b.tr.unshift([b.x, b.y]);
+  let k = 0, px = b.x, py = b.y, need = GAP, used = 0; for (const g of b.segs) { for (;;) { const q = b.tr[k]; if (!q) break; const dx = q[0] - px, dy = q[1] - py, d = Math.hypot(dx, dy); if (d < need) { need -= d; px = q[0]; py = q[1]; k++; continue; } px += dx / d * need; py += dy / d * need; need = GAP; used = k; break; } g.x = px; g.y = py; } if (b.tr.length > used + 8 && b.tr[k]) b.tr.length = used + 8;
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function stepMukade(s, A) { // A: { hurt, snd, fx, rnd, shellHit }
@@ -27,13 +38,13 @@ export function stepMukade(s, A) { // A: { hurt, snd, fx, rnd, shellHit }
   } else if (b.st === 'spit') { // 火の玉を三つ。落ちた所は、しばらく熱い
     if (b.t % 12 === 4) { const i = Math.floor(b.t / 12), x1 = clamp(b.px + [0, -46, 46][i % 3], L, R); b.shots.push({ x0: b.x, y0: b.y, x1, dy: Math.abs(x1 - bx) < 26 ? -32 : 0, t: 0 }); A.snd(s, 'boo'); } if (b.t <= 0) wait(w.wait * 0.8 / k);
   } else if (b.st === 'coil') { // 鐘に巻きつく: 殻がほとんど削れなくなる。斬って手をはなさせる
-    b.a = (b.a || 0) + 0.075; const tx = bx + Math.cos(b.a) * 27, ty = by - 2 + Math.sin(b.a) * 17, dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 4.2); b.x += dx / d * sp; b.y += dy / d * sp; b.dir = [dx / d, dy / d]; b.run = true; b.on = b.on || d < 10; if (b.jolt > 0) b.jolt--; if (b.t <= 0) back();
+    b.a = (b.a || 0) + 0.075; const tx = bx + Math.cos(b.a) * 27, ty = by - 5 + Math.sin(b.a) * 15, dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 4.2); b.x += dx / d * sp; b.y += dy / d * sp; b.dir = [dx / d, dy / d]; b.run = true; b.on = b.on || d < 10; if (b.jolt > 0) b.jolt--; if (b.t <= 0) back();
   } else if (b.st === 'back') { const e = b.x < bx ? L : R, dx = e - b.x, dy = F - 4 - b.y, d = Math.hypot(dx, dy); b.run = true; if (d < 5) { b.u = e === L ? 0 : U; wait(w.wait / k); } else { b.x += dx / d * 3.4; b.y += dy / d * 3.4; b.dir = [dx / d, dy / d]; } }
   else if (b.st === 'flee') { b.t++; b.vy = (b.vy || 0) + 0.2; b.y += Math.min(4, b.vy); b.dir = [0, 1]; if (b.y > F + 130) { b.u = b.x < bx ? -40 : U + 40; b.fresh = true; wait(w.wait * 1.5); } }
   for (const q of b.shots) if (++q.t >= FLY) { q.done = true; A.fx(s, 'ember', { x: q.x1, y: F + 7 + q.dy }); b.pools.push({ x: q.x1, dy: q.dy, t: POOL }); if (p.hurt === 0 && Math.abs(p.x - q.x1) < 13 && p.y > F + q.dy - 20 && p.y < F + q.dy + 12) { A.hurt(s, w.dmg * 0.8, '火の玉'); p.hurt = 60; p.drill = null; } }
   if (b.shots.length) b.shots = b.shots.filter(q => !q.done);
   for (const q of b.pools) { q.t--; if (p.hurt === 0 && q.t > 12 && Math.abs(p.x - q.x) < 10 && p.y > F + q.dy - 8 && p.y < F + q.dy + 12) { A.hurt(s, w.dmg * 0.4, '残り火'); p.hurt = 50; p.vy = -2; } } if (b.pools.length) b.pools = b.pools.filter(q => q.t > 0);
-  let pr = b; for (const g of b.segs) { if (g.x < -90 && b.x > -90) { g.x = b.x; g.y = b.y + 4; } const ex = pr.x - g.x, ey = pr.y - g.y, d = Math.hypot(ex, ey); if (d > GAP) { g.x += ex / d * (d - GAP); g.y += ey / d * (d - GAP); } pr = g; }
+  follow(b, B);
 
   function back() { b.st = 'back'; b.t = 0; b.on = false; }
   function pickMove() {
