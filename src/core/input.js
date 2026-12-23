@@ -66,14 +66,14 @@ export function readAim(px, py) { if (padAim !== null) return padAim; return mou
 export const mouseActive = () => mouseOn;
 
 // コントローラ: 場面（sato 里と札 / act 冒険 / shokudo 食堂）ごとに、割り当てを読みかえる
-const armed = new Set(); let padOpt = {}, padKind = 'xbox', padScene = () => 'sato', grabFn = null, grabWait = false;
-export const setPad = o => { padOpt = o || {}; }; export const setPadScene = fn => { padScene = fn; };
+const armed = new Set(); let padOpt = {}, padKind = 'xbox', padScene = () => 'sato', nameScene = () => 'sato', grabFn = null, grabWait = false;
+export const setPad = o => { padOpt = o || {}; }; export const setPadScene = (fn, name = fn) => { padScene = fn; nameScene = name; }; // 押したときの読みかえと、画面の字の読みかえ（札を選ぶあいだも、下の技の札は遊びの字のまま）
 export const curKind = () => padOpt.kind || (armed.size ? padKind : kindOf(padList()[0])); export const padMap = set => mapOf(set, curKind(), padOpt);
 export const padOkName = () => labelOf(curKind(), okOf(curKind(), padOpt.swap)), padBackName = () => labelOf(curKind(), backOf(curKind(), padOpt.swap));
 export function padList() { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected !== false && p.buttons.length >= 8).map(p => p.id); }
 export const grabPad = fn => { grabFn = fn; grabWait = true; }; export const padDown = () => { const D = new Set(); for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p) p.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.4) D.add(i); }); return D; }; // 次に押されたボタンの番号をもらう（割り当てを変えるとき）
 const satoMap = () => ({ A: [okOf(curKind(), padOpt.swap)], S: [backOf(curKind(), padOpt.swap), ...padMap('act').S] });
-const padLabel = k => { const sc = padScene(); return sc === 'sato' && k === 'A' ? padOkName() : nameOf(curKind(), (padMap(sc === 'sato' ? 'act' : sc)[k] || []).slice(0, 1)); }; // 里と札では、決定のほかは冒険の割り当てで呼ぶ
+const padLabel = k => { const sc = nameScene(); return sc === 'sato' && k === 'A' ? padOkName() : nameOf(curKind(), (padMap(sc === 'sato' ? 'act' : sc)[k] || []).slice(0, 1)); }; // 里と札では、決定のほかは冒険の割り当てで呼ぶ
 
 function pollPad() {
   if (document.hasFocus && !document.hasFocus()) { padAim = null; padPrev = -1; return 0; } // ほかの窓で遊んでいるときのパッドは拾わない。戻った直後の押しっぱなしも数えない

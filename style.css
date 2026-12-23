@@ -6,8 +6,8 @@ body { display: flex; align-items: center; justify-content: center; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; touch-action: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-#b-pause { position: absolute; right: 0.7em; bottom: 0.7em; width: 2em; height: 2em; border-radius: 50%; border: 1px solid #c8963c; background: rgba(30,12,24,0.8); color: #ffe6b0; font-family: var(--serif); font-weight: 700; display: none; opacity: 0.75; padding: 0; }
-#wrap.play #b-pause { display: block; } #b-pause:hover { opacity: 1; }
+#b-pause { position: absolute; right: 0.7em; bottom: 0.7em; width: 2em; height: 2em; border-radius: 50%; border: 1px solid #c8963c; background: rgba(30,12,24,0.8); color: #ffe6b0; font-family: var(--serif); font-weight: 700; display: block; opacity: 0.75; padding: 0; z-index: 8; }
+#wrap[data-mode="title"] #b-pause, #wrap[data-mode="loading"] #b-pause, #wrap.hold #b-pause { display: none; } #b-pause:hover { opacity: 1; } #wrap:is([data-mode="place"], [data-mode="gain"], [data-mode="eve"]) #b-pause { right: auto; left: 0.7em; }
 
 /* 知らせ */
 #toast { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -0.4em); padding: 0.42em 1.5em; background: linear-gradient(90deg, transparent, rgba(24,8,20,0.9) 14%, rgba(24,8,20,0.9) 86%, transparent); color: #fff3dc; font-size: 1.12em; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; pointer-events: none; }
@@ -179,3 +179,9 @@ body:not(.port) #wrap.credits #scr-result{justify-content:flex-end;background:no
 #pad-body > .menu.h { flex-wrap: nowrap; gap: 0.4em; margin-top: 0.5em; } #pad-body > .menu.h button { font-size: 0.98em; padding: 0.4em 0.9em; letter-spacing: 0; }
 .menu.binds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em 0.4em; margin-top: 0.3em; } .menu.binds button { display: flex; justify-content: space-between; align-items: center; gap: 0.4em; padding: 0.22em 0.5em; font-size: 0.9em; letter-spacing: 0; white-space: normal; text-align: left; } .menu.binds button.wait { outline: 0.16em solid #ff8a3a; } .menu.binds kbd { flex: none; }
 body.port #pad-body > .menu.h { flex-wrap: wrap; } body.port .padpic { max-height: 11em; }
+/* ひと休みと設定: どの画面にも重なる */
+#scr-pause, #scr-pad, #scr-book { z-index: 20 !important; } #wrap.hold #banner, #wrap.hold #gain, #wrap.hold #marks, #wrap.hold #marks * { animation-play-state: paused; }
+#pause-body { width: 47em; } #pause-body .two { display: grid; grid-template-columns: 1fr 1.12fr; gap: 1.2em; } #pause-body .menu button { white-space: normal; letter-spacing: 0.03em; } #pause-body .rec { margin: 0.9em 0 0; padding-top: 0.5em; border-top: 1px solid rgba(184,48,31,0.35); font-size: 0.98em; }
+.menu button.slide { display: grid; grid-template-columns: auto 1fr 2.4em; align-items: center; gap: 0.7em; text-align: left; } .slide .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.16em; height: 1.15em; align-items: end; } .slide u { display: block; height: 100%; border-radius: 0.14em; background: rgba(90,42,32,0.2); text-decoration: none; } .slide u.on { background: linear-gradient(180deg, #ffb84a, #d8452c); } .slide em { font-style: normal; font-size: 0.82em; text-align: right; }
+.menu button.slide:focus u { background: rgba(255,240,210,0.3); } .menu button.slide:focus u.on { background: linear-gradient(180deg, #fff2b0, #ffb84a); }
+body.port #wrap #pause-body { width: 100%; } body.port #pause-body .two { grid-template-columns: 1fr; gap: 0; } body.port #wrap:not(.play) #b-pause { top: calc(var(--top) + 0.5em); bottom: auto; left: auto; right: 0.5em; } body.port #wrap #scr-pad { top: 0; }

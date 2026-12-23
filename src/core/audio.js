@@ -59,6 +59,9 @@ export const ui = (n, v) => play(n, v, 'ui');
 export function isOn() { return on; }
 export function setOn(v) { on = v; if (master) master.gain.value = on ? vol : 0; save(); }
 export function getVol() { return vol; }
+// 目盛り 0〜10。6 がもとの大きさ
+export const getLevel = () => (on ? Math.max(0, Math.min(10, Math.round(vol / 0.55 * 6))) : 0);
+export function setLevel(v) { on = v > 0; if (v) vol = v / 6 * 0.55; if (master) master.gain.value = on ? vol : 0; save(); }
 export function setVol(v) { vol = v; if (master) master.gain.value = on ? vol : 0; save(); }
 
 // 里と帳面の音
