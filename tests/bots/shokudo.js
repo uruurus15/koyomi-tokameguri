@@ -22,7 +22,7 @@ export function native() {
 }
 
 const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV("NOIRORI"), HI = ENV('HI'), DASH = ENV('DASH'); // HI=1 火にかけたら強火 / DASH=1 三ます以上は疾駆
-const hiOn = tf => { let n = 0; return s => { const t = tf(); return !HI || !t || s.p.hold || facing(s) !== t || t.high || n++ ? 'done' : K.F; }; };
+const hiOn = tf => { let n = 0; return s => { const t = tf(); return !HI || !t || s.p.hold || facing(s) !== t || t.high || n++ ? 'done' : K.C; }; };
 let PILE = ENV('PILE') ? +process.env.PILE : 0, HOLD = false; export const setPile = (n, hold = false) => { PILE = n; HOLD = hold; }; // HOLD: 太鼓を待って台にためる
 void 0; // 何枚そろったら出しに行くか
 const tilesOf = (s, kind, extra = () => true) => s.tiles.filter(t => t.kind === kind && extra(t) && approach(s, t));
@@ -192,7 +192,7 @@ function collectAll(list) {
 }
 import { B } from '../../src/core/input.js';
 // 三膳を続けて回す。人らしさ: ときどき手が止まる
-export function makeBot(rand) { let cur = null, bot = null, idle = 0; return M => { if (M.s !== cur) { cur = M.s; bot = native(); } if (cur.fest && !M.over) return { b: festBot(cur) }; if (cur.over) return { b: 0 }; if (idle > 0) { idle--; return { b: 0 }; } if (rand() < 0.008) idle = 20 + Math.floor(rand() * 50); const k = bot(cur); let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['A', 'A'], ['B', 'B'], ['C', 'F']]) if (k & K[a]) b |= B[q]; return { b }; }; }
+export function makeBot(rand) { let cur = null, bot = null, idle = 0; return M => { if (M.s !== cur) { cur = M.s; bot = native(); } if (cur.fest && !M.over) return { b: festBot(cur) }; if (cur.over) return { b: 0 }; if (idle > 0) { idle--; return { b: 0 }; } if (rand() < 0.008) idle = 20 + Math.floor(rand() * 50); const k = bot(cur); let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['A', 'A'], ['B', 'B'], ['C', 'F'], ['S', 'S']]) if (k & K[a]) b |= B[q]; return { b }; }; }
 // おひねりの時間: いちばん近い影か落ちたものへ、床づたいに向かう
 function festBot(s) {
   const p = s.p, F = s.fest, ok = (c, r) => { const t = s.tiles[r * 16 + c]; return !!t && t.kind === 'floor'; }, c0 = Math.floor(p.x / 24), r0 = Math.floor(p.y / 24), D = new Map([[r0 * 16 + c0, 0]]), from = new Map(), Q = [[c0, r0]];
