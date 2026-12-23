@@ -7,6 +7,7 @@ import { PLACE_KEYS } from './days.js';
 import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
 import { setSeason } from './season.js';
+import { drawRoom } from './asabi.js';
 import { drawVale, drawSusuki, drawBranch } from './hyoushi.js';
 const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, H = newHero(), H2 = newHero();
 const V = (g, a = 1) => { vig = vig || vignette(VW, VH, '#0a0414', 0.72); g.save(); g.globalAlpha = a; g.drawImage(vig.c, 0, 0, VW, VH); g.restore(); };
@@ -30,10 +31,12 @@ function page(g, day, w, h) { // 中心が原点の紙
   // 月のかたち
   g.save(); g.translate(w / 2 - 21, -h / 2 + 22); const k = Math.min(1, (day - 1) / 10); oval(g, 0, 0, 7); g.fillStyle = css(mix('#e8c060', '#d84030', k)); g.fill(); if (k < 0.96) { oval(g, 0, 0, 7.2); g.save(); g.clip(); oval(g, -14 * k - 1, 0, 8); g.fillStyle = '#6a5a70'; g.fill(); g.restore(); } g.restore();
 }
-export function drawDayCard(g, f, t, from, to, back, say) { // t: 0〜1 で前の日の紙がちぎれて落ちる
-  drawSky(g, VW, 330, 100, to, f); g.fillStyle = `rgba(16,8,24,${0.42})`; g.fillRect(0, 0, VW, VH); V(g, 0.7); g.save(); g.translate(240, 128); shadow(g, 4, 100, 76, 10, 0.6); rr(g, -68, -98, 136, 14, 3); body(g, '#7a3a2a', -98, -84, { hi: 0.35, lw: 1 }); for (let i = 0; i < 4; i++) { g.save(); g.translate(i * 0.9 - 1, 3 - i * 0.8); g.fillStyle = css(mix('#c8b898', '#f0e4c8', i / 4)); g.fillRect(-61, -86, 122, 172); g.strokeStyle = 'rgba(90,60,40,0.4)'; g.lineWidth = 0.4; g.strokeRect(-61, -86, 122, 172); g.restore(); } g.save(); page(g, to, 122, 172); g.restore();
+const L1 = g => { g.beginPath(); g.moveTo(-34, -92); g.lineTo(0, -108); g.lineTo(34, -92); stroke(g, '#4c2c20', 1.2); ball(g, 0, -108, 2.4, '#8c8c98', { lw: 0.6 }); };
+export function drawDayCard(g, f, t, from, to, back, lit, say) { // t: 0〜1 で前の日の紙がちぎれて落ちる
+  drawRoom(g, f, to, lit); g.save(); g.translate(216, 119); g.scale(0.9, 0.9); g.fillStyle = 'rgba(50,24,20,0.34)'; for (const o of [3, 6]) g.fillRect(-60 + o, -92 + o, 126, 180); L1(g); rr(g, -68, -98, 136, 14, 3); body(g, '#7a3a2a', -98, -84, { hi: 0.35, lw: 1 }); for (let i = 0; i < 4; i++) { g.save(); g.translate(i * 0.9 - 1, 3 - i * 0.8); g.fillStyle = css(mix('#c8b898', '#f0e4c8', i / 4)); g.fillRect(-61, -86, 122, 172); g.strokeStyle = 'rgba(90,60,40,0.4)'; g.lineWidth = 0.4; g.strokeRect(-61, -86, 122, 172); g.restore(); } g.save(); page(g, to, 122, 172); g.restore();
   if (from && t < 1) { const k = smooth(0.12, 1, t), sgn = back ? -1 : 1; g.save(); g.globalAlpha = 1 - smooth(0.72, 1, t); g.translate(k * k * 150 * sgn, k * k * 170 - k * 20); g.rotate(sgn * k * 0.95); g.scale(1, 1 - k * 0.32); page(g, from, 122, 172); const q = g.createLinearGradient(-61, -86, 61, 86); q.addColorStop(0, `rgba(60,30,20,${0.3 * k})`); q.addColorStop(0.5, 'rgba(255,255,255,0)'); q.addColorStop(1, `rgba(60,30,20,${0.35 * k})`); g.fillStyle = q; g.fillRect(-61, -86, 122, 172); g.restore(); }
   for (const x of [-34, 34]) { oval(g, x, -91, 3.4); body(g, '#e8c060', -95, -87, { lw: 0.6 }); } g.restore();
+  V(g, 0.35); shadow(g, 92, 237, 28, 5, 0.5);
   drawHero(g, H2, { x: 92, y: 236, scale: 3.4, f, cx: say ? 0.42 : 0.8, sy: 0.6, happy: to < 10 && !say, mood: say ? say.mood : to >= 10 ? 'fierce' : '', talk: say && say.talk, day: to <= 10 ? KAN(to) : '夜' });
 }
 
