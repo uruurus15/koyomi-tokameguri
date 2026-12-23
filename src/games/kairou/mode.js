@@ -23,10 +23,10 @@ export const PLANS = [
   { plan: [c(1, 0), c(1, 2, 0), boss(1), shop(2), c(2, 0), c(2, 2, 1), boss(2, 2)], picks: 3, gold: 60, food: true, toroNeed: 2 },
 ];
 export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 2, gold: 60 };
-export const AID_MAX = 4;
+export const AID_MAX = 4, MID = { from: 3, picks: 2, gold: 130 }; // MID = 最終夜に旅の店まで着いたことがあるときの「店の前から」。飛ばした三間ぶんのお守りと銭（ふつうに来ると、お守り2.2・銭190・体力9割で着く）
 export function optOf(cfg) {
-  const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0; // aid = 最終夜に負けた数。しるべ灯の加護
-  return Object.assign({}, e, { oni: cfg.tier === 'oni', plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, picks: P.picks + aid, gold: P.gold + aid * 40, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
+  const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0, mid = cfg.final && cfg.mid ? MID : { from: 0, picks: 0, gold: 0 }; // aid = 最終夜に負けた数。しるべ灯の加護
+  return Object.assign({}, e, { oni: cfg.tier === 'oni', plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, from: mid.from, picks: P.picks + aid + mid.picks, gold: P.gold + aid * 40 + mid.gold, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
@@ -65,7 +65,7 @@ export function create(ctx, cfg, host) {
     else if ((s.tails || 0) >= TAILS && s.enemies.some(e => !e.dead) && (s.nines || 0) < 3) hint = '{Q} 九尾の舞。九つの狐火が妖を追い、舞うあいだは傷を受けない'; else if (s.wish && !s.wishes && !s.eclipse && s.boss && !s.boss.dead) hint = '光る{灯}を斬ると、里のみんなが助けに来る（ひとつの灯につき一度）'; else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび'; else if (r.kind === 'boss' && s.boss && !s.boss.dead && TIP[r.bossId] && r.bossT > 110 && r.bossT < 900 && !s.workN) hint = TIP[r.bossId];
   }
   const api = {
-    where: () => (s.boss && !s.boss.dead ? BOSSES[s.boss.id].name : `${s.step + 1}の間`), s, place: 'kairou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyOpt(s, optOf(cfg)); }, get over() { return s.over; }, get fest() { return festOn(s); }, get hint() { return hint; }, get modal() { return !!s.pend; },
+    reached: () => s.step, where: () => (s.boss && !s.boss.dead ? BOSSES[s.boss.id].name : `${s.step + 1}の間`), s, place: 'kairou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyOpt(s, optOf(cfg)); }, get over() { return s.over; }, get fest() { return festOn(s); }, get hint() { return hint; }, get modal() { return !!s.pend; },
     fail: () => { if (!s.over) s.over = 'quit'; },
     hud() {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
