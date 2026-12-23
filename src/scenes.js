@@ -6,22 +6,17 @@ import { drawFrog, drawFruit, drawGuideLamp, LAMP_COL } from './things.js';
 import { PLACE_KEYS } from './days.js';
 import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
-const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, hillM = null, H = newHero(), H2 = newHero();
+import { setSeason } from './season.js';
+import { drawVale, drawSusuki, drawBranch } from './hyoushi.js';
+const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, H = newHero(), H2 = newHero();
 const V = (g, a = 1) => { vig = vig || vignette(VW, VH, '#0a0414', 0.72); g.save(); g.globalAlpha = a; g.drawImage(vig.c, 0, 0, VW, VH); g.restore(); };
 export const resetHeroes = () => { H = newHero(); H2 = newHero(); };
 
-function hill() { // 表紙の手前の丘: 里の灯と、草
-  const m = mk(VW, VH), g = m.g; let q = g.createLinearGradient(0, 170, 0, 270); q.addColorStop(0, '#2c2450'); q.addColorStop(1, '#140c28'); g.beginPath(); g.moveTo(0, 270); g.lineTo(0, 196); for (let x = 0; x <= 480; x += 4) g.lineTo(x, 194 - sin(x * 0.013 + 1) * 9 - sin(x * 0.041) * 3 - Math.abs(sin(x * 0.35)) * 2.6 - Math.abs(sin(x * 0.61)) * 1.8); g.lineTo(480, 270); g.closePath(); g.fillStyle = q; g.fill();
-  for (let i = 0; i < 26; i++) { const x = 214 + h2(i, 1, 7) * 262, y = 202 + h2(i, 2, 7) * 26, s = 0.5 + (y - 200) / 40; poly(g, [x - 9 * s, y - 6 * s, x, y - 13 * s, x + 9 * s, y - 6 * s, x + 7 * s, y - 6 * s, x + 7 * s, y, x - 7 * s, y, x - 7 * s, y - 6 * s]); g.fillStyle = css(mix('#241a40', '#382a58', h2(i, 3, 7))); g.fill(); g.fillStyle = '#ffce70'; g.fillRect(x - 3.6 * s, y - 4.6 * s, 2.6 * s, 2.6 * s); g.fillRect(x + 1 * s, y - 4.6 * s, 2.6 * s, 2.6 * s); }
-  q = g.createLinearGradient(0, 196, 0, 270); q.addColorStop(0, '#3a5a4c'); q.addColorStop(0.3, '#25402f'); q.addColorStop(1, '#0c1614'); g.beginPath(); g.moveTo(0, 270); g.lineTo(0, 226); g.bezierCurveTo(70, 210, 190, 212, 270, 238); g.bezierCurveTo(340, 258, 420, 262, 480, 260); g.lineTo(480, 270); g.closePath(); g.fillStyle = q; g.fill();
-  const top = x => x < 270 ? 226 - 14 * sin(clamp01(x / 230) * Math.PI) + Math.max(0, (x - 150) / 120) * 12 : 238 + (x - 270) * 0.105; for (let i = 0; i < 900; i++) { const x = h2(i, 1, 8) * 480, y = top(x) + 2 + h2(i, 2, 8) ** 2 * 46, k = h2(i, 3, 8), L = 5 + h2(i, 5, 8) * 10, l = 2 + (h2(i, 4, 8) - 0.4) * 9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.3, y - L * 0.6, x + l, y - L); stroke(g, css(mix(mix('#28503a', '#7ca878', k), '#0c1614', clamp01((y - top(x)) / 50)), 0.9), 0.9); }
-  return m;
-}
 export function drawTitle(g, f, dim, say, white) { // say: 語りのあいだの { mood, talk }
-  hillM = hillM || hill(); drawSky(g, VW, 204, 60, 8.4, f, { mx: -100, my: -100 }); moon(g, 148, 98, 74, 9.6, f, white); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 148, 98, 190, white ? '#ffe8b8' : '#ff9a70', 0.34); g.restore(); for (let i = 0; i < 5; i++) puff(g, ((i * 130 + f * 0.09) % 660) - 90, 128 + (i % 3) * 19, 66, '#c07898', 0.42, i % 4, 17);
-  g.drawImage(hillM.c, 0, 0, VW, VH); const hx = 146, hy = 230; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, hy - 60, 100, '#ffb070', 0.32); g.restore(); shadow(g, hx, hy, 46, 8, 0.75);
+  if (say) setSeason(0); drawSky(g, VW, 204, 60, 8.4, f, { mx: -100, my: -100 }); moon(g, 148, 98, 74, 9.6, f, white); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 148, 98, 190, white ? '#ffe8b8' : '#ff9a70', 0.34); g.restore(); for (let i = 0; i < 5; i++) puff(g, ((i * 130 + f * 0.09) % 660) - 90, 128 + (i % 3) * 19, 66, '#c07898', 0.42, i % 4, 17);
+  drawVale(g, f); drawSusuki(g, f, false); const hx = 146, hy = 230; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, hy - 60, 100, '#ffb070', 0.32); g.restore(); shadow(g, hx, hy, 46, 8, 0.75);
   const orb = (i, front) => { const a = f * 0.0066 + i * TAU / 5, z = sin(a); if ((z > 0) !== front) return; const x = hx + Math.cos(a) * 112, y = 148 + z * 50 + sin(f * 0.03 + i * 2) * 5,  s = 11 + z * 3.6, c = LAMP_COL[PLACE_KEYS[i]]; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, s * 3.4, c[0], 0.8); g.restore(); flame(g, x, y + s * 0.7, s, s * 1.8 + sin(f * 0.13 + i) * 1.4, f + i * 17, [c[0], c[1], '#ffffff']); };
-  for (let i = 0; i < 5; i++) orb(i, false); if (say) { g.fillStyle = 'rgba(14,6,22,0.5)'; g.fillRect(0, 0, VW, VH); } drawHero(g, H, { x: hx, y: hy, scale: 5.3, f, cx: 0.42, sy: 0.8, arts: { lamp: 1 }, happy: !say && f % 640 < 400, mood: say ? say.mood : '', talk: say && say.talk }); if (!say) for (let i = 0; i < 5; i++) orb(i, true);
+  for (let i = 0; i < 5; i++) orb(i, false); if (say) { g.fillStyle = 'rgba(14,6,22,0.5)'; g.fillRect(0, 0, VW, VH); } drawHero(g, H, { x: hx, y: hy, scale: 5.3, f, cx: 0.42, sy: 0.8, arts: { lamp: 1 }, happy: !say && f % 640 < 400, mood: say ? say.mood : '', talk: say && say.talk }); if (!say) { for (let i = 0; i < 5; i++) orb(i, true); drawSusuki(g, f, true); drawBranch(g, f); }
   for (let i = 0; i < 30; i++) { const t = (f * (0.0012 + h2(i, 1, 81) * 0.0016) + h2(i, 2, 81)) % 1, x = h2(i, 3, 81) * 480 + sin(f * 0.012 + i) * 12; g.fillStyle = `rgba(255,${170 + h2(i, 4, 81) * 70 | 0},130,${sin(t * Math.PI) * 0.8})`; oval(g, x, 270 - t * 280, 0.5 + h2(i, 5, 81) * 0.9); g.fill(); }
   const q = g.createLinearGradient(240, 0, 400, 0); q.addColorStop(0, 'rgba(16,6,28,0)'); q.addColorStop(1, 'rgba(16,6,28,0.6)'); g.fillStyle = q; g.fillRect(240, 0, 240, VH); V(g, 0.8); if (dim && !say) { g.fillStyle = 'rgba(14,6,22,0.66)'; g.fillRect(0, 0, VW, VH); }
 }
