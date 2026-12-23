@@ -11,6 +11,7 @@ import { drawWinds } from './urasoil.js';
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFest } from './festview.js';
 import { drawFlyer } from './flyers.js';
+import { tobiBack, embers } from './tobiview.js';
 import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
@@ -81,6 +82,9 @@ export function createRenderer(g) {
       case 'down': shake(7); P(e.x, e.y, 20, '#ffb45a', 2, 50, -0.01, 'g'); break;
       case 'win': shake(9); flash = 22; flashC = '#ffe6a0'; winT = 1; { const x = s.coreAt.c * T + 8, y = s.coreAt.r * T; for (let i = 0; i < 5; i++) ringAt(x, y, '#ffe28a', 40 + i * 16, 2 + i * 0.6); P(x, y, 60, '#ffe28a', 4, 80, 0.02, 'g'); P(x, y, 30, '#c0904a', 3, 60, 0.1); } break;
       case 'land': P(e.x, e.y, 6, '#d8c8b0', 1, 20, -0.01, 'p'); break;
+      case 'emberOut': P(e.x, e.y, 9, '#ffb050', 1.6, 20, 0.02); break;
+      case 'emberBack': ringAt(e.x, e.y, '#a8e4ff', 16); P(e.x, e.y, 10, '#c8f0ff', 2, 20, 0); break;
+      case 'tobiStop': ringAt(e.x, e.y, '#ffd0a0', 18); P(e.x, e.y, 14, '#8a7a90', 2, 28, 0.1); break;
       case 'batDie': if (e.m) { const m = { ...e.m, dead: false }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, g => drawFlyer(g, 0, 0, m.t, false, m.kind, m)); } ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
       case 'wormEat': P(e.x, e.y, 5, '#8a6440', 1.2, 22); break;
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
@@ -160,7 +164,9 @@ export function createRenderer(g) {
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
     if (foefall.n) { g.save(); g.translate(-ox, -oy); foefall.draw(g, f); g.restore(); }
+    tobiBack(g, s, ox, oy, f, add);
     for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawFlyer(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96, m.kind, m);
+    embers(g, s, ox, oy, f, add);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
     const wb = s.boss, wid = wb && (wb.lord || 'worm'), wa = !wb || s.over || wb.x < 0 || wb.st === 'tell' && wid === 'worm' ? 0 : 1, wr = wid === 'yado' ? 26 : 20, wy = wid === 'yado' ? -16 : 0; rage.set(wid, !!wb && !s.over && s.shell < s.shellMax / 2); if (wb) rage.back(g, wb.x - ox, wb.y - oy + wy, wr, f, wa);
     if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'komori') drawKomori(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);

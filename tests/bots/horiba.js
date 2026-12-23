@@ -57,7 +57,7 @@ export function makeBot(rand, M) {
         else if (wk === side && (Math.abs(dx) >= 29 || p.y > T0 + 4)) b |= side > 0 ? B.L : B.R; else if (wk !== side && !up && Math.abs(dx) > 17) b |= B.J | (Math.abs(dx) < 33 ? (side > 0 ? B.R : B.L) : 0); else b |= (wk > 0 ? B.R : B.L) | (wk !== side && p.y > T0 - 9 && Math.abs(dx) > 17 ? B.J : 0); } }
       prevA = b; return { b, aim: null }; }
     // 近くのコウモリ・ミミズを払う
-    for (const m of [...s.mobs.filter(m => !m.dead), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }
+    for (const m of [...s.mobs.filter(m => !m.dead), ...(s.embers || []).filter(e => !e.mine), ...s.worms]) if (Math.hypot(m.x - p.x, m.y - p.y) < 22 && p.atkCd <= 0) { if (Math.sign(m.x - p.x) !== p.face && !p.drill) b |= m.x > p.x ? B.R : B.L; tap(B.A); }
     if (DIAL && s.dial && !s.dial.t && s.dial.n < DIAL && s.bells === 3 && canDial(s) && Math.abs(p.x - s.dial.x) < 18 && Math.abs(p.y - s.dial.y + 12) < 18) { s.dial.wait = 0; if (p.atkCd <= 0 && !(s.dial.arm > 122)) tap(B.A); prevA = b; return { b, aim: null }; }
     if (p.drill) { prevA = b; return { b, aim: null }; }
     if (p.heat >= 45) tap(B.B);

@@ -7,6 +7,7 @@ import { bag } from '../../foods.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { placeDial, hitDial, dialDug, dialStep } from './hidokei.js';
+import { tobiStep, emberStep, slashEmber, hitsNow, hitK } from './tobi.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
 export const K = { L: 1, R: 2, D: 4, FLY: 8, A: 16, B: 32, S: 64, F: 128, E: 256 };
 
@@ -135,7 +136,7 @@ export function step(s, inp) {
   if (P & K.A && p.atkCd <= 0 && !p.cart) slash(s);
   if (s.pup) pupStep(s);
   if (s.quakeT > 0) s.quakeT--; else if (s.f % QUAKE_F === QUAKE_F / 2 && playerRow(s) > SURF + 8 && !s.boss && !s.fest) startQuake(s);
-  if (s.pops.length) updatePops(s); updateBombs(s); updateFuses(s); updateMobs(s); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
+  if (s.pops.length) updatePops(s); updateBombs(s); updateFuses(s); updateMobs(s); emberStep(s, TB); updateWorms(s); updateFalls(s); if (s.boss) updateBoss(s);
   if (s.over) return;
   if (p.cart) { cartStep(s, inp); return; }
   if (p.drill) { updateDrill(s); s.maxRow = Math.max(s.maxRow, playerRow(s)); return; }
@@ -350,11 +351,13 @@ export function target(s) { const b = s.suzu.find(q => !q.got); if (b) return { 
 function slash(s) {
   const p = s.p; p.atk = 14; p.atkCd = 20; let hit = false; snd(s, 'slash'); fx(s, 'slash', { x: p.x, y: p.y, d: p.face });
   for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - p.x - p.face * 9, m.y - p.y) < 20) { hit = true; batDie(s, m); }
+  if (slashEmber(s, TB)) hit = true;
   for (const w of s.worms) if (w.cd < 60 && Math.hypot(w.x - p.x - p.face * 9, w.y - p.y) < 20) { hit = true; w.cd = 120; w.dir ^= 1; const nc = w.c + WDIR[w.dir][0], nr = w.r + WDIR[w.dir][1]; if (wormOk(s, nc, nr)) { w.c = nc; w.r = nr; } fx(s, 'wormPoke', { x: w.x, y: w.y }); snd(s, 'creak'); }
   if (s.dial && !hit && Math.abs(p.x + p.face * 6 - s.dial.x) < 24 && Math.abs(p.y - s.dial.y + 12) < 20) hitDial(s, ACT);
   const b = s.boss; if (b && b.lord === 'mukade') slashMukade(s, ACT); else if (b && b.lord === 'yado') slashYado(s, ACT); else if (b && b.lord === 'komori') slashKomori(s, ACT); else if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
-export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind, m }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
+const TB = { fx, snd, batDie: (s, m) => batDie(s, m), hurt: (...a) => hurt(...a), breakTile: (...a) => breakTile(...a), blastable: (...a) => blastable(...a) };
+export function batDie(s, m) { m.dead = true; m.st = 'die'; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind, m }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
 function throwBomb(s, inp) {
   const p = s.p; if (s.nBomb <= 0) { snd(s, 'no'); msg(s, '花火玉がない'); return; } s.nBomb--; const dn = inp & K.D; s.bombs.push({ x: p.x + (dn ? 0 : p.face * 5), y: p.y - 2, vx: dn ? 0 : p.face * 2.2, vy: dn ? 1 : -1.6, t: 0 }); snd(s, 'throw');
 }
@@ -463,11 +466,11 @@ function updateMobs(s) {
     const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy);
     if (d > 320) continue;
     m.t++; if (m.cd > 0) m.cd--;
-    if (d < 96 && m.cd === 0) { m.vx += dx / d * 0.06; m.vy += dy / d * 0.06; }
+    const wz = tobiStep(s, m, d, TB); if (wz) void 0; else if (d < 96 && m.cd === 0) { m.vx += dx / d * 0.06; m.vy += dy / d * 0.06; }
     else { m.vx += (m.hx + Math.sin(m.t * 0.03) * 18 - m.x) * 0.004; m.vy += (m.hy + Math.sin(m.t * 0.07) * 6 - m.y) * 0.004; }
     const sp = Math.hypot(m.vx, m.vy), max = 1.25 + Math.min(0.6, m.depth / 300);
-    if (sp > max) { m.vx *= max / sp; m.vy *= max / sp; }
-    m.vx *= 0.985; m.vy *= 0.985;
+    if (!wz && sp > max) { m.vx *= max / sp; m.vy *= max / sp; }
+    if (!wz) { m.vx *= 0.985; m.vy *= 0.985; }
     // 土の中には入れない
     const nx = m.x + m.vx, ny = m.y + m.vy;
     if (s.g[Math.floor(m.y / T) * W + Math.floor(nx / T)] !== AIR) m.vx *= -0.6; else m.x = nx;
@@ -477,8 +480,8 @@ function updateMobs(s) {
     if (p.drill) { const dd = p.drill; const ddx = Math.sign(dd.c * T + 8 - dd.x0) || 0, ddy = dd.r * T > dd.y0 ? 1 : 0; if (ddy) { tx = p.x; ty = p.y + 10; } else if (ddx) tx = p.x + ddx * 9; }
     if (Math.hypot(tx - m.x, ty - m.y) < 9) {
       batDie(s, m);
-    } else if (d < 9 && m.cd === 0 && p.hurt === 0) {
-      hurt(s, 4 + Math.round(m.depth / 60), m.kind === 'ishi' ? '石霊' : m.kind === 'cho' ? '提灯おばけ' : '洞窟コウモリ'); m.cd = 90; m.vx = -dx / d * 2; m.vy = -dy / d * 2;
+    } else if (d < 9 && m.cd === 0 && p.hurt === 0 && hitsNow(m)) {
+      hurt(s, Math.round((4 + Math.round(m.depth / 60)) * hitK(m)), m.kind === 'ishi' ? '石霊' : m.kind === 'cho' ? '提灯おばけ' : '洞窟コウモリ'); m.cd = 90; if (!wz) { m.vx = -dx / d * 2; m.vy = -dy / d * 2; }
     }
   }
 }
