@@ -32,7 +32,7 @@ export function create(ctx, cfg, host) {
   function choose() { const p = s.pend; shown = p; host.choose({ title: '社の御札', sub: '一枚選んで帯にはさむ（この日だけ効く）', cards: p.cards.map(k => { const q = FUDA[k], n = s.lv[k] || 0; return { head: q.name, text: q.text, img: fudaImg(k), color: q.col, tag: k === 'heal' ? '' : `${NUM[n]}枚目`, foot: '' }; }), pick: i => { chooseFuda(s, i); drain(); shown = null; } }); }
   const calling = () => s.calm && s.wave < st.waves.length;
   const api = {
-    s, place: 'niwa',
+    s, R, place: 'niwa',
     step(bits, aim) { if (s.map && s.f === 420) host.sight?.('un' + cfg.stage); if (s.pend) { if (s.pend !== shown) choose(); return; } const [px, py] = R.toScreen(s.p.x, s.p.y - 6), tap = taps.reduce((a, [x, y]) => R.slotAt(x, y) || a, 0), d = digits.length ? digits[digits.length - 1] : tap; digits.length = 0; if (tap) onBar = true; if (onBar) { if (bits & B.A) bits &= ~B.A; else onBar = false; } step(s, toKeys(bits), aim ? aim(px, py) : null, d); drain(); R.tick(s); if (bossSoon && s.boss && s.boss.d > 34) { bossSoon = false; if (host.bossIn) host.bossIn({ id: bossId, at: () => (s.boss ? R.toScreen(s.boss.x, s.boss.y - 10) : [240, 135]) }); else host.banner('灯をかじるもの', ENEMIES[bossId].name); } if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.rest; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s, api.cine || 0); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.niwa(eff)); }, fail() { if (!s.over) s.over = 'quit'; },

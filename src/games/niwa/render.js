@@ -343,5 +343,5 @@ export function createRenderer(ctx, kinds = []) {
     if (selT > 0 || (s.calm && !s.wave)) { const d = TOWERS[TOWER_KEYS[s.sel]], y = 45 + s.sel * (h + 2); ctx.save(); ctx.globalAlpha = selT ? Math.min(1, selT / 20) : 0.95; ctx.font = `bold 6.6px ${FONT}`; const W = ctx.measureText(d.desc).width + 12; rr(ctx, x + w + 4, y + 1, W, 22, 3); ctx.fillStyle = 'rgba(28,14,24,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); lab(d.name, x + w + 10, y + 10, 7.4, '#ffd98a', 'left'); lab(d.desc, x + w + 10, y + 19, 6.6, '#fff4e0', 'left'); ctx.restore(); }
   }
   void maple; void lite; void dark; void flame; void reach; void ENEMIES; void wind;
-  return { draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - (eye2.on ? eye2 : cam).x) * Z, (y - (eye2.on ? eye2 : cam).y) * Z] };
+  return { cam, draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - (eye2.on ? eye2 : cam).x) * Z, (y - (eye2.on ? eye2 : cam).y) * Z] };
 }

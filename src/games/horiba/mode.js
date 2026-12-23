@@ -40,7 +40,7 @@ export function create(ctx, cfg, host) {
   }
   function drain() { const q = s.fx; s.fx = []; for (const e of q) fx(e); }
   const api = {
-    s, place: 'horiba',
+    s, R, place: 'horiba',
     step(bits) { if (s.boss && !raged && s.shell < s.shellMax / 2 && !s.over) { raged = true; host.rage?.({ id: s.st.lord }); } if (!s.pend && s.rushPol > 0) { s.rushPol--; offer(s, true); } if (s.pend) { if (s.pend !== shown) choose(); return; } step(s, toKeys(bits)); drain(); R.tick(s); if (s.over === 'win' && api.bossRest === undefined) api.bossRest = s.p.hp / s.p.maxHp; if (s.pend && s.pend !== shown) choose(); },
     draw() { setShade(true); R.draw(s); },
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
