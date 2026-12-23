@@ -19,6 +19,7 @@ import { clashBack, clashFront, LAMPS5 } from './clashview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
 import { BODY } from './sim.js';
+import { furyBack, furyFront, furyHit } from './furyview.js';
 
 const TH = {
   fuji: { dark: 0.2, tint: '18,12,34', glow: [240, 214, 255], beam: '#ecd8ff', fog: '#c0a8ec' },
@@ -136,7 +137,7 @@ export function createRenderer(ctx) {
       case 'clear': for (let i = 0; i < 30; i++) P({ x: RX0 + Math.random() * (RX1 - RX0), y: RY1, vx: 0, vy: -0.5 - Math.random(), life: 80, color: rgba(th.glow, 0.8), size: 1, add: true, drag: 1 }); break;
       case 'neck': burst(e.x, e.y, 8, '#f0d0e0', 1.6, 18, 2); break;
       case 'dash': { const n = 10; for (let i = 0; i <= n; i++) { const k = i / n; P({ x: e.x1 + (e.x2 - e.x1) * k, y: e.y1 + (e.y2 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, life: 14 + i, color: i % 2 ? '#d8fff0' : '#8ad8b8', size: 1, add: true }); } P({ kind: 'beam', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, w: 4, life: 10, color: '#e8fff4' }); break; }
-      case 'warnHit': { const w = e.w; if (w.kind === 'circle') burst(w.x, w.y, 10, '#ffd0b0', 2.4, 16, 2); else if (w.kind === 'line') P({ kind: 'beam', x: w.x1, y: w.y1, x2: w.x2, y2: w.y2, w: w.w, life: 14, color: w.dmg ? '#e8d0ff' : 'rgba(0,0,0,0)' }); else if (w.kind === 'rect') P({ kind: 'rectFlash', x: w.x, y: w.y, w: w.w, h: w.h, life: 12 }); else if (w.kind === 'arc') P({ kind: 'arcFlash', x: w.x, y: w.y, r: w.r, ang: w.ang, half: w.half, life: 10 }); break; }
+      case 'warnHit': { const w = e.w; if (w.fury) furyHit(w); if (w.kind === 'circle') burst(w.x, w.y, 10, '#ffd0b0', 2.4, 16, 2); else if (w.kind === 'line') P({ kind: 'beam', x: w.x1, y: w.y1, x2: w.x2, y2: w.y2, w: w.w, life: 14, color: w.dmg ? '#e8d0ff' : 'rgba(0,0,0,0)' }); else if (w.kind === 'rect') P({ kind: 'rectFlash', x: w.x, y: w.y, w: w.w, h: w.h, life: 12 }); else if (w.kind === 'arc') P({ kind: 'arcFlash', x: w.x, y: w.y, r: w.r, ang: w.ang, half: w.half, life: 10 }); break; }
       case 'swing': break;
       case 'giveBack': P({ x: e.x, y: e.y, ring: true, life: 12, size: 4, color: '#bfe8ff', grow: 1.8, add: true }); burst(e.x, e.y, 7, '#8fd0ff', 2.2, 16, 2, true); break;
       case 'foxPop': P({ x: e.x, y: e.y, ring: true, life: e.big ? 18 : 12, size: e.big ? 7 : 4, color: '#9fd8ff', grow: e.big ? 2.2 : 1.5, add: true }); burst(e.x, e.y, e.big ? 16 : 8, '#8fd0ff', e.big ? 3 : 2, 20, 2, true); break;
@@ -181,7 +182,7 @@ export function createRenderer(ctx) {
     drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
     for (const z of s.zones) drawZone(z);
-    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine');
+    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!s.clash) furyBack(ctx, s, frame);
     for (const o of s.spikes || []) drawSpikes(o, s);
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
     if (s.p.nine > 0) { ctx.fillStyle = `rgba(8,12,44,${0.5 * Math.min(1, nineV / 12, s.p.nine / 14)})`; ctx.fillRect(0, 0, VW, VH); }
@@ -205,7 +206,7 @@ export function createRenderer(ctx) {
     list.sort((a, b) => a.y - b.y); if (s.clash) { clashBack(ctx, s, frame); list.length = 0; list.push({ y: 0, f: () => drawEnemy(s.boss, s) }, { y: 1, f: () => drawPlayer(s) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f(); if (!s.clash) foefall.draw(ctx, frame);
-    if (s.boss && !s.clash) bodyRing(s, s.boss);
+    if (!s.clash) furyFront(ctx, s, frame); if (s.boss && !s.clash) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);

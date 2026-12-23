@@ -1089,13 +1089,14 @@ function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; 
 export const DECOY_T = 360;
 // 構え: 予告の輪を出さない技は、放つ前に WIND コマ光を集める（e.wind 0→1、絵は render.js の gather）。ねらいは放つ LOCK コマ前に止める
 export const WIND = 20, PALE_T = 40;
+export const FURY = { kage: '追い影', tengu: '羽の大渦', gama: '大雨', gasha: '両の手の大なぎ', yoko: '九尾の輪', priest: '闇の四つ帯' };
 // 「怒り狂った」のあとの最初の一手は、かならず怒りの技。そのあとはくじで k の割合
 const fury = (e, r, k) => { if (e.furyN && r >= k) return false; e.furyN = (e.furyN || 0) + 1; return true; };
 const BOSS_AI = {
   kage(s, e, d, a, slow) { // 影法師: 消えて部屋の端から駆け抜ける・弾の輪（すき間あり）・影分身・怒ると足もとに影が落ちつづける
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (e.state !== 'fade' && e.alpha > 0.6 && d < e.r + p.r) bump(s, e);
     switch (e.state) {
@@ -1152,7 +1153,7 @@ const BOSS_AI = {
         break;
       }
       case 'chase': // 怒り: 主人公の足もとに影が落ちつづける
-        if (e.t % 16 === 1) { warn(s, { kind: 'circle', x: p.x, y: p.y, r: 24, t: PALE_T, dmg: 11 }); e.k++; }
+        if (e.t % 16 === 1) { warn(s, { kind: 'circle', x: p.x, y: p.y, r: 24, t: PALE_T, dmg: 11, fury: 'kage' }); e.k++; }
         if (e.k >= 6 && e.t > 40) { e.state = 'rest'; e.t = 0; }
         break;
       case 'rest':
@@ -1164,7 +1165,7 @@ const BOSS_AI = {
   tengu(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (d < e.r + p.r) bump(s, e);
     switch (e.state) {
@@ -1216,7 +1217,7 @@ const BOSS_AI = {
   gama(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (e.state !== 'air' && d < e.r + p.r) bump(s, e);
     switch (e.state) {
@@ -1261,7 +1262,7 @@ const BOSS_AI = {
         break;
       case 'rain': // 怒り: まん中で鳴いて、あちこちに雨粒を落とす
         moveToward(s, e, 240, 130, 1.6);
-        if (e.t % 9 === 0) warn(s, { kind: 'circle', x: RX0 + 20 + rnd(s) * (RX1 - RX0 - 40), y: RY0 + 20 + rnd(s) * (RY1 - RY0 - 40), r: 16, t: 40, dmg: 8 });
+        if (e.t % 9 === 0) warn(s, { kind: 'circle', x: RX0 + 20 + rnd(s) * (RX1 - RX0 - 40), y: RY0 + 20 + rnd(s) * (RY1 - RY0 - 40), r: 16, t: 40, dmg: 8, fury: 'ame' });
         if (e.t % 30 === 0) snd(s, 'wind');
         if (e.t > 120) { e.state = 'idle'; e.t = 0; }
         break;
@@ -1270,7 +1271,7 @@ const BOSS_AI = {
   gasha(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 12; }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (d < e.r + p.r) bump(s, e);
     switch (e.state) {
@@ -1282,8 +1283,8 @@ const BOSS_AI = {
           if (ph3 && fury(e, r, 0.3)) { // 怒り: 左右を順に薙ぎ払う（まん中を越えて逃げる）
             e.state = 'act';
             const first = p.x < 240;
-            warn(s, { kind: 'rect', x: first ? RX0 : 240, y: RY0, w: first ? 240 - RX0 : RX1 - 240, h: RY1 - RY0, t: 50, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } });
-            s.later.push({ t: 40, f: () => warn(s, { kind: 'rect', x: first ? 240 : RX0, y: RY0, w: first ? RX1 - 240 : 240 - RX0, h: RY1 - RY0, t: 50, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }) });
+            warn(s, { kind: 'rect', x: first ? RX0 : 240, y: RY0, w: first ? 240 - RX0 : RX1 - 240, h: RY1 - RY0, t: 50, fury: 'te', dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } });
+            s.later.push({ t: 40, f: () => warn(s, { kind: 'rect', x: first ? 240 : RX0, y: RY0, w: first ? RX1 - 240 : 240 - RX0, h: RY1 - RY0, t: 50, fury: 'te', dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }) });
           }
           else if (r < 0.35) { e.state = 'act'; warn(s, { kind: 'circle', x: p.x, y: p.y, r: 44, t: 52, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }); if (ph2) s.later.push({ t: 26, f: () => warn(s, { kind: 'circle', x: s.p.x, y: s.p.y, r: 40, t: 50, dmg: e.dmg, snd: 'slam' }) }); }
           else if (r < 0.62) { const left = p.x < e.x; e.state = 'act'; warn(s, { kind: 'rect', x: left ? RX0 : e.x, y: RY0, w: left ? e.x - RX0 : RX1 - e.x, h: RY1 - RY0, t: 60, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 14; } }); }
@@ -1307,7 +1308,7 @@ const BOSS_AI = {
   yoko(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (d < e.r + p.r) bump(s, e);
     switch (e.state) {
@@ -1359,7 +1360,7 @@ const BOSS_AI = {
   priest(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (e.alpha > 0.5 && d < e.r + p.r) bump(s, e);
     switch (e.state) {

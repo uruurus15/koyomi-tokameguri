@@ -76,6 +76,31 @@ export function drawFoe(g, e, s, f, th) {
 // ---------- ボス ----------
 // 飛んでくる道の予告。k とともに伸びる。w は道の太さ、len は届く長さ
 function rays(g, b, L, c0, c1, w = 7, len = 260) { const k = 1 - b.t / FAN_T, x = b.x + b.w / 2, y = b.y + b.h / 2, r = 40 + k * (len - 40); g.save(); g.lineCap = 'round'; for (const a of L) { const c = Math.cos(a), q = Math.sin(a); for (const [lw, col] of [[w, `rgba(${c0},${0.1 + k * 0.14})`], [1.6, `rgba(${c1},${0.35 + k * 0.5})`]]) { g.beginPath(); g.moveTo(x + c * 16, y + q * 16); g.lineTo(x + c * r, y + q * r); stroke(g, col, lw); } } g.restore(); }
+// 炉の番人の構え: 火炎はのけぞって火を吸いこみ、火柱は踏んばって床へ熱を送り、跳びは深くしゃがむ（当たりと時間は bosses.js のまま）
+const RISE = 16;
+function golemPose(b) {
+  if (b.state === 'breathPrep') { const k = clamp(1 - b.t / 32, 0, 1); return { sy: 1 + k * 0.05, sx: 1 - k * 0.02, rot: -0.13 * Math.min(1, k * 1.6) }; }
+  if (b.state === 'breath') return { sy: 0.98, sx: 1.02, rot: 0.09 };
+  if (b.state === 'jets') { const k = b.t > RISE ? Math.min(1, (60 - b.t) / 10) : Math.max(0, b.t / RISE - 0.5); return { sy: 1 - k * 0.1, sx: 1 + k * 0.06, rot: 0 }; }
+  if (b.state === 'jumpPrep') { const k = Math.min(1, (24 - b.t) / 14); return { sy: 1 - k * 0.2, sx: 1 + k * 0.1, rot: 0 }; }
+  if (b.state === 'jump') return b.vy < 0 ? { sy: 1.08, sx: 0.95, rot: 0.05 } : { sy: 1.02, sx: 1, rot: -0.05 };
+  return { sy: 1, sx: 1, rot: 0 };
+}
+function golemBack(g, b, s, X, Y, f) {
+  const A = s.arena, fl = A ? A.floor : Y + b.h;
+  if (b.state === 'jump' && A) { // 落ちる所: 影が濃くなり、輪がちぢむ
+    let x = b.x, y = b.y, v = b.vy, n = 0; while (n < 90 && y + b.h < fl) { v = Math.min(v + 0.35, 7); y += v; x = clamp(x + b.vx, A.x0, A.x1 - b.w); n++; } const k = clamp(1 - n / 44, 0, 1), lx = x + b.w / 2;
+    shadow(g, lx, fl, 16 + 14 * k, 3 + 1.4 * k, 0.35 + 0.4 * k); oval(g, lx, fl - 1, 58 - 28 * k, 7 - 2.6 * k); g.fillStyle = `rgba(255,60,40,${0.14 + 0.16 * k})`; g.fill(); stroke(g, `rgba(255,226,190,${0.55 + 0.4 * k})`, 1.2);
+  }
+  if (b.state === 'jets' && b.t > RISE) { const k = Math.min(1, (60 - b.t) / 30); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X + 20, fl, 60 * k + 14, '#ff6a20', 0.7, 13); g.restore(); for (let i = 0; i < 5; i++) { const x = X + 20 + (i - 2) * 26 * k; g.beginPath(); g.moveTo(X + 20 + (i - 2) * 7, fl); g.lineTo((X + 20 + x) / 2 + Math.sin(i * 5) * 4, fl + 3); g.lineTo(x, fl + 1.5); stroke(g, `rgba(255,190,90,${k})`, 1.6); } }
+}
+function golemFront(g, b, X, Y, dir, f) {
+  const mx = X + 20 + dir * 13, my = Y + 13;
+  if (b.state === 'breathPrep') { const k = clamp(1 - b.t / 32, 0, 1); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, mx, my, 12 + 26 * k, '#ffb040', 0.5 + 0.5 * k); glow(g, mx, my, 5 + 11 * k, '#ffffff', 0.9 * k); g.restore();
+    for (let i = 0; i < 9; i++) { const u = (k * 2.4 + i * 0.31) % 1, a = i * 2.4 + 0.6, r = 46 * (1 - u); g.beginPath(); g.moveTo(mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.8); g.lineTo(mx + Math.cos(a) * (r + 9 * (1 - u)), my + Math.sin(a) * (r + 9 * (1 - u)) * 0.8); stroke(g, `rgba(255,240,170,${u * 0.95})`, 1.5); } }
+  if (b.state === 'breath') { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, mx + dir * 6, my + 2, 22 + Math.sin(f * 0.9) * 4, '#ffb040', 0.9); g.restore(); }
+  if (b.state === 'jumpPrep') { const k = Math.min(1, (24 - b.t) / 20); for (let i = 0; i < 6; i++) { const u = (k * 1.5 + i * 0.17) % 1, q = i % 2 ? 1 : -1; puff(g, X + 20 + q * (20 + u * 26), Y + 42 - u * 7, 4 + u * 8, '#f0e4d8', 0.75 * (1 - u) * Math.min(1, k * 3), i % 3); } }
+}
 export function drawBossArt(g, b, s, f, th) {
   const X = snap(b.x), Y = snap(b.y), dir = b.face || 1, white = b.flash > 0 && b.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {};
   if (b.broken && !b.flipDraw) for (let i = 0; i < 5; i++) { const a = f * 0.11 + i * TAU / 5; star(g, X + b.w / 2 + Math.cos(a) * 19, Y - 7 + Math.sin(a) * 4.4, 2.7, '#ffe070'); }
@@ -104,7 +129,7 @@ export function drawBossArt(g, b, s, f, th) {
       bossSprite(g, 'moth', x, y + (b.broken ? 14 : 27), 0.27, b.broken ? 0 : (b.flap || 0) * 1.6, { white, flip: dir < 0, rot: sw ? clamp(b.vx * 0.09, -0.4, 0.4) : b.broken ? 0.12 : 0, sx: pr ? 1.08 : 1, sy: pr ? 0.94 : b.broken ? 0.86 : 1 }); break;
     }
     case 'golem': {
-      const arm = b.arm || 0, hot = b.state === 'breathPrep' || b.state === 'breath', cc = hot ? '#fff0a0' : '#ff8a30', pul = 0.75 + 0.25 * Math.sin(f * 0.1); shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); const ak = Math.round(Math.max(0, Math.min(1, arm)) * 10) / 10; if (hot) glow(g, X + 20, Y + 22, 46, '#ff7a20', 0.7); void cc; bossSprite(g, 'golem', X + 20, Y + 45, 0.285, f, { white, flip: dir < 0, sy: b.tired ? 0.95 : 1 + Math.sin(f * 0.07) * 0.01, sx: b.tired ? 1.03 : 1, rot: b.tired ? 0.05 : Math.sin(f * 0.04) * 0.012, k: { arm: ak, hot, key: `${ak}${hot}` } });
+      const arm = b.arm || 0, hot = b.state === 'breathPrep' || b.state === 'breath', cc = hot ? '#fff0a0' : '#ff8a30', pul = 0.75 + 0.25 * Math.sin(f * 0.1); if (b.state !== 'jump') shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); const pose = golemPose(b), ak = Math.round(Math.max(0, Math.min(1, arm)) * 10) / 10; if (hot) glow(g, X + 20, Y + 22, 46, '#ff7a20', 0.7); void cc; golemBack(g, b, s, X, Y, f); bossSprite(g, 'golem', X + 20, Y + 45, 0.285, f, { white, flip: dir < 0, sy: b.tired ? 0.95 : pose.sy + Math.sin(f * 0.07) * 0.01, sx: b.tired ? 1.03 : pose.sx, rot: b.tired ? 0.05 : pose.rot * dir + Math.sin(f * 0.04) * 0.012, k: { arm: ak, hot, key: `${ak}${hot}` } }); golemFront(g, b, X, Y, dir, f);
       if (b.tired) for (let i = 0; i < 3; i++) { const t = ((f + i * 14) % 42) / 42; puff(g, X + 20 + Math.sin(f * 0.07 + i * 2) * 7, Y - 4 - t * 18, 4 + t * 7, '#d8d0c8', 0.7 * (1 - t), i); } break;
     }
     case 'sansho': { // 床より下は見せない（もぐるとき）
