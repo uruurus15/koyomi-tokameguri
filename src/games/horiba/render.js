@@ -298,7 +298,7 @@ export function createRenderer(g) {
     const px = p.x - ox, py = p.y - oy - 4, a = Math.atan2(my - py, mx - px), R = R0 + Math.sin(f * 0.12) * 1.6, x = px + Math.cos(a) * R, y = py + Math.sin(a) * R, n = Math.round(Math.hypot(mx - px, my - py) / T); add(() => glow(g, x, y, 12, col, 0.5)); g.save(); g.translate(x, y); g.rotate(a); poly(g, [7, 0, -3.4, -5, -1.2, 0, -3.4, 5]); body(g, col, -5, 5, { hi: 0.6, lw: 0.8 }); g.restore(); label(`${name} ${n}`, x, y + 11, 5.2, '#fff0c0');
   }
   function deco(s, c, r) { // 掘った穴の飾り: 1=木の根 2=光るきのこ 3=水晶
-    if (r - SURF < 2 || r >= H - 1 || r >= s.hall.r0 - 2) return 0; const up = s.g[(r - 1) * W + c], dn = s.g[(r + 1) * W + c], sol = v => v !== AIR && v !== LAVA && v !== CORE, h = hash(c * 3 + 1, r * 5 + 2), d = dep(r);
+    if (r - SURF < 2 || r >= H - 1 || r >= s.hall.r0 - 2 || s.yoko.some(q => q.caps.some(a => a.c === c && a.r === r))) return 0; const up = s.g[(r - 1) * W + c], dn = s.g[(r + 1) * W + c], sol = v => v !== AIR && v !== LAVA && v !== CORE, h = hash(c * 3 + 1, r * 5 + 2), d = dep(r);
     return sol(up) && d < 40 && h < 0.3 ? 1 : sol(dn) && d >= 70 && h < 0.24 ? 2 : sol(up) && d >= 130 && h > 0.82 ? 3 : 0;
   }
   const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];

@@ -12,6 +12,7 @@ import { drawGuest, drawBubble, drawCat } from './people.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { FURI_DUR, FURI_WIN, furiH, furiOk, inWin } from './furi.js';
 import { drawFruit } from '../../things.js';
+import { drawHibashira } from './hibashira.js';
 export { drawItem };
 
 const CHIPCOL = { tofu: '#fffdf4', onion: '#6cc850', aona: '#5cc048', yamaimo: '#fff4dc', kurumi: '#c08040', uri: '#ffe878' };
@@ -155,7 +156,7 @@ export function createRenderer(g) {
       const z = 1 + k * 1.5; g.beginPath(); g.ellipse(cx, cy + 1, 13 * z, 9.4 * z, 0, 0, 6.283); stroke(g, on ? '#ffc83a' : 'rgba(255,190,110,0.85)', 1.6);
       if (on) label('今！', cx + 25, cy + 3, 10, '#ffe45a'); }
     for (let i = pillars.length - 1; i >= 0; i--) { const p = pillars[i]; p.t++; if (p.t > p.n) { pillars.splice(i, 1); continue; } const k = p.t / p.n, up = Math.min(1, p.t / 6) * (1 - k * k); g.save(); g.globalAlpha = Math.min(1, (1 - k) * 2);
-      add(() => { glow(g, p.x, p.y - p.h * 0.4, p.h * 0.9, '#ff8a30', 0.6 * (1 - k)); }); for (let j = 0; j < 5; j++) flame(g, p.x + (j - 2) * p.w * 0.24, p.y + 6, p.w * (j === 2 ? 0.8 : 0.5), p.h * up * (j === 2 ? 1 : 0.62 + 0.12 * (j % 2)), f + j * 17); g.restore(); }
+      add(() => { glow(g, p.x, p.y - p.h * 0.4, p.h * 0.9, '#ff8a30', 0.6 * (1 - k)); }); drawHibashira(g, p.x, p.y + 4, p.w, p.h * up, p.t + 40); g.restore(); }
   }
   function flames(cx, cy, f, high, r) { add(() => { glow(g, cx, cy, high ? 19 : 14, high ? '#ff8030' : '#4c90ff', high ? 0.75 : 0.5, high ? 11 : 8); for (let i = 0; i < 9; i++) { const a = (i / 8) * 2 - 1, h = (high ? 7.4 : 4.4) * (0.75 + 0.35 * Math.sin(f * 0.5 + i * 2.1)), x = cx + a * r, y = cy + Math.sqrt(1 - a * a) * 2.4; for (const [w, k, c] of high ? [[1.8, 1, 'rgba(255,100,30,0.95)'], [1, 0.65, 'rgba(255,226,120,1)']] : [[1.5, 1, 'rgba(60,130,255,0.95)'], [0.8, 0.6, 'rgba(210,240,255,1)']]) { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.7, y - h * k * 0.5, x + a * 1.4, y - h * k); g.quadraticCurveTo(x + w * 0.7, y - h * k * 0.5, x + w, y); g.closePath(); g.fillStyle = c; g.fill(); } } }); }
   function potFill(x, y, it, f, t) { potBack(g, x, y); const c = it.st === 'burn' ? '#2c1c18' : it.k === 'rice' ? '#f8f4e6' : it.k === 'tofu' ? (it.st === 'soup' ? '#c07c38' : '#e4cfa0') : it.k === 'daikon' ? (it.st === 'cook' ? '#c88c44' : '#e0d0a4') : '#e8d8a0', cx = x + 12, cy = y + 5.4; g.save(); oval(g, cx, cy, 6.6, 3.6); g.clip(); g.fillStyle = c; g.fillRect(x, y, T, T); const q = g.createLinearGradient(0, cy - 4, 0, cy + 4); q.addColorStop(0, 'rgba(60,20,10,0.42)'); q.addColorStop(1, 'rgba(255,255,255,0.22)'); g.fillStyle = q; g.fillRect(x, y, T, T);
