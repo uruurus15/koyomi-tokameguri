@@ -11,15 +11,24 @@ function stunned(s, e) {
 }
 function distP(s, e) { const p = s.p; return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)); }
 function dxP(s, e) { return cx(s.p) - cx(e); }
+export const ROLL_TELL = 28, ROLL_L = 52, ROLL_V = 2.6, ROLL_KID = 1.9, ROLL_REST = 56, ROLL_CD = 110, BAT_CD = 70, BAT_TELL = 22, BAT_DIVE = 26, BAT_V = 3;
 export const HOT_NEAR = 96, HOT_V = 1.55, HOT_FLEE = 330, HOT_MOTES = 14, HOT_METER = 40;
 
 export const ENEMY = {
-  // 這い虫: 歩いて崖と壁で折り返す
+  // 這い虫: 歩いて崖と壁で折り返す。前に灯守がいると殻にこもり、転がってくる（1 こもる 3 転がる 2 ひっくり返って目をまわす）
   crawler: {
     hp: 2, w: 14, h: 10, mote: 1,
-    init(e) { e.face = -1; },
+    init(e) { e.face = -1; e.cd = 40; },
     update(s, e) {
+      if (e.stun > 0 && e.state) { e.state = 2; e.t = ROLL_REST; }
       if (stunned(s, e)) return;
+      if (e.state === 1) { e.vx = 0; if (--e.t <= 0) { e.state = 3; e.t = ROLL_L; snd(s, 'roll'); } fall(e); moveX(s, e); moveY(s, e); return; }
+      if (e.state === 3) {
+        e.vx = e.face * (e.kid ? ROLL_KID : ROLL_V); e.spin = (e.spin || 0) + e.vx * (e.kid ? 1.5 : 1); const end = e.onGround && (!floorAhead(s, e, e.face) || hazardAhead(s, e, e.face)); if (end) e.vx = 0;
+        fall(e); moveX(s, e); moveY(s, e); if (--e.t <= 0 || end || e.hitWall) { if (e.hitWall) { e.vx = -e.face * 1.4; e.vy = -2.4; snd(s, 'thud'); fx(s, 'rubble', { x: cx(e) + e.face * 7, y: e.y + e.h }); } e.state = 2; e.t = ROLL_REST; } return;
+      }
+      if (e.state === 2) { e.vx = approach(e.vx, 0, 0.08); fall(e); moveX(s, e); moveY(s, e); if (--e.t <= 0) { e.state = 0; e.cd = ROLL_CD; } return; }
+      if (e.cd > 0) e.cd--; else if (e.kid && !e.late) { e.late = 1; e.cd = 50 + Math.floor(Math.abs(e.x)) % 40; } else if (e.onGround && Math.abs(dxP(s, e)) < 100 && Math.abs(dxP(s, e)) > 22 && Math.abs(cy(s.p) - cy(e)) < 22) { e.face = Math.sign(dxP(s, e)); e.state = 1; e.t = ROLL_TELL; e.vx = 0; fx(s, 'charge', { x: cx(e), y: e.y }); return; }
       e.vx = e.face * 0.55;
       if (e.onGround && (wallAhead(s, e, e.face) || !floorAhead(s, e, e.face) || hazardAhead(s, e, e.face))) { e.face *= -1; e.vx = 0; }
       fall(e); moveX(s, e); moveY(s, e);
@@ -63,7 +72,7 @@ export const ENEMY = {
       fall(e); moveX(s, e); moveY(s, e);
     },
   },
-  // コウモリ: 近づくと揺れながら追ってくる
+  // コウモリ: 近づくと揺れながら追い、羽を上げて止まってから急降下（2 ため 3 降下 4 舞いあがる）
   bat: {
     hp: 1, w: 12, h: 10, mote: 1, fly: true,
     init(e) { e.state = 0; e.hx = e.x; e.hy = e.y; },
@@ -76,6 +85,10 @@ export const ENEMY = {
       }
       const tx = cx(s.p) - cx(e), ty = cy(s.p) - 6 - cy(e);
       const d = Math.hypot(tx, ty) || 1;
+      if (e.state === 1) { e.k = (e.k || 0) + 1; if (e.k > BAT_CD && d < 104 && d > 30 && ty > -6) { e.state = 2; e.k = BAT_TELL; fx(s, 'charge', { x: cx(e), y: cy(e) }); } }
+      if (e.state === 2) { e.vx = approach(e.vx, 0, 0.14); e.vy = approach(e.vy, -0.35, 0.1); e.face = Math.sign(tx) || 1; if (--e.k <= 0) { e.state = 3; e.k = BAT_DIVE; e.vx = tx / d * BAT_V; e.vy = ty / d * BAT_V; snd(s, 'whoosh'); } moveX(s, e); moveY(s, e); return; }
+      if (e.state === 3) { e.vy -= 0.05; const x0 = e.x, y0 = e.y; moveX(s, e); moveY(s, e); if (--e.k <= 0 || Math.hypot(e.x - x0, e.y - y0) < 1) { e.state = 4; e.k = 34; } return; }
+      if (e.state === 4) { e.vx = approach(e.vx, 0, 0.08); e.vy = approach(e.vy, -1.3, 0.12); if (--e.k <= 0) { e.state = 1; e.k = 0; } moveX(s, e); moveY(s, e); return; }
       e.vx = approach(e.vx, (tx / d) * 1.25, 0.06);
       e.vy = approach(e.vy, (ty / d) * 1.25 + Math.sin(e.t * 0.12) * 0.9, 0.08);
       e.face = Math.sign(e.vx) || 1;
