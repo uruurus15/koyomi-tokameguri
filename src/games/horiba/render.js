@@ -4,6 +4,7 @@ import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
 import { drawYado, yadoTell } from './yadoview.js';
 import { drawKomori, komoriTell } from './komoriview.js';
 import { drawMukade, mukadeTell } from './mukadeview.js';
+import { createWall } from './okukabe.js';
 import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
 import { drawWinds } from './urasoil.js';
@@ -30,7 +31,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const soil = createSoil(), buried = createBuried(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   const label = (t, x, y, px, col, al = 'center') => { g.font = `bold ${px}px ${FONT}`; g.textAlign = al; g.lineJoin = 'round'; g.strokeStyle = 'rgba(28,12,10,0.92)'; g.lineWidth = px * 0.3; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
@@ -133,7 +134,7 @@ export function createRenderer(g) {
     const r0 = Math.max(0, Math.floor(oy / T)), r1 = Math.min(H - 1, Math.floor((oy + VH) / T)), c0 = Math.max(0, Math.floor(ox / T)), c1 = Math.min(W - 1, Math.floor((ox + VW) / T)), rs = Math.max(r0, SURF);
     // 溶けた岩（土の下に敷く）
     { const L = lavaTile(); for (let r = Math.max(SURF, r0 - 1); r <= Math.min(H - 1, r1 + 1); r++) for (let c = c0; c <= c1; c++) if (s.g[r * W + c] === LAVA) { const x = c * T - ox, y = r * T - oy, u = ((c * T + Math.sin(f * 0.008 + r) * 5) % L.w + L.w) % L.w, v = ((r * T + f * 0.03) % L.h + L.h) % L.h, up = s.g[(r - 1) * W + c] === AIR ? 0 : 4; g.save(); g.beginPath(); g.rect(x - 4, y - up, T + 8, T + 4 + up); g.clip(); for (const a of [-L.w, 0, L.w]) for (const b of [-L.h, 0, L.h]) if (a - u < T + 4 && b - v < T + 4 && a - u > -L.w - 4 && b - v > -L.h - 4) g.drawImage(L.c, x + a - u, y + b - v, L.w, L.h); g.restore(); if (!up) { g.beginPath(); for (let i = 0; i <= 8; i++) g[i ? 'lineTo' : 'moveTo'](x + i * 2, y + 0.8 + Math.sin(f * 0.07 + c * 2 + i) * 0.7); stroke(g, '#fff0a0', 1.4); } } }
-    soil.draw(g, s, ox, oy); buried(g, s, ox, oy, VW, VH, f); if (s.ura) drawWinds(g, s, ox, oy, VW, VH, f, T, add);
+    soil.draw(g, s, ox, oy); wall(g, s, ox, oy, VW, VH, f); buried(g, s, ox, oy, VW, VH, f); if (s.ura) drawWinds(g, s, ox, oy, VW, VH, f, T, add);
     const star = (x, y, L, col, a) => { glow(g, x, y, L * 1.7, col, a); g.fillStyle = '#ffffff'; poly(g, [x, y - L, x + 0.5, y - 0.5, x + L, y, x + 0.5, y + 0.5, x, y + L, x - 0.5, y + 0.5, x - L, y, x - 0.5, y - 0.5]); g.fill(); };
     for (let r = rs; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const v = s.g[r * W + c], x = c * T - ox, y = r * T - oy; if (v === AIR) { const dk = deco(s, c, r); if (dk) drawHoleDeco(g, dk, x, y, hash(c + 5, r + 7), f, c); continue; }
