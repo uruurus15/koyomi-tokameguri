@@ -286,3 +286,4 @@
    - 2026.12.26y: 妖狐の狐火・九尾の輪・跳びかかり・ワープ明けの前あしを、爪をひらいて前へ払う形に（口もとに上げると招き猫に見える。前へ伸ばした脚の足先は FEET の傾きを +1 前後にすると前を向く）
    - 2026.12.26z: ユーザーが直した文 266 行（ことば案.txt・ことば.txt）を取りこみ、負けたときの顔を足した。hero.js の mood 'down'（うずまきの目・波の口・たれ耳）、hud.js は体力 0 か M.over が dead/lose/dusk のとき目を回して星が回る。手元の画面ごと写す道具は shots/cap.mjs（公開しない）。tools/kotoba.json は git に無いので写しの作業場所では手で渡す
    - 2026.12.27a: 大天狗に関節つきの体（src/tengubody.js、考え方は yokobody.js と同じ: 構えの表 Q → 技の時間割 want → 体を描く tenguBody → 戦いの中 tenguFight）。あおぎ三段・急降下・つむじ風・羽の輪・大渦・気絶・怒りの構え。奥の院の間ごとに月へ近づく九尾の影（okuShade）
+   - 2026.12.27b: 回廊の四主（ガマ・がしゃ・影法師・宮司）を関節のある体に。共通の土台は src/rig.js（makeRig: want=技→構え、body=絵、hold=技の尺）、体は gamabody/gashabody/kagebody/gujibody.js。技の動きの連続写真は shots/rigfilm.js の films（CODE は shots/cap.mjs run で）、重さは shots/cost.js。坑道の「◯連撃！」「巻きこみ×◯」の掛け声は、ユーザーの求めで消した（右上の数えは残し、ほかの掛け声は消すか確認中）

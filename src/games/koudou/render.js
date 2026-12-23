@@ -44,7 +44,7 @@ export function createRenderer(ctx) {
   const quakes = []; // 地響きの波
   let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
-  const banners = [], tell = b => { const i = banners.findIndex(q => q.kind === b.kind && q.t < 60); if (i >= 0) { b.y = banners[i].y; b.t = 4; banners[i] = b; return; } banners.push(b); }; // 同じ種類の知らせは、積まずに書き換える
+  const banners = [];
 
   function resetLevel(s) {
     theme = THEMES[s.def.theme];
@@ -124,15 +124,14 @@ export function createRenderer(ctx) {
         burst(e.x, e.y, 12, '#ffd890', 2.6, 22, 0.02, 2, true); P({ x: e.x, y: e.y, life: 16, ring: true, size: 8, color: '#fff4c8' });
         break;
       }
-      case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); if (e.n >= 2) tell({ kind: 'maki', text: `巻きこみ ×${e.n}`, t: 0 }); break;
+      case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); break;
       case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
       case 'hangCut': burst(e.x, e.y, 14, '#fff0b0', 2, 22, 0.04, 2, true); break;
       case 'hangLand': { const c = { momiji: ['#a8b048', '#e8c890', '#9a4c24'], moss: ['#8c9484', '#7cb850', '#c8ccb8'], forge: ['#ff8a2c', '#ffe08a', '#ff5a20'], abyss: ['#8affea', '#ffffff', '#9ab0ff'], crystal: ['#a0e0ff', '#ffffff', '#8a9cf8'], dawn: ['#ffd070', '#fff6d0', '#ff9a70'] }[e.k], air = !!HANG[e.k].burst; for (let i = 0; i < (e.got ? 34 : 20); i++) { const a = air ? Math.random() * 6.28 : -Math.random() * 3.14, v = 1.4 + Math.random() * 3.4; P({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 4 - (air ? 14 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: air ? 0 : 0.16, life: 26 + Math.random() * 24, color: c[i % 3], size: 1.6 + Math.random() * 2.2, add: e.k !== 'moss' }); } if (e.got) banners.push({ text: HANG[e.k].say, t: 0 }); break; }
       case 'broken': if (s.boss && s.boss.great && s.boss.great.cd !== undefined) break; banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
       case 'crit': burst(e.x, e.y, 9, '#fff2b0', 3, 16, 0, 2, true); break;
       case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
-      case 'chain': chainPop = 30; tell({ kind: 'ren', text: `${e.n} 連撃！`, t: 0 }); burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
-      case 'chainEnd': if (!e.broken && e.n >= 5) tell({ kind: 'ren', text: `${e.n} 連撃`, t: 0, small: true }); break;
+      case 'chain': chainPop = 30; burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
       case 'respawn': burst(e.x, e.y, 16, rgba(theme.glow, 1), 1.6, 30, -0.02, 2, true); break;
       case 'beacon': burst(e.x, e.y, 24, '#ffd070', 2, 40, -0.03, 2, true); P({ x: e.x, y: e.y, life: 24, ring: true, size: 6, color: '#ffd070' }); break;

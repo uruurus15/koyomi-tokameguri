@@ -3,9 +3,12 @@ import { SPIRITS } from './data.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { paperLantern } from './scene.js';
 import { foeArt, rokuBody, rokuHead } from './foeart.js';
-import { bossSprite } from '../../bossart.js';
 import { yokoFight, yokoMirror } from '../../yokobody.js';
 import { tenguFight } from '../../tengubody.js';
+import { gama } from '../../gamabody.js';
+import { gasha } from '../../gashabody.js';
+import { kage } from '../../kagebody.js';
+import { guji } from '../../gujibody.js';
 import { POND } from './okunoin.js';
 import { onibi, halo } from '../../onibi.js';
 import { withRim } from '../../core/rim.js';
@@ -52,12 +55,11 @@ export function drawFoe(g, e, s, f, P) {
       rokuHead(g, hx + (aim ? Math.sin(f * 1.7) * 0.5 : 0), hy, f, u, C, L, white, d, aim || out); tired(20); if (aim && f % 4 === 0) P({ x: X + (Math.random() - 0.5) * 8, y: Y - 8, vx: 0, vy: -0.4, life: 14, color: '#f0c8d8', size: 1 }); break; }
     case 'tengu': { const aim = e.state === 'swoopAim' || e.wind > 0; if (aim) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 4, 40, '#e8f4ff', 0.5 + 0.2 * Math.sin(f * 0.6)); g.restore(); }
       tenguFight(g, e, s, f); break; } // tengubody.js
-    case 'kage': case 'kagebun': { const real = e.id === 'kage', sw = Math.sin(f * 0.08 + u) * 1.7, rage = real && e.phase === 3; for (let i = 0; i < 4; i++) { const t = (f * 0.013 + i / 4 + u * 0.3) % 1; puff(g, X + Math.sin(i * 2.6 + f * 0.02) * 9, Y + 10 - t * 18, 6 + t * 6, rage ? '#6a1830' : '#2c2450', 0.6 * (1 - t), i % 3); } withRim(g, X, Y - 12, 48, g => bossSprite(g, 'kage', X, Y + 12 + sw * 0.5, real ? 0.28 : 0.25, f + u * 13, { white, flip: d < 0, rot: Math.sin(f * 0.05 + u) * 0.04, k: { v: real ? (rage ? 'r' : '') : 'bun', red: rage } }), { a: 0.35 }); if (real) { g.beginPath(); g.moveTo(X + d * 6, Y - 2); g.lineTo(X + d * 13, Y - 7); stroke(g, '#4a3424', 1.2); paperLantern(g, X + d * 13, Y + 2.6 + sw * 0.4, 0.95, rage ? '#ff5a3a' : '#ffa850'); } break; }
-    case 'gama': { const z = e.z || 0, y = Y - z, pu = Math.sin(f * 0.12) * 1.2, rage = e.phase === 3, c = rage ? '#8a8a34' : '#5c9440'; if (e.state === 'tongueAim') for (const [ang, t0] of [[e.ang, 38], [e.ang2, 60]]) { if (ang == null || e.t <= t0 || e.t > t0 + 22) continue; const T2 = 190 * Math.min(1, (e.t - t0) / 4); for (const [w, q] of [[6.4, '#6a1428'], [4.8, '#f0607c'], [1.4, '#ffb0c0']]) { g.beginPath(); g.moveTo(X, y); g.lineTo(X + Math.cos(ang) * T2, y + Math.sin(ang) * T2); stroke(g, q, w); } ball(g, X + Math.cos(ang) * T2, y + Math.sin(ang) * T2, 5, '#ff7a90'); }
-      const up = z > 0, pre = e.state === 'hopAim' || e.state === 'lick' || (e.state === 'tongueAim' && e.t < 38) || e.wind > 0; withRim(g, X, y - 8, 56, g => bossSprite(g, 'gama', X, y + 15, 0.31, f, { white, flip: d < 0, sx: up ? 0.93 : pre ? 1.1 : 1 + Math.sin(f * 0.1) * 0.012, sy: up ? 1.1 : pre ? 0.86 : 1 - Math.sin(f * 0.1) * 0.02, k: { red: rage, v: rage ? 'r' : '', lick: e.state === 'tongueAim', key: e.state === 'tongueAim' ? 'l' : '' } }), { a: 0.6, d: 0.55 }); void pu; void c; break; }
-    case 'gasha': { const act = e.state === 'act', q = act ? (e.t < 44 ? -Math.min(1, e.t / 16) * 0.8 : Math.min(1, (e.t - 44) / 6) * (e.t < 58 ? 1 : 0.5)) : 0, k = Math.round(q * 8) / 8; bossSprite(g, 'gasha', X, Y + 30, 0.4, f, { white, sy: act && e.t > 46 ? 0.95 : 1 + Math.sin(f * 0.05) * 0.012, rot: Math.sin(f * 0.035) * 0.025, k: { red: e.phase >= 2, v: e.phase >= 2 ? 'r' : '', slam: k, key: k } }); break; }
+    case 'kage': case 'kagebun': { const real = e.id === 'kage'; withRim(g, X, Y - 12, 66, g => kage.fight(g, e, s, f, { z: real ? 1 : 0.9, white }), { a: 0.35 }); kage.over(g, e, s, f); break; } // kagebody.js
+    case 'gama': if (e.state === 'air') g.globalAlpha = Math.min(1, g.globalAlpha * 1.75); withRim(g, X, Y - (e.z || 0) - 8, 66, g => gama.fight(g, e, s, f, { white }), { a: 0.6, d: 0.55 }); gama.over(g, e, s, f); break; // gamabody.js
+    case 'gasha': gasha.fight(g, e, s, f, { white }); gasha.over(g, e, s, f); break; // gashabody.js
     case 'yoko': { const p = s.p, z = e.z || 0, hide = z < 6 && Math.abs(p.x - e.x) < 58 && p.y < e.y - 2 && p.y > e.y - 74; e.veil = (e.veil || 0) + ((hide ? 1 : 0) - (e.veil || 0)) * 0.14; g.globalAlpha *= 1 - 0.5 * e.veil; /* 後ろのこよみが見えるように透かす */ yokoFight(g, e, s, f); break; } // yokobody.js
-    case 'priest': { const b = Math.sin(f * 0.06) * 1; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 8, 46, e.phase >= 2 ? '#a030d0' : '#5a38c0', 0.5); g.restore(); const cast = e.state === 'spiral' || e.state === 'eclipse' || e.state === 'seal' || (e.state === 'fade' && e.t > 22); bossSprite(g, 'priest', X, Y + 12 + b - (cast ? 3 : 0), 0.28, f * (cast ? 2 : 1), { white, flip: d < 0, sy: cast ? 1.05 : 1, rot: cast ? Math.sin(f * 0.3) * 0.03 : 0 }); break; }
+    case 'priest': { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 8, 46, e.phase >= 2 ? '#a030d0' : '#5a38c0', 0.5); g.restore(); guji.fight(g, e, s, f, { white }); guji.over(g, e, s, f); break; } // gujibody.js
   }
   void DUST;
 }
