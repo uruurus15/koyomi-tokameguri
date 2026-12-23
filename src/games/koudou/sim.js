@@ -774,7 +774,7 @@ function kill(s, e) {
   }
   e.gone = true;
   const def = ENEMY[e.type];
-  fx(s, 'die', { x: cx(e), y: cy(e), type: e.type, chain: s.chain });
+  fx(s, 'die', { x: cx(e), y: cy(e), type: e.type, chain: s.chain, e });
   if (s.chain >= BLAZE_CHAIN && e.type !== 'jar') blaze(s, e);
   snd(s, e.type === 'jar' ? 'jar' : 'kill');
   if (e.type === 'hotaru') {

@@ -354,7 +354,7 @@ function slash(s) {
   if (s.dial && !hit && Math.abs(p.x + p.face * 6 - s.dial.x) < 24 && Math.abs(p.y - s.dial.y + 12) < 20) hitDial(s, ACT);
   const b = s.boss; if (b && b.lord === 'mukade') slashMukade(s, ACT); else if (b && b.lord === 'yado') slashYado(s, ACT); else if (b && b.lord === 'komori') slashKomori(s, ACT); else if (b && b.st === 'rush' && !b.hit && Math.hypot(b.x - p.x - p.face * 6, b.y - p.y) < 30) { b.hit = true; b.st = 'flee'; b.t = 0; p.hurt = Math.max(p.hurt, 22); shellHit(s, s.shellMax * 0.09, true); fx(s, 'bossHit', { x: b.x, y: b.y }); snd(s, 'clank'); }
 }
-export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
+export function batDie(s, m) { m.dead = true; fx(s, 'batDie', { x: m.x, y: m.y, kind: m.kind, m }); snd(s, 'clank'); gain(s, 6, m.x, m.y); }
 function throwBomb(s, inp) {
   const p = s.p; if (s.nBomb <= 0) { snd(s, 'no'); msg(s, '花火玉がない'); return; } s.nBomb--; const dn = inp & K.D; s.bombs.push({ x: p.x + (dn ? 0 : p.face * 5), y: p.y - 2, vx: dn ? 0 : p.face * 2.2, vy: dn ? 1 : -1.6, t: 0 }); snd(s, 'throw');
 }

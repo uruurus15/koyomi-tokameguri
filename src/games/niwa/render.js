@@ -13,6 +13,7 @@ import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.
 import { riverLine } from './works.js';
 import { canGrow, stats, posAt, CURL_T, TOPPLE_T, SLIDE_CUTS, cheerR, SLAM_R, SLAM_T, KAMA_T, ITO_T, MAWARI_T, MAWARI_R, KAMA_BACK, KAMA_R, KAMA_A, LEAP_T, LEAP_R, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
+import { createFalls } from '../../foefall.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,6 +35,7 @@ export function createRenderer(ctx, kinds = []) {
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
   const falls = [];
+  const foefall = createFalls(16);
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
@@ -46,6 +48,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
       case 'spore': for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; P({ x: e.x + Math.cos(a) * d * 0.3, y: e.y + Math.sin(a) * d * 0.3, vx: Math.cos(a) * d / 30, vy: Math.sin(a) * d / 30 - 0.1, life: 40, color: 'rgba(190,120,230,0.7)', size: 2 }); } break;
       case 'kill': {
+        if (e.e && !e.e.boss && !e.e.isBoss && !e.e.under) { const q = { ...e.e, x: 0, y: 0, dead: false, curl: 0, hp: 1, maxHp: 1 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawBug(g, { ...q, flash: w * 4 }, frame, () => {}), { soul: null, h: 16, spin: 4 }); }
         const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', mino: '#c8a050', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kama: '#9ccc4a', kera: '#8a5a32', batta: '#6aa83a', gold: '#ffe070' }[e.id] || '#fff';
         if (ENEMIES[e.id].boss) { shake = 14; P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#fff4c0' }); }
         else P({ ring: true, x: e.x, y: e.y, size: 2, grow: 0.9, life: 10, color: 'rgba(255,255,255,0.8)' });
@@ -128,7 +131,7 @@ export function createRenderer(ctx, kinds = []) {
   function startWin(s) { winT = 1; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const v = s.grid[r][c]; if ((v !== 0 && v !== 4) || hash(c, r, 777) > 0.5) continue; const x = OX + (c + 0.5) * T + (hash(c, r, 778) - 0.5) * 10, y = OY + (r + 0.5) * T + (hash(c, r, 779) - 0.5) * 10; blooms.push({ x, y, t: -Math.round(Math.hypot(x - s.goalP.x, y - s.goalP.y) * 0.3) - 6, col: ['#ff8aa8', '#ffffff', '#ffd860', '#c8a0ff', '#ff9a60', '#8ad0ff'][Math.floor(hash(c, r, 780) * 6)] }); } burst(s.goalP.x, s.goalP.y - 14, 30, ['#ffe070', '#ffffff'], 3, 50, { add: true }); }
 
   function tick(s) {
-    frame++; const p = s.p;
+    frame++; foefall.tick(); const p = s.p;
     for (const q of parts) { q.t++; q.x += q.vx; q.y += q.vy; q.vy += q.g; q.vx *= q.rain ? 1 : 0.94; q.vy *= q.g || q.rain ? 1 : 0.94; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const l of lines) l.t++; for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t >= lines[i].life) lines.splice(i, 1);
@@ -164,7 +167,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const R = stats(t, s).range, a = t.cd / TOWERS.mush.rate; for (let i = 0; i < 7; i++) { const q = i * 0.9 + frame * 0.008 * (i % 2 ? 1 : -1), d = R * (0.3 + (i % 3) * 0.24); puff(ctx, t.x + cos(q) * d, t.y + sin(q) * d, R * 0.42, '#c070f0', 0.3 * a, i % 4); } }
     for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { ctx.save(); ctx.setLineDash([2, 4]); oval(ctx, t.x, t.y, stats(t, s).range); ctx.strokeStyle = 'rgba(255,230,170,0.22)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
     tell(s);
-    for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
+    foefall.draw(ctx, frame); for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
     for (const q of s.rolls) if (vis(q.x, q.y)) shell(q);
     for (const d of s.drops) { if (!vis(d.x, d.y, 10) || (d.t > 440 && (d.t >> 3) % 2)) continue; const hop = d.t < 20 ? Math.abs(sin(d.t / 20 * 3.14)) * 10 : sin(frame * 0.08 + d.x) * 1.2, y = d.y - 3 - hop; shadow(ctx, d.x, d.y + 2, 3.6, 1.6, 0.35); glow(ctx, d.x, y, 9, '#9ae4ff', 0.6); drawDew(ctx, d.x, y, 3.2, false); }
     // 露の首飾り: 糸でつながった玉。拾った玉は消え、つぎの玉が明るい

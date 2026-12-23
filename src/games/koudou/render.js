@@ -10,6 +10,7 @@ import { getBackdrop, drawBackdrop, makeFront } from './backdrop.js';
 import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, drawSignArt, gem } from './actors.js';
 
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
+import { createFalls } from '../../foefall.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { drawRings } from './ringview.js';
 import { drawKage, drawHotMark } from './kageview.js';
@@ -40,7 +41,7 @@ export function createRenderer(ctx) {
   const parts = [];
   const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
-  let theme = THEMES.moss;
+  let theme = THEMES.moss; const foefall = createFalls();
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
   const banners = [], tell = b => { const i = banners.findIndex(q => q.kind === b.kind && q.t < 60); if (i >= 0) { b.y = banners[i].y; b.t = 4; banners.splice(i, 1); } banners.push(b); }; // 同じ種類の知らせは、積まずに書き換える
 
@@ -109,7 +110,7 @@ export function createRenderer(ctx) {
       case 'hotaruTrail': P({ x: e.x + (Math.random() - 0.5) * 4, y: e.y + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.15, life: 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1, add: true }); break;
       case 'hotaruGone': burst(e.x, e.y, 12, '#ffe070', 1.2, 26, -0.02, 1, true); break;
       case 'hotaruGot': flashL.push({ x: e.x, y: e.y, t: 60 }); burst(e.x, e.y, 40, '#ffe070', 3.4, 64, 0.03, 2, true); burst(e.x, e.y, 16, '#ffffff', 2.2, 36, 0, 1.5, true); for (let i = 0; i < 16; i++) P({ x: e.x + (Math.random() - 0.5) * 40, y: e.y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.6, life: 70 + Math.random() * 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1.5, add: true }); P({ x: e.x, y: e.y, life: 40, ring: true, size: 16, color: 'rgba(255,224,112,0.7)', add: true }); P({ x: e.x, y: e.y, life: 22, ring: true, size: 6, color: 'rgba(255,224,112,0.9)', add: true }); P({ x: e.x, y: e.y, life: 30, ring: true, size: 10, color: 'rgba(255,255,255,0.6)', add: true }); break;
-      case 'die': burst(e.x, e.y, 14, ENEMY_COL[e.type] || '#fff', 2.2, 30, 0.1, 2); burst(e.x, e.y, 6, '#fff', 1.4, 18, 0, 1, true); P({ x: e.x, y: e.y, life: 14, ring: true, size: 5, color: rgba(theme.glow, 0.9), add: true }); for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.8, life: 40 + Math.random() * 20, color: rgba(theme.glow, 0.8), size: 1, add: true }); break;
+      case 'die': if (e.e && !['jar', 'hotaru', 'rock', 'jet'].includes(e.type) && !s.flung.some(q => q.e === e.e)) { const q = { ...e.e, x: -e.e.w / 2, y: -e.e.h / 2, dead: false, onGround: false, shakeX: 0, anchorY: -e.e.h / 2, vx: 0, vy: 0, state: e.type === 'bat' ? 1 : e.type === 'drop' ? 2 : 0 }; foefall.add(e.x, e.y, e.x < cx(s.p) ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, theme), { soul: e.type === 'wisp' ? null : undefined }); } burst(e.x, e.y, 14, ENEMY_COL[e.type] || '#fff', 2.2, 30, 0.1, 2); burst(e.x, e.y, 6, '#fff', 1.4, 18, 0, 1, true); P({ x: e.x, y: e.y, life: 14, ring: true, size: 5, color: rgba(theme.glow, 0.9), add: true }); for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.8, life: 40 + Math.random() * 20, color: rgba(theme.glow, 0.8), size: 1, add: true }); break;
       case 'touka': {
         toukaF = 50; toukaAt = { x: e.x, y: e.y };
         for (const [sz, c, l] of [[8, '#fff8e0', 18], [14, 'rgba(255,220,140,0.9)', 26], [22, rgba(theme.glow, 0.8), 34]]) P({ x: e.x, y: e.y, life: l, ring: true, size: sz, color: c });
@@ -154,7 +155,7 @@ export function createRenderer(ctx) {
 
   function tick(s) {
     frame++; if (s.fest) { rise.tick(s); return; }
-    for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
+    foefall.tick(); for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const a of after) a.t--;
     for (let i = quakes.length - 1; i >= 0; i--) if (++quakes[i].t > 24) quakes.splice(i, 1);
@@ -303,6 +304,7 @@ export function createRenderer(ctx) {
       const x = q.x + q.w / 2, y = q.y + q.h / 2, d = Math.sign(q.vx); for (let i = 5; i > 0; i--) glow(ctx, x - q.vx * i * 1.3, y - q.vy * i * 0.9, 9 - i, i % 2 ? '#ffb050' : '#fff0b0', 0.42 - i * 0.06);
       ctx.save(); ctx.translate(x, y); ctx.rotate(d * q.t * 0.5); ctx.translate(-x, -y); drawFoe(ctx, { ...q.e, x: q.x, y: q.y, onGround: false, flash: q.t < 5 ? 5 - q.t : 0 }, s, frame, theme); ctx.restore();
     }
+    foefall.draw(ctx, frame);
     if (s.boss && (s.arenaT > 40 || s.bossDone)) drawBoss(s.boss, s); drawHangs(ctx, s, frame);
     // 影（いちばん速かった走り）
     if (s.ghost && !s.bossDone) {

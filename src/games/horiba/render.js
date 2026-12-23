@@ -12,6 +12,7 @@ import { drawFlyer } from './flyers.js';
 import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
+import { createFalls } from '../../foefall.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { createBuried } from './buried.js';
 import { hallBack, drawWeak } from './bellhall.js';
@@ -35,6 +36,7 @@ export function createRenderer(g) {
   const say = (x, y, text, col, big) => floats.push({ x, y, text, col, big, life: big ? 90 : 56, max: big ? 90 : 56, age: 0 });
   const shake = v => { cam.shake = Math.max(cam.shake, v); };
 
+  const foefall = createFalls();
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
@@ -73,7 +75,7 @@ export function createRenderer(g) {
       case 'down': shake(7); P(e.x, e.y, 20, '#ffb45a', 2, 50, -0.01, 'g'); break;
       case 'win': shake(9); flash = 22; flashC = '#ffe6a0'; winT = 1; { const x = s.coreAt.c * T + 8, y = s.coreAt.r * T; for (let i = 0; i < 5; i++) ringAt(x, y, '#ffe28a', 40 + i * 16, 2 + i * 0.6); P(x, y, 60, '#ffe28a', 4, 80, 0.02, 'g'); P(x, y, 30, '#c0904a', 3, 60, 0.1); } break;
       case 'land': P(e.x, e.y, 6, '#d8c8b0', 1, 20, -0.01, 'p'); break;
-      case 'batDie': ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
+      case 'batDie': if (e.m) { const m = { ...e.m, dead: false }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, g => drawFlyer(g, 0, 0, m.t, false, m.kind, m), { soul: m.kind === 'ishi' ? ['#1c5a80', '#50b8e8', '#c0ecff', '#f8ffff'] : m.kind === 'cho' ? ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'] : ['#4a3a78', '#8a78d0', '#d4c8ff', '#fbf8ff'] }); } ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
       case 'wormEat': P(e.x, e.y, 5, '#8a6440', 1.2, 22); break;
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
@@ -106,6 +108,7 @@ export function createRenderer(g) {
   }
 
   function tick(s) {
+    foefall.tick();
     const p = s.p, tx = Math.max(0, Math.min(W * T - VW, p.x - VW / 2 + p.face * (p.cart ? 46 : 10))); let ty = Math.max(SURF ? -46 : 0, Math.min(H * T - VH, p.y - VH * 0.46)), kx = tx; if (s.boss || s.fest) { const q = s.hall; kx = (q.c0 + q.c1 + 1) / 2 * T - VW / 2; ty = (q.r1 + 2.4) * T - VH; }
     if (!cam.on) { cam.on = true; cam.x = kx; cam.y = ty; } else { cam.x += (kx - cam.x) * 0.1; cam.y += (ty - cam.y) * 0.13; }
     if (s.quakeT > 0) shake(s.quakeT > 100 ? 3 : 1.4); cam.sx = (Math.random() - 0.5) * cam.shake; cam.sy = (Math.random() - 0.5) * cam.shake; cam.shake *= 0.85; if (cam.shake < 0.2) cam.shake = 0;
@@ -150,6 +153,7 @@ export function createRenderer(g) {
     bellRoom(s, ox, oy, f); if (s.fest) drawFest(g, s, ox, oy, f);
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
+    if (foefall.n) { g.save(); g.translate(-ox, -oy); foefall.draw(g, f); g.restore(); }
     for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawFlyer(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96, m.kind, m);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
     if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'komori') drawKomori(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);

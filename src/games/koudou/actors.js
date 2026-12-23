@@ -45,6 +45,8 @@ export function drawFoe(g, e, s, f, th) {
   const ground = !['bat', 'wisp', 'hotaru', 'rock', 'jet'].includes(e.type) && !(e.type === 'drop' && e.state < 2);
   if (ground && e.onGround !== false) shadow(g, mx, by - 0.2, e.w * 0.55, 1.8, 0.35);
   g.save(); g.translate(snap(mx), snap(by));
+  if (e.type === 'hopper' && e.onGround !== false && e.t > 0 && e.t < 14) { const k = 1 - e.t / 14; g.scale(1 + k * 0.16, 1 - k * 0.24); }
+  if (e.type === 'knight' && (e.state === 1 || e.state === 3)) { const k = e.state === 3 ? 0.24 : -0.2 * Math.min(1, (26 - e.t) / 10); g.transform(1, 0, -dir * k, 1, e.state === 1 ? Math.sin(f * 1.9) * 0.5 : 0, 0); }
   if (foeArt(g, e, f, sd, C, L, white, th, nm, dir)) { g.restore(); return; }
   switch (e.type) {
     case 'drop': spider(g, e, f, by, nm, C, L, white, sd, dir); break;
@@ -54,7 +56,7 @@ export function drawFoe(g, e, s, f, th) {
       ball(g, -1.8, 1, 3.1, '#ffd850', { hi: 0.8, lo: 0.1, ry: 2.6, line: 0.45 }); ball(g, 2, -0.8, 2.1, '#5a3a20', {}); eye(g, 2.9, -1.1, 0.7); g.beginPath(); g.moveTo(3, -2.6); g.quadraticCurveTo(4.6, -4.6, 5.4, -4); stroke(g, '#3a2418', 0.4); break;
     }
     case 'wisp': {
-      const hot = nm === 'forge'; halo(g, 0, -5, 20, hot ? '#ff7a28' : '#4ad8d0', 0.55); g.rotate(clamp(-(e.vx || 0) * 0.35, -0.7, 0.7)); onibi(g, 4.7, f + sd * 9, hot ? ['#c83c10', '#ff7a28', '#ffd070', '#fff6d8'] : ['#128088', '#30c4c0', '#a4fff0', '#f0fffc'], { look: dir * 0.8, white: white || e.state === 1, mood: 'sly' }); break;
+      const hot = nm === 'forge'; halo(g, 0, -5, 20, hot ? '#ff7a28' : '#4ad8d0', 0.55); g.rotate(clamp(-(e.vx || 0) * 0.35, -0.7, 0.7)); const up = e.state === 1; if (up) { halo(g, 0, -6, 26, '#ffffff', 0.4 + 0.3 * Math.sin(f * 0.8)); g.translate(Math.sin(f * 1.9) * 0.6, 0); } onibi(g, up ? 5.6 : 4.7, f * (up ? 2 : 1) + sd * 9, up ? (hot ? ['#e85010', '#ffb040', '#fff0a8', '#ffffff'] : ['#1898a0', '#80fff0', '#e0fffa', '#ffffff']) : hot ? ['#c83c10', '#ff7a28', '#ffd070', '#fff6d8'] : ['#128088', '#30c4c0', '#a4fff0', '#f0fffc'], { look: dir * 0.8, white, mood: up ? 'angry' : 'sly' }); break;
     }
     case 'rock': {
       poly(g, [-5.6, -14, 5.6, -14, 3.6, -7.5, 1.6, -4, 0.4, 0.4, -1.6, -4.6, -3.8, -8]); body(g, C(nm === 'crystal' ? '#6a94d0' : '#767684'), -14, 0, { hi: 0.4, lo: 0.4, lw: 0.65, ...L }); if (!white) { poly(g, [-4.8, -13.6, -1, -13.6, -0.6, -3, -2.4, -7]); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fill(); poly(g, [2.6, -13.6, 5, -13.6, 3, -7.6, 1.4, -5]); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill(); } break;

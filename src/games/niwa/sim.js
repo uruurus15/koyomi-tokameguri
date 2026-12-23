@@ -144,7 +144,7 @@ function kill(s, e, by) {
   const E = ENEMIES[e.id]; if (by && by.id === 'mush' && by.lv >= 4) { let n = 0; for (const o of s.enemies) if (o !== e && !o.dead && !o.under && hyp(o.x - e.x, o.y - e.y) < 34 + o.r) { o.poison = Math.max(o.poison, 130); o.pdps = Math.max(o.pdps, e.pdps * 0.8); o.by = by; n++; } if (n) fx(s, 'spore', { x: e.x, y: e.y, r: 34 }); }
   if (by === 'me' && (e.id === 'snail' || e.curl > 0) && !s.over) roll(s, e); e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
-  fx(s, 'kill', { x: e.x, y: e.y, id: e.id }); snd(s, E.boss ? 'bossdie' : 'squish');
+  fx(s, 'kill', { x: e.x, y: e.y, id: e.id, e }); snd(s, E.boss ? 'bossdie' : 'squish');
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
   if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ x: e.x, y: e.y, i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
@@ -153,7 +153,7 @@ function kill(s, e, by) {
   if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
   if (!(e.ho === 2 && !HORDE[s.stage].dew)) { const n = E.boss ? 10 : E.dew >= 14 ? 3 : 1; for (let i = 0; i < n; i++) s.drops.push({ x: e.x, y: e.y, vx: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), vy: (rnd(s) - 0.5) * (n > 1 ? 3 : 1.4), t: 0, v: E.dew * (E.boss || E.bonusBug ? 1 : s.st.dewK) * (e.ho === 2 ? HORDE[s.stage].dew : 1) / n }); }
   if (E.boss) { // 親玉が倒れると残りの虫は逃げ散る
-    s.boss = null; if (s.endless) { fx(s, 'bossEnd', {}); msg(s, '親玉を追い払った。夜はまだ続く'); return; } for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id }); } s.spawnQ = []; win(s);
+    s.boss = null; if (s.endless) { fx(s, 'bossEnd', {}); msg(s, '親玉を追い払った。夜はまだ続く'); return; } for (const o of s.enemies) if (!o.dead) { o.dead = true; fx(s, 'kill', { x: o.x, y: o.y, id: o.id, e: o }); } s.spawnQ = []; win(s);
   }
 }
 function win(s) { takeFoods(s, true); if (s.endless || s.noFest) s.over = 'win'; else startFest(s); s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }

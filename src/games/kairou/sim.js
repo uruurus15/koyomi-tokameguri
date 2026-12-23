@@ -677,7 +677,7 @@ export function killEnemy(s, e) {
   s.lastKillF = s.timeF; s.lastKillAt = { x: e.x, y: e.y }; s.bestChain = Math.max(s.bestChain || 0, s.chain);
   if (s.chain >= 5 && s.chain % 5 === 0) { const g = s.chain / 5 * 2; s.gold += g; fx(s, 'chain', { n: s.chain, g, x: e.x, y: e.y }); snd(s, 'coin'); }
   if (s.duo.kagari && e.burn > 0 && s.p.hp < s.p.maxHp) { s.p.hp = Math.min(s.p.maxHp, s.p.hp + 2); s.nums.push({ x: s.p.x, y: s.p.y - 14, v: '+2', t: 0, c: '#b8ffc8' }); }
-  fx(s, e.isBoss ? 'bossdie' : 'die', { x: e.x, y: e.y, id: e.id });
+  fx(s, e.isBoss ? 'bossdie' : 'die', { x: e.x, y: e.y, id: e.id, e });
   snd(s, e.isBoss ? 'bossdie' : 'kill');
   if (e.isBoss) { s.bullets = []; s.warns = []; s.later = []; for (const o of s.enemies) if (!o.isBoss && !o.dead) { o.dead = true; o.gone = true; } s.shake = 24; s.hitstop = 18; return; }
   for (let i = 0; i < e.gold; i++) s.picks.push({ kind: 'coin', x: e.x + (rnd(s) - 0.5) * 10, y: e.y + (rnd(s) - 0.5) * 10, r: 4, t: 0, vx: (rnd(s) - 0.5) * 2, vy: (rnd(s) - 0.5) * 2 });

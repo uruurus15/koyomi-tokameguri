@@ -3,6 +3,7 @@ import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
+import { createFalls } from '../../foefall.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
@@ -26,6 +27,7 @@ const TH = {
   shrine: { dark: 0.24, tint: '26,6,10', glow: [255, 190, 120], beam: '#ffd890', fog: '#ff9860' },
 };
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+const SOUL_COL = { wisp: null, wari: null, boar: ['#4a2a68', '#9a70c8', '#dcc0f8', '#fdf4ff'], samurai: ['#2c3264', '#6c78c0', '#c0ccf8', '#f8faff'], kama: ['#1c6048', '#58c08c', '#c0f8d8', '#fafff8'], bomber: null, summoner: ['#4a2a68', '#9a70c8', '#dcc0f8', '#fdf4ff'], wanyudo: ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'], lantern: ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'], kasa: ['#98202c', '#f06060', '#ffc4b8', '#fff8f0'], rokuro: ['#8a2458', '#f080b0', '#ffd0e4', '#fff8fc'] };
 const ENEMY_COL = { wari: '#b89aff', wisp: '#7ad0ff', boar: '#7a5a8a', kasa: '#d84a4a', lantern: '#9a9aa4', samurai: '#565e8c', bomber: '#ff8a4a', summoner: '#8a60c0', kama: '#8ad8b4', nuri: '#cac4b4', wanyudo: '#ff9a40', rokuro: '#c06090' };
 const SERIF = '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 
@@ -49,6 +51,7 @@ export function createRenderer(ctx) {
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
   function burst(x, y, n, color, sp = 2, life = 22, size = 2, add = false) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); P({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.6), color, size, add }); } }
+  const foefall = createFalls(); let fallRoom = -1;
   function onFxSpike(e) {
     if (e.t === 'spikeUp') { for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 28, y: e.y + (Math.random() - 0.5) * 28, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 16, color: 'rgba(200,190,180,0.7)', size: 1.5 }); }
     else if (e.t === 'spikeHit') { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 - 0.8, life: 20, color: i % 2 ? '#e8e8f0' : '#ff7060', size: 2 }); } }
@@ -87,7 +90,7 @@ export function createRenderer(ctx) {
         burst(e.x, e.y - 3, 5, 'rgba(220,200,170,0.6)', 0.8, 16, -0.02, 2);
         break;
       }
-      case 'die': burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
+      case 'die': if (e.e && e.id !== 'kagebun') { const q = { ...e.e, x: 0, y: 0, dead: false, state: 'idle', t: 0, spawnT: 0, kx: 0, ky: 0 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, () => {}), { soul: SOUL_COL[e.id], z: e.e.elite ? 1.14 : 1 }); } burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
       case 'eliteDie': burst(e.x, e.y, 40, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); P({ x: e.x, y: e.y, life: 36, ring: true, size: 4, color: '#fff6d0', add: true }); break;
       case 'kuji': burst(e.x, e.y - 8, e.res === '大吉' ? 26 : 12, e.res === '大吉' ? '#ffd040' : e.res === '凶' ? '#7a6a8a' : '#f0e0c0', e.res === '大吉' ? 2.6 : 1.6, 24, 2, e.res === '大吉'); if (e.res === '大吉') s.shake = Math.max(s.shake || 0, 6); break;
       case 'petal': for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, life: 40, color: ['#ffb0cc', '#fff0f6', '#ff88b0'][i], size: 2, leaf: true }); break;
@@ -144,7 +147,7 @@ export function createRenderer(ctx) {
   }
   function tick(s) {
     if (s.p.nine > 0) nineV++;
-    frame++;
+    frame++; if (fallRoom !== s.roomNo) { fallRoom = s.roomNo; foefall.clear(); } foefall.tick();
     if (finT > 0 && ++finT > 150) finT = 0;
     if (rfT > 0 && ++rfT > 70) rfT = 0;
     if (mikiriF > 0) mikiriF--;
@@ -199,7 +202,7 @@ export function createRenderer(ctx) {
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
     list.sort((a, b) => a.y - b.y); if (s.clash) { clashBack(ctx, s, frame); list.length = 0; list.push({ y: 0, f: () => drawEnemy(s.boss, s) }, { y: 1, f: () => drawPlayer(s) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
-    for (const it of list) it.f();
+    for (const it of list) it.f(); if (!s.clash) foefall.draw(ctx, frame);
     if (s.boss && !s.clash) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
