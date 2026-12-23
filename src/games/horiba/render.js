@@ -76,7 +76,7 @@ export function createRenderer(g) {
       case 'down': shake(7); P(e.x, e.y, 20, '#ffb45a', 2, 50, -0.01, 'g'); break;
       case 'win': shake(9); flash = 22; flashC = '#ffe6a0'; winT = 1; { const x = s.coreAt.c * T + 8, y = s.coreAt.r * T; for (let i = 0; i < 5; i++) ringAt(x, y, '#ffe28a', 40 + i * 16, 2 + i * 0.6); P(x, y, 60, '#ffe28a', 4, 80, 0.02, 'g'); P(x, y, 30, '#c0904a', 3, 60, 0.1); } break;
       case 'land': P(e.x, e.y, 6, '#d8c8b0', 1, 20, -0.01, 'p'); break;
-      case 'batDie': if (e.m) { const m = { ...e.m, dead: false }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, g => drawFlyer(g, 0, 0, m.t, false, m.kind, m), { soul: m.kind === 'ishi' ? ['#1c5a80', '#50b8e8', '#c0ecff', '#f8ffff'] : m.kind === 'cho' ? ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'] : ['#4a3a78', '#8a78d0', '#d4c8ff', '#fbf8ff'] }); } ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
+      case 'batDie': if (e.m) { const m = { ...e.m, dead: false }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, g => drawFlyer(g, 0, 0, m.t, false, m.kind, m)); } ringAt(e.x, e.y, '#ffd070', 18); P(e.x, e.y, 10, e.kind === 'ishi' ? '#8ae4ff' : e.kind === 'cho' ? '#ffb050' : '#8a78b0', 1.8, 26, 0.04); if (e.kind === 'ishi') P(e.x, e.y, 8, '#6c6680', 1.4, 30, 0.08); break;
       case 'wormEat': P(e.x, e.y, 5, '#8a6440', 1.2, 22); break;
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;

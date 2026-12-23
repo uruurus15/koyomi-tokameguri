@@ -49,7 +49,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'sting': P({ ring: true, x: e.x, y: e.y, size: e.r * 0.5, grow: 1.2, life: 10, color: '#ffd040' }); for (let i = 0; i < 6; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4, life: 12, color: '#ffe080' }); break;
       case 'spore': for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; P({ x: e.x + Math.cos(a) * d * 0.3, y: e.y + Math.sin(a) * d * 0.3, vx: Math.cos(a) * d / 30, vy: Math.sin(a) * d / 30 - 0.1, life: 40, color: 'rgba(190,120,230,0.7)', size: 2 }); } break;
       case 'kill': {
-        if (e.e && !e.e.boss && !e.e.isBoss && !e.e.under) { const q = { ...e.e, x: 0, y: 0, dead: false, curl: 0, hp: 1, maxHp: 1 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawBug(g, { ...q, flash: w * 4 }, frame, () => {}), { soul: null, h: 16, spin: 4 }); }
+        if (e.e && !e.e.boss && !e.e.isBoss && !e.e.under) { const q = { ...e.e, x: 0, y: 0, dead: false, curl: 0, hp: 1, maxHp: 1 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawBug(g, { ...q, flash: w * 4 }, frame, () => {}), { soul: false, h: 16, spin: 4 }); }
         const col = { aphid: '#9ad050', ant: '#3a2a2a', snail: '#c8a070', cater: '#8ac040', moth: '#d8c8a0', beetle: '#4a3020', slug: '#a08060', mino: '#c8a050', crow: '#2a2a34', pill: '#62626e', hachi: '#e8b830', queen: '#d89a20', kama: '#9ccc4a', kera: '#8a5a32', batta: '#6aa83a', gold: '#ffe070' }[e.id] || '#fff';
         if (ENEMIES[e.id].boss) { shake = 14; P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.2, life: 22, color: '#fff4c0' }); }
         else P({ ring: true, x: e.x, y: e.y, size: 2, grow: 0.9, life: 10, color: 'rgba(255,255,255,0.8)' });

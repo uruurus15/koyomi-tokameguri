@@ -44,7 +44,7 @@ export function createRenderer(ctx) {
   const quakes = []; // 地響きの波
   let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
-  const banners = [], tell = b => { const i = banners.findIndex(q => q.kind === b.kind && q.t < 60); if (i >= 0) { b.y = banners[i].y; b.t = 4; banners.splice(i, 1); } banners.push(b); }; // 同じ種類の知らせは、積まずに書き換える
+  const banners = [], tell = b => { const i = banners.findIndex(q => q.kind === b.kind && q.t < 60); if (i >= 0) { b.y = banners[i].y; b.t = 4; banners[i] = b; return; } banners.push(b); }; // 同じ種類の知らせは、積まずに書き換える
 
   function resetLevel(s) {
     theme = THEMES[s.def.theme];
@@ -111,7 +111,7 @@ export function createRenderer(ctx) {
       case 'hotaruTrail': P({ x: e.x + (Math.random() - 0.5) * 4, y: e.y + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.15, life: 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1, add: true }); break;
       case 'hotaruGone': burst(e.x, e.y, 12, '#ffe070', 1.2, 26, -0.02, 1, true); break;
       case 'hotaruGot': flashL.push({ x: e.x, y: e.y, t: 60 }); burst(e.x, e.y, 40, '#ffe070', 3.4, 64, 0.03, 2, true); burst(e.x, e.y, 16, '#ffffff', 2.2, 36, 0, 1.5, true); for (let i = 0; i < 16; i++) P({ x: e.x + (Math.random() - 0.5) * 40, y: e.y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.6, life: 70 + Math.random() * 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1.5, add: true }); P({ x: e.x, y: e.y, life: 40, ring: true, size: 16, color: 'rgba(255,224,112,0.7)', add: true }); P({ x: e.x, y: e.y, life: 22, ring: true, size: 6, color: 'rgba(255,224,112,0.9)', add: true }); P({ x: e.x, y: e.y, life: 30, ring: true, size: 10, color: 'rgba(255,255,255,0.6)', add: true }); break;
-      case 'die': if (e.e && !['jar', 'hotaru', 'rock', 'jet'].includes(e.type) && !s.flung.some(q => q.e === e.e)) { const q = { ...e.e, x: -e.e.w / 2, y: -e.e.h / 2, dead: false, onGround: false, shakeX: 0, anchorY: -e.e.h / 2, vx: 0, vy: 0, state: e.type === 'bat' ? 1 : e.type === 'drop' ? 2 : 0 }; foefall.add(e.x, e.y, e.x < cx(s.p) ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, theme), { soul: e.type === 'wisp' ? null : undefined }); } burst(e.x, e.y, 14, ENEMY_COL[e.type] || '#fff', 2.2, 30, 0.1, 2); burst(e.x, e.y, 6, '#fff', 1.4, 18, 0, 1, true); P({ x: e.x, y: e.y, life: 14, ring: true, size: 5, color: rgba(theme.glow, 0.9), add: true }); for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.8, life: 40 + Math.random() * 20, color: rgba(theme.glow, 0.8), size: 1, add: true }); break;
+      case 'die': if (e.e && !['jar', 'hotaru', 'rock', 'jet'].includes(e.type) && !s.flung.some(q => q.e === e.e)) { const q = { ...e.e, x: -e.e.w / 2, y: -e.e.h / 2, dead: false, onGround: false, shakeX: 0, anchorY: -e.e.h / 2, vx: 0, vy: 0, state: e.type === 'bat' ? 1 : e.type === 'drop' ? 2 : 0 }; foefall.add(e.x, e.y, e.x < cx(s.p) ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, theme), { soul: e.type !== 'wisp' }); } burst(e.x, e.y, 14, ENEMY_COL[e.type] || '#fff', 2.2, 30, 0.1, 2); burst(e.x, e.y, 6, '#fff', 1.4, 18, 0, 1, true); P({ x: e.x, y: e.y, life: 14, ring: true, size: 5, color: rgba(theme.glow, 0.9), add: true }); for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.8, life: 40 + Math.random() * 20, color: rgba(theme.glow, 0.8), size: 1, add: true }); break;
       case 'touka': {
         toukaF = 50; toukaAt = { x: e.x, y: e.y };
         for (const [sz, c, l] of [[8, '#fff8e0', 18], [14, 'rgba(255,220,140,0.9)', 26], [22, rgba(theme.glow, 0.8), 34]]) P({ x: e.x, y: e.y, life: l, ring: true, size: sz, color: c });
@@ -629,7 +629,7 @@ export function createRenderer(ctx) {
     if (chainPop > 0) chainPop--;
     // 新しいことばほど上の段。前のことばは下へよけて、少し早く消える
     let row = 0; for (let i = banners.length - 1; i >= 0; i--) {
-      const b = banners[i]; b.t++; if (row > 0 && b.t < 44) b.t = Math.max(b.t, 8) + 1; const to = row++ * 21; b.y = b.y === undefined ? to : b.y + (to - b.y) * 0.3;
+      const b = banners[i]; b.t++; if (row > 0 && b.t < 44) b.t = Math.max(b.t, 8) + 1; const to = row++ * 21; b.y = b.y === undefined ? to : b.y + (to - b.y) * 0.55;
       if (b.t > 70) { banners.splice(i, 1); continue; }
       const a = b.t < 8 ? b.t / 8 : b.t > 50 ? (70 - b.t) / 20 : 1;
       ctx.globalAlpha = a; label(b.text, VW / 2, 78 - b.t * 0.2 + b.y, `600 ${b.small || row > 1 ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');

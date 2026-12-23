@@ -28,7 +28,7 @@ const TH = {
   shrine: { dark: 0.24, tint: '26,6,10', glow: [255, 190, 120], beam: '#ffd890', fog: '#ff9860' },
 };
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
-const SOUL_COL = { wisp: null, wari: null, boar: ['#4a2a68', '#9a70c8', '#dcc0f8', '#fdf4ff'], samurai: ['#2c3264', '#6c78c0', '#c0ccf8', '#f8faff'], kama: ['#1c6048', '#58c08c', '#c0f8d8', '#fafff8'], bomber: null, summoner: ['#4a2a68', '#9a70c8', '#dcc0f8', '#fdf4ff'], wanyudo: ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'], lantern: ['#a83a10', '#ff8a30', '#ffd890', '#fffbe8'], kasa: ['#98202c', '#f06060', '#ffc4b8', '#fff8f0'], rokuro: ['#8a2458', '#f080b0', '#ffd0e4', '#fff8fc'] };
+const NO_SOUL = new Set(['wisp', 'wari', 'bomber']);
 const ENEMY_COL = { wari: '#b89aff', wisp: '#7ad0ff', boar: '#7a5a8a', kasa: '#d84a4a', lantern: '#9a9aa4', samurai: '#565e8c', bomber: '#ff8a4a', summoner: '#8a60c0', kama: '#8ad8b4', nuri: '#cac4b4', wanyudo: '#ff9a40', rokuro: '#c06090' };
 const SERIF = '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 
@@ -91,7 +91,7 @@ export function createRenderer(ctx) {
         burst(e.x, e.y - 3, 5, 'rgba(220,200,170,0.6)', 0.8, 16, -0.02, 2);
         break;
       }
-      case 'die': if (e.e && e.id !== 'kagebun') { const q = { ...e.e, x: 0, y: 0, dead: false, state: 'idle', t: 0, spawnT: 0, kx: 0, ky: 0 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, () => {}), { soul: SOUL_COL[e.id], z: e.e.elite ? 1.14 : 1 }); } burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
+      case 'die': if (e.e && e.id !== 'kagebun') { const q = { ...e.e, x: 0, y: 0, dead: false, state: 'idle', t: 0, spawnT: 0, kx: 0, ky: 0 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, () => {}), { soul: !NO_SOUL.has(e.id), z: e.e.elite ? 1.14 : 1 }); } burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
       case 'eliteDie': burst(e.x, e.y, 40, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); P({ x: e.x, y: e.y, life: 36, ring: true, size: 4, color: '#fff6d0', add: true }); break;
       case 'kuji': burst(e.x, e.y - 8, e.res === '大吉' ? 26 : 12, e.res === '大吉' ? '#ffd040' : e.res === '凶' ? '#7a6a8a' : '#f0e0c0', e.res === '大吉' ? 2.6 : 1.6, 24, 2, e.res === '大吉'); if (e.res === '大吉') s.shake = Math.max(s.shake || 0, 6); break;
       case 'petal': for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, life: 40, color: ['#ffb0cc', '#fff0f6', '#ff88b0'][i], size: 2, leaf: true }); break;
