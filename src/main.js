@@ -72,7 +72,7 @@ const ico = (k, id, c = '') => `<img class="ico ${c}" src="${iconURL(k, id)}" al
 function title() {
   setMode('title'); resetHeroes(); const box = $('title-menu'); box.innerHTML = ''; sv = load(); const has = sv && !sv.fresh, early = !has || (sv.loop === 1 && sv.day === 1 && !sv.won);
   const d = menu(box, [has && { t: 'つづきから', fn: () => wipeTo(resume) }, { t: has ? 'はじめから' : '暦をめくる', fn: b => { if (has && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = '記録を消して始める'; return; } wipe(); sv = newSave(); sv.salt = Math.floor(Math.random() * 1e6); vx = VX0; wipeTo(() => { talkScene('prologue', PROLOGUE, () => wipeTo(() => dayCard(0, 1))); }); } }, early && prevSave() && { t: '前の記録にもどす', fn: () => { if (restore()) title(); } }, { t: 'あそびかた', fn: () => holdOpen('book') }, { t: '設定', fn: () => pause() }]); d.style.cssText = ''; while (d.firstChild) box.appendChild(d.firstChild); d.remove();
-  $('title-info').innerHTML = has ? (sv.full ? '★★ 満願成就の里<br>' : sv.won ? '★ 朝をとり戻した里<br>' : '') + (sv.eve ? `${KAN(sv.eve.day)}日目の夕方` : isFinal(sv) ? '十一日目の夜' : `${sv.loop > 1 ? sv.loop + '周目（' + seasonOf(sv).name + '）　' : ''}${KAN(sv.day)}日目`) + `　灯 ${litCount(sv)}/5<br>満願帳 ${completion(sv).got}/${completion(sv).total}` : ''; $('ver').textContent = 'v' + VERSION; screen('title');
+  $('title-info').innerHTML = has ? (sv.eve ? `${KAN(sv.eve.day)}日目の夕方` : sv.full ? '★★ 満願成就の里' : sv.won ? '★ 朝をとり戻した里' : isFinal(sv) ? '十一日目の夜' : `${sv.loop > 1 ? sv.loop + '周目（' + seasonOf(sv).name + '）　' : ''}${KAN(sv.day)}日目`) + `　灯 ${litCount(sv)}/5<br>満願帳 ${completion(sv).got}/${completion(sv).total}` : ''; $('ver').textContent = 'v' + VERSION; screen('title');
 }
 function resume() { setWear((WEARS[sv.wear] || WEARS.aka).c); if (sv.eve) evening(); else village(); }
 
