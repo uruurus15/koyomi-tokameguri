@@ -8,6 +8,7 @@ import { paintDish, paintItem } from './games/shokudo/food.js';
 import { onigiri, SERIF, KAN } from './hud.js';
 import { setSeason } from './season.js';
 import { drawRoom } from './asabi.js';
+import { drawSazuke, sazukeFront } from './sazuke.js';
 import { drawVale, drawSusuki, drawBranch } from './hyoushi.js';
 const VW = 480, VH = 270, sin = Math.sin, TAU = Math.PI * 2; let vig = null, H = newHero(), H2 = newHero();
 const V = (g, a = 1) => { vig = vig || vignette(VW, VH, '#0a0414', 0.72); g.save(); g.globalAlpha = a; g.drawImage(vig.c, 0, 0, VW, VH); g.restore(); };
@@ -50,10 +51,9 @@ export function artIcon(g, id, x, y, r, f = 0) {
 }
 const icoMemo = {}; export function iconURL(kind, id) { const k = kind + id; if (!icoMemo[k]) { const m = mk(32, 32, 4); if (kind === 'art') artIcon(m.g, id, 16, 16, 12, 9); else if (kind === 'dish' || kind === 'food') { m.g.translate(16, 16); m.g.scale(1.55, 1.55); if (kind === 'dish') paintDish(m.g, id); else paintItem(m.g, { k: id, st: 'raw' }); } else drawFruit(m.g, 16, 17.4, 8.4, id, 0, { aura: false }); icoMemo[k] = m.c.toDataURL(); } return icoMemo[k]; }
 export function drawGain(g, f, art, place, arts) { // 左に主人公、右は画面（HTML）
-  const c = LAMP_COL[place] || LAMP_COL.kairou, q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, dark(c[0], 0.78)); q.addColorStop(1, dark(c[0], 0.52)); g.fillStyle = q; g.fillRect(0, 0, VW, VH); g.save(); g.translate(128, 112); g.rotate(f * 0.0024); for (let i = 0; i < 16; i++) { g.rotate(TAU / 16); poly(g, [0, 0, 420, -30, 420, 30]); g.fillStyle = css(c[1], i % 2 ? 0.1 : 0.03); g.fill(); } g.restore(); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 128, 104, 150, c[1], 0.5); g.restore();
-  oval(g, 128, 236, 78, 13); g.fillStyle = css(dark(c[0], 0.82), 0.65); g.fill(); drawHero(g, H, { x: 128, y: 236, scale: 4.7, f, cx: 0.25, sy: 1, pose: 'up', happy: true, arts });
+  const c = LAMP_COL[place] || LAMP_COL.kairou; drawSazuke(g, f, place); shadow(g, 128, 236, 40, 6, 0.5); drawHero(g, H, { x: 128, y: 236, scale: 4.7, f, cx: 0.25, sy: 1, pose: 'up', happy: true, arts });
   if (art) { const y = 60 + sin(f * 0.05) * 3; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 128, y, 54, c[1], 0.85); g.restore(); artIcon(g, art, 128, y, 19, f); } else if (place) { drawGuideLamp(g, 210, 238, 2.1, smooth(20, 70, f), place, f); }
-  for (let i = 0; i < 34; i++) { const t = (f * (0.003 + h2(i, 1, 61) * 0.003) + h2(i, 2, 61)) % 1, x = 128 + (h2(i, 3, 61) - 0.5) * 230; g.fillStyle = css(c[1], sin(t * Math.PI) * 0.9); oval(g, x + sin(f * 0.03 + i) * 6, 262 - t * 240, 0.6 + h2(i, 4, 61) * 1.1); g.fill(); } V(g, 0.7);
+  sazukeFront(g, f, place); V(g, 0.5);
 }
 export function drawRewind(g, f, say) {
   const P = palOf(11); g.fillStyle = P.sky0; g.fillRect(0, 0, VW, VH); moon(g, 240, 104, 86, 11, f); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 240, 104, 210, '#ff5a50', 0.42); g.restore();
