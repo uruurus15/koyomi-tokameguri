@@ -118,6 +118,7 @@ export function createRenderer(ctx) {
       }
       case 'mikiriHit': for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, life: 14, color: '#bfeaff', size: 2 }); break;
       case 'shield': P({ x: e.x, y: e.y, ring: true, life: 14, size: 10, color: '#e8c890', grow: 1.5 }); break;
+      case 'shieldReady': P({ x: e.x, y: e.y - 4, ring: true, life: 26, size: 20, color: '#ffe2a0', grow: -0.5, add: true }); burst(e.x, e.y - 4, 8, '#ffe2a0', 1.2, 20, 1.5, true); break;
       case 'windCut': for (let i = 0; i < 6; i++) { const a = e.ang + Math.PI / 2 + (i - 2.5) * 0.25; P({ x: e.x, y: e.y, vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, life: 12, color: i % 2 ? '#e8fff0' : '#a8f0c8', size: 1.5, add: true }); } P({ x: e.x, y: e.y, ring: true, life: 8, size: 6, color: '#d8ffe8', grow: 1.6 }); break;
       case 'castPop': burst(e.x, e.y, 8, e.el ? ELEM_COL[e.el] : '#ffb060', 2, 16, 2, true); break;
       case 'moonHeal': { for (let i = 0; i < 5; i++) { const k = i / 5; P({ x: e.x + (e.x2 - e.x) * k, y: e.y + (e.y2 - e.y) * k, vx: 0, vy: -0.3, life: 18 + i * 3, color: '#b8ffc8', size: 1, add: true, drag: 1 }); } break; }

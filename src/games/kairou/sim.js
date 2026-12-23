@@ -1,6 +1,6 @@
 // sim.js — 1回の挑戦（ラン）の進行。60Hz 固定・DOM 非依存
 import { RX0, RX1, RY0, RY1, K, rnd, rint, pick, shuffle, clamp, dist, angTo, angDiff, collideRoom, blocked, circleRect, sight, fx, snd } from './core.js';
-import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DUOS, DUO_P } from './data.js';
+import { ENEMIES, BOSSES, AREAS, ROOMS_PER_AREA, SPIRITS, RARITY, BASE_AREAS, DUOS, DUO_P, guardSec, CHAIN_BACK, FOX_BURN, DASH } from './data.js';
 
 import { bag } from '../../foods.js';
 import { lordK } from '../../balance.js';
@@ -430,6 +430,7 @@ function updatePlayer(s, inp, P, aim) {
   p.moving = !!(mx || my);
   if (aim !== undefined && aim !== null) p.face = aim;
   else if ((mx || my) && p.atkT === 0 && p.spT === 0) p.face = Math.atan2(my, mx);
+  if (p.guardCd > 0 && --p.guardCd === 0 && !p.shield) { fx(s, 'shieldReady', { x: p.x, y: p.y }); snd(s, 'ammo'); }
   // ダッシュの回復
   if (p.dashN < p.dashMax) { if (++p.dashCd >= (s.opt.dashFull ? 38 : 52) / (1 + 0.15 * s.pas.wind)) { p.dashN++; p.dashCd = 0; } }
   if (p.castN < p.castMax) { if (++p.castCd >= 210 / s.opt.castK) { p.castN++; p.castCd = 0; snd(s, 'ammo'); } }
@@ -443,10 +444,10 @@ function updatePlayer(s, inp, P, aim) {
   if (p.dashT > 0) {
     p.dashT--;
     p.x += Math.cos(p.dashAng) * 4.6; p.y += Math.sin(p.dashAng) * 4.6;
-    if (s.boons.dash && SPIRITS[s.boons.dash.spirit].elem === 'fire' && p.dashT % 2 === 0) s.zones.push({ kind: 'fire', x: p.x, y: p.y, r: 10, t: 150, dps: 5 * rk(s.boons.dash) });
+    if (s.boons.dash && SPIRITS[s.boons.dash.spirit].elem === 'fire' && p.dashT % 2 === 0) s.zones.push({ kind: 'fire', x: p.x, y: p.y, r: 10, t: 150, dps: DASH.fire * rk(s.boons.dash) });
     if (s.boons.dash && SPIRITS[s.boons.dash.spirit].elem === 'wind') for (const e of s.enemies) {
       if (e.dead || e.spawnT > 0 || e.alpha < 0.5 || e.windDash === p.dashId || dist(p, e) - e.r > 12) continue;
-      e.windDash = p.dashId; hit(s, e, 12 * rk(s.boons.dash), 'wind', 1.2); fx(s, 'windCut', { x: e.x, y: e.y, ang: p.dashAng });
+      e.windDash = p.dashId; hit(s, e, DASH.wind * rk(s.boons.dash), 'wind', 1.2); fx(s, 'windCut', { x: e.x, y: e.y, ang: p.dashAng });
     }
     if (p.dashT === 0) dashEnd(s);
     fx(s, 'after', { x: p.x, y: p.y });
@@ -491,7 +492,7 @@ function updatePlayer(s, inp, P, aim) {
     const b = s.boons.cast, el = b ? SPIRITS[b.spirit].elem : null;
     const big = el === 'guard';
     const angs = el === 'wind' ? [-0.32, 0, 0.32] : [0];
-    for (const da of angs) { const a = p.face + da; s.shots.push({ x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, vx: Math.cos(a) * 4.4, vy: Math.sin(a) * 4.4, r: big ? 7 : 4, dmg: 26 * (big ? 1 + 0.5 * rk(b) : el === 'moon' ? 1 + 0.2 * rk(b) : el === 'wind' ? 0.55 * rk(b) : 1), life: 80, el }); }
+    for (const da of angs) { const a = p.face + da; s.shots.push({ x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, vx: Math.cos(a) * 4.4, vy: Math.sin(a) * 4.4, r: big ? 7 : 4, dmg: 26 * (big ? 1 + 0.5 * rk(b) : el === 'moon' ? 1 + 0.2 * rk(b) : el === 'wind' && da ? 0.55 * rk(b) : 1), life: 80, el }); }
     snd(s, 'cast');
   }
 }
@@ -596,7 +597,7 @@ function dashStart(s) {
   const b = s.boons.dash; if (!b) return;
   const el = SPIRITS[b.spirit].elem, p = s.p;
   if (el === 'thunder') {
-    for (const e of s.enemies) if (!e.dead && e.spawnT <= 0 && dist(p, e) - e.r < 44) { hit(s, e, 14 * rk(b), 'zap', 1); fx(s, 'bolt', { x: e.x, y: e.y }); }
+    for (const e of s.enemies) if (!e.dead && e.spawnT <= 0 && dist(p, e) - e.r < 44) { hit(s, e, DASH.thunder * rk(b), 'zap', 1); fx(s, 'bolt', { x: e.x, y: e.y }); }
     fx(s, 'zapRing', { x: p.x, y: p.y }); snd(s, 'zap');
   }
 }
@@ -604,10 +605,10 @@ function dashEnd(s) {
   const b = s.boons.dash; if (!b) return;
   const el = SPIRITS[b.spirit].elem, p = s.p;
   if (el === 'frost') {
-    for (const e of s.enemies) if (!e.dead && e.spawnT <= 0 && dist(p, e) - e.r < 42) { hit(s, e, 8 * rk(b), 'frost', 1.5); frost(e, rk(b)); }
+    for (const e of s.enemies) if (!e.dead && e.spawnT <= 0 && dist(p, e) - e.r < 42) { hit(s, e, DASH.frost * rk(b), 'frost', 1.5); frost(e, rk(b)); }
     fx(s, 'nova', { x: p.x, y: p.y }); snd(s, 'frost');
   }
-  if (el === 'guard') { p.shield = true; }
+  if (el === 'guard' && !(p.guardCd > 0)) { p.shield = true; }
   if (el === 'moon') { p.moonUntil = s.f + 90; p.moonK = 0.3 * rk(b); fx(s, 'moonUp', { x: p.x, y: p.y }); snd(s, 'boon'); }
 }
 function moonHeal(s, e, v) {
@@ -619,6 +620,7 @@ function moonHeal(s, e, v) {
 }
 
 function burn(e, dps) { e.burn = 180; e.burnDps = Math.max(e.burnDps, dps); }
+const foxBurn = (s, e) => { if (s.pas.fire && !e.dead) { e.burn = Math.max(e.burn, 120); e.burnDps = Math.max(e.burnDps, FOX_BURN * s.pas.fire); } }; // 鬼火の加護だけでも、狐火で二秒燃える
 function frost(e, k) { e.frost = 120; e.frostK = Math.max(e.frostK, 0.15 * k); }
 function chain(s, from, n, dmg) {
   const done = new Set([from.uid]);
@@ -632,6 +634,7 @@ function chain(s, from, n, dmg) {
     hit(s, best, dmg, 'zap', 0.5);
     cur = best;
   }
+  if (done.size === 1 && !from.dead) { fx(s, 'bolt', { x: from.x, y: from.y }); hit(s, from, dmg * CHAIN_BACK, 'zap', 0); snd(s, 'zap'); }
   if (done.size > 1) snd(s, 'zap');
 }
 
@@ -701,7 +704,7 @@ export function hurtPlayer(s, dmg, sx, sy, atk) {
     return false;
   }
   if (p.inv > 0 || p.dashT > 0 || s.over) return false;
-  if (p.shield) { p.shield = false; p.inv = 30; fx(s, 'shield', { x: p.x, y: p.y }); snd(s, 'clang'); return false; }
+  if (p.shield) { const gb = s.boons.dash; p.shield = false; if (gb && SPIRITS[gb.spirit].elem === 'guard') p.guardCd = guardSec(rk(gb)) * 60; p.inv = 30; fx(s, 'shield', { x: p.x, y: p.y }); snd(s, 'clang'); return false; }
   const red = Math.min(0.5, 0.12 * s.pas.frost);
   const d = Math.max(1, Math.round(dmg * (1 - red) * (s.vows.fierce ? 1.4 : 1)));
   p.hp -= d; p.inv = 54; p.hurtT = 12;
@@ -834,8 +837,8 @@ function updateShots(s) {
     if (!end) for (const e of s.enemies) {
       if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
       if (q.blade) { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'wind', 1.4); fx(s, 'windCut', { x: e.x, y: e.y, ang: q.ang }); } continue; }
-      if (q.el === 'moon') { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'cast', 2.5); q.target = e; fx(s, 'castPop', { x: e.x, y: e.y, el: 'moon' }); } continue; }
-      if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { hit(s, e, q.dmg, 'cast', 2.5); end = true; q.target = e; break; }
+      if (q.el === 'moon') { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'cast', 2.5); foxBurn(s, e); q.target = e; fx(s, 'castPop', { x: e.x, y: e.y, el: 'moon' }); } continue; }
+      if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { hit(s, e, q.dmg, 'cast', 2.5); foxBurn(s, e); end = true; q.target = e; break; }
     }
     if (!end) for (const o of s.props || []) if (!o.dead && !(o.toro && o.lit) && Math.hypot(q.x - o.x, q.y - o.y) < q.r + o.r) { breakJar(s, o); if (!q.blade && q.el !== 'moon') { end = true; break; } }
     if (end) { q.dead = true; if (q.blade) fx(s, 'castPop', { x: q.x, y: q.y, el: 'wind' }); else castBurst(s, q); }
