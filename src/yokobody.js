@@ -111,12 +111,13 @@ const put = (g, c, x, y, z, fx, sy = 1) => { g.save(); g.translate(x, y); g.scal
 const thin = q => (Math.abs(q) < 0.3 ? 0.3 * (q < 0 ? -1 : 1) : q);
 export function yokoMirror(g, e, s, f) { const w = yokoStep(e, s, f), c = paper(e, w, f); g.globalAlpha = 0.2 * warpA(e); put(g, c, e.x + S(f * 0.06) * 1.2, e.y + 13 + (e.z || 0) * 0.8, Z, thin(w.face), -0.86); }
 const warpA = e => (e.state !== 'warp' ? 1 : e.t < 8 ? 1 : e.t < 15 ? 1 - (e.t - 8) / 7 : e.t < 28 ? 0 : clamp((e.t - 28) / 5));
-export function yokoFight(g, e, s, f, white) {
+export function yokoFight(g, e, s, f) {
+  const white = e.flash > 0; // 当たりの光は薄く、なめらかに消す（塗りつぶすと体の動きが見えない）
   const w = yokoStep(e, s, f), z = e.z || 0, y = e.y + 13 - z, c = paper(e, w, f), al = g.globalAlpha, K = SKIN[e.phase === 3 ? 'ikari' : ''], fx = thin(w.face), wa = warpA(e);
   for (const o of w.ghosts) { const k = 1 - (f - o.t) / 15; if (Math.hypot(o.x - e.x, o.y - e.y + z) < 5) continue; g.globalAlpha = al * 0.24 * k * wa; put(g, c, o.x, o.y + 13, Z, thin(o.fc)); } g.globalAlpha = al;
   if (e.state === 'pounce' && z < 2 && (e.t % 40 > 4 && e.t % 40 < 15)) add(g, () => { const k = (e.t % 40 - 4) / 11; for (const q of [-1, 1]) { oval(g, e.x, e.y + 12, 12 + 20 * (1 - k), 4 + 6 * (1 - k)); stroke(g, `rgba(190,220,255,${0.6 * k})`, 1); } }); // 足もとに力がこもる
   if (e.state === 'warp') { const t = e.t, k = t < 28 ? clamp((t - 5) / 9) : clamp(1 - (t - 28) / 12); if (k > 0) { add(g, () => { glow(g, e.x, e.y - 14, 34 * k + 8, K.lit, 0.9 * k); glow(g, e.x, e.y - 14, 14, '#ffffff', k); }); for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + f * 0.24, r = (t < 28 ? 30 * (1 - clamp((t - 5) / 12)) : 34 * clamp((t - 28) / 10)) + 5; flame(g, e.x + C(a) * r, e.y - 10 + S(a) * r * 0.62, 3.6, 8, f + i * 9, K.fire); } } if (t > 12 && t < 30) flame(g, e.x, e.y - 2, 9 + S(f * 0.6) * 1.4, 24, f, K.fire); }
-  if (wa > 0) { g.globalAlpha = al * wa; const q = e.state === 'warp' ? (e.t < 16 ? 1 - 0.7 * clamp((e.t - 6) / 9) : 0.55 + 0.45 * clamp((e.t - 28) / 8)) : 1; if (white) { if (!wht) { wht = mkc(); wht.g = wht.getContext('2d'); } const q2 = wht.g; q2.globalCompositeOperation = 'copy'; q2.drawImage(c, 0, 0); q2.globalCompositeOperation = 'source-atop'; q2.fillStyle = 'rgba(255,255,255,0.8)'; q2.fillRect(0, 0, wht.width, wht.height); } put(g, white ? wht : c, e.x, y - (1 - q) * 14, Z * q, fx); g.globalAlpha = al; }
+  if (wa > 0) { g.globalAlpha = al * wa; const q = e.state === 'warp' ? (e.t < 16 ? 1 - 0.7 * clamp((e.t - 6) / 9) : 0.55 + 0.45 * clamp((e.t - 28) / 8)) : 1; if (white) { if (!wht) { wht = mkc(); wht.g = wht.getContext('2d'); } const q2 = wht.g; q2.globalCompositeOperation = 'copy'; q2.drawImage(c, 0, 0); q2.globalCompositeOperation = 'source-atop'; q2.fillStyle = `rgba(255,255,255,${0.55 * Math.min(1, e.flash / 6)})`; q2.fillRect(0, 0, wht.width, wht.height); } put(g, white ? wht : c, e.x, y - (1 - q) * 14, Z * q, fx); g.globalAlpha = al; }
   after(g, e, f, K, y, w);
 }
 function after(g, e, f, K, y, w) { // 技の気配: 溜めの火、鳴き声の輪、尾の軌跡
