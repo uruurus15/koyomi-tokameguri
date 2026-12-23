@@ -163,7 +163,7 @@ export function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 // 弾を出す
 export function shoot(s, o) {
-  const p = Object.assign({ w: 8, h: 8, vx: 0, vy: 0, grav: 0, life: 180, dmg: 1, from: 'enemy', kind: 'spit', solid: true, t: 0 }, o);
+  const p = Object.assign({ w: 8, h: 8, vx: 0, vy: 0, grav: 0, life: 180, dmg: 1, from: 'enemy', kind: 'spit', solid: true, t: 0, by: s.by || '' }, o); // by: 出した相手（負けた日のひとことに使う）
   p.x -= p.w / 2; p.y -= p.h / 2;
   s.projs.push(p);
   return p;

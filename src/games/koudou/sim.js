@@ -214,7 +214,7 @@ export function step(s, input) {
   updatePlayer(s); if (s.over) return;
   if (s.frog) frogStep(s);
   updateTiles(s);
-  for (const e of s.enemies) if (!e.dead) { if (e.flash > 0) e.flash--; ENEMY[e.type].update(s, e); }
+  for (const e of s.enemies) if (!e.dead) { if (e.flash > 0) e.flash--; s.by = e.type; ENEMY[e.type].update(s, e); } s.by = '';
   const b = s.boss;
   if (b && !b.dead && s.arenaT > 70) { if (b.flash > 0) b.flash--; if (!great(s, b)) BOSS[b.type].update(s, b); clampBoss(s, b); }
   updateProjs(s); if (s.flung.length) updateFlung(s);
@@ -651,7 +651,7 @@ function combat(s) {
       }
       if (hb && q.hittable && overlap(hb, q)) { q.dead = true; fx(s, 'pop', { x: q.x + q.w / 2, y: q.y + q.h / 2, kind: q.kind }); snd(s, 'hit'); if (p.atkDir === 'd') pogo(s); continue; }
       if (q.t > 2 && overlap({ x: p.x + 2, y: p.y + 2, w: p.w - 4, h: p.h - 3 }, q)) {
-        hurt(s, q.dmg, q.x + q.w / 2);
+        hurt(s, q.dmg, q.x + q.w / 2, false, q.by);
         if (!q.noHit) q.dead = true;
       }
     }

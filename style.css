@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .washi.wide { width: 38em; } .washi.book { width: 58em; height: 34em; }
 .washi h2 { margin: 0 0 0.1em; font-family: var(--serif); font-size: 1.95em; font-weight: 800; letter-spacing: 0.06em; line-height: 1.25; } .washi h2 small { font-size: 0.5em; font-weight: 700; color: var(--shu); margin-left: 0.7em; letter-spacing: 0.05em; }
 .washi h3 { margin: 0.7em 0 0.25em; font-family: var(--serif); font-size: 1.08em; font-weight: 800; color: var(--shu); border-bottom: 1px solid rgba(184,48,31,0.35); padding-bottom: 0.1em; }
-.washi p { margin: 0.35em 0; font-size: 1.02em; line-height: 1.65; font-weight: 500; }
+.washi p { margin: 0.35em 0; font-size: 1.02em; line-height: 1.65; font-weight: 500; text-wrap: pretty; }
 .row { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; } .ico { width: 2.3em; height: 2.3em; flex: none; } .ico.s { width: 1.7em; height: 1.7em; } .ico.off { filter: grayscale(1) brightness(0.6); opacity: 0.32; }
 .tag { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.12em 0.7em 0.12em 0.3em; border-radius: 2em; background: rgba(184,48,31,0.1); border: 1px solid rgba(184,48,31,0.4); font-weight: 700; font-size: 0.98em; } .tag.no { background: rgba(60,50,70,0.12); border-color: rgba(60,50,70,0.4); color: #6a5a64; } .tag.ok { background: rgba(70,130,60,0.14); border-color: rgba(70,130,60,0.5); }
 .eff { display: grid; grid-template-columns: auto 1fr; gap: 0.2em 0.9em; font-size: 1.02em; line-height: 1.5; margin: 0.3em 0; } .eff b { color: #7a3a2a; font-weight: 700; white-space: nowrap; }

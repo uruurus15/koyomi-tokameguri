@@ -255,8 +255,8 @@ export function createRenderer(ctx) {
         for (let i = 0; i < 10; i++) { ctx.rotate(6.28 / 10); ctx.fillStyle = `rgba(255,220,150,${al})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(300, -10); ctx.lineTo(300, 10); ctx.closePath(); ctx.fill(); }
         ctx.restore();
       }
-      if (finT > 10) {
-        const k = Math.min(1, (finT - 10) / 12), out = finT > 120 ? (finT - 120) / 30 : 0;
+      if (finT > 18) { // しずまる場面（倒して12コマで始まる）のあとから
+        const k = Math.min(1, (finT - 18) / 12), out = finT > 120 ? (finT - 120) / 30 : 0;
         ctx.globalAlpha = Math.max(0, 1 - out);
         const bg = ctx.createLinearGradient(0, 0, 480, 0); bg.addColorStop(0, 'rgba(10,4,12,0)'); bg.addColorStop(0.25, 'rgba(10,4,12,0.82)'); bg.addColorStop(0.75, 'rgba(10,4,12,0.82)'); bg.addColorStop(1, 'rgba(10,4,12,0)'); ctx.fillStyle = bg; ctx.fillRect(0, 194 - 23 * k, 480, 46 * k); // 上は「鎮」の印の場所
         const ln = ctx.createLinearGradient(60, 0, 420, 0); ln.addColorStop(0, 'rgba(240,190,90,0)'); ln.addColorStop(0.5, 'rgba(255,222,140,1)'); ln.addColorStop(1, 'rgba(240,190,90,0)'); ctx.fillStyle = ln; ctx.fillRect(60, 194 - 23 * k, 360, 0.8); ctx.fillRect(60, 194 + 23 * k, 360, 0.8);

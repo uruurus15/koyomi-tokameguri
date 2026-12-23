@@ -280,7 +280,7 @@ function bug(s, e) {
   e.d = Math.max(0, e.d + v); const q = posAt(path, e.d); e.x = q.x + e.ox; e.y = q.y + e.oy; e.ang = e.act === 'dive' ? e.da : q.ang;
   if (E.bump && !e.under && hyp(e.x - p.x, e.y - p.y) < e.r + 3) stunMe(s, 16, e.x, e.y);
   if (e.d >= path.total) {
-    if (e.boss) { e.d = path.total; if (++e.gnaw > 55 || !e.gnaw) { if (e.gnaw) hurtLamp(s, 1, e.x, e.y); e.gnaw = 1; } return; }
+    if (e.boss) { e.d = path.total; if (++e.gnaw > 55 || !e.gnaw) { if (e.gnaw) { s.why = 'lord'; hurtLamp(s, 1, e.x, e.y); } e.gnaw = 1; } return; }
     e.dead = true; if (E.bonusBug) { fx(s, 'goldAway', { x: e.x, y: e.y }); return; } s.why = E.fly ? 'fly' : (E.armor || 0) >= 3 ? 'hard' : ''; hurtLamp(s, E.leak ?? 1, e.x, e.y);
   }
 }
