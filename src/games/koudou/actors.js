@@ -1,4 +1,5 @@
 // actors.js — 灯守・敵・ボス・弾・拾い物の絵（すべて手続き描画。大きさと位置は当たり判定に合わせる）
+import { FAN_T } from './bosses.js';
 import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { foeArt } from './foeart.js';
@@ -111,6 +112,7 @@ export function drawBossArt(g, b, s, f, th) {
     }
     case 'shade': {
       const dash = b.state === 'dash', bob = b.broken ? 3 : Math.sin(f * 0.08) * 1.6, ga = g.globalAlpha, rage = b.hp <= b.maxHp / 2, x = X + b.w / 2, y = Y + b.h + 2 + bob, o = { flip: dir < 0, rot: dash ? dir * 0.42 : b.broken ? dir * 0.16 : 0, sy: b.broken ? 0.9 : 1 };
+      if (b.fan && b.state === 'fanPrep') { const k = 1 - b.t / FAN_T, cx0 = X + b.w / 2, cy0 = Y + b.h / 2; g.save(); g.lineCap = 'round'; for (const a of b.fan) { const c = Math.cos(a), q = Math.sin(a); for (const [w, col] of [[7, `rgba(255,90,60,${0.1 + k * 0.14})`], [1.6, `rgba(255,214,150,${0.35 + k * 0.5})`]]) { g.beginPath(); g.moveTo(cx0 + c * 16, cy0 + q * 16); g.lineTo(cx0 + c * (40 + k * 220), cy0 + q * (40 + k * 220)); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } } g.restore(); }
       if (dash) for (let i = 4; i >= 1; i--) { g.globalAlpha = ga * 0.09 * (5 - i); bossSprite(g, 'shade', x - b.vx * i * 1.7, y, 0.22, f, o); } g.globalAlpha = ga; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 34, '#ffd8e8', 0.62); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; withRim(g, x, y - 20, 48, g => bossSprite(g, 'shade', x, y, 0.22, f, { ...o, white }), { color: '#ffd8ec', a: 0.85, d: 0.6 }); break;
     }
     case 'eater': {

@@ -321,6 +321,7 @@ export const BOSS = {
 };
 
 // ステージ5の主: 灯守の影（灯守の動きをまねる。横一文字の突進・灯弾の扇・二段目は火の雨）
+export const FAN_T = 44;
 BOSS.shade = {
   name: '灯守の影', sub: '灯台に立ちつづけるもの', hp: 34, w: 20, h: 30, fly: true,
   init(s, b) { b.state = 'move'; b.t = 50; b.tx = b.x; b.ty = b.y - 30; },
@@ -335,7 +336,7 @@ BOSS.shade = {
         if (b.t <= 0) {
           const r = rnd(s);
           if (r < 0.38) { b.state = 'dashPrep'; b.t = 42; b.dy = clamp(p.y + 2, A.top + 30, A.floor - b.h - 2); const left = cx(p) > (A.x0 + A.x1) / 2; b.side = left ? -1 : 1; warn(s, A.x0, b.dy + 2, A.x1 - A.x0, b.h - 4, 42, 'beam'); snd(s, 'charge'); }
-          else if (r < 0.7) { b.state = 'fanPrep'; b.t = 26; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
+          else if (r < 0.7) { b.state = 'fanPrep'; b.t = FAN_T; b.fan = null; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
           else { b.state = 'march'; b.t = 64; b.side = cx(p) < cx(b) ? 1 : -1; snd(s, 'growl'); }
         }
         break;
@@ -349,11 +350,11 @@ BOSS.shade = {
         if (b.t % 6 === 0 && ph2) shoot(s, { x: cx(b), y: cy(b), w: 10, h: 10, vy: 1.2, grav: 0.12, kind: 'fire', life: 120 });
         if (b.x < A.x0 + 4 || b.x + b.w > A.x1 - 4 || b.t <= 0) { b.vx = 0; b.state = 'move'; b.t = 46; newSpot(s, b); }
         break;
-      case 'fanPrep':
+      case 'fanPrep': // 火の扇: はじめにねらいを決めて火の道を見せ、そのままの向きへ放つ。道と道のあいだへ動けば当たらない
+        if (!b.fan && b.t <= FAN_T - 6) { const n = ph2 ? 7 : 5, base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b)); b.fan = Array.from({ length: n }, (_, i) => base + (i - (n - 1) / 2) * 0.22); }
         if (b.t <= 0) {
-          const n = ph2 ? 7 : 5, base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b));
-          for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.22; shoot(s, { x: cx(b) - 5, y: cy(b) - 5, w: 10, h: 10, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4, kind: 'fire', life: 200 }); }
-          snd(s, 'shards'); b.state = 'move'; b.t = 48; newSpot(s, b);
+          for (const a of b.fan) { shoot(s, { x: cx(b) - 5, y: cy(b) - 5, w: 10, h: 10, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4, kind: 'fire', life: 200 }); }
+          snd(s, 'shards'); b.fan = null; b.state = 'move'; b.t = 48; newSpot(s, b);
         }
         break;
       case 'march': // 影の火の列: 端から順に立ちあがる。先頭を跳びこえる
