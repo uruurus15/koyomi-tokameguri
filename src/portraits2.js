@@ -1,5 +1,6 @@
 // portraits2.js — 主たちの大きな立ち姿（つづき）
 import { css, lite, dark, glow, puff, poly, rr, oval, blob, stroke, flame, ball } from './core/art.js';
+import { yokoArt } from './yokoart.js';
 import { ART, form, Bf as B, Yf as Y, Of as O, limb, line, add, both, mote } from './portraits.js';
 
 const S = Math.sin, C = Math.cos, TAU = 6.2832;
@@ -39,26 +40,7 @@ export const ART2 = {
     for (let i = 0; i < 6; i++) { const a = f * 0.012 + i * 1.047, x = C(a) * 104, y = -10 + S(a) * 34, z = 0.8 + S(a) * 0.25; g.save(); g.translate(x, y); g.scale(z * C(a * 1.3 + i), z); rr(g, -8, -15, 16, 30, 1); g.fillStyle = '#fff8e8'; g.fill(); stroke(g, '#5a3a7a', 1.2); g.font = 'bold 11px "Yu Mincho",serif'; g.textAlign = 'center'; g.fillStyle = '#c01c38'; g.fillText(i % 2 ? '封' : '闇', 0, 3); g.restore(); add(g, () => glow(g, x, y, 20, '#a040ff', 0.4)); }
   },
   // ---------- 月下の妖狐 ----------
-  yoko(g, f, o = {}) {
-    const b = S(f * 0.04) * 1.4; add(g, () => { glow(g, 0, -30, 150, '#5aa4ff', 0.5); glow(g, 0, -60, 80, '#e8f4ff', 0.35); });
-    for (const [i, a, l] of [[0, -2.98, 96], [8, -0.16, 96], [1, -2.66, 112], [7, -0.48, 112], [2, -2.32, 122], [6, -0.82, 122], [3, -1.98, 128], [5, -1.16, 128], [4, -1.57, 132]]) { foxTail(g, 0, 58, a, l, 21, i % 2 ? '#dfe6fb' : '#f4f7ff', i % 2 ? '#6ab4f4' : '#8accff', f, i); const s = S(f * 0.035 + i * 0.7) * 0.09, tx = C(a + s) * (l + 6), ty = 58 + S(a + s) * (l + 6); add(g, () => glow(g, tx, ty, 17, '#4aa8ff', 0.8)); flame(g, tx, ty + 6, 9, 18, f + i * 17, ['#2a7ae8', '#8accff', '#ffffff']); }
-    // すわった体
-    both(g, () => { B(g, '#e2e8fb', [20, 52, 42, 50, 52, 72, 46, 94, 26, 98, 14, 84], { hi: 0.6, lo: 0.36, lw: 2.2, rw: 3 }); O(g, '#f6f8ff', 38, 94, 14, 6.4, 0, { lw: 1.8 }); });
-    form(g, () => { g.beginPath(); g.moveTo(-22, -14); g.bezierCurveTo(-38, 14, -38, 60, -28, 92); g.quadraticCurveTo(0, 99, 28, 92); g.bezierCurveTo(38, 60, 38, 14, 22, -14); g.closePath(); }, '#f2f5ff', [-36, -14, 36, 96], { hi: 0.7, lo: 0.34, lw: 2.3, rw: 3.6 });
-    both(g, q => { limb(g, '#fafbff', [12, 34, 15, 62, 14, 91], 10, 7, { hi: 0.7, lo: 0.24, lw: 1.9 }); O(g, '#ffffff', 14, 94, 10, 6, 0, { lo: 0.2, lw: 1.8 }); g.save(); rr(g, 4, 78, 20, 9, 3); g.fillStyle = 'rgba(200,44,72,0.85)'; g.fill(); g.restore(); for (let i = 0; i < 2; i++) line(g, '#5a6a9c', 1.2, 11 + i * 6, 92, 11 + i * 6, 98); });
-    // 胸毛
-    Y(g, '#ffffff', [-28, -8, -32, 12, -22, 10, -22, 28, -11, 24, -6, 44, 0, 32, 6, 44, 11, 24, 22, 28, 22, 10, 32, 12, 28, -8, 0, -20], { hi: 0.8, lo: 0.2, lw: 1.9, rw: 2.6 });
-    // 注連と鈴
-    line(g, '#7a1826', 8, -26, -10, 0, 14, 26, -10); line(g, '#d83a54', 5, -26, -11, 0, 13, 26, -11); O(g, '#ffd04a', 0, 7, 8, 8, 0, { hi: 0.7, lw: 1.8 }); line(g, '#6a3a08', 1.8, -5, 9, 5, 9); g.fillStyle = '#4a2404'; oval(g, 0, 11, 1.8); g.fill();
-    // 頭
-    both(g, q => { const e = S(f * 0.02 + q) * 1.5; form(g, () => { g.beginPath(); g.moveTo(10, -64 + b); g.quadraticCurveTo(18, -100, 40 + e, -117 + b); g.quadraticCurveTo(48, -84, 39, -48 + b); g.closePath(); }, '#f4f6ff', [10, -117, 46, -48], { hi: 0.6, lo: 0.3, lw: 2.2, rw: 2.8 }); form(g, () => { g.beginPath(); g.moveTo(19, -68 + b); g.quadraticCurveTo(26, -94, 37 + e, -106 + b); g.quadraticCurveTo(41, -84, 35, -60 + b); g.closePath(); }, '#d84a68', [19, -106, 41, -60], { lo: 0.5, lw: 0, rim: 0 }); Y(g, '#ffffff', [18, -60 + b, 23, -82 + b, 25, -70 + b, 31, -78 + b, 31, -56 + b], { lw: 0, lo: 0.1, rim: 0 }); });
-    form(g, () => { g.beginPath(); g.moveTo(0, -76 + b); g.bezierCurveTo(28, -78 + b, 42, -58 + b, 42, -42 + b); g.lineTo(50, -30 + b); g.lineTo(38, -29 + b); g.lineTo(40, -19 + b); g.lineTo(27, -20 + b); g.quadraticCurveTo(14, -4 + b, 0, -3 + b); g.quadraticCurveTo(-14, -4 + b, -27, -20 + b); g.lineTo(-40, -19 + b); g.lineTo(-38, -29 + b); g.lineTo(-50, -30 + b); g.lineTo(-42, -42 + b); g.bezierCurveTo(-42, -58 + b, -28, -78 + b, 0, -76 + b); g.closePath(); }, '#fbfcff', [-48, -76, 48, -4], { hi: 0.8, lo: 0.26, lw: 2.4, rw: 3.2 });
-    if (o.v === 'nagomi') both(g, () => { g.beginPath(); g.moveTo(9, -37 + b); g.quadraticCurveTo(21, -49 + b, 33, -39 + b); g.lineCap = 'round'; stroke(g, '#3a2a4c', 3); g.beginPath(); g.moveTo(8, -43 + b); g.quadraticCurveTo(21, -56 + b, 37, -47 + b); stroke(g, '#d83a54', 2.2); g.save(); g.globalAlpha *= 0.5; O(g, '#ff9aa8', 31, -29 + b, 6.4, 3.4, 0, { lw: 0, rim: 0 }); g.restore(); }); // 和んで目を細めた顔
-    else both(g, q => { add(g, () => glow(g, 19, -39 + b, 21, '#3ab4ff', 0.75)); form(g, () => { g.beginPath(); g.moveTo(8, -35 + b); g.quadraticCurveTo(16, -48 + b, 33, -48 + b); g.quadraticCurveTo(29, -33 + b, 8, -35 + b); g.closePath(); }, '#48c0ff', [8, -48, 33, -34], { hi: 0.8, lo: 0.4, lw: 2, rim: 0 }); g.fillStyle = '#081028'; oval(g, 20.6, -41 + b, 2.3, 5.2, 0.2); g.fill(); g.fillStyle = '#fff'; oval(g, 18, -44 + b, 1.7); g.fill(); line(g, '#c82a48', 3, 6, -33 + b, 17, -52 + b, 38, -52 + b); line(g, '#c82a48', 2.2, 30, -28 + b, 38, -31 + b, 45, -28 + b); line(g, '#c82a48', 2, 28, -23 + b, 34, -25 + b, 38, -22 + b); });
-    B(g, '#d83a54', [0, -70 + b, 5, -62 + b, 0, -54 + b, -5, -62 + b], { lw: 0, rim: 0 }); both(g, () => { g.fillStyle = '#d83a54'; oval(g, 9, -64 + b, 1.8, 4.2, 0.5); g.fill(); }); O(g, '#241a34', 0, -17 + b, 5.2, 3.8, 0, { hi: 0.5, lw: 0, rim: 0 }); line(g, '#4a3a5c', 1.8, 0, -13 + b, 0, -10 + b); line(g, '#4a3a5c', 1.8, -10, -11 + b, -5, -6 + b, 0, -10 + b); line(g, '#4a3a5c', 1.8, 10, -11 + b, 5, -6 + b, 0, -10 + b);
-    // 月の冠
-    g.save(); g.translate(0, -92 + b); add(g, () => glow(g, 0, 0, 34, '#fff0b0', 0.7)); g.beginPath(); g.arc(0, 0, 16, 0.5, 2.64); g.arc(0, -6, 14, 2.3, 0.84, true); g.closePath(); const m = g.createLinearGradient(0, -4, 0, 16); m.addColorStop(0, '#fffbe0'); m.addColorStop(1, '#e8b23a'); g.fillStyle = m; g.fill(); stroke(g, '#7a4c10', 1.5); O(g, '#ff5a78', 0, 11, 3.6, 3.6, 0, { hi: 0.8, lw: 1.1, rim: 0 }); g.restore(); mote(g, f, 12, '#8accff', 120);
-  },
+  yoko: yokoArt, // yokoart.js
   // ---------- なめくじ親分 ----------
   slug(g, f) {
     const w = S(f * 0.05) * 2, C0 = '#a78cc4', D0 = 'rgba(74,44,110,0.42)', sway = S(f * 0.045);
