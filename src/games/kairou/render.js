@@ -398,6 +398,19 @@ export function createRenderer(ctx) {
     ctx.fillStyle = 'rgba(255,255,255,0.4)'; oval(ctx, x - 3.6, y - 1.6, 1.2, 3.2, 0.25); ctx.fill(); ctx.restore(); rr(ctx, x - 4.4, y - 9.4, 8.8, 2.8, 1.2); body(ctx, cs, y - 9.4, y - 6.6, { lw: 0.6 }); oval(ctx, x, y - 8.8, 3.2, 0.8); ctx.fillStyle = '#180a0a'; ctx.fill();
     if (o.fire) { rr(ctx, x - 3.6, y - 3.4, 7.2, 7.4, 0.6); ctx.fillStyle = '#fff4dc'; ctx.fill(); stroke(ctx, '#5a1008', 0.4); ctx.fillStyle = '#c02a14'; ctx.font = 'bold 6.6px ' + SERIF; ctx.textAlign = 'center'; ctx.fillText('火', x, y + 2.8); ctx.textAlign = 'left'; flame(ctx, x, y - 8.4, 5, 8 + fl * 2, frame + x); }
   }
+  // 放つ前の構え: 光が体へ集まり、輪が縮む。出どころが決まっている技は、その形も床にうすく引く
+  const WCOL = { kage: '#b79cff', kagebun: '#b79cff', tengu: '#eaf6c0', gama: '#b8f088', priest: '#d49cff' };
+  function gather(g, e, X, Y) {
+    const k = clamp01(e.wind), c = WCOL[e.id] || '#ffffff', away = e.state === 'fade' && e.nx != null; if (away) { X = snap(e.nx); Y = snap(e.ny); }
+    const R = e.isBoss ? 50 : 26; g.save(); { const q = g.createRadialGradient(X, Y, R * 0.3, X, Y, R * 1.25); q.addColorStop(0, `rgba(16,6,34,${0.55 * Math.min(1, k * 3)})`); q.addColorStop(1, 'rgba(16,6,34,0)'); g.fillStyle = q; oval(g, X, Y, R * 1.25); g.fill(); } g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 2, R * (0.7 + k * 0.7), c, 0.35 + 0.6 * k);
+    for (const q of [0, 0.5]) { const u = (k * 1.6 + q) % 1; oval(g, X, Y, R * (1.1 - u * 0.8)); stroke(g, css(c, Math.min(1, 0.3 + u)), 2.2); }
+    for (let i = 0; i < 10; i++) { const u = (k * 1.9 + i * 0.137) % 1, a = i * 2.4 + u * 1.4, r = R * (1.15 - u), x = X + Math.cos(a) * r, y = Y + Math.sin(a) * r; glow(g, x, y, 7 + u * 4, c, Math.min(1, 0.4 + u)); oval(g, x, y, 1.5); g.fillStyle = `rgba(255,255,255,${u})`; g.fill(); }
+    const beam = (a, w, L) => { const q = g.createLinearGradient(X, Y, X + Math.cos(a) * L, Y + Math.sin(a) * L); q.addColorStop(0, css(c, 0.95 * k)); q.addColorStop(1, css(c, 0.1 * k)); g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * L, Y + Math.sin(a) * L); g.lineWidth = w; g.strokeStyle = q; g.stroke(); };
+    if (e.state === 'eclipse') for (let i = 0; i < 4; i++) beam(e.ang + i * Math.PI / 2, 6, 230); else if (e.state === 'spiral') for (let i = 0; i < (e.phase >= 2 ? 3 : 2); i++) beam(e.ang + i * Math.PI * 2 / (e.phase >= 2 ? 3 : 2), 5, 110);
+    else if (e.state === 'fan' && e.ang != null) { const h = (e.phase >= 2 ? 8 : 6) / 2 * 0.14 + 0.06; g.beginPath(); g.moveTo(X, Y); g.arc(X, Y, 120, e.ang - h, e.ang + h); g.closePath(); const q = g.createRadialGradient(X, Y, 8, X, Y, 120); q.addColorStop(0, css(c, 0.75 * k)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.fill(); }
+    if (away) { g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 2.4; g.save(); g.translate(X + Math.cos(a) * 22, Y + Math.sin(a) * 15); g.scale(1.7, 1.7); rr(g, -1.7, -3, 3.4, 6, 0.4); g.fillStyle = '#fff4dc'; g.globalAlpha = Math.min(1, k * 4); g.fill(); stroke(g, '#7a3a90', 0.5); g.fillStyle = '#b02848'; g.fillRect(-0.4, -2, 0.8, 4); g.restore(); } }
+    g.restore();
+  }
   function drawEnemy(e, s) {
     const X = snap(e.x), Y = snap(e.y);
     if (e.spawnT > 0) { // 現れる前: 紫の陣と、渦を巻いて集まる光
@@ -413,6 +426,7 @@ export function createRenderer(ctx) {
       if (frame % 5 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.5, vx: 0, vy: -0.6 - Math.random() * 0.5, life: 30, color: '#ffd860', size: 1, add: true, drag: 1 });
     }
     const wild = e.isBoss && e === s.boss && !s.clash, wa = wild ? (e.alpha ?? 1) : 0; if (wild) { rage.set(e.id, !e.dead && e.phase >= 2); rage.back(ctx, X, Y - (e.z || 0) - 4, e.r * 2.1, frame, wa); }
+    if (e.wind > 0 && !e.dead) gather(ctx, e, X, Y - (e.z || 0));
     if (e.isBoss && e.phase === 3 && !e.dead) { const k = 0.25 + 0.15 * Math.sin(frame * 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(X, Y, 2, X, Y, e.r * 2.2); g.addColorStop(0, `rgba(255,60,30,${k})`); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, e.r * 2.2, 0, 6.28); ctx.fill(); ctx.restore(); if (frame % 3 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.3, vx: 0, vy: -1 - Math.random(), life: 24, color: '#ff5030', size: 1.5, add: true, drag: 1 }); }
     ctx.save();
     if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);

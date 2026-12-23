@@ -931,6 +931,7 @@ function moveToward(s, e, tx, ty, sp) {
   return a;
 }
 
+const LOCK = 12;
 function updateEnemy(s, e) {
   const p = s.p;
   if (e.flash > 0) e.flash--;
@@ -942,7 +943,7 @@ function updateEnemy(s, e) {
   e.x += e.kx; e.y += e.ky; e.kx *= 0.78; e.ky *= 0.78;
   e.t++;
   const d = dist(e, p), a = angTo(e, p);
-  if (e.isBoss) { BOSS_AI[e.ai](s, e, d, a, slow); collideRoom(s, e); return; }
+  if (e.isBoss) { e.wind = 0; BOSS_AI[e.ai](s, e, d, a, slow); collideRoom(s, e); return; }
   switch (e.ai) {
     case 'chase': {
       moveToward(s, e, p.x, p.y, e.spd * slow);
@@ -951,7 +952,7 @@ function updateEnemy(s, e) {
     }
     case 'charge': {
       if (e.state === 'idle') { moveToward(s, e, p.x, p.y, e.spd * slow); if (e.t > 90 && d < 200) { e.state = 'aim'; e.t = 0; } }
-      else if (e.state === 'aim') { e.ang = a; if (e.t >= 36) { e.state = 'rush'; e.t = 0; snd(s, 'rush'); } }
+      else if (e.state === 'aim') { if (e.t < 36 - LOCK) e.ang = a; if (e.t >= 36) { e.state = 'rush'; e.t = 0; snd(s, 'rush'); } }
       else if (e.state === 'rush') {
         e.x += Math.cos(e.ang) * 3.4 * slow; e.y += Math.sin(e.ang) * 3.4 * slow;
         if (collideRoom(s, e) || e.t > 45) { e.state = 'rest'; e.t = 0; }
@@ -966,8 +967,8 @@ function updateEnemy(s, e) {
         else { e.x += Math.cos(a + Math.PI / 2) * e.spd * 0.6 * slow * (e.uid % 2 ? 1 : -1); e.y += Math.sin(a + Math.PI / 2) * e.spd * 0.6 * slow * (e.uid % 2 ? 1 : -1); }
         if (e.t > 100 && sight(s, e, p)) { e.state = 'aim'; e.t = 0; }
       } else if (e.state === 'aim') {
-        e.ang = a;
-        if (e.t >= 22) { for (const da of [-0.26, 0, 0.26]) bullet(s, e.x, e.y, e.ang + da, 1.9, { dmg: e.dmg, kind: 'kasa' }); snd(s, 'shoot'); e.state = 'idle'; e.t = rint(s, 0, 30); }
+        if (e.t < 24 - LOCK) e.ang = a;
+        if (e.t >= 24) { for (const da of [-0.26, 0, 0.26]) bullet(s, e.x, e.y, e.ang + da, 1.9, { dmg: e.dmg, kind: 'kasa' }); snd(s, 'shoot'); e.state = 'idle'; e.t = rint(s, 0, 30); }
       }
       break;
     }
@@ -1065,6 +1066,7 @@ function updateEnemy(s, e) {
     }
     case 'decoy': { // 影分身: 主にくっついて歩き、しばらくすると弾けて弾になる
       moveToward(s, e, p.x, p.y, e.spd * slow);
+      e.wind = Math.max(0, (e.t - DECOY_T + 40) / 40);
       if (e.t > DECOY_T) { e.dead = true; e.gone = true; for (let i = 0; i < 8; i++) bullet(s, e.x, e.y, i * Math.PI / 4 + 0.2, 1.3, { dmg: 8, r: 4 }); fx(s, 'pop', { x: e.x, y: e.y }); snd(s, 'shoot'); }
       break;
     }
@@ -1085,6 +1087,8 @@ function updateEnemy(s, e) {
 function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; if (c > 1e-6) L = Math.min(L, (RX1 - x) / c); if (c < -1e-6) L = Math.min(L, (RX0 - x) / c); if (s > 1e-6) L = Math.min(L, (RY1 - y) / s); if (s < -1e-6) L = Math.min(L, (RY0 - y) / s); return Math.max(10, L); }
 // ---------------- ボス ----------------
 export const DECOY_T = 360;
+// 構え: 予告の輪を出さない技は、放つ前に WIND コマ光を集める（e.wind 0→1、絵は render.js の gather）。ねらいは放つ LOCK コマ前に止める
+export const WIND = 20, PALE_T = 40;
 const BOSS_AI = {
   kage(s, e, d, a, slow) { // 影法師: 消えて部屋の端から駆け抜ける・弾の輪（すき間あり）・影分身・怒ると足もとに影が落ちつづける
     const p = s.p;
@@ -1114,19 +1118,20 @@ const BOSS_AI = {
           e.x = fromR ? RX1 - 24 : RX0 + 24; e.y = ty; e.alpha = 0.2;
           const x2 = fromR ? RX0 + 24 : RX1 - 24, y2 = clamp(p.y, RY0 + 20, RY1 - 20);
           e.tx = x2; e.ty = y2;
-          warn(s, { kind: 'line', x1: e.x, y1: e.y, x2, y2, w: 22, t: ph2 ? 24 : 30, dmg: e.dmg, snd: 'slash', owner: e.uid, then: () => { if (!e.dead) { fx(s, 'dash', { x1: e.x, y1: e.y, x2: e.tx, y2: e.ty }); e.x = e.tx; e.y = e.ty; s.shake = Math.max(s.shake, 6); } } });
+          warn(s, { kind: 'line', x1: e.x, y1: e.y, x2, y2, w: 22, t: PALE_T, dmg: e.dmg, snd: 'slash', owner: e.uid, then: () => { if (!e.dead) { fx(s, 'dash', { x1: e.x, y1: e.y, x2: e.tx, y2: e.ty }); e.x = e.tx; e.y = e.ty; s.shake = Math.max(s.shake, 6); } } });
         }
         if (e.t > 20) e.alpha = Math.min(1, e.alpha + 0.06);
-        if (e.t > (ph2 ? 52 : 60)) { if (ph2 && !e.again) { e.again = true; e.t = 0; } else { e.again = false; e.state = 'rest'; e.t = 0; } }
+        if (e.t > (ph2 ? 64 : 70)) { if (ph2 && !e.again) { e.again = true; e.t = 0; } else { e.again = false; e.state = 'rest'; e.t = 0; } }
         break;
       }
       case 'ring': { // 弾の輪。すき間がひとつあり、輪ごとに少しずつ回る
-        if (e.t % 28 === 1) {
+        const t = e.t - WIND; if (t < 1) { e.wind = e.t / WIND; break; }
+        if (t % 28 === 1) {
           const n = ph2 ? 22 : 18, gap = Math.floor(rnd(s) * n), off = e.k * 0.17;
           for (let i = 0; i < n; i++) { if (i === gap || i === (gap + 1) % n || (ph3 ? false : i === (gap + 2) % n)) continue; bullet(s, e.x, e.y, i * Math.PI * 2 / n + off, 1.35, { dmg: 10, r: 4, kind: 'orb' }); }
           snd(s, 'shoot'); e.k++;
         }
-        if (e.k >= (ph3 ? 3 : 2) && e.t > 40) { e.state = 'rest'; e.t = 0; }
+        if (e.k >= (ph3 ? 3 : 2) && t > 40) { e.state = 'rest'; e.t = 0; }
         break;
       }
       case 'clone': { // 影分身を2つ。煙のなかで主と分身の場所が入れかわる
@@ -1145,7 +1150,7 @@ const BOSS_AI = {
         break;
       }
       case 'chase': // 怒り: 主人公の足もとに影が落ちつづける
-        if (e.t % 16 === 1) { warn(s, { kind: 'circle', x: p.x, y: p.y, r: 24, t: 30, dmg: 11 }); e.k++; }
+        if (e.t % 16 === 1) { warn(s, { kind: 'circle', x: p.x, y: p.y, r: 24, t: PALE_T, dmg: 11 }); e.k++; }
         if (e.k >= 6 && e.t > 40) { e.state = 'rest'; e.t = 0; }
         break;
       case 'rest':
@@ -1175,10 +1180,12 @@ const BOSS_AI = {
         }
         break;
       }
-      case 'fan':
-        if (e.t % 22 === 1) { const n = ph2 ? 9 : 7; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, a + (i - (n - 1) / 2) * 0.14, 2.0, { dmg: 7, kind: 'feather', r: 3 }); snd(s, 'shoot'); e.k++; }
+      case 'fan': { // 羽の扇: 振りかぶってから三度あおぐ
+        const t = e.t - WIND; if (t < 1) e.wind = e.t / WIND; if (e.t < 9 || (e.t + 22 * 2 - WIND + LOCK) % 22 === 1) e.ang = a;
+        if (t > 0 && t % 22 === 1) { const n = ph2 ? 9 : 7; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, e.ang + (i - (n - 1) / 2) * 0.14, 2.0, { dmg: 7, kind: 'feather', r: 3 }); snd(s, 'shoot'); e.k++; }
         if (e.k >= 3) { e.state = 'idle'; e.t = 0; }
         break;
+      }
       case 'swoopAim':
         if (e.t >= 40) { e.state = 'swoop'; e.t = 0; snd(s, 'rush'); }
         break;
@@ -1187,16 +1194,19 @@ const BOSS_AI = {
         if (e.x < RX0 + e.r || e.x > RX1 - e.r || e.y < RY0 + e.r || e.y > RY1 - e.r || e.t > 70) { e.state = 'idle'; e.t = 0; e.tx = 0; s.shake = 6; }
         break;
       case 'gust':
-        if (e.t === 10) { for (let i = 0; i < (ph2 ? 4 : 3); i++) bullet(s, e.x, e.y, a + (i - 1) * 0.9, 0.9, { dmg: 9, kind: 'gust', r: 9, home: 0.035, life: 280, cut: false, wall: false }); snd(s, 'wind'); }
+        if (e.t < WIND) e.wind = e.t / WIND;
+        if (e.t === WIND) { for (let i = 0; i < (ph2 ? 4 : 3); i++) bullet(s, e.x, e.y, a + (i - 1) * 0.9, 0.9, { dmg: 9, kind: 'gust', r: 9, home: 0.035, life: 280, cut: false, wall: false }); snd(s, 'wind'); }
         if (e.t > 40) { e.state = 'idle'; e.t = 0; }
         break;
       case 'storm': // 怒り: まん中に舞い上がり、羽を渦に撒く
         moveToward(s, e, 240, 120, 2.2);
+        if (e.t <= 20) e.wind = e.t / 20;
         if (e.t > 20 && e.t % 6 === 0) { for (let i = 0; i < 3; i++) bullet(s, e.x, e.y, e.ang + i * Math.PI * 2 / 3, 1.7, { dmg: 7, kind: 'feather', r: 3 }); e.ang += 0.33; if (e.t % 24 === 0) snd(s, 'wind'); }
         if (e.t > 130) { e.state = 'idle'; e.t = 0; e.tx = 0; }
         break;
       case 'ring':
-        if (e.t % 26 === 1) { const off = e.k * 0.2; for (let i = 0; i < 16; i++) bullet(s, e.x, e.y, off + i * Math.PI / 8, 1.6, { dmg: 8, kind: 'feather', r: 3 }); snd(s, 'shoot'); e.k++; }
+        if (e.t < WIND) { e.wind = e.t / WIND; break; }
+        if ((e.t - WIND) % 26 === 1) { const off = e.k * 0.2; for (let i = 0; i < 16; i++) bullet(s, e.x, e.y, off + i * Math.PI / 8, 1.6, { dmg: 8, kind: 'feather', r: 3 }); snd(s, 'shoot'); e.k++; }
         if (e.k >= 2) { e.state = 'idle'; e.t = 0; }
         break;
     }
@@ -1211,7 +1221,7 @@ const BOSS_AI = {
       case 'idle': {
         e.alpha = 1; e.z = 0;
         if (d > 30) moveToward(s, e, p.x, p.y, (ph2 ? 1.05 : 0.85) * slow);
-        if (d < 44 && e.t > 14 && !e.lickCd) { e.state = 'lick'; e.t = 0; e.lickCd = 90; warn(s, { kind: 'arc', x: e.x, y: e.y, r: 46, ang: a, half: 0.9, t: 16, dmg: e.dmg, snd: 'slash' }); break; }
+        if (d < 44 && e.t > 14 && !e.lickCd) { e.state = 'lick'; e.t = 0; e.lickCd = 90; warn(s, { kind: 'arc', x: e.x, y: e.y, r: 46, ang: a, half: 0.9, t: 30, dmg: e.dmg, snd: 'slash' }); break; }
         if (e.lickCd) e.lickCd--;
         if (e.t > (ph3 ? 26 : ph2 ? 36 : 48)) {
           const r = rnd(s); e.t = 0;
@@ -1236,14 +1246,15 @@ const BOSS_AI = {
         break;
       }
       case 'tongueAim': // 舌をのばす（線の予告のあと）
-        if (e.t === 1) { e.ang = a; const L = 190; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(a) * L, y2: e.y + Math.sin(a) * L, w: 20, t: 26, dmg: e.dmg, snd: 'slash' }); if (ph2) { const b2 = a + (rnd(s) < 0.5 ? -0.5 : 0.5); s.later.push({ t: 22, f: () => { if (!e.dead) { e.ang2 = b2; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(b2) * L, y2: e.y + Math.sin(b2) * L, w: 16, t: 26, dmg: e.dmg, snd: 'slash' }); } } }); } }
-        if (e.t > (ph2 ? 62 : 44)) { e.state = 'idle'; e.t = 0; e.ang2 = null; }
+        if (e.t === 1) { e.ang = a; const L = 190; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(a) * L, y2: e.y + Math.sin(a) * L, w: 20, t: PALE_T, dmg: e.dmg, snd: 'slash' }); if (ph2) { const b2 = a + (rnd(s) < 0.5 ? -0.5 : 0.5); s.later.push({ t: 22, f: () => { if (!e.dead) { e.ang2 = b2; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(b2) * L, y2: e.y + Math.sin(b2) * L, w: 16, t: PALE_T, dmg: e.dmg, snd: 'slash' }); } } }); } }
+        if (e.t > (ph2 ? 78 : 58)) { e.state = 'idle'; e.t = 0; e.ang2 = null; }
         break;
       case 'lick':
-        if (e.t > 24) { e.state = 'idle'; e.t = 0; }
+        if (e.t > 38) { e.state = 'idle'; e.t = 0; }
         break;
       case 'spit':
-        if (e.t % 16 === 1) { const n = ph2 ? 4 : 3; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, a + (i - (n - 1) / 2) * 0.3, 1.5, { dmg: 9, kind: 'bubble', r: 6, home: 0.03, life: 300 }); snd(s, 'shoot'); e.k++; }
+        if (e.t < WIND) { e.wind = e.t / WIND; break; }
+        if ((e.t - WIND) % 16 === 1) { const n = ph2 ? 4 : 3; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, a + (i - (n - 1) / 2) * 0.3, 1.5, { dmg: 9, kind: 'bubble', r: 6, home: 0.03, life: 300 }); snd(s, 'shoot'); e.k++; }
         if (e.k >= 5) { e.state = 'idle'; e.t = 0; }
         break;
       case 'rain': // 怒り: まん中で鳴いて、あちこちに雨粒を落とす
@@ -1370,20 +1381,23 @@ const BOSS_AI = {
           }
         }
         break;
-      case 'spiral':
+      case 'spiral': // 渦: 光を集めてから
+        if (e.t < WIND) { e.wind = e.t / WIND; break; }
         if (e.t % (ph2 ? 5 : 6) === 0) { for (let i = 0; i < (ph2 ? 3 : 2); i++) bullet(s, e.x, e.y, e.ang + i * Math.PI * 2 / (ph2 ? 3 : 2), 1.5, { dmg: 8, kind: 'dark', r: 3 }); e.ang += 0.21; if (e.t % 18 === 0) snd(s, 'shoot'); }
-        if (e.t > 130) { e.state = 'idle'; e.t = 0; }
+        if (e.t > 130 + WIND) { e.state = 'idle'; e.t = 0; }
         break;
-      case 'fade':
+      case 'fade': // 消える → 出る所に印（e.nx, e.ny）→ 現れて弾の輪
+        if (e.t === 4) { const sp = freeSpot(s, 12, 90); e.nx = sp.x; e.ny = Math.max(92, sp.y); } if (e.t >= 4 && e.t < 46) e.wind = (e.t - 4) / 42;
         e.alpha = Math.max(0, 1 - e.t / 20);
-        if (e.t === 22) { const sp = freeSpot(s, 12, 90); e.x = sp.x; e.y = sp.y; snd(s, 'fade'); }
+        if (e.t === 22) { e.x = e.nx; e.y = e.ny; snd(s, 'fade'); }
         if (e.t > 22) e.alpha = Math.min(1, (e.t - 22) / 18);
-        if (e.t === 42) { const n = ph2 ? 24 : 18; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, i * Math.PI * 2 / n, 1.7, { dmg: 8, kind: 'dark', r: 3 }); snd(s, 'shoot'); }
-        if (e.t > 60) { e.alpha = 1; e.state = 'idle'; e.t = 0; }
+        if (e.t === 46) { const n = ph2 ? 24 : 18; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, i * Math.PI * 2 / n, 1.7, { dmg: 8, kind: 'dark', r: 3 }); snd(s, 'shoot'); }
+        if (e.t > 64) { e.alpha = 1; e.state = 'idle'; e.t = 0; }
         break;
       case 'eclipse': // 怒り: 四方の闇の帯がゆっくり回る
-        if (e.t % 4 === 0) { for (let i = 0; i < 4; i++) bullet(s, e.x, e.y, e.ang + i * Math.PI / 2, 1.3, { dmg: 8, kind: 'dark', r: 3 }); e.ang += (e.t < 70 ? 0.06 : -0.06); if (e.t % 20 === 0) snd(s, 'shoot'); }
-        if (e.t > 140) { e.state = 'idle'; e.t = 0; }
+        if (e.t < WIND + 8) { e.wind = e.t / (WIND + 8); break; }
+        if (e.t % 4 === 0) { for (let i = 0; i < 4; i++) bullet(s, e.x, e.y, e.ang + i * Math.PI / 2, 1.3, { dmg: 8, kind: 'dark', r: 3 }); e.ang += (e.t < 70 + WIND ? 0.06 : -0.06); if (e.t % 20 === 0) snd(s, 'shoot'); }
+        if (e.t > 148 + WIND) { e.state = 'idle'; e.t = 0; }
         break;
       case 'seal':
         if (e.t > 70) { e.state = 'idle'; e.t = 0; }
