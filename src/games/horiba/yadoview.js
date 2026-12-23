@@ -1,4 +1,5 @@
 // yadoview.js — 鐘負いヤドカリを盤面に描く。立ち姿は portraits2 の絵を縮めて貼り、転がるときは鐘だけになる
+import { beat, arrows } from './tellview.js';
 import { body, glow, oval, poly, shadow, stroke, puff } from '../../core/art.js';
 import { bossSprite } from '../../bossart.js';
 import { span, BUB, DIZ } from './yado.js';
@@ -15,7 +16,7 @@ export function drawYado(g, s, ox, oy, f, add) {
 }
 // 予告: 転がる向きの帯 / 落ちる所の輪
 export function yadoTell(g, s, ox, oy, f, add, label) {
-  const b = s.boss, B = span(s), a = 0.45 + 0.35 * S(f * 0.45); if (b.st === 'spit') { label('!', b.x - ox, b.y - oy - 42, 12, '#a0e8ff'); return; } if (!(b.st === 'tell' || (b.st === 'rush' && b.kind === 'drop'))) return; const y = B.F - oy;
-  if (b.kind === 'low') { const x = b.x - ox, d = b.dir[0]; add(() => { const h = g.createLinearGradient(x, 0, x + d * 190, 0); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = h; g.fillRect(Math.min(x, x + d * 190), y - 27, 190, 27); }); for (let i = 0; i < 3; i++) { const X = x + d * (26 + i * 15 + (f * 0.6) % 15); poly(g, [X, y - 20, X + d * 7, y - 13.5, X, y - 7, X + d * 2.6, y - 13.5]); g.fillStyle = `rgba(255,214,110,${a * (1 - i * 0.25)})`; g.fill(); } label('!', x, y - 46, 12, '#ffd060'); }
+  const b = s.boss, B = span(s), a = beat(f); if (b.st === 'spit') { label('!', b.x - ox, b.y - oy - 42, 12, '#a0e8ff'); return; } if (!(b.st === 'tell' || (b.st === 'rush' && b.kind === 'drop'))) return; const y = B.F - oy;
+  if (b.kind === 'low') { const x = b.x - ox, d = b.dir[0]; add(() => { const h = g.createLinearGradient(x, 0, x + d * 190, 0); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = h; g.fillRect(Math.min(x, x + d * 190), y - 27, 190, 27); }); arrows(g, x + d * 4, y - 13.5, d, a, f); label('!', x, y - 46, 12, '#ffd060'); }
   else { const x = b.tx - ox; add(() => glow(g, x, y - 2, 30, '#ff5a30', a)); for (const r of [27, 17]) { oval(g, x, y - 2, r, r * 0.17); stroke(g, `rgba(255,190,90,${a + 0.2})`, 1.3); } label('!', x, y - 14, 12, '#ffd060'); }
 }

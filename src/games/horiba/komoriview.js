@@ -1,4 +1,5 @@
 // komoriview.js — やまびこ蝙蝠を盤面に描く。立ち姿は portraits2 の絵を縮めて貼り、こだま・つららはここで描く
+import { beat } from './tellview.js';
 import { body, glow, oval, poly, shadow, stroke } from '../../core/art.js';
 import { bossSprite } from '../../bossart.js';
 import { withRim } from '../../core/rim.js';
@@ -19,7 +20,7 @@ export function drawKomori(g, s, ox, oy, f, add) {
 }
 // 予告: 舞いおりる弧 / 声の向き / つららの落ちる所
 export function komoriTell(g, s, ox, oy, f, add, label) {
-  const b = s.boss, B = span(s), a = 0.45 + 0.35 * S(f * 0.45), y = B.F - oy;
+  const b = s.boss, B = span(s), a = beat(f), y = B.F - oy;
   for (const q of b.ice) { if (q.t <= 0 && q.y > B.F - 20) continue; const X = q.x - ox; oval(g, X, y - 2, 11, 2.4); g.fillStyle = `rgba(255,90,50,${a * 0.45})`; g.fill(); stroke(g, `rgba(255,190,90,${a + 0.2})`, 1.1); }
   if (b.st === 'shake') { label('!', b.x - ox, b.y - oy + 30, 12, '#a0e8ff'); return; } if (b.st === 'sing' || (b.st === 'tell' && b.kind === 'echo')) { label('♪', b.x - ox, b.y - oy - 26, 12, '#ffc0ea'); return; }
   if (!(b.st === 'tell' || (b.st === 'rush' && b.k < 0.5)) || b.kind !== 'drop') return; const X = b.tx - ox, y0 = B.C + 21 - oy, x0 = b.x0 - ox, x1 = b.x1 - ox;

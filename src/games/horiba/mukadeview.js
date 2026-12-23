@@ -1,4 +1,5 @@
 // mukadeview.js — 鈴鳴り百足を盤面に描く。体は節ごとに向きをそろえ、足は波のように動く
+import { beat, arrows } from './tellview.js';
 import { ball, body, glow, oval, poly, stroke } from '../../core/art.js';
 import { box, FLY } from './mukade.js';
 const S = Math.sin, ln = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.lineCap = 'round'; stroke(g, c, w); };
@@ -7,7 +8,7 @@ export function drawMukade(g, s, ox, oy, f, add) {
   const b = s.boss, q = box(s), n = b.segs.length, jx = b.jolt > 0 ? S(f * 2.4) * 1.6 : 0; g.save(); g.beginPath(); g.rect(q.L - ox - 12, q.C - oy - 12, q.w + 24, q.h + 23); g.clip();
   // 残り火と火の玉の落ちる所
   for (const z of b.pools) { const k = Math.min(1, z.t / 20), x = z.x - ox, y = q.F + 8 + (z.dy || 0) - oy; add(() => { glow(g, x, y - 1, 15, '#ff5a20', 0.55 * k); }); for (let i = 0; i < 5; i++) { const h = (5 + 3.4 * S(f * 0.3 + i * 2 + z.x)) * k, fx = x - 8 + i * 4; poly(g, [fx - 2.4, y + 1, fx - 1, y - h * 0.6, fx + S(f * 0.2 + i) * 1.4, y - h, fx + 1.4, y - h * 0.5, fx + 2.4, y + 1]); g.fillStyle = i % 2 ? '#ff8a2c' : '#ffd35a'; g.globalAlpha = k; g.fill(); g.globalAlpha = 1; } }
-  for (const z of b.shots) { const k = z.t / FLY, y = q.F + 7 + (z.dy || 0) - oy; g.save(); g.globalAlpha = 0.5 + 0.4 * S(f * 0.5); oval(g, z.x1 - ox, y, 13 - k * 4, 3.2); stroke(g, '#ff6a30', 1.4); g.restore(); }
+  for (const z of b.shots) { const k = z.t / FLY, y = q.F + 7 + (z.dy || 0) - oy; g.save(); g.globalAlpha = 0.76 + 0.2 * S(f * 0.5); oval(g, z.x1 - ox, y, 13 - k * 4, 3.2); stroke(g, '#ff6a30', 1.4); g.restore(); }
   // 節
   const P = [{ x: b.x, y: b.y }, ...b.segs];
   for (let i = n; i >= 1; i--) {
@@ -30,8 +31,8 @@ export function drawMukade(g, s, ox, oy, f, add) {
 }
 // 予告
 export function mukadeTell(g, s, ox, oy, f, add, label) {
-  const b = s.boss, q = box(s), a = 0.45 + 0.35 * S(f * 0.45); if (b.st !== 'tell') return; const x = b.tx - ox;
+  const b = s.boss, q = box(s), a = beat(f); if (b.st !== 'tell') return; const x = b.tx - ox;
   if (b.kind === 'drop') { const y0 = q.C - 8 - oy, y1 = q.F + (b.bell ? -24 : 8) - oy; add(() => { const h = g.createLinearGradient(0, y0, 0, y1); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, `rgba(255,80,40,${a * 0.12})`); g.fillStyle = h; g.fillRect(x - 13, y0, 26, y1 - y0); glow(g, x, y1, 20, '#ff5a30', a); }); label('!', x, y1 - 14, 12, '#ffd060'); }
-  else if (b.kind === 'low') { const y = b.ty - oy, d = b.dir2[0]; add(() => { const h = g.createLinearGradient(x, 0, x + d * 170, 0); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = h; g.fillRect(Math.min(x, x + d * 170), y - 10, 170, 20); glow(g, x, y, 24, '#ff5a30', a); }); label('!', x + d * 16, y - 14, 12, '#ffd060'); }
+  else if (b.kind === 'low') { const y = b.ty - oy, d = b.dir2[0]; add(() => { const h = g.createLinearGradient(x, 0, x + d * 170, 0); h.addColorStop(0, `rgba(255,80,40,${a * 0.55})`); h.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = h; g.fillRect(Math.min(x, x + d * 170), y - 10, 170, 20); glow(g, x, y, 24, '#ff5a30', a); }); arrows(g, x + d * 14, y - 3, d, a, f); label('!', x + d * 48, y - 18, 12, '#ffd060'); }
   else label('!', b.x - ox, b.y - oy + 24, 12, '#ffd060');
 }
