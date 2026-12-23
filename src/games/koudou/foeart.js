@@ -81,5 +81,5 @@ const ART = {
     const low = st === 2; g.save(); g.translate(low ? 5 : 7, low ? -3.6 : -7.6); if (low) g.rotate(1.1); g.beginPath(); g.moveTo(-2.8, -7.4); g.quadraticCurveTo(0, -8.8, 2.8, -7.4); g.lineTo(3.1, 6.6); g.quadraticCurveTo(0, 7.6, -3.1, 6.6); g.closePath(); body(g, C('#7a5434'), -8, 7, { hi: 0.4, lo: 0.42, lw: 0.8, ...L }); if (!white) { g.save(); g.clip(); g.beginPath(); g.moveTo(-0.9, -9); g.lineTo(-0.9, 8); g.moveTo(1, -9); g.lineTo(1, 8); stroke(g, 'rgba(40,20,10,0.55)', 0.4); for (const [y, s] of [[-6.6, 1], [6.2, -1]]) for (let i = 0; i < 3; i++) { poly(g, [-3 + i * 2, y, -1 + i * 2, y, -2 + i * 2, y + s * 2.4]); g.fillStyle = i % 2 ? '#fff0d0' : '#d8483a'; g.fill(); } oval(g, 0, -0.2, 2); stroke(g, '#ffe6b0', 0.7); oval(g, 0, -0.2, 0.8); g.fillStyle = '#d8483a'; g.fill(); g.restore(); } g.restore();
   },
 };
-export function foeArt(g, e, f, sd, C, L, white, th, nm, dir) { const a = ART[e.type]; if (!a) return false; withRim(g, 0, -9, 26, g => a(g, e, f, sd, C, L, white, th, nm, dir), { key: e, tag: `${e.state}${dir}${white}${e.onGround}`, f }); return true; }
+export function foeArt(g, e, f, sd, C, L, white, th, nm, dir) { const a = ART[e.type]; if (!a) return false; withRim(g, 0, -9, 26, g => a(g, e, f, sd, C, L, white, th, nm, dir)); return true; }
 void blob; void h2;

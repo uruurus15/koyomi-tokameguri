@@ -28,4 +28,4 @@ function ishi(g, f, angry) {
   g.beginPath(); g.moveTo(-1.3, 2.4); if (angry) { g.lineTo(-0.5, 1.8); g.lineTo(0.3, 2.5); g.lineTo(1.3, 1.8); } else g.quadraticCurveTo(0, 3.4, 1.3, 2.4); stroke(g, '#2a2440', 0.7); orb(true);
 }
 const DRAW = { bat, cho, ishi }, MOYA = { bat: [13, '#ff5030', '#a070e0', 0.36], cho: [19, '#ff5a28', '#ffb050', 0.5], ishi: [18, '#ff4a78', '#5ad0ff', 0.44] }; // まわりの光の靄（ふちを付けずに先に描く）
-export function drawFlyer(g, x, y, f, angry, kind = 'bat', key = null) { g.save(); g.translate(x, y + (kind === 'bat' ? 0 : Math.sin(f * 0.05) * 1.2)); const [r, c1, c0, a] = MOYA[kind]; glow(g, 0, 0, r, angry ? c1 : c0, a); withRim(g, 0, 0, 20, g => DRAW[kind](g, f, angry), { key, tag: kind + angry, f }); g.restore(); }
+export function drawFlyer(g, x, y, f, angry, kind = 'bat') { g.save(); g.translate(x, y + (kind === 'bat' ? 0 : Math.sin(f * 0.05) * 1.2)); const [r, c1, c0, a] = MOYA[kind]; glow(g, 0, 0, r, angry ? c1 : c0, a); withRim(g, 0, 0, 20, g => DRAW[kind](g, f, angry)); g.restore(); }

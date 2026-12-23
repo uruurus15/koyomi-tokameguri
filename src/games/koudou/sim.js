@@ -418,6 +418,7 @@ export function hurt(s, dmg, srcX, haz) {
   if (s.god && !haz) return;
   if (p.inv > 0 && !haz) return;
   p.plunge = false; if (!haz && s.arena && !s.bossDone) dmg *= s.lv.hit;
+  if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; s.msg = { text: 'しるべ灯が受けとめてくれた。もう一度つづくと、ハートがへる', t: 130 }; } }
   if (!(p.inv > 0 && haz) && !s.god) p.hp -= dmg;
   s.hitstop = 7; s.shake = 12; snd(s, 'hurt'); fx(s, 'hurt', { x: cx(p), y: cy(p) });
   if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain, broken: true });
