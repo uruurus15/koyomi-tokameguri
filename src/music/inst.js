@@ -94,7 +94,7 @@ const DRUM = {
 const span = (a, b, s) => { const L = []; for (let m = a; m <= b; m += s) L.push(m); return L; };
 // 楽器の一覧。z 作っておく高さ（間は速さで埋める） / loop のばす音 / rel 離したあと / min 短く弾いても残る長さ
 export const INST = {
-  koto: { z: span(43, 88, 3), make: koto, rel: 0.22, min: 0.7, dyn: 1 }, shami: { z: span(43, 82, 3), make: shami, rel: 0.09, min: 0.24, dyn: 1 }, bass: { z: span(31, 55, 4), make: bass, rel: 0.14, min: 0.2, dyn: 1 },
+  koto: { z: span(43, 88, 3), make: koto, rel: 0.22, min: 0.7, dyn: 1 }, shami: { z: span(43, 82, 3), make: shami, rel: 0.09, min: 0.24, dyn: 1 }, bass: { z: span(31, 59, 4), make: bass, rel: 0.14, min: 0.2, dyn: 1 },
   shaku: { z: span(56, 83, 3), make: shaku, rel: 0.13, min: 0.1, wind: 1 }, fue: { z: span(68, 92, 3), make: fue, rel: 0.08, min: 0.07, wind: 1 },
   gen: { z: span(38, 86, 4), make: gen, loop: 1, att: 0.16, rel: 0.3 }, sho: { z: span(62, 90, 4), make: sho, loop: 1, att: 0.9, rel: 1.1 }, kai: { z: span(38, 74, 4), make: kai, loop: 1, att: 0.07, rel: 0.22 }, soko: { z: span(26, 50, 6), make: soko, loop: 1, att: 1.2, rel: 1.4 },
 };

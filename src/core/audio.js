@@ -1,9 +1,9 @@
 // audio.js — 効果音（WebAudio で前もって合成。音程が滑る音は使わない）。場所ごとの音の束を切りかえて鳴らす
 export const SR = 44100;
-let ctx = null, master = null, on = true, vol = 0.55;
+let ctx = null, master = null, finalNode = null, on = true, vol = 0.55, mus = 6;
 const banks = {}, last = {}; let cur = 'ui';
-try { const sv = JSON.parse(localStorage.getItem('koyomi.audio') || 'null'); if (sv) { on = sv.on; vol = sv.vol ?? vol; } } catch (e) { /* 無視 */ }
-function save() { try { localStorage.setItem('koyomi.audio', JSON.stringify({ on, vol })); } catch (e) { /* 無視 */ } }
+try { const sv = JSON.parse(localStorage.getItem('koyomi.audio') || 'null'); if (sv) { on = sv.on; vol = sv.vol ?? vol; mus = sv.mus ?? (sv.on ? 6 : 0); } } catch (e) { /* 無視 */ }
+function save() { try { localStorage.setItem('koyomi.audio', JSON.stringify({ on, vol, mus })); } catch (e) { /* 無視 */ } }
 
 // ---- 合成の道具 ----
 export function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1; }; }
@@ -46,9 +46,12 @@ export const GLASS = [[1, 1, 1], [2.1, 0.6, 0.6], [3.6, 0.4, 0.4], [5.3, 0.2, 0.
 export function bank(name, make) { if (!banks[name]) banks[name] = { make, buf: {} }; }
 export function use(name) { cur = name; const b = banks[name]; if (!ctx || !b || b.done) return; const ks = Object.keys(b.make); let i = 0; const go = () => { const t = performance.now(); while (i < ks.length && performance.now() - t < 6) buf(b, ks[i++]); if (i < ks.length) setTimeout(go, 8); else b.done = true; }; go(); }
 function buf(b, k) { if (b.buf[k] || !b.make[k]) return b.buf[k]; const d = b.make[k](), q = ctx.createBuffer(1, d.length, SR); q.getChannelData(0).set(d); return b.buf[k] = q; }
+// 仕上げ: 0.7 まではそのまま、その上はなだらかに丸める。音楽と効果音が重なっても割れない
+function lastStage(c) { const a = c.createGain(), s = c.createWaveShaper(), n = 4097, C = new Float32Array(n), W = 2.5; for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * W, v = Math.abs(x); C[i] = Math.sign(x) * (v < 0.7 ? v : 0.7 + 0.29 * Math.tanh((v - 0.7) / 0.29)); } a.gain.value = 1 / W; s.curve = C; a.connect(s); s.connect(c.destination); return a; }
+export const output = () => finalNode;
 export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? vol : 0; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; master.connect(c); c.connect(ctx.destination); use('ui'); } catch (e) { ctx = null; }
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? vol : 0; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; master.connect(c); c.connect(finalNode = lastStage(ctx)); use('ui'); } catch (e) { ctx = null; }
 }
 export function play(n, v = 1, from, pitch = 1) {
   if (!ctx || !on) return; const b = banks[from || cur] || {}, q = (b.make && b.make[n] && buf(b, n)) || (banks.ui.make[n] && buf(banks.ui, n)); if (!q) return;
@@ -59,7 +62,9 @@ export const ui = (n, v) => play(n, v, 'ui');
 export function isOn() { return on; }
 export function setOn(v) { on = v; if (master) master.gain.value = on ? vol : 0; save(); }
 export function getVol() { return vol; }
-// 目盛り 0〜10。6 がもとの大きさ
+// 音楽の大きさ 0〜10（鳴らすのは music/player.js）
+export const context = () => ctx, getMus = () => mus; export function setMus(v) { mus = v; save(); }
+// 効果音の目盛り 0〜10。6 がもとの大きさ
 export const getLevel = () => (on ? Math.max(0, Math.min(10, Math.round(vol / 0.55 * 6))) : 0);
 export function setLevel(v) { on = v > 0; if (v) vol = v / 6 * 0.55; if (master) master.gain.value = on ? vol : 0; save(); }
 export function setVol(v) { vol = v; if (master) master.gain.value = on ? vol : 0; save(); }
