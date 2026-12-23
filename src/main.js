@@ -83,11 +83,11 @@ let tscene = null; function talkScene(sc, lines, done) { setMode('talk'); tscene
 
 // ---------- 日めくり ----------
 function dayCard(from, to, isBack) { setMode('card'); screen(null); card = { from, to, back: isBack, t: from ? 0 : 1, wait: 0 }; if (from) audio.ui('tear'); }
-function village() { arrived = performance.now(); setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); for (const b of tbtn) { const n = { A: '押', S: '走' }[b.dataset.b]; b.style.display = n ? '' : 'none'; b.classList.remove('off'); if (n) b.textContent = n; } /* 里で使うのは二つだけ */ V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (homed.length) { toast(`${homed.map(k => CHIBI[k].name).join('と')}が、小さくなって里へ遊びに来た`); homed.length = 0; } if (sv.fresh) { delete sv.fresh; } }
+function village() { rested = false; setWear((WEARS[sv.wear] || WEARS.aka).c); tkey = ''; setTouchNames(wrap.classList.contains('touch') ? { A: '押す' } : null); for (const b of tbtn) { const n = { A: '押', S: '走' }[b.dataset.b]; b.style.display = n ? '' : 'none'; b.classList.remove('off'); if (n) b.textContent = n; } /* 里で使うのは二つだけ */ V = createVillage(sv, { x: vx, ui: audio.ui, enter: p => openPlace(p) }); setMode('village'); screen(null); store(sv); if (homed.length) { toast(`${homed.map(k => CHIBI[k].name).join('と')}が、小さくなって里へ遊びに来た`); homed.length = 0; } if (sv.fresh) { delete sv.fresh; } }
 
 // ---------- 行き先の札 ----------
 // 朝の里に着いたばかりのとき、前の画面から続く決定の連打では札を開かない（一日を使ってしまうため）
-let lastOk = -9e9, okGap = 9e9, arrived = -9e9; const mashing = () => { const n = performance.now(); return n - arrived < 4000 && n - lastOk < 120 && (n - arrived < 500 || okGap < 380); };
+let lastOk = -9e9, okGap = 9e9, rested = true; const mashing = () => { if (rested || performance.now() - lastOk > 120) return false; if (okGap < 400) return true; rested = true; return false; }; // 決定を 0.4 秒以上あけて押すまで
 addEventListener('keydown', e => { if (e.repeat && (e.code === 'Enter' || e.code === 'Space') && document.activeElement && document.activeElement.tagName === 'BUTTON') e.preventDefault(); }, true); // 押しっぱなしでボタンを続けて押さない
 function openPlace(p, pst) {
   if (mode === 'village' && mashing()) return;
@@ -262,7 +262,7 @@ function credits() { setMode('credits'); const box = $('result-body'); box.inner
 
 // ---------- 入力（画面） ----------
 onKey((c, e) => {
-  audio.unlock(); if (fadeDir > 0) return; const ok = c === 'KeyJ' || c === 'KeyZ' || c === 'Space' || c === 'PadOk' || c === 'Enter', isOk = ok && (okGap = performance.now() - lastOk, lastOk = performance.now()), bk = c === 'Escape' || c === 'KeyX' || c === 'PadBack', L = c === 'ArrowLeft' || c === 'KeyA' || c === 'PadLeft', R = c === 'ArrowRight' || c === 'KeyD' || c === 'PadRight', U = c === 'ArrowUp' || c === 'KeyW' || c === 'PadUp', D = c === 'ArrowDown' || c === 'KeyS' || c === 'PadDown';
+  audio.unlock(); if (c === 'KeyJ' || c === 'KeyZ' || c === 'Space' || c === 'PadOk' || c === 'Enter') { okGap = performance.now() - lastOk; lastOk = performance.now(); } /* 暗転のあいだの連打も数える */ if (fadeDir > 0) return; const ok = c === 'KeyJ' || c === 'KeyZ' || c === 'Space' || c === 'PadOk' || c === 'Enter', bk = c === 'Escape' || c === 'KeyX' || c === 'PadBack', L = c === 'ArrowLeft' || c === 'KeyA' || c === 'PadLeft', R = c === 'ArrowRight' || c === 'KeyD' || c === 'PadRight', U = c === 'ArrowUp' || c === 'KeyW' || c === 'PadUp', D = c === 'ArrowDown' || c === 'KeyS' || c === 'PadDown';
   if (ch) { const n = ch.cards.length; if (L) { ch.sel = (ch.sel + n - 1) % n; mark(); audio.ui('move'); } else if (R) { ch.sel = (ch.sel + 1) % n; mark(); audio.ui('move'); } else if (ok) { if (e) e.preventDefault(); pick(ch.sel); } else if (/^Digit[1-4]$/.test(c) && ch.cards[+c[5] - 1]) pick(+c[5] - 1); return; }
   if (talk) { if (ok || c === 'Mouse0') { if (e && c === 'Enter') e.preventDefault(); talkOk(); } return; }
   if (mode === 'card') { if (ok || c === 'Mouse0') card.skip = true; return; }

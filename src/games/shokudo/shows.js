@@ -7,7 +7,7 @@ export const SHOWS = {
   tsukimi: { at: 0.4, n: 840, mix: {} },
   yama:    { at: 0.2, n: 200, mix: { group: 0.16 } },
   matsuri: { at: 0.18, n: 540, mix: { kid: 0.2, group: 0.14 } },
-  tabi:    { at: 0.3, n: 240, mix: { tsuu: 0.4 } },
+  tabi:    { at: 0.16, n: 240, mix: { tsuu: 0.4 } },
 };
 export const DAIKU_HEAT = 2, TAIKO = [[0.18, 540, 0.3], [0.44, 660, 0.5], [0.7, 840, 1]], GIFT_N = 2, GIFT_PTS = 30;
 export const mixOf = s => (s.ev && SHOWS[s.ev] ? SHOWS[s.ev].mix : {});
@@ -24,6 +24,6 @@ export function showStep(s, el, { fx, snd, order }) {
   if (s.ev === 'ame') { s.outT = S.n; s.outDone = true; fx('outage', { on: true, bolt: true }); snd('kaminari'); }
   else if (s.ev === 'kodomo') { s.catAt = [el]; }
   else if (s.ev === 'yama') { const L = s.gifts || [], k = L.length ? L[(s.seedTag >>> 0) % L.length] : null; if (k) { s.stock[k] = (s.stock[k] || 0) + GIFT_N; o.k = k; o.n = GIFT_N; } else { s.score += GIFT_PTS; o.pts = GIFT_PTS; } }
-  else if (s.ev === 'tabi') { if (!order()) return; }
+  else if (s.ev === 'tabi') { const r = order(); if (!r) return; o.haya = r === 2; }
   s.show = { t: S.n, n: S.n, k: o.k }; fx('show', o); if (s.ev !== 'ame') snd('vip');
 }

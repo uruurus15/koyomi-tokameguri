@@ -253,8 +253,8 @@ export const TSUU_P = 0.18;
 export const tsuuOk = id => RECIPES[id].parts.some(p => p.endsWith(':cook') || p.endsWith(':soup'));
 // 旅の夜の見せ場: 諸国の食通が、火を使う料理を頼む（ゆっくり待ってくれる）
 function tabiOrder(s) {
-  if (s.orders.length >= MAX_ORDERS) return false; const L = s.menu.filter(id => tsuuOk(id) && canOrder(s, id)); if (!L.length) return false;
-  const id = L[(s.seedTag >>> 0) % L.length], pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 1.3 * s.eff.wait); s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'tsuu', tabi: true }); fx(s, 'tsuu', { name: RECIPES[id].name }); return true;
+  if (s.orders.length >= MAX_ORDERS) return false; let L = s.menu.filter(id => tsuuOk(id) && canOrder(s, id)); const zep = L.length > 0; if (!zep) L = s.menu.filter(id => canOrder(s, id)); if (!L.length) return false; // 火を使う品がなければ、待たせずに出すことを喜ぶ
+  const id = L[(s.seedTag >>> 0) % L.length], pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 1.3 * s.eff.wait); s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: zep ? 'tsuu' : '', tabi: true }); if (zep) fx(s, 'tsuu', { name: RECIPES[id].name }); return zep ? 1 : 2;
 }
 function newOrder(s, el) {
   const can = s.menu.filter(id => canOrder(s, id)); let L = can.filter(id => !s.dishCount[id] && !s.orders.some(o => o.id === id)); // まだ出していない品書きの料理から先に注文が入る
@@ -446,7 +446,7 @@ function serve(s, t, it = null) { // it: 川を流れてきた皿
   const p = s.p, h = it || p.hold, cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : 0, showPts = Math.round(rc.value * taikoK(s));
+  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : !tsuu && cand.tabi && cand.left > cand.max * 0.4 ? rc.value : 0, showPts = Math.round(rc.value * taikoK(s));
   if (tsuu) { if (tsuuHit) s.tsuuOk = (s.tsuuOk || 0) + 1; else s.tsuuNg = (s.tsuuNg || 0) + 1; }
   const tip = tsuu && !tsuuHit ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);

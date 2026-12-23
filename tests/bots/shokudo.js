@@ -21,7 +21,8 @@ export function native() {
   };
 }
 
-const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI'), PILE = ENV('PILE') ? +process.env.PILE : 0; // 何枚そろったら出しに行くか
+const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI'); let PILE = ENV('PILE') ? +process.env.PILE : 0, HOLD = false; export const setPile = (n, hold = false) => { PILE = n; HOLD = hold; }; // HOLD: 太鼓を待って台にためる
+void 0; // 何枚そろったら出しに行くか
 const tilesOf = (s, kind, extra = () => true) => s.tiles.filter(t => t.kind === kind && extra(t) && approach(s, t));
 function approach(s, t) { // 届く床
   for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const f = tile(s, t.c + dc, t.r + dr); if (f && f.kind === 'floor') return true; }
@@ -41,7 +42,7 @@ function plan(s, reserved) {
   // 台に残っている出来上がりのお皿が注文に合えば、それを出す
   const keyOf = arr => arr.slice().sort().join('|');
   // PILE=1: 急がない皿は台にためて、二枚・三枚そろったら重ねて出す
-  if (PILE) { const used = new Set(), L = []; for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) { const t = tilesOf(s, 'counter', t => !used.has(t) && t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0]; if (t) { used.add(t); L.push([t, od]); } } if (L.length >= PILE || (L.length && s.timeLeft < 60 * 24) || (L.length && (L[0][1].left < 60 * (+process.env.PD || 34) || s.orders.length <= L.length))) { for (const [t] of L.slice(0, 3)) steps.push(...actAt(() => t)); steps.push(...actAt(() => tilesOf(s, 'serve')[0]), q => q.tsura ? 0 : 'done'); return steps; } }
+  if (PILE) { const used = new Set(), L = []; for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) { const t = tilesOf(s, 'counter', t => !used.has(t) && t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0]; if (t) { used.add(t); L.push([t, od]); } } if (HOLD ? L.length && L[0][1].left < 60 * 12 : L.length >= PILE || (L.length && s.timeLeft < 60 * 24) || (L.length && (L[0][1].left < 60 * (+process.env.PD || 34) || s.orders.length <= L.length))) { for (const [t] of L.slice(0, 3)) steps.push(...actAt(() => t)); steps.push(...actAt(() => tilesOf(s, 'serve')[0]), q => q.tsura ? 0 : 'done'); return steps; } }
   for (const od of PILE ? [] : s.orders.slice().sort((a, b) => a.left - b.left)) {
     const ready = tilesOf(s, 'counter', t => t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0];
     if (ready) { steps.push(...actAt(() => ready), ...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || near(s, tilesOf(s, 'serve')))); return steps; }
@@ -106,7 +107,7 @@ function plan(s, reserved) {
   if (o.juu) { steps.push(...actAt(() => near(s, tilesOf(s, 'juu')) || near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
   // 宵のいろり: 急がない皿は温めてから出す（NOIRORI=1 で使わない）
   let hot = null; if (!NOIRORI && s.ev === 'yoi') steps.push(q => { if (hot === null) hot = o.left > 60 * 14 && near(q, tilesOf(q, 'irori', t => !t.item)) || false; return 'done'; }, q => hot ? goFace(q, hot) : 'done', q => { if (!hot || !q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; }, q => !hot || !hot.item || hot.item.hot ? 'done' : 0, q => { if (!hot || q.p.hold) return 'done'; return facing(q) === hot ? K.A : 'abort'; });
-  steps.push(...actAt(() => PILE && s.timeLeft > 60 * 30 && o.left > 60 * (+process.env.PH || 44) && s.orders.length > 1 ? tilesOf(s, 'counter', t => !t.item).sort((a, b) => md(a, serveT) - md(b, serveT))[0] || serveT : near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
+  steps.push(...actAt(() => (HOLD ? o.left > 60 * 12 : PILE && s.timeLeft > 60 * 30 && o.left > 60 * (+process.env.PH || 44) && s.orders.length > 1) ? tilesOf(s, 'counter', t => !t.item).sort((a, b) => md(a, serveT) - md(b, serveT))[0] || serveT : near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
   return steps;
 }
 
