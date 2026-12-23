@@ -1,0 +1,8 @@
+// アリの隊長とガの眠り粉の決まり: node tests/kumi.mjs
+import { leads, makeLead, pace, leadDown, powder, doze, LEAD_HP, NEM_T, NEM_CD, PANIC_T } from '../src/games/niwa/kumi.js';
+let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } }, io = { fx() {}, snd() {}, msg() { io.n = (io.n || 0) + 1; } };
+ok(leads('ant', 5, 0) && !leads('ant', 5, 1) && !leads('ant', 4, 0) && !leads('aphid', 9, 0), '隊長は五匹以上のアリの先頭だけ');
+{ const A = (d, path = 0) => ({ id: 'ant', d, path, uid: d, hp: 20, maxHp: 20, r: 4 }), L = A(100), a = A(60), b = A(95), c = A(60, 1), s = { enemies: [L, a, b, c], towers: [] }; makeLead(s, L, io); makeLead(s, { ...A(1) }, io); ok(io.n === 1, '知らせは一度だけ'); ok(L.maxHp === Math.round(20 * LEAD_HP) && L.hp === L.maxHp, '隊長の体力');
+  ok(pace(s, a) > 1 && a.march, '列は急ぐ'); ok(pace(s, b) < 1, '隊長のすぐうしろでは歩調を合わせる'); ok(pace(s, c) === 1, '別の道のアリは急がない'); L.dead = true; ok(leadDown(s, L, io) === 2, 'うろたえる数'); ok(a.panic === PANIC_T && !c.panic, '同じ道だけ'); let n = 0; while (a.panic > 0) { ok(pace(s, a) <= 0, '進まない'); n++; } ok(n === PANIC_T && pace(s, a) === 1, 'もとの足にもどる'); }
+{ const t = { x: 0, y: 0, cheer: 0 }, m = { id: 'moth', x: 10, y: 0, fly: true }, s = { towers: [t], enemies: [m] }; powder(s, { ...m, fly: false, down: 50 }, io); ok(!t.nem, '落ちたガは粉をまけない'); powder(s, m, io); ok(t.nem === NEM_T && m.pwUsed, '眠る'); let n = 0; while (doze(s, t, io)) n++; ok(n >= NEM_T - 2 && t.nemCd === NEM_CD, 'ほうっておくと長い ' + n); const m2 = { ...m, pwUsed: false }; powder(s, m2, io); ok(!t.nem, '起きてすぐは眠らない'); t.nemCd = 0; powder(s, m2, io); t.cheer = 1; n = 0; while (doze(s, t, io)) n++; ok(n < 40, 'そばにいるとすぐ起きる ' + n); }
+console.log(ng ? 'NG ' + ng : 'kumi OK');

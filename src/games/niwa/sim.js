@@ -7,6 +7,7 @@ import { beadStep } from './beads.js';
 import { HORDE, makeSasoi, ripe, light, swell, settle, extra } from './sasoi.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
+import { leads, makeLead, pace, leadDown, powder, doze } from './kumi.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
 export { KAGURA };
 export const HOP_P = 100, HOP_L = 18;
@@ -109,7 +110,7 @@ export function nextWave(s) {
 }
 function startWave(s) {
   const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
-  for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = s.alt && id0 === 'queen' ? 'kama' : s.alt && id0 === 'slug' ? 'mino' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
+  for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = s.alt && id0 === 'queen' ? 'kama' : s.alt && id0 === 'slug' ? 'mino' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, lead: leads(id, n, i), t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
   if (w === s.st.gold || (s.endless && w % 5 === 3)) s.spawnQ.push({ id: 'gold', t: 200, path: 0, hm: s.st.hp });
   s.wave++; s.calm = false; s.cd = 0; const boss = s.endless ? w % 8 === 7 : w === s.st.waves.length - 1, horde = swell(s, boss); snd(s, boss ? 'boss' : 'wave'); fx(s, 'wave', { n: s.wave, boss, horde });
 }
@@ -151,6 +152,7 @@ function kill(s, e, by) {
   const E = ENEMIES[e.id]; if (by && by.id === 'mush' && by.lv >= 4) { let n = 0; for (const o of s.enemies) if (o !== e && !o.dead && !o.under && hyp(o.x - e.x, o.y - e.y) < 34 + o.r) { o.poison = Math.max(o.poison, 130); o.pdps = Math.max(o.pdps, e.pdps * 0.8); o.by = by; n++; } if (n) fx(s, 'spore', { x: e.x, y: e.y, r: 34 }); }
   if (by === 'me' && (e.id === 'snail' || e.curl > 0) && !s.over) roll(s, e); e.dead = true; s.kills++; if (by === 'me') s.myKills++; else if (by) by.kills++;
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
+  if (e.lead) leadDown(s, e, IO(s));
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id, e }); snd(s, E.boss ? 'bossdie' : 'squish');
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
@@ -215,7 +217,7 @@ function hero(s, b, aim) {
   if (P & K.E && s.musubi > 0 && s.lives < s.maxLives) { s.musubi--; s.lives = Math.min(s.maxLives, s.lives + 4); p.eatT = 30; snd(s, 'heal'); fx(s, 'musubi', { x: s.goalP.x, y: s.goalP.y, px: p.x, py: p.y }); }
   pick(s);
 }
-const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
+const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), msg: t => msg(s, t) });
 // 橋から川へ: 露はその場にこぼれる
 function plunge(s, e) { s.fell = (s.fell || 0) + 1; s.myKills++; fx(s, 'plunge', { x: e.x, y: e.y, e }); snd(s, 'plunge'); kill(s, e, null); }
 // はたき落とし: 飛ぶ虫に三段目の斬りか狐火の直撃を当てると、しばらく地を這う（足がにぶり、かかし・キノコ・殻も届く。橋の上なら、つぎの三段目で川へ）
@@ -241,7 +243,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   beadStep(s, { ...IO(s), gain: v => gain(s, v) });
   // 波
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }
-  for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) { const e = spawn(s, q.id, q.path, 0, q.hm); if (q.ho) { e.ho = q.ho; e.spd *= HORDE[s.stage].spd; } } }
+  for (const q of s.spawnQ) q.t--; const ready = s.spawnQ.filter(q => q.t <= 0); if (ready.length) { s.spawnQ = s.spawnQ.filter(q => q.t > 0); for (const q of ready) { const e = spawn(s, q.id, q.path, 0, q.hm); if (q.lead && !q.ho) makeLead(s, e, IO(s)); if (q.ho) { e.ho = q.ho; e.spd *= HORDE[s.stage].spd; } } }
   for (const e of s.enemies) e.slowNow = s.rainT > 0 ? (e.boss ? 0.2 : 0.4) : 0;
   for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { const S = stats(t, s); let any = false; for (const e of s.enemies) if (!e.fly && !e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range + e.r) { e.slowNow = Math.max(e.slowNow, e.boss ? S.slow * 0.5 : S.slow); any = true; } if (any) t.anim = (t.anim + 1) % 120; if (t.lv >= 4 && any) { t.bell = (t.bell || 0) + 1; if (t.bell >= NARUKO) { t.bell = 0; for (const e of s.enemies) if (!e.dead && !e.under && hyp(e.x - t.x, e.y - t.y) < S.range * 1.3 + e.r) e.held = HELD; fx(s, 'naruko', { x: t.x, y: t.y, r: S.range * 1.3 }); snd(s, 'naruko'); } } }
   for (const e of s.enemies) if (e.held > 0) { e.held--; e.slowNow = Math.max(e.slowNow, e.boss ? 0.6 : 1); }
@@ -249,7 +251,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   // 番人
   for (const k of s.stinks) k.t--; s.stinks = s.stinks.filter(k => k.t > 0); const CR = cheerR(s), CK = cheerK(s);
   for (const t of s.towers) {
-    if (t.web > 0) { t.web--; t.dizzy = Math.max(t.dizzy, 2); } if (t.dizzy > 0) t.dizzy--; t.stunk = s.stinks.some(k => hyp(t.x - k.x, t.y - k.y) <= 36); t.cheer = hyp(t.x - p.x, t.y - p.y) < CR && !p.stun ? Math.min(1, t.cheer + 0.1) : Math.max(0, t.cheer - 0.1);
+    if (t.web > 0) { t.web--; t.dizzy = Math.max(t.dizzy, 2); } if (doze(s, t, IO(s))) t.dizzy = Math.max(t.dizzy, 2); if (t.dizzy > 0) t.dizzy--; t.stunk = s.stinks.some(k => hyp(t.x - k.x, t.y - k.y) <= 36); t.cheer = hyp(t.x - p.x, t.y - p.y) < CR && !p.stun ? Math.min(1, t.cheer + 0.1) : Math.max(0, t.cheer - 0.1);
     const d = TOWERS[t.id]; if (d.kind === 'aura') continue; if (t.anim > 0) t.anim--; if (t.dizzy > 0) continue;
     if (t.cd > 0) { t.cd -= (t.stunk ? 0.5 : 1) * (t.cheer > 0.5 ? CK : 1); continue; }
     const S = stats(t, s), tg = target(s, t, S.range, d.air); if (!tg) continue; t.ang = Math.atan2(tg.y - t.y, tg.x - t.x); t.cd = S.rate; t.anim = 12;
@@ -288,9 +290,10 @@ function bug(s, e) {
   if (E.burrow) { e.bT = (e.bT || 0) + 1; if (!e.under && e.bT >= 150) { e.under = true; e.bT = 0; e.poison = 0; fx(s, 'dig', { x: e.x, y: e.y }); } else if (e.under && e.bT >= 60) { e.under = false; e.bT = 0; fx(s, 'dig', { x: e.x, y: e.y, up: true }); snd(s, 'dig'); } }
   if (E.hop) { e.jT = (e.jT || 0) + 1; const up = e.jT % 100 >= 82; if (up && !e.fly) { e.fly = true; e.slowNow = 0; fx(s, 'hop', { x: e.x, y: e.y }); } else if (!up && e.fly) { e.fly = false; fx(s, 'land', { x: e.x, y: e.y }); } }
   let v = e.spd * (e.curl > 0 ? 1.6 : 1) * (e.down > 0 ? DOWN_V : 1) * (e.under ? 1.8 : e.fly && E.hop ? 4 : 1 - e.slowNow);
+  if (e.id === 'ant') v *= pace(s, e); else if (e.id === 'moth') powder(s, e, IO(s));
   if (e.boss) v *= boss(s, e, E);
   if (e.kb > 0) { v -= e.kb * 0.28; e.kb = e.kb < 0.4 ? 0 : e.kb * 0.74; }
-  e.d = Math.max(0, e.d + v); const q = posAt(path, e.d); e.x = q.x + e.ox; e.y = q.y + e.oy; e.ang = e.act === 'dive' ? e.da : q.ang;
+  e.d = Math.max(0, e.d + v); const q = posAt(path, e.d); e.x = q.x + e.ox; e.y = q.y + e.oy; e.ang = e.act === 'dive' ? e.da : q.ang; if (e.panic > 0) e.ang += Math.sin(s.f * 0.24 + e.uid * 2) * 1.5;
   if (E.bump && !e.under && !(e.down > 0) && hyp(e.x - p.x, e.y - p.y) < e.r + 3) stunMe(s, 16, e.x, e.y);
   if (e.d >= path.total) {
     if (e.boss) { e.d = path.total; if (++e.gnaw > 55 || !e.gnaw) { if (e.gnaw) { s.why = 'lord'; hurtLamp(s, 1, e.x, e.y); } e.gnaw = 1; } return; }

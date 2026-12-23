@@ -5,6 +5,7 @@ import { SS, mk, css, glow, puff, shadow, oval, rr, poly, body, stroke, dark, li
 import { bakeGarden, TH, themeOf, maple, flower } from './garden.js';
 import { season } from '../../season.js';
 import { drawBug } from './bugs.js';
+import { bugBack, bugFront, sleepy } from './kumiview.js';
 import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
 import { drawSasoi, glowSasoi, LIT } from './sasoiview.js';
@@ -78,6 +79,9 @@ export function createRenderer(ctx, kinds = []) {
       case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
       case 'down': P({ ring: true, x: e.x, y: e.y + 3, size: 3, grow: 1.3, life: 14, color: '#d8f0ff' }); burst(e.x, e.y + 3, 7, ['#e8dcc0', '#c8e4ff'], 1.6, 20, { g: 0.05 }); if (s.downs <= 3 || s.downs % 5 === 0) say(e.x, e.y - 20, s.downs > 3 ? `はたき落とし ×${s.downs}` : 'はたき落とし', '#c8ecff', false, 46); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
+      case 'leadDown': for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: cos(a) * 1.8, vy: sin(a) * 1.4, life: 24, color: i % 2 ? '#ffd860' : '#ff7a4a', size: 1.8, add: true }); } break;
+      case 'nemuri': for (let i = 0; i < 16; i++) { const k = i / 15; P({ x: e.x1 + (e.x - e.x1) * k, y: e.y1 + (e.y - 6 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: 0.2, g: 0.01, life: 34, color: i % 2 ? '#d8a0ff' : '#fff0b8', size: 1.6, add: true }); } break;
+      case 'okita': for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; P({ x: e.x, y: e.y - 6, vx: cos(a) * 1.4, vy: sin(a) * 1.4, life: 18, color: '#fff4c0', size: 1.5, add: true }); } break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'roll': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.4, life: 14, color: '#ffe0a0' }); burst(e.x, e.y, 8, ['#ffe0a0', '#d8a060'], 1.8, 20, { g: 0.06 }); break;
       case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); for (let i = texts.length - 1; i >= 0; i--) if (texts[i].roll) texts.splice(i, 1); if (e.n >= 2) texts.push({ roll: true, x: e.x, y: e.y - 32, s: `殻ころがし ×${e.n}`, t: 0, life: 56, c: '#ffd890', big: e.n >= 4 }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
@@ -233,8 +237,9 @@ export function createRenderer(ctx, kinds = []) {
     if (!vis(t.x, t.y, 30)) return; const pp = pops.get(t.uid); let sx = 1, sy = 1, dy = 0;
     if (winT) { const ph = winT - (t.uid % 7) * 4; if (ph > 0) dy = -Math.abs(sin(ph * 0.16)) * 4; }
     else if (pp) { const k = pp.t / 24; if (pp.kind === 'place') { if (pp.t < 6) { dy = -(1 - pp.t / 6) * 14; sy = 1.15; sx = 0.88; } else { const q = (pp.t - 6) / 18, w = sin(q * 6.9) * (1 - q); sx = 1 + w * 0.28; sy = 1 - w * 0.28; } } else { const w = sin(k * 6.28) * (1 - k); sx = 1 - w * 0.18; sy = 1 + w * 0.22; } }
+    else if (t.nem > 0) { const w = sin(frame * 0.05 + t.uid) * 0.03; sx = 1.09 + w; sy = 0.86 - w; }
     else if (t.cheer > 0.5 && t.dizzy <= 0) { const w = sin(frame * 0.3 + t.uid) * 0.05; sx = 1 - w; sy = 1 + w; }
-    ctx.save(); ctx.translate(t.x, t.y + 8 + dy); ctx.scale(sx, sy); ctx.translate(-t.x, -(t.y + 8)); { const m = act(s, t); drawTower(ctx, { ...t, pre: m.pre, since: m.since, on: m.on }, frame, false); } ctx.restore();
+    ctx.save(); ctx.translate(t.x, t.y + 8 + dy); ctx.scale(sx, sy); ctx.translate(-t.x, -(t.y + 8)); { const m = act(s, t); drawTower(ctx, { ...t, ...(t.nem > 0 ? { dizzy: 0 } : {}), pre: m.pre, since: m.since, on: m.on }, frame, false); } ctx.restore(); sleepy(ctx, t, frame);
     for (const b of t.buddy) for (const o of s.towers) if (o.id === b.need && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1) { const mx = (t.x + o.x) / 2, my = (t.y + o.y) / 2 + 7; for (const [w, c] of [[2.2, 'rgba(120,70,10,0.4)'], [1.1, 'rgba(255,240,150,0.8)']]) { ctx.beginPath(); ctx.moveTo(t.x, t.y + 5); ctx.quadraticCurveTo(mx, my + 3, o.x, o.y + 5); stroke(ctx, c, w); } flower(ctx, mx, my, 1.1, '#fff6c0'); break; }
     if (t.web > 0) { const X = t.x, Y = t.y - 3, w = t.web < 60 ? sin(frame * 0.6) * 0.8 : 0; for (let i = 0; i < 5; i++) for (const [z, c] of [[2.2, 'rgba(96,110,150,0.55)'], [1.2, '#ffffff']]) { ctx.beginPath(); ctx.moveTo(X - 9 + w, Y - 9 + i * 4.4); ctx.quadraticCurveTo(X, Y - 4 + i * 4.4 + (i % 2 ? 3 : -3), X + 9 + w, Y - 10 + i * 4.6); stroke(ctx, c, z); } const by = Y - 22 + sin(frame * 0.12) * 1.5; oval(ctx, X, by, 6.6); ctx.fillStyle = '#fff6e0'; ctx.fill(); stroke(ctx, '#7a3a1a', 1); ctx.fillStyle = '#c0392b'; ctx.font = 'bold 8px "Shippori Mincho","Yu Mincho",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('斬', X, by + 0.6); ctx.textBaseline = 'alphabetic'; } else if (t.dizzy > 0) for (let i = 0; i < 3; i++) { const a = frame * 0.12 + i * 2.09; star5(t.x + cos(a) * 7, t.y - 14 + sin(a) * 2.2, 2.1, '#ffe070'); }
     if (t.stunk) for (let i = 0; i < 2; i++) { const x = t.x - 3 + i * 6 + sin(frame * 0.1 + i) * 1.4; ctx.beginPath(); ctx.moveTo(x, t.y - 13); ctx.bezierCurveTo(x + 3, t.y - 15, x - 3, t.y - 18, x, t.y - 20); stroke(ctx, '#dcf078', 1.1); }
@@ -272,7 +277,7 @@ export function createRenderer(ctx, kinds = []) {
   function star(x, y) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * 0.628, r = i % 2 ? 1.5 : 3.4; ctx[i ? 'lineTo' : 'moveTo'](x + cos(a) * r, y + sin(a) * r); } ctx.closePath(); ctx.fillStyle = '#ffe070'; ctx.fill(); stroke(ctx, '#7a4a10', 0.5); }
   function drawEnemy(e) {
     const X = snap(e.x), Y = snap(e.y), wild = e === bossNow; if (wild) { rage.set(e.id, e.hp < e.maxHp / 2); rage.back(ctx, X, Y - 12, 30, frame); }
-    drawBug(ctx, e, frame, P); if (e.id === 'slug' && (e.act === 'curl' || e.act === 'slide' || e.act === 'topple')) { const to = e.act === 'topple';
+    bugBack(ctx, e, frame); if (e.lead) { ctx.save(); ctx.translate(X, Y); ctx.scale(1.4, 1.4); ctx.translate(-X, -Y); drawBug(ctx, e, frame, P); ctx.restore(); } else drawBug(ctx, e, frame, P); bugFront(ctx, e, frame); if (e.id === 'slug' && (e.act === 'curl' || e.act === 'slide' || e.act === 'topple')) { const to = e.act === 'topple';
       if (e.act === 'slide' && frame % 2 === 0) P({ x: X - cos(e.ang) * 14, y: Y + 5, vx: -cos(e.ang) * 0.8 + (Math.random() - 0.5), vy: -0.5 - Math.random() * 0.5, g: 0.06, life: 22, color: Math.random() < 0.5 ? '#d8f0c0' : '#ffffff', size: 1.8 }); if (to && e.at > 14) for (let i = 0; i < 3; i++) { const a = frame * 0.11 + i * 2.094; star(X + cos(a) * 13, Y - 19 + sin(a) * 3.6); }
       if (!to) for (let i = 0; i < SLIDE_CUTS; i++) { oval(ctx, X - 9 + i * 9, Y - 40, 2.9); ctx.fillStyle = i < e.cut ? '#ffe070' : 'rgba(30,14,20,0.75)'; ctx.fill(); stroke(ctx, '#fff4d8', 0.8); } }
     if (wild) rage.front(ctx, X, Y - 12, 28, frame);
