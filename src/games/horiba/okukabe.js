@@ -1,5 +1,5 @@
 // okukabe.js — 掘ったあとの奥の壁に残る、昔の掘り場と地の底の名残り。掘れたますの分だけ見える（絵だけ。遊びには関わらない）
-import { T, W, H, SURF, AIR, dep } from './data.js';
+import { T, W, H, SURF, AIR, dep, ERA } from './data.js';
 import { SS, mk, h2, lite, dark, glow, blob, poly, rr, oval, body, stroke } from '../../core/art.js';
 const CW = 7, CH = 5, BW = CW * T, BH = CH * T, S = Math.sin, C = Math.cos;
 const cv = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) g.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); g.lineCap = 'round'; stroke(g, c, w); };
@@ -53,7 +53,7 @@ const LIT = { 0: [56, 34, '#ffb050'], 3: [56, 26, '#ffb050'] };
 // 絵の四辺は土の闇へ溶かす（端が四角く切れて見えないように）
 function paint(id, d) { const a = mk(BW, BH), g = a.g; id(g, d); g.save(); g.globalCompositeOperation = 'destination-in'; for (const [x0, y0, x1, y1, k] of [[0, 0, BW, 0, 14 / BW], [0, 0, 0, BH, 12 / BH]]) { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(k, '#000'); q.addColorStop(1 - k, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-1, -1, BW + 2, BH + 2); } g.restore(); return a; }
 export const SETS = [SHALLOW, FOSSIL, DEEP, EMBER], paintWall = paint;
-const setOf = d => (d < 40 ? SHALLOW : d < 95 ? FOSSIL : d < 155 ? DEEP : EMBER);
+const setOf = d => (ERA === 2 ? (d < 150 ? FOSSIL : DEEP) : d < 40 ? SHALLOW : d < 95 ? FOSSIL : d < 155 ? DEEP : EMBER);
 export function createWall() {
   const memo = new Map(), full = new Map(), M = document.createElement('canvas'); M.width = CW * 4 + 8; M.height = CH * 4 + 8; const mg = M.getContext('2d');
   // 埋蔵物・鐘の間・鈴のほこら・湯に重なる升は使わない。隣りあう升に同じ絵を置かない
