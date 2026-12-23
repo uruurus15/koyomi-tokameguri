@@ -124,7 +124,7 @@ function spawn(s, id, path, d, hm) {
   s.enemies.push(e); return e;
 }
 function damage(s, e, amt, by, pierce, quiet) {
-  if (e.dead || e.under) return 0; const E = ENEMIES[e.id];
+  if (e.dead || e.under) return 0; const E = ENEMIES[e.id]; if (e.act === 'topple') amt *= TOPPLE_K;
   if (!quiet && !e.curl && !e.curlCd && E.curl) { e.curl = 60; e.armor += 5; fx(s, 'curl', { x: e.x, y: e.y }); }
   if (E.mino) amt *= e.coat > 0 ? (by === 'me' ? 0.8 : COAT_K) : BARE_K;
   const d = pierce ? amt : Math.max(1, amt - e.armor); e.hp -= d; if (e.boss && by === 'me') s.myBoss = (s.myBoss || 0) + d; if (!quiet) e.flash = 4;
@@ -209,7 +209,7 @@ function hero(s, b, aim) {
 const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
 // 橋から川へ: 露はその場にこぼれる
 function plunge(s, e) { s.fell = (s.fell || 0) + 1; s.myKills++; fx(s, 'plunge', { x: e.x, y: e.y, e }); snd(s, 'plunge'); kill(s, e, null); }
-function hit(s, e, d, kb, big) { if (e.coat > 0) shed(s, e, big ? 2 : 1); if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
+function hit(s, e, d, kb, big) { if (e.act === 'curl' || e.act === 'slide') cutSlide(s, e); if (e.coat > 0) shed(s, e, big ? 2 : 1); if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
@@ -285,6 +285,7 @@ function bug(s, e) {
   }
 }
 // 親玉: 歩く → 構える（見てよけられる）→ 打つ。半分を切ると間が詰まる
+export const CURL_T = 70, TOPPLE_T = 150, SLIDE_CUTS = 3, SLIDE_V = [1.5, 0.95, 0.5], TOPPLE_K = 1.5; // なめくじ親分のすべりこみ: 予告・ひっくり返る長さ・止める斬りの数・斬られるほど遅くなる速さ・崩れているあいだの傷
 export const SLAM_R = 48, SLAM_T = 58, DIVE_T = 46;
 // 鎌入道: 前を扇に薙ぐ（怒ると返す刀でもう一度）/ 道の先へ跳んで詰める
 export const KAMA_T = 58, KAMA_BACK = 30, KAMA_R = 66, KAMA_A = 0.95, LEAP_T = 44, LEAP_N = 28, LEAP_L = 52, LEAP_R = 30;
@@ -324,10 +325,18 @@ function mino(s, e, rage) {
   }
   return 0;
 }
+// 灯へのすべりこみ: 体力が半分を切ると一度だけ、道を一気にすべる。斬るたび遅くなり、三度でひっくり返る。灯に着けば、そのままかじる
+function cutSlide(s, e) { if (s.f - (e.cutF ?? -99) < 12) return; e.cutF = s.f; e.cut++; const end = e.cut >= SLIDE_CUTS; fx(s, 'slideCut', { x: e.x, y: e.y, n: SLIDE_CUTS - e.cut }); snd(s, 'clack'); if (end) { e.act = 'topple'; e.at = TOPPLE_T; s.toppled = (s.toppled || 0) + 1; fx(s, 'topple', { x: e.x, y: e.y }); snd(s, 'bossdie'); } }
+function slide(s, e) {
+  e.at--; if (e.act === 'curl') { if (e.at <= 0) { e.act = 'slide'; snd(s, 'throw'); fx(s, 'slideGo', { x: e.x, y: e.y }); } return 0; }
+  if (e.act === 'topple') { if (e.at <= 0) { e.act = 'walk'; e.at = 150; } return 0; }
+  if (e.d >= s.paths[e.path].total - 1) { e.act = 'walk'; e.at = 120; return 0; } return SLIDE_V[Math.min(e.cut, 2)] / e.spd;
+}
 function boss(s, e, E) {
   const p = s.p, rage = e.hp < e.maxHp / 2; if (rage && !e.rage) { e.rage = true; fx(s, 'rage', { x: e.x, y: e.y, name: E.name }); snd(s, 'boss'); }
   if (E.kama) return kama(s, e, rage); if (E.mino) return mino(s, e, rage);
   if (E.summon) { e.sumT = (e.sumT || 0) + 1; if (e.sumT % (rage ? 260 : 340) === 0 && e.act === 'walk') { for (let i = 0; i < 3; i++) spawn(s, E.summon, e.path, Math.max(0, e.d - 6 - i * 9), s.st.hp * 1.4); fx(s, 'summon', { x: e.x, y: e.y }); snd(s, 'wave'); } }
+  if (e.id === 'slug') { if (rage) e.rageN = (e.rageN || 0) + 1; if (e.rageN > 90 && !e.slid && e.act === 'walk' && e.d < s.paths[e.path].total - 24) { e.slid = true; e.act = 'curl'; e.at = CURL_T; e.cut = 0; fx(s, 'curlIn', { x: e.x, y: e.y }); snd(s, 'buzz'); } if (e.act === 'curl' || e.act === 'slide' || e.act === 'topple') return slide(s, e); }
   e.at--;
   if (e.act === 'walk') { if (e.at <= 0) { e.act = 'tell'; e.at = E.summon ? DIVE_T : SLAM_T; e.tx = p.x; e.ty = p.y; snd(s, 'buzz'); } return 1; }
   if (E.summon) { // 女王バチ: こよみのいた所へまっすぐ飛びこんで戻る

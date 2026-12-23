@@ -5,7 +5,7 @@ import { B } from '../../src/core/input.js';
 import { canLight } from '../../src/games/niwa/sasoi.js';
 const hyp = Math.hypot;
 export function makeBot(rng, M) {
-  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
+  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, slow = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
   // 道がよく見えるマス
   const BAD = +(globalThis.process?.env.BAD || 0); // 判断の下手な遊び手: 1 でたらめに置く、2 でたらめ＋育てるのが遅い、3 でたらめ＋育てない、4 番人を置かない、5 番人だけでこよみは斬らない
   function best(id) {
@@ -21,6 +21,7 @@ export function makeBot(rng, M) {
     if (s.fest) { if (s.f % 40 === 0) { lag = hyp(p.x - (s.bx || 0), p.y - (s.by || 0)) < 6 ? 14 : 0; s.bx = p.x; s.by = p.y; s.bd = [B.L, B.R, B.U, B.D][Math.floor(rng() * 4)]; } if (lag > 0) { lag--; prev = 0; return { b: s.bd }; } let q = null, bv = 1e9; for (const m of s.fest.L) if (m.t >= 0) { const d = hyp(m.x - p.x, m.y - p.y) - m.v * 6; if (d < bv) { bv = d; q = m; } } if (q) { b |= go(q.x, q.y + 5, 3); if (s.eff.dash && p.dashCd <= 0 && bv > 40) press(B.S); } prev = b; return { b }; }
     const danger = s.boss && !s.boss.dead && s.boss.act === 'tell';
     if (danger && lag++ > 16) { const q = s.boss, d = hyp(p.x - q.x, p.y - q.y); if (q.id === 'kama' && q.how === 'leap' ? hyp(p.x - q.tx, p.y - q.ty) < 40 : q.id === 'kama' ? d < 76 : q.id === 'slug' ? d < SLAM_R + 8 : q.id === 'mino' ? (q.how === 'ito' ? (q.aims || []).some(a => a.me && hyp(a.x - p.x, a.y - p.y) < 16) : d < 56) : true) { const a = q.id === 'kama' && q.how === 'cut' ? (d < 34 ? q.fa + Math.PI : Math.atan2(p.y - q.y, p.x - q.x)) : q.id !== 'queen' ? Math.atan2(p.y - q.y, p.x - q.x) : Math.atan2(p.y - q.y, p.x - q.x) + 1.57; b = go(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 2); if (s.eff.dash && p.dashCd <= 0 && q.at < 14) press(B.S); prev = b; return { b }; } } else if (!danger) lag = 0;
+    { const q = s.boss; if (q && !q.dead && (q.act === 'curl' || q.act === 'slide' || q.act === 'topple') && BAD !== 5) { const d = hyp(q.x - p.x, q.y - p.y) - q.r; slow = (slow || 0) + 1; if (slow > 24) { b |= go(q.x, q.y, 14 + q.r); if (d < 24) b |= B.A; if (d > 90 && s.eff.dash && p.dashCd <= 0) press(B.S); prev = b; return { b }; } } else slow = 0; }
     // 置く・育てる
     if (BAD === 4) { /* 置かない */ }
     else if (BAD === 3 && (want === 'up' || want === 'bloom')) pi++;
