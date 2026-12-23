@@ -1,7 +1,7 @@
 // mode.js — 里の食堂。昼の一日（朝・昼・宵の三膳）、夜の店、満願の膳を、同じ厨房でまわす
 import { CROWD, CROWD_T } from './bustle.js';
 import { newGame, step, left } from './sim.js';
-import { K, HEARTS, STAGES, NIGHT, FEAST_ST, BUSTLE, ING } from './data.js';
+import { K, HEARTS, STAGES, NIGHT, FEAST_ST, BUSTLE, ING, RECIPES } from './data.js';
 import { createRenderer } from './render.js';
 import { SFX } from './sfx.js';
 import { facing } from './sim.js';
@@ -25,6 +25,8 @@ export function toKeys(b) {
 }
 // cfg: night 夜の店 / feast 満願の膳 / menu 品書き / stock 蔵の食材 / shop(eff) 店の格の効き目
 const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: '祭りの太鼓が来た！ 鳴っているあいだ、点が1.5倍', tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
+// 手の皿に合う注文がなくなって、しばらくたったか
+let lostT = 0; const lostDish = s => { const h = s.p.hold, lost = h && h.plate && h.parts.length && s.orders.length && !(s.juu && !s.juu.done && !s.juu.off) && !s.orders.some(o => { const L = RECIPES[o.id].parts.slice(); return h.parts.every(q => { const k = L.indexOf(q); if (k < 0) return false; L.splice(k, 1); return true; }); }); if (!lost) { lostT = 0; return false; } if (!lostT || s.f < lostT) lostT = s.f; return s.f - lostT > 100; };
 export function create(ctx, cfg, host) {
   setShade(true);
   const gr = { n: -1 }, night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
@@ -77,7 +79,7 @@ export function create(ctx, cfg, host) {
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
     get s() { return s; }, place: 'shokudo', step: step1, draw: () => { setShade(true); R.draw(s); }, refresh: eff => { cfg.eff = eff; s.eff = effAt(eff); s.arts = eff.a; }, fail: () => { if (!over) { close(); over = 'quit'; } },
-    get over() { return over; }, get fest() { return !!s.fest; }, get hint() { return s.fest ? (s.fest.f < 420 && !over ? '落ちてくる影の下で待って{じかに受けとめる}と、二つぶん' : '') : s.teach ? (s.f < 200 && !s.p.hold && !cfg.teach ? '上の{注文札}の料理を作って、右の台から出そう' : s.teach.say) : bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : s.ev === 'yoi' && !s.hots && s.f < 720 ? '下の{いろり}に皿を置くと温まる。{あつあつ}で出すと評判が上がる' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
+    get over() { return over; }, get fest() { return !!s.fest; }, get hint() { return s.fest ? (s.fest.f < 420 && !over ? '落ちてくる影の下で待って{じかに受けとめる}と、二つぶん' : '') : s.teach ? (s.f < 200 && !s.p.hold && !cfg.teach ? '上の{注文札}の料理を作って、右の台から出そう' : s.teach.say) : bustle && s.f < 480 ? '食材は里の人の持ちより。{ハートが尽きるまで}、何皿出せるか' : s.ev === 'yoi' && !s.hots && s.f < 720 ? '下の{いろり}に皿を置くと温まる。{あつあつ}で出すと評判が上がる' : lostDish(s) ? '合う注文のない皿。空いた{台}に置くか、{ごみ箱}で空けて皿の棚へ' : feast && s.f < 600 ? '幻の食材を、一皿ずつ料理にしよう。{五つの膳}がそろえば満願' : ''; }, scores, where: () => (s.closed ? `${s.st.name}で店じまい` : `評判 ${Math.floor(total() / 50) * 50}台`),
     // 店を閉めたあとに蔵へ戻すもの。main がまとめて保存する
     tally: () => ({ missed, fires, streak, okawari, tsuu, furi, score: total(), grade: one ? 0 : Math.max(0, gradeOf(V, total())) }),
     result: () => ({ najimi: s.najimi ? s.najimi.got || null : undefined, stock, dishes, kao, served, score: total(), soldout: !!s.soldout, closed: !!s.closed, won: !!s.won }),

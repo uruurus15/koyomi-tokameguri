@@ -4,7 +4,7 @@ import { FURI_DUR, furiOk } from '../../src/games/shokudo/furi.js';
 import { tile, facing } from '../../src/games/shokudo/sim.js';
 
 export function native() {
-  let steps = [], cur = null, pressPhase = 0, reserved = new Set();
+  let steps = [], cur = null, pressPhase = 0, reserved = new Set(), still = 0;
   return function bot(s) {
     if (s.over) return 0;
     if (!cur) {
@@ -16,6 +16,7 @@ export function native() {
     const r = cur(s);
     if (r === 'done') { cur = null; return 0; }
     if (r === 'abort') { s._why = 'abort'; cur = null; steps = []; reserved.clear(); return 0; }
+    still = r === 0 ? still + 1 : 0; if (still > 480 && s.orders.length) { still = 0; s._why = 'still'; cur = null; steps = []; reserved.clear(); } // 猫や火で中身がなくなった鍋を待ちつづけない
     return r;
   };
 }
@@ -34,7 +35,7 @@ function near(s, list) {
 function plan(s, reserved) {
   const steps = [];
   // 手に何か持っていたら置く／捨てる
-  if (s.p.hold) { if (s.p.hold.plate) steps.push(...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); else if (s.p.hold.st === 'raw') { const k = s.p.hold.k; steps.push(...actAt(() => near(s, tilesOf(s, 'crate', t => t.ing === k)))); } else steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
+  if (s.p.hold) { if (s.p.hold.plate) { if (tilesOf(s, 'counter', t => !t.item).length) steps.push(...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); else { if (s.p.hold.parts.length) steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); steps.push(...actAt(() => near(s, tilesOf(s, 'plates')))); } } else if (s.p.hold.st === 'raw') { const k = s.p.hold.k; steps.push(...actAt(() => near(s, tilesOf(s, 'crate', t => t.ing === k)))); } else steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 焦げたものの片づけ
   for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry' || t.kind === 'board') && t.item && t.item.st === 'burn') { steps.push(...actAt(() => t), ...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 台に残っている出来上がりのお皿が注文に合えば、それを出す

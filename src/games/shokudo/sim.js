@@ -372,6 +372,7 @@ export function interact(s) {
       return;
     case 'plates':
       if (!h) { p.hold = { plate: true, parts: [] }; snd(s, 'pick'); }
+      else if (h.plate && !h.parts.length) { p.hold = null; snd(s, 'put'); } // 空の皿は棚へもどせる（台がふさがっていても手を空けられる）
       else if (canAddToPlate({ parts: [] }, h)) { const pl = { plate: true, parts: [] }; addToPlate(s, pl, h); p.hold = pl; }
       else say('手がふさがっている');
       return;
