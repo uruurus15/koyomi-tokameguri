@@ -87,7 +87,7 @@ function village() { rested = false; setWear((WEARS[sv.wear] || WEARS.aka).c); t
 
 // ---------- 行き先の札 ----------
 // 朝の里に着いたばかりのとき、前の画面から続く決定の連打では札を開かない（一日を使ってしまうため）
-let lastOk = -9e9, okGap = 9e9, rested = true; const pressed = () => { const n = performance.now(); okGap = n - lastOk; lastOk = n; }, quick = () => performance.now() - lastOk < 300 && okGap < 400, mashing = () => { if (rested) return false; if (quick()) return true; rested = true; return false; };
+let lastOk = -9e9, okGap = 9e9, rested = true; const pressed = () => { const n = performance.now(); if (n - lastOk < 30) return; /* 「押」は指とキーの両方で届く。一度と数える */ okGap = n - lastOk; lastOk = n; }, quick = () => performance.now() - lastOk < 300 && okGap < 400, mashing = () => { if (rested) return false; if (quick()) return true; rested = true; return false; };
 addEventListener('pointerdown', pressed, true); // 指やマウスの連打も同じに数える
 void 0; // 決定を 0.4 秒以上あけて押すまで
 addEventListener('keydown', e => { if (e.repeat && (e.code === 'Enter' || e.code === 'Space') && document.activeElement && document.activeElement.tagName === 'BUTTON') e.preventDefault(); }, true); // 押しっぱなしでボタンを続けて押さない
