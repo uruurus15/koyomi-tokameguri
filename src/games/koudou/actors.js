@@ -4,6 +4,7 @@ import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, b
 import { foeArt } from './foeart.js';
 import { bossSprite } from '../../bossart.js';
 import { onibi, halo } from '../../onibi.js';
+import { withRim } from '../../core/rim.js';
 
 const TAU = 6.2832;
 // ---------- 灯守 ----------
@@ -28,6 +29,7 @@ const SPI = { crystal: ['#4c56a8', '#8ce0ff'], forge: ['#7a5a9c', '#ffd45a'], ab
 function spider(g, e, f, by, nm, C, L, white, sd, dir) {
   const [c0, c1] = SPI[nm] || ['#6a4468', '#ffd45a'], c = C(c0), hang = e.state === 0, run = e.state === 2, S = Math.sin, bob = run ? Math.abs(S(f * 0.4 + sd)) * 0.5 : S(f * 0.06 + sd) * 0.3, leg = C(dark(c0, 0.42)), ink = C(dark(c0, 0.72));
   if (hang) { const ay = Math.floor(e.anchorY / 16) * 16 - 16 - by; g.beginPath(); g.moveTo(0, ay); g.lineTo(0, -10.5); stroke(g, 'rgba(236,238,255,0.75)', 0.5); for (let y = ay + 6; y < -14; y += 9) { oval(g, 0, y, 0.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill(); } }
+  withRim(g, 0, -7, 22, g => {
   g.save(); g.translate(0, -bob);
   for (const d of [-1, 1]) for (let k = 0; k < 4; k++) { const q = run ? S(f * 0.4 + sd + k * 1.7 + d) * 1.3 : S(f * 0.06 + sd + k) * 0.35, x0 = d * 2.6, y0 = -5.4 + k * 0.8, kx = d * [4.9, 7.2, 8, 6][k], ky = hang && k < 2 ? -11.6 + k * 1.6 : [-11.6, -9.8, -6.8, -4][k] + q * 0.4, fx = hang && k < 2 ? d * (2 + k * 2.4) : d * [6, 8.9, 10.8, 7.4][k] + q, fy = hang ? (k < 2 ? -14.4 + k * 1.4 : -1 + k * 0.9) : bob + 0.2 - Math.max(0, q) * 0.7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(kx, ky); g.lineTo(fx, fy); stroke(g, ink, 1.7); g.beginPath(); g.moveTo(x0, y0); g.lineTo(kx, ky); g.lineTo(fx, fy); stroke(g, leg, 0.9); oval(g, kx, ky, 0.75); g.fillStyle = C(c1); g.fill(); }
   g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU, r = i % 2 ? 1 : 0.9; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 5.4 * r, -7.6 + S(a) * 4.7 * r); } g.closePath(); body(g, c, -12.4, -3, { hi: 0.42, lo: 0.42, lw: 0.75, ...L });
@@ -35,6 +37,7 @@ function spider(g, e, f, by, nm, C, L, white, sd, dir) {
   const hx = run ? dir * 1.2 : 0, hy = -3.5; ball(g, hx, hy, 3.5, C(lite(c0, 0.12)), { ry: 2.9, lw: 0.7, ...L }); if (white) { g.restore(); return; }
   for (const d of [-1, 1]) { oval(g, hx + d * 1.45, hy - 0.3, 1.15, 1.25); g.fillStyle = '#fffbe8'; g.fill(); stroke(g, ink, 0.35); oval(g, hx + d * 1.3 + (run ? dir * 0.3 : 0), hy - 0.1 + (hang ? 0.3 : 0), 0.62, 0.78); g.fillStyle = '#c02838'; g.fill(); oval(g, hx + d * 1.3 + 0.15, hy - 0.45, 0.24); g.fillStyle = '#fff'; g.fill(); oval(g, hx + d * 0.55, hy - 1.95, 0.36); g.fillStyle = '#ff7a60'; g.fill(); g.beginPath(); g.moveTo(hx + d * 0.5, hy - 1.2); g.lineTo(hx + d * 2.5, hy - 2); stroke(g, ink, 0.5); poly(g, [hx + d * 0.25, hy + 1.5, hx + d * 1.15, hy + 1.4, hx + d * 0.55, hy + 2.9]); g.fillStyle = '#fff6dc'; g.fill(); stroke(g, ink, 0.25); }
   g.restore();
+  });
 }
 export function drawFoe(g, e, s, f, th) {
   const nm = s.def.theme, white = e.flash > 0 && e.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {}, dir = e.face || 1, X = e.x + (e.shakeX || 0), Y = e.y, mx = X + e.w / 2, by = Y + e.h, sd = (e.sx || 0) * 1.7;

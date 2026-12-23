@@ -1,4 +1,5 @@
 // foeart.js — 坑道の道中の妖を描き込んだ絵。原点は足もとのまん中。描いたら true（動きの読み方は actors.js の drawFoe と同じ）
+import { withRim } from '../../core/rim.js';
 import { css, lite, dark, mix, glow, poly, blob, rr, oval, body, ball, eye, stroke, h2 } from '../../core/art.js';
 const S = Math.sin, C0 = Math.cos;
 const sprout = (g, x, y, s, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-0.3, -1.6, 0, -2.8); stroke(g, dark(c, 0.4), 0.6); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -2.6); g.quadraticCurveTo(d * 0.8, -5, d * 3.4, -4.6); g.quadraticCurveTo(d * 2.6, -2.2, 0, -2.6); g.closePath(); body(g, c, -5, -2, { hi: 0.45, lo: 0.2, lw: 0.35 }); } g.restore(); };
@@ -80,5 +81,5 @@ const ART = {
     const low = st === 2; g.save(); g.translate(low ? 5 : 7, low ? -3.6 : -7.6); if (low) g.rotate(1.1); g.beginPath(); g.moveTo(-2.8, -7.4); g.quadraticCurveTo(0, -8.8, 2.8, -7.4); g.lineTo(3.1, 6.6); g.quadraticCurveTo(0, 7.6, -3.1, 6.6); g.closePath(); body(g, C('#7a5434'), -8, 7, { hi: 0.4, lo: 0.42, lw: 0.8, ...L }); if (!white) { g.save(); g.clip(); g.beginPath(); g.moveTo(-0.9, -9); g.lineTo(-0.9, 8); g.moveTo(1, -9); g.lineTo(1, 8); stroke(g, 'rgba(40,20,10,0.55)', 0.4); for (const [y, s] of [[-6.6, 1], [6.2, -1]]) for (let i = 0; i < 3; i++) { poly(g, [-3 + i * 2, y, -1 + i * 2, y, -2 + i * 2, y + s * 2.4]); g.fillStyle = i % 2 ? '#fff0d0' : '#d8483a'; g.fill(); } oval(g, 0, -0.2, 2); stroke(g, '#ffe6b0', 0.7); oval(g, 0, -0.2, 0.8); g.fillStyle = '#d8483a'; g.fill(); g.restore(); } g.restore();
   },
 };
-export function foeArt(g, e, f, sd, C, L, white, th, nm, dir) { const a = ART[e.type]; if (!a) return false; a(g, e, f, sd, C, L, white, th, nm, dir); return true; }
+export function foeArt(g, e, f, sd, C, L, white, th, nm, dir) { const a = ART[e.type]; if (!a) return false; withRim(g, 0, -9, 26, g => a(g, e, f, sd, C, L, white, th, nm, dir)); return true; }
 void blob; void h2;
