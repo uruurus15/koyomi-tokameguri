@@ -5,7 +5,7 @@ import { B } from '../../src/core/input.js';
 import { canLight } from '../../src/games/niwa/sasoi.js';
 const hyp = Math.hypot;
 export function makeBot(rng, M) {
-  const s = M.s, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM); let pi = 0, slow = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
+  const s = M.s, ONLY = globalThis.process?.env.ONLY, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM).map(k => (ONLY && k !== 'up' && k !== 'bloom' ? ONLY : k)); let pi = 0, slow = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
   // 道がよく見えるマス
   const BAD = +(globalThis.process?.env.BAD || 0); // 判断の下手な遊び手: 1 でたらめに置く、2 でたらめ＋育てるのが遅い、3 でたらめ＋育てない、4 番人を置かない、5 番人だけでこよみは斬らない
   function best(id) {

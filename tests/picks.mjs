@@ -1,0 +1,26 @@
+// 選びがい: 札・石みがき・お守りを一つだけ初めから持たせて、持たないときとの差を測る: node tests/picks.mjs <日の番号> [回数] [品,…]
+// 庭の番人は WHO=1 で「その番人だけを置く」（mix = いまの混ぜ方）。同じ種の試合どうしを比べるので、差は少ない回数でも読める
+// 環境変数 TIER=oni 鬼 / SLIP=0.8:26 とちる遊び手 / RANK=2 札・石みがきの枚数（既定2）/ AID 加護
+import { installDom, fakeCtx } from './fakecanvas.mjs';
+import { spawn } from 'child_process';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { FRUIT_AT, PLACES } = await import('../src/days.js'), { COURSE } = await import('../src/balance.js'), DAY = +process.argv[2] || 8, N = +process.argv[3] || 48, JOB = process.argv[5], SLIP = (process.env.SLIP || '0.8:26').split(':').map(Number), RANK = +process.env.RANK || 2, WHO = !!process.env.WHO;
+const final = DAY === 11, [place, stage] = final ? ['kairou', 0] : COURSE[DAY - 1], rng = seed => { let x = seed; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; };
+const D = await import(`../src/games/${place}/data.js`), ITEMS = process.argv[4] ? process.argv[4].split(',') : place === 'horiba' ? Object.keys(D.POL) : place === 'niwa' ? (WHO ? D.TOWER_KEYS : Object.keys(D.FUDA)) : Object.keys(D.SPIRITS).flatMap(p => ['atk', 'sp', 'dash', 'cast', 'pas'].map(k => p + '.' + k));
+if (JOB) {
+  const [it, a, b] = JOB.split(':'), NI = place === 'niwa'; if (WHO && it !== 'mix') process.env.ONLY = it; const mod = await import(`../src/games/${place}/mode.js`), { makeBot } = await import(`./bots/${place}.js`), sim = await import(`../src/games/${place}/sim.js`), out = [];
+  for (let i = +a; i < +b; i++) {
+    const r = rng(i * 7919 + DAY * 131 + 5), r2 = rng(i * 104729 + DAY * 31 + 7); for (let k = 0; k < 5; k++) r(); const eff = { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: {} }; for (const [p, st] of COURSE.slice(0, Math.min(10, DAY - 1))) { const S = PLACES[p].stages[st]; if (S.give) eff.a[S.give] = 1; for (const k of FRUIT_AT[p][st]) if (r() < 0.75) eff[k]++; }
+    const kinds = final ? [] : FRUIT_AT[place][stage], pend = []; let M = null, f = 0, hold = 0, last = 0, lost = 0, lock = ''; const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(k) { eff[kinds[k]]++; M?.refresh?.(eff); }, choose(o) { pend.push(o); } };
+    M = mod.create(fakeCtx(), { stage, final, tier: process.env.TIER || undefined, aid: +process.env.AID || 0, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1, noFest: 1 }, host); const s = M.s, bot = makeBot(r, M);
+    if (it !== 'なし' && !WHO) { const p0 = s.pend; if (place === 'kairou') { const [sp, slot] = it.split('.'); if (slot !== 'pas') lock = slot; s.pend = { kind: 'boon', spirit: sp, opts: [{ spirit: sp, slot, rar: 1 }], start: true }; const n = s.picksLeft; s.picksLeft = 0; sim.chooseBoon(s, 0); s.picksLeft = n; s.over = null; } else for (let k = 0; k < RANK; k++) { const m = (D.POL || D.FUDA)[it].max; if ((s.lv[it] || 0) >= m) break; s.pend = { cards: [it] }; (sim.choosePol || sim.chooseFuda)(s, 0); } s.pend = p0; }
+    const hp = () => (NI ? s.lives / s.maxLives : s.p.hp / s.p.maxHp); let h0 = hp();
+    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); let k = Math.floor(r() * o.cards.length); if (lock && s.pend && s.pend.opts) { const L = s.pend.opts.map((q, j) => j).filter(j => s.pend.opts[j].slot !== lock); if (L.length && !L.includes(k)) k = L[k % L.length]; } o.pick(k); } const o = bot(M); if (hold > 0) { hold--; o.b = last; } else if (r2() < 1 / (SLIP[0] * 60)) hold = SLIP[1]; last = o.b; M.step(o.b, () => o.aim ?? null); f++; const h = hp(); if (h < h0) lost += h0 - h; h0 = h; }
+    out.push({ i, it, w: M.over === 'win' ? 1 : 0, f: f / 60, lost });
+  }
+  console.log(JSON.stringify(out)); process.exit(0);
+}
+const base = WHO ? 'mix' : 'なし', L = [base, ...ITEMS], jobs = [], all = []; for (const it of L) for (let a = 0; a < N; a += 8) jobs.push([it, a, Math.min(N, a + 8)]); let nx = 0;
+await Promise.all(Array.from({ length: +process.env.P || 13 }, async () => { while (nx < jobs.length) { const j = jobs[nx++]; await new Promise(q => { const p = spawn(process.execPath, [process.argv[1], DAY, N, ITEMS.join(','), j.join(':')]); let t = '', e = ''; p.stdout.on('data', x => t += x); p.stderr.on('data', x => e += x); p.on('close', c => { if (c) { console.log('NG', j.join(':'), e.slice(0, 500)); process.exitCode = 1; } else all.push(...JSON.parse(t)); q(); }); }); } }));
+const S = it => { const A = all.filter(q => q.it === it), av = (B, k) => B.reduce((a, q) => a + q[k], 0) / Math.max(1, B.length); return { it, w: av(A, 'w') * 100, lost: av(A, 'lost') * 100, t: av(A.filter(q => q.w), 'f') }; }, z = S(base), nm = it => (place === 'kairou' ? it : ((WHO ? D.TOWERS : D.POL || D.FUDA)[it] || { name: it }).name);
+console.log(`${DAY}日 ${place}${stage + 1}　${base}: 勝ち ${z.w.toFixed(0)}%　失う体力 ${z.lost.toFixed(0)}%　勝った時 ${z.t.toFixed(0)}秒`); for (const q of ITEMS.map(S).sort((a, b) => b.w - a.w || a.lost - b.lost)) console.log(`${nm(q.it).padEnd(14)}\t勝ち ${(q.w - z.w >= 0 ? '+' : '') + (q.w - z.w).toFixed(0)}\t失う体力 ${(q.lost - z.lost >= 0 ? '+' : '') + (q.lost - z.lost).toFixed(0)}\t秒 ${(q.t - z.t >= 0 ? '+' : '') + (q.t - z.t).toFixed(0)}`);
