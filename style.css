@@ -27,6 +27,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 横長の画面では、左の計器と右の目標のあいだへ小さく出す。食堂は注文の札があるので元の高さ */
 body:not(.port) #wrap.play[data-place="shokudo"] #gain { top: 55%; }
 body:not(.port) #wrap.play:not(.village):not([data-place="shokudo"]) #gain { top: 0.5em; left: 57.5%; padding: 0.3em 1em 0.3em 0.5em; gap: 0.6em; max-width: 50%; box-sizing: border-box; } body:not(.port) #wrap.play:not(.village) #gain img { width: 2.3em; height: 2.3em; } body:not(.port) #wrap.play:not(.village) #gain b { font-size: 1.12em; line-height: 1.2; } body:not(.port) #wrap.play:not(.village) #gain span { font-size: 0.84em; line-height: 1.25; }
+body:not(.port) #wrap.play.lord:not(.village):not([data-place="shokudo"]) #gain { top: 10.5%; } #gain { transition: top 0.2s; } /* 主の体力の帯の下 */
 #gain.go { animation: gn 3.4s ease forwards; } @keyframes gn { 0% { opacity: 0; transform: translate(-50%, 1em) scale(0.8); } 9% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 14% { transform: translate(-50%, 0); } 86% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -0.8em); } }
 
 /* 画面 */
