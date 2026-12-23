@@ -19,10 +19,12 @@ function robe(g, c, { w = 46, top = 28, obi = '#c23a2e', eri = '#fff6e4', pat = 
   if (obi) { form(g, () => { g.beginPath(); g.moveTo(-w * 1.02, 60); g.quadraticCurveTo(0, 67, w * 1.02, 60); g.lineTo(w * 1.06, 74); g.quadraticCurveTo(0, 81, -w * 1.06, 74); g.closePath(); }, obi, [-w, 58, w, 80], { hi: 0.4, lw: 1.9, rw: 2.2 }); }
 }
 const moji = (g, t, y, flip) => { if (!flip) { g.fillText(t, 0, y); return; } g.save(); g.scale(-1, 1); g.fillText(t, 0, y); g.restore(); }; // 左右を返して貼るときも、字は読めるように
-const foot = (g, c, x = 20) => both(g, () => O(g, c, x, 97, 14, 6.4, 0, { lw: 1.9 }));
+// 歩き: WK.a は足どりの角度。体は WK.up だけ持ちあがり、足は地にのこって、交ごに前へ出る
+let WK = null; const paw = (g, q, x, fn, c) => { if (!WK) return fn(); const a = WK.a + (q > 0 ? 0 : Math.PI), lift = Math.max(0, S(a)) * 13, dx = C(a) * 8 * q; limb(g, c, [x * 0.8, 84, x * 0.85 + dx * 0.5, 91 + WK.up * 0.4 - lift * 0.4, x + dx, 95 + WK.up - lift], 8, 7, { lw: 1.8 }); g.save(); g.translate(dx, WK.up - lift); fn(); g.restore(); };
+const foot = (g, c, x = 20) => both(g, q => paw(g, q, x, () => O(g, c, x, 97, 14, 6.4, 0, { lw: 1.9 }), c));
 const flower = (g, x, y, r, c, m = '#ffe27a') => { for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; oval(g, x + C(a) * r * 0.62, y + S(a) * r * 0.62, r * 0.46, r * 0.46); g.fillStyle = c; g.fill(); } g.fillStyle = m; oval(g, x, y, r * 0.3); g.fill(); };
 
-export const FOLK_ART = {
+const ART = {
   // 女将: 白うさぎ・割烹着・おたま
   usagi(g, f, o = {}) {
     const b = S(f * 0.05) * 1.2, e = S(f * 0.03) * 3; foot(g, '#f6eee6');
@@ -41,7 +43,7 @@ export const FOLK_ART = {
   },
   // 庭師: あまがえる・菅笠・蓑・剪定ばさみ
   kaeru(g, f, o = {}) {
-    const b = S(f * 0.06) * 1.4, puff = Math.max(0, S(f * 0.05)) * 4, c = '#6cc24a'; both(g, () => { B(g, c, [12, 90, 26, 86, 42, 92, 40, 99, 14, 99], { lw: 2 }); for (let i = 0; i < 3; i++) O(g, c, 22 + i * 9, 98, 5, 3.4, 0, { lw: 1.5 }); });
+    const b = S(f * 0.06) * 1.4, puff = Math.max(0, S(f * 0.05)) * 4, c = '#6cc24a'; both(g, q => paw(g, q, 24, () => { B(g, c, [12, 90, 26, 86, 42, 92, 40, 99, 14, 99], { lw: 2 }); for (let i = 0; i < 3; i++) O(g, c, 22 + i * 9, 98, 5, 3.4, 0, { lw: 1.5 }); }, c));
     B(g, c, [-40, 60, -34, 34, 0, 26, 34, 34, 40, 60, 34, 90, 0, 95, -34, 90], { hi: 0.4, lw: 2.2, rw: 3.4 }); B(g, '#f2f4cc', [-24, 62, -18, 44, 0, 40, 18, 44, 24, 62, 18, 88, 0, 91, -18, 88], { lo: 0.24, lw: 1.4 });
     // 藍の前掛けと蓑
     form(g, () => { g.beginPath(); g.moveTo(-28, 60); g.quadraticCurveTo(0, 66, 28, 60); g.lineTo(26, 88); g.quadraticCurveTo(0, 95, -26, 88); g.closePath(); }, '#2f5a9c', [-28, 58, 28, 94], { hi: 0.36, lw: 1.9 }); g.font = 'bold 17px "Yu Mincho",serif'; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; moji(g, '庭', 83, o.flip);
@@ -95,3 +97,5 @@ export const FOLK_ART = {
   },
 };
 void lite; void css; void flame; void ball; void blob;
+// o.walk に足どりの角度をわたすと、足を運んで歩く
+export const FOLK_ART = Object.fromEntries(Object.entries(ART).map(([id, art]) => [id, (g, f, o = {}) => { if (o.walk == null) { WK = null; return art(g, f, o); } const s = S(o.walk); WK = { a: o.walk, up: 8 + Math.abs(C(o.walk)) * 5 }; g.save(); g.translate(0, 100); g.rotate(s * 0.035); g.translate(0, -100 - WK.up); try { art(g, f, o); } finally { WK = null; g.restore(); } }]));
