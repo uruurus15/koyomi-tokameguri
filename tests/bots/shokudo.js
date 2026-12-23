@@ -21,7 +21,9 @@ export function native() {
   };
 }
 
-const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV('NOIRORI'); let PILE = ENV('PILE') ? +process.env.PILE : 0, HOLD = false; export const setPile = (n, hold = false) => { PILE = n; HOLD = hold; }; // HOLD: 太鼓を待って台にためる
+const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV("NOIRORI"), HI = ENV('HI'), DASH = ENV('DASH'); // HI=1 火にかけたら強火 / DASH=1 三ます以上は疾駆
+const hiOn = tf => { let n = 0; return s => { const t = tf(); return !HI || !t || s.p.hold || facing(s) !== t || t.high || n++ ? 'done' : K.F; }; };
+let PILE = ENV('PILE') ? +process.env.PILE : 0, HOLD = false; export const setPile = (n, hold = false) => { PILE = n; HOLD = hold; }; // HOLD: 太鼓を待って台にためる
 void 0; // 何枚そろったら出しに行くか
 const tilesOf = (s, kind, extra = () => true) => s.tiles.filter(t => t.kind === kind && extra(t) && approach(s, t));
 function approach(s, t) { // 届く床
@@ -80,7 +82,7 @@ function plan(s, reserved) {
     const [k, st] = id.split(':');
     if (st === 'soup') {
       const pt = pick('pot'); if (!pt) return [() => 'done'];
-      let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => pt)); cooking.push(pt);
+      let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => pt), hiOn(() => pt)); cooking.push(pt);
     }
   }
   // 切るものが二つあるときは、先に切ってから火にかける（揚げ物を焦がさない）
@@ -88,7 +90,7 @@ function plan(s, reserved) {
   const doCook = () => {
     for (const id of parts) {
       const [k, st] = id.split(':');
-      if (st === 'cook') { const pt = pick(ING[k].cook); if (!pt) { full = true; return; }; steps.push(...actAt(crate(k)), ...actAt(() => pt)); cooking.push(pt); }
+      if (st === 'cook') { const pt = pick(ING[k].cook); if (!pt) { full = true; return; }; steps.push(...actAt(crate(k)), ...actAt(() => pt), hiOn(() => pt)); cooking.push(pt); }
     }
   return true; };
   const doChop = () => {
@@ -152,13 +154,13 @@ function goFace(s, target) {
     }
   }
   if (!g) return 'abort';
-  let k = key(g[0], g[1]);
+  let k = key(g[0], g[1]), far = 0; for (let q = k; q !== key(pc, pr); q = prev.get(q)) far++; const go = d => (DASH && far >= 3 && s.eff.dash && p.dashCd <= 0 ? d | K.S : d);
   while (prev.get(k) !== key(pc, pr)) k = prev.get(k);
   const nc = k % COLS, nr = Math.floor(k / COLS);
   const cx = pc * T + 12, cy = pr * T + 12;
-  if (nc !== pc) { if (Math.abs(p.y - cy) > 2) return p.y < cy ? K.D : K.U; return nc > pc ? K.R : K.L; }
+  if (nc !== pc) { if (Math.abs(p.y - cy) > 2) return p.y < cy ? K.D : K.U; return go(nc > pc ? K.R : K.L); }
   if (Math.abs(p.x - cx) > 2) return p.x < cx ? K.R : K.L;
-  return nr > pr ? K.D : K.U;
+  return go(nr > pr ? K.D : K.U);
 }
 
 // 皿を持ったまま、火にかけたものを焦げそうな順に集める

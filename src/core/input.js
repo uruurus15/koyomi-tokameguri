@@ -1,12 +1,13 @@
 // input.js — キーボード・マウス・ゲームパッド・タッチを、どの場所でも同じ「意味」のビットにまとめる
+import { kindOf, okOf, backOf, mapOf, labelOf, nameOf, hat } from './pad.js';
 export const B = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, J: 64, S: 128, F: 256, E: 512, Q: 1024 };
 // A 斬る・持つ・置く / B 技・切る / J 跳ぶ・浮く / S 疾駆 / F 狐火・投げる / E おむすび / Q 切りかえ
 export const KEYNAME = { A: 'J', B: 'K', J: 'Space', S: 'L', F: 'I', E: 'E', Q: 'Q' };
-const PADNAME = { A: 'X', B: 'Y', J: 'A', S: 'B', F: 'LB', E: 'RT', Q: 'LT' };
+const MOUSENAME = { A: '左押し', B: '右押し', J: 'Space', S: 'Shift', F: 'F', E: 'E', Q: 'Q' }; // マウスで狙っているあいだは、左手が届くキーで呼ぶ
 const MAP = {
   ArrowLeft: B.L, ArrowRight: B.R, ArrowUp: B.U, ArrowDown: B.D, KeyA: B.L, KeyD: B.R, KeyW: B.U, KeyS: B.D,
   KeyJ: B.A, KeyZ: B.A, KeyK: B.B, KeyX: B.B, Space: B.J, KeyL: B.S, KeyC: B.S, ShiftLeft: B.S, ShiftRight: B.S,
-  KeyI: B.F, KeyV: B.F, KeyE: B.E, KeyH: B.E, KeyQ: B.Q, Tab: B.Q,
+  KeyI: B.F, KeyV: B.F, KeyF: B.F, KeyE: B.E, KeyH: B.E, KeyQ: B.Q, Tab: B.Q,
 };
 const held = new Set(), tapped = new Set(), listeners = [];
 let mouseBits = 0, mouseTap = 0, touchBits = 0, touchTap = 0, padPrev = 0, padAim = null, mouseOn = false, usePad = false;
@@ -17,7 +18,7 @@ export const onKey = fn => listeners.push(fn);
 const emit = (c, e) => { for (const f of listeners) f(c, e); };
 export const usingPad = () => usePad;
 let touchNames = null; export const setTouchNames = m => { touchNames = m; }; // 指で遊ぶときは、画面のボタンの字で呼ぶ
-export const keyName = k => (usePad ? PADNAME : touchNames || KEYNAME)[k] || k;
+export const keyName = k => (usePad ? padLabel(k) : (touchNames || (mouseOn ? MOUSENAME : KEYNAME))[k]) || k;
 
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -26,7 +27,7 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   usePad = false; held.add(e.code); tapped.add(e.code);
   if (/^Digit[1-9]$/.test(e.code)) digits.push(+e.code[5]);
-  if (m && m & (B.A | B.B | B.F)) mouseOn = false; // 攻めるキーを使ったら、狙いは進む向きに
+  if (/^(Key[JKLIZ]|Arrow\w+)$/.test(e.code)) mouseOn = false; // 右手がわのキーか矢印を使ったら、狙いは進む向きに。左手のキー（F・X・V など）では、マウスの狙いのまま
   emit(e.code, e);
 });
 window.addEventListener('keyup', e => held.delete(e.code));
@@ -64,16 +65,30 @@ export function clearInput() { tapped.clear(); mouseTap = touchTap = 0; digits.l
 export function readAim(px, py) { if (padAim !== null) return padAim; return mouseOn && mouse.seen ? Math.atan2(mouse.y - py, mouse.x - px) : null; }
 export const mouseActive = () => mouseOn;
 
+// コントローラ: 場面（sato 里と札 / act 冒険 / shokudo 食堂）ごとに、割り当てを読みかえる
+const armed = new Set(); let padOpt = {}, padKind = 'xbox', padScene = () => 'sato', grabFn = null, grabWait = false;
+export const setPad = o => { padOpt = o || {}; }; export const setPadScene = fn => { padScene = fn; };
+export const curKind = () => padOpt.kind || (armed.size ? padKind : kindOf(padList()[0])); export const padMap = set => mapOf(set, curKind(), padOpt);
+export const padOkName = () => labelOf(curKind(), okOf(curKind(), padOpt.swap)), padBackName = () => labelOf(curKind(), backOf(curKind(), padOpt.swap));
+export function padList() { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected !== false && p.buttons.length >= 8).map(p => p.id); }
+export const grabPad = fn => { grabFn = fn; grabWait = true; }; export const padDown = () => { const D = new Set(); for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p) p.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.4) D.add(i); }); return D; }; // 次に押されたボタンの番号をもらう（割り当てを変えるとき）
+const satoMap = () => ({ A: [okOf(curKind(), padOpt.swap)], S: [backOf(curKind(), padOpt.swap), ...padMap('act').S] });
+const padLabel = k => { const sc = padScene(); return sc === 'sato' && k === 'A' ? padOkName() : nameOf(curKind(), (padMap(sc === 'sato' ? 'act' : sc)[k] || []).slice(0, 1)); }; // 里と札では、決定のほかは冒険の割り当てで呼ぶ
+
 function pollPad() {
   if (document.hasFocus && !document.hasFocus()) { padAim = null; padPrev = -1; return 0; } // ほかの窓で遊んでいるときのパッドは拾わない。戻った直後の押しっぱなしも数えない
-  const pads = navigator.getGamepads ? navigator.getGamepads() : []; let b = 0, st = false; padAim = null;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; let b = 0, ev = 0; padAim = null;
+  const anyOf = p => { for (let i = 0; i < 12; i++) if (p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4)) return i; return -1; };
+  if (grabFn) { let any = -1; for (const p of pads) if (p && any < 0) any = anyOf(p); padPrev = -1; if (any < 0) grabWait = false; else if (!grabWait) { const fn = grabFn; grabFn = null; fn(any); } return 0; }
   for (const p of pads) {
-    if (!p || p.mapping !== 'standard') continue; const t = i => p.buttons[i] && p.buttons[i].pressed, ax = p.axes || [];
-    if (t(14) || ax[0] < -0.38) b |= B.L; if (t(15) || ax[0] > 0.38) b |= B.R; if (t(12) || ax[1] < -0.45) b |= B.U; if (t(13) || ax[1] > 0.45) b |= B.D;
-    if (t(2)) b |= B.A; if (t(3)) b |= B.B; if (t(0)) b |= B.J; if (t(1) || t(5)) b |= B.S; if (t(4)) b |= B.F; if (t(7)) b |= B.E; if (t(6)) b |= B.Q;
-    if (Math.hypot(ax[2] || 0, ax[3] || 0) > 0.45) padAim = Math.atan2(ax[3], ax[2]); if (t(9)) st = true;
+    if (!p || p.buttons.length < 8) continue; const std = p.mapping === 'standard', t = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4)), ax = p.axes || [], h = std ? [t(15) - t(14), t(13) - t(12)] : hat(ax[9]);
+    if (anyOf(p) >= 0) { padKind = kindOf(p.id); armed.add(p.index); } if (!std && !armed.has(p.index)) continue; // 並びの分からない機械は、ボタンを一度押すまで棒の傾きを信じない
+    if (h[0] < 0 || ax[0] < -0.38) b |= B.L; if (h[0] > 0 || ax[0] > 0.38) b |= B.R; if (h[1] < 0 || ax[1] < -0.45) b |= B.U; if (h[1] > 0 || ax[1] > 0.45) b |= B.D;
+    const sc = padScene(), m = sc === 'sato' ? satoMap() : padMap(sc); for (const k in m) if (m[k].some(t)) b |= B[k];
+    const rx = ax[2] || 0, ry = ax[std ? 3 : 5] || 0; if (Math.hypot(rx, ry) > 0.45 && Math.hypot(rx, ry) < 1.5) padAim = Math.atan2(ry, rx);
+    const o = okOf(curKind(), padOpt.swap); if (t(9)) ev |= 1 << 20; if (t(o)) ev |= 1 << 21; if (t(1 - o)) ev |= 1 << 22; if (t(4)) ev |= 1 << 23; if (t(5)) ev |= 1 << 24;
   }
-  const all = b | (st ? 1 << 20 : 0), P = all & ~padPrev; padPrev = all;
-  if (P) { usePad = true; mouseOn = false; if (P & (1 << 20)) emit('Pause', null); if (P & B.U) emit('PadUp', null); if (P & B.D) emit('PadDown', null); if (P & B.L) emit('PadLeft', null); if (P & B.R) emit('PadRight', null); if (P & (B.J | B.A)) emit('PadOk', null); if (P & B.S) emit('PadBack', null); }
+  const all = b | ev, P = all & ~padPrev; padPrev = all;
+  if (P) { usePad = true; mouseOn = false; const D = [[1 << 20, 'Pause'], [B.U, 'PadUp'], [B.D, 'PadDown'], [B.L, 'PadLeft'], [B.R, 'PadRight'], [1 << 21, 'PadOk'], [1 << 22, 'PadBack'], [1 << 23, 'PadL'], [1 << 24, 'PadR']]; for (const [q, n] of D) if (P & q) emit(n, null); }
   return b;
 }
