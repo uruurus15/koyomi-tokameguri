@@ -1,14 +1,15 @@
 // worksart.js — 庭の名物の絵。小川と橋は庭に焼きこみ、流れ・灯籠・ししおどしは毎コマ描く
 import { mk, css, mix, lite, dark, glow, shadow, blob, poly, rr, oval, body, ball, stroke, h2 } from '../../core/art.js';
 import { riverLine, bridgesOf, RIVER_W, SHI } from './works.js';
-import { VH } from './data.js';
+import { VH, T, OX, OY } from './data.js';
+import { bakeBed, drawLife } from './kawa.js';
 const S = Math.sin, C = Math.cos;
 const L = (g, c, w, ...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); stroke(g, c, w); };
 const fill = (g, c) => { g.fillStyle = c; g.fill(); };
 const line = (g, P) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); };
 export function bakeRiver(g, st, th, sd) {
   if (!st.river) return; const P = riverLine(st.river), night = th.dark > 0.3, W = RIVER_W * 2; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const [w, c] of [[W + 11, css(th.g[0], 0.4)], [W + 6.5, css(mix(th.s[0], th.g[0], 0.4))], [W + 3.4, dark(th.s[0], 0.3)], [W, night ? '#1c3c70' : '#3c8cb8'], [W * 0.72, night ? '#2c5c98' : '#5cb0d4'], [W * 0.34, night ? '#4478b4' : '#8cd0e4']]) { line(g, P); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
+  for (const [w, c] of [[W + 11, css(th.g[0], 0.4)], [W + 6.5, css(mix(th.s[0], th.g[0], 0.4))], [W + 3.4, dark(th.s[0], 0.3)], [W, night ? '#1c3c70' : '#3c8cb8']]) { line(g, P); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } bakeBed(g, P, night, th, sd);
   // 岸の石と草
   for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [x, y] = P[i], D = Math.hypot(x - a, y - b) || 1, nx = -(y - b) / D, ny = (x - a) / D; for (const s of [-1, 1]) { const q = h2(i, s + 2, sd), o = RIVER_W + 1 + q * 1.6, px = x + nx * o * s, py = y + ny * o * s, r = 1.7 + h2(i, s + 5, sd) * 2; if (q < 0.7) { shadow(g, px, py + r * 0.6, r * 1.1, r * 0.5, 0.4); const Q = []; for (let k = 0; k < 7; k++) { const t = k / 7 * 6.283, v = 0.85 + h2(i, k, 9) * 0.3; Q.push(px + C(t) * r * v, py + S(t) * r * 0.74 * v); } blob(g, Q); body(g, night ? '#7480a0' : '#a8a89c', py - r, py + r, { hi: 0.4, lo: 0.4, lw: 0.5 }); } else for (let k = 0; k < 4; k++) L(g, css(mix(th.leaf, th.g[2], h2(i, k, 7))), 0.7, px, py + 1, px + (k - 1.5) * 1.7, py - 4 - h2(i, k, 8) * 3); } }
   // 菖蒲の群れ
@@ -30,10 +31,13 @@ const track = st => { if (memo && memo.st === st.river) return memo; const P = r
 export function flowAt(st, d) { const { P, D, len } = track(st); d = ((d % len) + len) % len; let i = 1; while (i < D.length - 1 && D[i] < d) i++; const k = (d - D[i - 1]) / (D[i] - D[i - 1] || 1), [a, b] = P[i - 1], [x, y] = P[i]; return [a + (x - a) * k, b + (y - b) * k, Math.atan2(y - b, x - a)]; }
 export function flowNear(st, x, y) { const { P, D } = track(st); let v = 1e9, d = 0; P.forEach((q, i) => { const h = Math.hypot(q[0] - x, q[1] - y); if (h < v) { v = h; d = D[i]; } }); return d; }
 export const LAMPN = 7, lampAt = (st, f, i) => { const { len } = track(st), [x, y, a] = flowAt(st, f * 0.13 + i * len / LAMPN), o = S(f * 0.011 + i * 2.2) * 2.6; return [x - S(a) * o, y + C(a) * o, a]; };
+// 川の中の飛び石（garden.js の scenery と同じ並び）
+let memS = null; const stonesOf = st => { if (memS && memS.k === st.view) return memS.v; const v = []; for (const L of st.view?.step || []) { let n = 0; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i], m = Math.round(Math.hypot(c - a, d - b) * T / 13); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m, x = OX + (a + (c - a) * t) * T, y = OY + (b + (d - b) * t) * T + (n++ % 2 ? 1.6 : -1.6); if (track(st).P.some(q => Math.hypot(q[0] - x, q[1] - y) < 13)) v.push([x, y]); } } } memS = { k: st.view, v }; return v; };
+const gap = (br, Z, x, y) => { let v = 99; for (const q of br) v = Math.min(v, Math.max(Math.abs(x - q.x) - 17, Math.abs(y - q.y) - 14.5)); for (const [a, b] of Z) v = Math.min(v, Math.hypot(x - a, (y - b) * 1.25) - 5.6); return v; };
 const under = (br, x, y) => br.some(q => Math.abs(x - q.x) < 16 && Math.abs(y - q.y) < 11);
 export function drawRiver(g, st, br, f, night, vis) {
-  if (!st.river) return; const { len } = track(st); g.save(); g.lineCap = 'round';
-  for (let i = 0; i < 44; i++) { const [x, y, a] = flowAt(st, f * (0.42 + h2(i, 3) * 0.3) + i * len / 44); if (!vis(x, y, 10) || under(br, x, y)) continue; const o = (h2(i, 4) - 0.5) * RIVER_W * 1.6, px = x - S(a) * o, py = y + C(a) * o, l = 2 + h2(i, 5) * 3.4; L(g, night ? `rgba(170,206,255,${0.24 + h2(i, 6) * 0.34})` : `rgba(240,252,255,${0.3 + h2(i, 6) * 0.4})`, 0.55 + h2(i, 7) * 0.4, px, py, px + C(a) * l, py + S(a) * l); }
+  if (!st.river) return; const { len } = track(st), Z = stonesOf(st); g.save(); g.lineCap = 'round'; drawLife(g, d => flowAt(st, d), len, f, night, vis, (x, y) => gap(br, Z, x, y));
+  for (let i = 0; i < 44; i++) { const [x, y, a] = flowAt(st, f * (0.42 + h2(i, 3) * 0.3) + i * len / 44); if (!vis(x, y, 10) || under(br, x, y)) continue; const o = (h2(i, 4) - 0.5) * RIVER_W * 1.6, px = x - S(a) * o, py = y + C(a) * o, l = 2 + h2(i, 5) * 3.4; if (gap(br, Z, px, py) > 0) L(g, night ? `rgba(170,206,255,${0.24 + h2(i, 6) * 0.34})` : `rgba(240,252,255,${0.3 + h2(i, 6) * 0.4})`, 0.55 + h2(i, 7) * 0.4, px, py, px + C(a) * l, py + S(a) * l); }
   if (night) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const [x, y] = flowAt(st, i * len / 26 + 7), k = Math.max(0, S(f * 0.05 + i * 1.9)); if (!vis(x, y, 10) || under(br, x, y)) continue; oval(g, x + (h2(i, 8) - 0.5) * 9, y, 2.4 * k + 0.2, 0.7); fill(g, `rgba(255,244,196,${k * 0.6})`); } g.restore(); for (let i = 0; i < LAMPN; i++) { const [x, y] = lampAt(st, f, i); if (vis(x, y, 20) && !under(br, x, y)) floatLamp(g, x, y + S(f * 0.06 + i) * 0.5, i, f); } }
   g.restore();
 }
