@@ -1,6 +1,7 @@
 // render.js — 庭守の庭の絵: 庭・こよみ・番人・虫・粒・明かり。座標は庭の単位（画面へは Z 倍）
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, TOP, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
 import { drawFest } from './festview.js';
+import { createYoru } from './yoru.js';
 import { SS, mk, css, glow, puff, shadow, oval, rr, poly, body, stroke, dark, lite, blob, flame, clamp01 } from '../../core/art.js';
 import { bakeGarden, TH, themeOf, maple, flower } from './garden.js';
 import { season } from '../../season.js';
@@ -40,7 +41,7 @@ export function createRenderer(ctx, kinds = []) {
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
   const falls = [];
-  const foefall = createFalls(16), rage = createRage(CW, CH);
+  const foefall = createFalls(16), yoru = createYoru(), rage = createRage(CW, CH);
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
@@ -158,7 +159,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const t of s.towers) if (t.cheer > 0.5 && (frame + t.uid * 9) % 26 === 0) texts.push({ x: t.x + 6, y: t.y - 10, s: '♪', t: 0, life: 32, c: '#ffd0e0' });
     const V = () => [cam.x + Math.random() * CW, cam.y + Math.random() * CH];
     if (s.rainT > 0) for (let i = 0; i < 3; i++) P({ x: cam.x + Math.random() * (CW + 20), y: cam.y - 6, vx: -0.6, vy: 5.5, life: 46, color: 'rgba(200,220,255,0.55)', size: 1, rain: true });
-    if (s.st.theme === 'night' && frame % 15 === 0) { const [x, y] = V(); P({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, life: 200, size: 1, firefly: true }); }
+    if ((s.st.theme === 'night' || s.endless) && frame % 15 === 0) { const [x, y] = V(); P({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, life: 200, size: 1, firefly: true }); }
     if (season() === 2 && frame % 9 === 0) { const [x, y] = V(); P({ x, y: y - 40, vx: 0.18, vy: 0.42, life: 190, color: 'rgba(255,255,255,0.9)', size: 0.8 + (frame % 5) * 0.2, g: 0 }); }
     if (season() === 1 && frame % 26 === 0) { const [x, y] = V(); P({ x, y, vx: 0.35, vy: 0.3, life: 170, color: ['#e0502a', '#f08a30', '#f4bc48'][frame % 3], size: 1.9, leaf: true }); }
     if (s.st.theme === 'day' && season() % 3 === 0 && frame % 34 === 0) { const [x, y] = V(); P({ x, y, vx: 0.4, vy: 0.15, life: 160, color: ['#ffd0e0', '#ffffff', '#d8f0a0'][frame % 3], size: 1.6, leaf: true }); }
@@ -169,10 +170,10 @@ export function createRenderer(ctx, kinds = []) {
   let bossNow = null;
   function draw(s, cine = 0) {
     bossNow = s.boss && !s.boss.dead ? s.boss : null; if (!bossNow) rage.set('', false);
-    if (!bg) { th = themeOf(s.st); bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
+    if (!bg) { th = themeOf(s.st); bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } if (s.endless) { const b0 = themeOf(s.st); th = { ...b0, dark: yoru.dark(s, b0.dark) }; } const p = s.p; wind = frame * 0.05;
     const bs = s.boss, tx = bs ? Math.max(0, Math.min(WW - CW, bs.x - CW / 2)) : 0, ty = bs ? Math.max(-TOP, Math.min(WH - CH, bs.y - CH / 2)) : 0; eye2.x = bs ? cam.x + (tx - cam.x) * cine : cam.x; eye2.y = bs ? cam.y + (ty - cam.y) * cine : cam.y; eye2.on = true; let ox = Math.round(eye2.x * RS) / RS, oy = Math.round(eye2.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(-TOP, Math.min(WH - CH, oy)); // 上は -TOP まで（上の段の札のぶん）。toScreen と同じ範囲にする
     ctx.save(); ctx.scale(Z, Z); ctx.imageSmoothingEnabled = true; if (oy >= 0) ctx.drawImage(bg, ox * RS, oy * RS, CW * RS, CH * RS, 0, 0, CW, CH); else { ctx.drawImage(bg, ox * RS, 0, CW * RS, (CH + oy) * RS, 0, -oy, CW, CH + oy); ctx.save(); ctx.translate(0, -oy); ctx.scale(1, -1); ctx.drawImage(bg, ox * RS, 0, CW * RS, -oy * RS, 0, 0, CW, -oy); ctx.restore(); } ctx.translate(-ox, -oy); ctx.lineCap = 'round';
-    drawRiver(ctx, s.st, s.bridges || [], frame, !!th.dark, vis); if (s.sui) { if (vis(s.sui.x, s.sui.y, 50)) drawPool(ctx, s.sui, frame); drawSurge(ctx, s.sui, frame, s.bridges || []); } drawGrass(s);
+    drawRiver(ctx, s.st, s.bridges || [], frame, !!th.dark, vis); if (s.sui) { if (vis(s.sui.x, s.sui.y, 50)) drawPool(ctx, s.sui, frame); drawSurge(ctx, s.sui, frame, s.bridges || []); } drawGrass(s); if (s.endless) yoru.moon(ctx, themeOf(s.st).dark, ox, oy);
     for (let i = falls.length - 1; i >= 0; i--) { const q = falls[i]; q.t++; if (q.t > 100) { falls.splice(i, 1); continue; } const [x, y] = flowAt(s.st, q.d + q.t * 0.55), k = Math.min(1, q.t / 14); ctx.save(); ctx.globalAlpha = Math.min(1, (100 - q.t) / 40); ctx.translate(q.x + (x - q.x) * k, q.y + (y - q.y) * k - sin(k * 3.14) * 9 + sin(q.t * 0.2) * 0.8); ctx.rotate(k * 6.28 + sin(q.t * 0.12) * 0.3); ctx.scale(0.86, 0.86); ctx.translate(-q.e.x, -q.e.y); drawBug(ctx, q.e, frame, () => {}); ctx.restore(); if (q.t === 14) { P({ ring: true, x, y, size: 3, grow: 0.9, life: 20, color: '#d8f0ff' }); burst(x, y, 12, ['#bfe4ff', '#ffffff'], 1.8, 24, { g: 0.09 }); } }
     for (const b of blooms) if (b.t > 0) { const k = Math.min(1, b.t / 12); flower(ctx, b.x, b.y, 1.9 * (k < 1 ? k * 1.25 : 1 + Math.max(0, 0.25 - (b.t - 12) * 0.03)), b.col); }
     if (!s.over) drawSpot(s);
@@ -209,6 +210,7 @@ export function createRenderer(ctx, kinds = []) {
     drawLight(s, X, Y); rage.stage(ctx, frame); if (s.saso) glowSasoi(ctx, s.saso, X(s.saso.x), Y(s.saso.y), frame, canLight(s)); if (s.fest) drawFest(ctx, s, X, Y, CW, CH, frame, !!th.dark);
     if (!th.dark && s.rainT <= 0 && !s.fest) add(() => { for (let i = 0; i < 4; i++) { const k = 0.1 + 0.05 * sin(frame * 0.008 + i * 1.7); ctx.save(); ctx.translate(-20 + i * 40 - ox * 0.2, -30); ctx.rotate(0.55 + i * 0.13 + sin(frame * 0.003 + i * 2) * 0.02); ctx.globalAlpha = Math.max(0, k); ctx.drawImage(rayM.c, 0, -30, 320, 60); ctx.restore(); } });
     add(() => { for (const q of parts) if (q.firefly) { const a = sin(Math.min(1, q.t / q.life) * 3.14) * (0.6 + 0.4 * sin(q.t * 0.1)); glow(ctx, X(q.x), Y(q.y), 7, '#d8ff70', a); oval(ctx, X(q.x), Y(q.y), 0.8); ctx.fillStyle = `rgba(250,255,210,${Math.max(0, a)})`; ctx.fill(); } });
+    if (s.endless) { yoru.sky(ctx, frame); yoru.plate(ctx, X(p.x), Y(p.y), frame, (t, x, y) => { ctx.font = `bold 10.4px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#2a3478'; ctx.fillText(t, x, y); }); }
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const { q: x, x: tx, y, a } of layText(texts.map(x => { const k = x.t / x.life, y = Math.max(x.big ? (s.boss ? 50 : 36) : s.boss ? 48 : 0, Y(x.y) - 12 * (1 - (1 - k) ** 2) * (x.life / 50)), hw = x.s.length * (x.big ? 4.4 : 3.4); return { q: x, x: x.big ? Math.max(28 + hw, Math.min((y > 40 && y < 84 ? 298 : CW - 4) - hw, X(x.x))) : Math.max(48, Math.min(CW - 24, X(x.x))), y, s: x.s, z: x.big ? 8.6 : 6.6, top: x.big ? 26 : s.boss ? 46 : 8 }; }))) { if (a <= 0) continue; const k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1; ctx.globalAlpha = Math.min(1, (1 - k) * 2.4) * a; ctx.save(); ctx.translate(tx, y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1; if (flash > 0) { ctx.globalAlpha = flash / 50; ctx.fillStyle = flashC; ctx.fillRect(0, 0, CW, CH); ctx.globalAlpha = 1; }
@@ -266,7 +268,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const q of [-1, 1]) { rr(ctx, q * 15 - 1.4, -8, 2.8, 17, 0.8); body(ctx, '#d8452c', -8, 9, { lw: 0.6 }); rr(ctx, q * 15 - 2, -10, 4, 2.6, 0.8); body(ctx, '#3a2420', -10, -7, { lw: 0.5 }); }
     drawGuideLamp(ctx, 0, 6, 1.06, s.over === 'lose' ? 0 : 0.35 + 0.65 * k, 'niwa', frame);
     ctx.beginPath(); ctx.moveTo(-15, -6); ctx.quadraticCurveTo(0, 2, 15, -6); stroke(ctx, '#6a4a1c', 2.4); ctx.beginPath(); ctx.moveTo(-15, -6); ctx.quadraticCurveTo(0, 2, 15, -6); stroke(ctx, '#ecd890', 1.5); for (const q of [-9, -3, 3, 9]) { const yy = -2.4 - Math.abs(q) * 0.12; poly(ctx, [q, yy, q + 2.4, yy + 0.4, q + 1.3, yy + 2.6, q + 2.9, yy + 2.9, q + 0.6, yy + 6.2, q + 1, yy + 3.6, q - 0.5, yy + 3.2]); ctx.fillStyle = '#ffffff'; ctx.fill(); stroke(ctx, 'rgba(90,80,110,0.6)', 0.3); }
-    ctx.restore(); if (goalShake) glow(ctx, x, y - 6, 38, '#ff3c2c', goalShake / 24);
+    if (s.endless) yoru.eaves(ctx, frame); ctx.restore(); if (goalShake) glow(ctx, x, y - 6, 38, '#ff3c2c', goalShake / 24);
   }
   function bush(b) { // 実を隠した茂み: 揺れて、ときどき光る
     const w = b.sh ? sin(b.sh * 1.3) * b.sh * 0.14 : sin(frame * 0.03) * 0.3; shadow(ctx, b.x, b.y + 6, 12, 4.4, 0.45); ctx.save(); ctx.translate(b.x + w, b.y);
@@ -324,9 +326,9 @@ export function createRenderer(ctx, kinds = []) {
   function drawLight(s, X, Y) {
     if (!th.dark) return; const p = s.p;
     lctx.setTransform(LS, 0, 0, LS, 0, 0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, CW, CH); lctx.fillStyle = `rgba(8,12,44,${th.dark + 0.16})`; lctx.fillRect(0, 0, CW, CH); lctx.globalCompositeOperation = 'destination-out';
-    const L = (x, y, r, a) => glow(lctx, X(x), Y(y), r, '#000000', a); L(p.x, p.y - 6, s.eff.lamp ? 92 : 54, 0.95); L(p.x, p.y - 6, 40, 0.6); for (const t of s.towers) L(t.x, t.y, t.id === 'lens' ? 60 : 44, 0.8); L(s.goalP.x, s.goalP.y - 8, 66, 0.95); for (const l of lines) if (l.kind === 'beam') L(l.x2, l.y2, 34, 0.8); for (const q of s.bolts) L(q.x, q.y, 30, 0.8); for (const q of s.fruits) L(q.x, q.y, 26, 0.8); if (s.boss) L(s.boss.x, s.boss.y, 46, 0.8); if (s.bush) L(s.bush.x, s.bush.y, 20, 0.5); if (s.st.river) { for (let i = 0; i < LAMPN; i++) { const [x, y] = lampAt(s.st, frame, i); L(x, y, 34, 0.85); } for (const b of s.bridges) L(b.x, b.y, 40, 0.6); } if (p.dance > 0) L(p.x, p.y, 180, 0.8);
+    const L = (x, y, r, a) => glow(lctx, X(x), Y(y), r, '#000000', a); L(p.x, p.y - 6, s.eff.lamp ? 92 : 54, 0.95); L(p.x, p.y - 6, 40, 0.6); for (const t of s.towers) L(t.x, t.y, t.id === 'lens' ? 60 : 44, 0.8); L(s.goalP.x, s.goalP.y - 8, 66, 0.95); for (const l of lines) if (l.kind === 'beam') L(l.x2, l.y2, 34, 0.8); for (const q of s.bolts) L(q.x, q.y, 30, 0.8); for (const q of s.fruits) L(q.x, q.y, 26, 0.8); if (s.boss) L(s.boss.x, s.boss.y, 46, 0.8); if (s.bush) L(s.bush.x, s.bush.y, 20, 0.5); if (s.st.river) { for (let i = 0; i < LAMPN; i++) { const [x, y] = lampAt(s.st, frame, i); L(x, y, 34, 0.85); } for (const b of s.bridges) L(b.x, b.y, 40, 0.6); } if (p.dance > 0) L(p.x, p.y, 180, 0.8); if (s.endless) { yoru.lights(s, L, frame); for (const e of s.enemies) if (vis(e.x, e.y)) L(e.x, e.y - 2, e.r * 2.6, 0.62); }
     ctx.drawImage(light, 0, 0, CW, CH);
-    add(() => { glow(ctx, X(p.x), Y(p.y) - 8, 60, '#ffb060', 0.2); for (const t of s.towers) glow(ctx, X(t.x), Y(t.y) + 2, 26, t.id === 'lens' ? '#ffc850' : '#7ab0ff', 0.16); glow(ctx, X(s.goalP.x), Y(s.goalP.y) - 10, 52, '#a0e060', 0.3); });
+    add(() => { glow(ctx, X(p.x), Y(p.y) - 8, 60, '#ffb060', 0.2); for (const t of s.towers) glow(ctx, X(t.x), Y(t.y) + 2, 26, t.id === 'lens' ? '#ffc850' : '#7ab0ff', 0.16); glow(ctx, X(s.goalP.x), Y(s.goalP.y) - 10, 52, '#a0e060', 0.3); }); if (s.endless) yoru.glows(ctx, s, X, Y, frame, rayM.c);
   }
   // ---------- 画面のしるし（寄せる前の座標） ----------
   const lab = (t, x, y, px, col, al = 'center') => { ctx.font = `bold ${px}px ${FONT}`; ctx.textAlign = al; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(22,10,14,0.92)'; ctx.lineWidth = px * 0.3; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
@@ -355,5 +357,5 @@ export function createRenderer(ctx, kinds = []) {
     if (selT > 0 || (s.calm && !s.wave)) { const d = TOWERS[TOWER_KEYS[s.sel]], y = 45 + s.sel * (h + 2); ctx.save(); ctx.globalAlpha = selT ? Math.min(1, selT / 20) : 0.95; ctx.font = `bold 6.6px ${FONT}`; const W = ctx.measureText(d.desc).width + 12; rr(ctx, x + w + 4, y + 1, W, 22, 3); ctx.fillStyle = 'rgba(28,14,24,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); lab(d.name, x + w + 10, y + 10, 7.4, '#ffd98a', 'left'); lab(d.desc, x + w + 10, y + 19, 6.6, '#fff4e0', 'left'); ctx.restore(); }
   }
   void maple; void lite; void dark; void flame; void reach; void ENEMIES; void wind;
-  return { cam, draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - (eye2.on ? eye2 : cam).x) * Z, (y - (eye2.on ? eye2 : cam).y) * Z] };
+  return { rankUp: s => (s.endless ? yoru.tick(s, frame) : 0), cam, draw, tick, onFx, slotAt: (x, y) => (x < BAR[0] || x > BAR[0] + BAR[2] || y < BAR[1] || y > BAR[1] + 5 * (BAR[3] + 2) ? 0 : 1 + Math.floor((y - BAR[1]) / (BAR[3] + 2))), toScreen: (x, y) => [(x - (eye2.on ? eye2 : cam).x) * Z, (y - (eye2.on ? eye2 : cam).y) * Z] };
 }
