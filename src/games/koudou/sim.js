@@ -403,7 +403,7 @@ function updatePlayer(s) {
   for (const bc of s.beacons) if (overlap(p, bc)) {
     if (!bc.lit) {
       bc.lit = true; s.lit++; snd(s, 'beacon'); fx(s, 'beacon', { x: cx(bc), y: bc.y + 4 });
-      s.msg = { text: '道の灯籠をともした。倒れてもここからやり直せる', t: 150 };
+      s.msg = s.lit > 1 ? { text: '道の灯籠をともした', t: 90 } : { text: '道の灯籠をともした。倒れてもここからやり直せる', t: 150 };
     }
     if (s.checkpoint.bx !== bc.x) { s.checkpoint = { x: bc.x + 1, y: bc.y + bc.h - 14, bx: bc.x }; }
     if (p.hp < p.maxHp && s.f % 20 === 0) { p.hp++; snd(s, 'heal'); }
