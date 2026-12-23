@@ -2,14 +2,14 @@
 import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, METAL, WOOD, GLASS } from '../../core/audio.js';
 export const SFX = {
   // 掘る: 土をこする低いざらつき（音程なし）
-  drill: () => { const d = lp(bp(noise(mk(0.3), 21), 420, 0.9), 1500); for (let i = 0; i < d.length; i++) d[i] *= 0.6 + 0.4 * Math.sin(i / SR * 2 * Math.PI * 34); return norm(env(d, 0.02, 0.28, 1.2), 0.2); },
+  drill: () => { const d = lp(bp(noise(mk(0.3), 21), 420, 0.9), 1500); for (let i = 0; i < d.length; i++) d[i] *= 0.6 + 0.4 * Math.sin(i / SR * 2 * Math.PI * 34); return norm(env(d, 0.02, 0.28, 1.2), 0.27); },
   clank: () => norm(mix(ring(mk(0.3), 760, METAL, 0.8, 0, 0.08), env(hp(noise(mk(0.05), 22), 2000), 0.001, 0.03)), 0.3),
   ore: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.18), ring(mk(0.5), 2093, GLASS, 0.4, 0.05, 0.16)), 0.26),
   treasure: () => norm(mix(ring(mk(1.2), 659, BELL, 0.5, 0, 0.5), ring(mk(1.2), 880, BELL, 0.45, 0.1, 0.5), ring(mk(1.2), 1319, BELL, 0.4, 0.2, 0.6)), 0.36),
   boom: () => norm(mix(env(lp(noise(mk(1), 23), 500), 0.003, 0.8, 1.6), sine(mk(1), 52, 1, 0, 0.25), env(lp(noise(mk(0.4), 24), 2500), 0.001, 0.15)), 0.62),
   creak: () => norm(env(bp(noise(mk(0.5), 31), 420, 1.2), 0.08, 0.4, 2), 0.22), // 岩がぐらつく
   rumble: () => norm(mix(env(lp(noise(mk(0.6), 32), 300), 0.02, 0.5, 2), sine(mk(0.6), 60, 0.6, 0, 0.3)), 0.4), // 岩が落ちはじめる
-  pop: () => { const d = mk(0.14); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(2 * Math.PI * (420 * t + 2600 * t * t)) * Math.exp(-t * 34); } return norm(d, 0.24); }, // 泡
+  pop: () => { const d = mk(0.14); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(2 * Math.PI * (420 * t + 2600 * t * t)) * Math.exp(-t * 34); } return norm(d, 0.34); }, // 泡
   thud: () => norm(mix(sine(mk(0.3), 70, 1, 0, 0.12), env(lp(noise(mk(0.25), 33), 900), 0.001, 0.12)), 0.45), // 岩が地面で砕ける
   sizzle: () => norm(mix(env(hp(noise(mk(0.7), 25), 3000), 0.02, 0.6, 1.4), env(lp(noise(mk(0.7), 26), 300), 0.01, 0.5)), 0.3),
   hurt: () => norm(mix(sine(mk(0.25), 90, 1, 0, 0.07), env(lp(noise(mk(0.2), 27), 900), 0.002, 0.12), ring(mk(0.25), 430, METAL, 0.25, 0, 0.06)), 0.5),
@@ -31,6 +31,6 @@ export const SFX = {
   suzu: () => { const d = mk(1.4); for (const [t, f] of [[0, 2093], [0.09, 2637], [0.2, 2093], [0.32, 3136]]) ring(d, f, BELL, 0.4, t, 0.35); return norm(d, 0.4); },
   // 暴れトロッコ: 出るときの汽笛まじりの勢い、走る線路の音
   cartOn: () => norm(mix(env(bp(noise(mk(0.9), 71), 700, 0.7), 0.05, 0.8, 1.4), ring(mk(0.9), 587, BELL, 0.4, 0, 0.3), ring(mk(0.9), 880, BELL, 0.4, 0.1, 0.35), sine(mk(0.9), 82, 0.6, 0, 0.3)), 0.44),
-  rattle: () => norm(mix(ring(mk(0.2), 310, METAL, 0.6, 0, 0.03), ring(mk(0.2), 350, METAL, 0.5, 0.06, 0.03), env(lp(noise(mk(0.2), 72), 700), 0.005, 0.12)), 0.17),
+  rattle: () => norm(mix(ring(mk(0.2), 310, METAL, 0.6, 0, 0.03), ring(mk(0.2), 350, METAL, 0.5, 0.06, 0.03), env(lp(noise(mk(0.2), 72), 700), 0.005, 0.12)), 0.26),
   ring: () => norm(mix(ring(mk(2), 330, BELL, 0.8, 0, 0.8), ring(mk(2), 660, METAL, 0.2, 0, 0.12)), 0.5),
 };

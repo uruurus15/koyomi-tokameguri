@@ -5,11 +5,11 @@ import { SONGS } from './songs.js';
 import { compile, voice, zoneKeys, TPQ } from './score.js';
 import { VERSION } from '../version.js';
 const AHEAD = 0.3, BASE = 0.5, WET = 0.3, LEADS = { fue: { i: 'fue', oct: 1, g: 0.38 }, shami: { i: 'shami', g: 0.46 }, koto: { i: 'koto', g: 0.5 }, shaku: { i: 'shaku', g: 0.52 } };
-let ctx = null, bus = null, wet = null, vol = 0, cur = null, wish = null, jing = null, worker = null, dead = false, timer = 0; const bufs = new Map(), asked = new Set(), queue = [], live = [];
+let ctx = null, bus = null, dip = null, wet = null, vol = 0, cur = null, wish = null, jing = null, worker = null, dead = false, timer = 0; const bufs = new Map(), asked = new Set(), queue = [], live = [];
 const now = () => ctx.currentTime, swapOf = lead => (lead && LEADS[lead] ? { lead: LEADS[lead] } : {});
 
 export function init(c, level, output) {
-  if (ctx) return; ctx = c; bus = ctx.createGain(); bus.gain.value = 0; bus.connect(output || ctx.destination);
+  if (ctx) return; ctx = c; bus = ctx.createGain(); bus.gain.value = 0; dip = ctx.createGain(); bus.connect(dip); dip.connect(output || ctx.destination);
   const conv = ctx.createConvolver(), R = room(ctx.sampleRate), b = ctx.createBuffer(2, R[0].length, ctx.sampleRate); b.copyToChannel(R[0], 0); b.copyToChannel(R[1], 1); conv.normalize = false; conv.buffer = b; wet = ctx.createGain(); wet.gain.value = WET; wet.connect(conv); conv.connect(bus);
   try { worker = new Worker(new URL('./inst.js?v=' + VERSION, import.meta.url), { type: 'module' }); worker.onmessage = e => got(e.data.id, e.data.d); worker.onerror = () => { worker = null; for (const k of asked) queue.push(k); slice(); }; } catch (e) { worker = null; }
   setLevel(level); timer = setInterval(tick, 60);
@@ -44,13 +44,13 @@ function note(s, e, when) {
 }
 function blow(b, V, t, hold, to) {
   const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = V.rate; src.loop = !!V.loop; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(V.g, t + V.att);
-  if (V.cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = V.cut; f.Q.value = 0.3; src.connect(f); f.connect(g); } else src.connect(g); g.connect(to); src.start(t, V.off); if (hold < 8) { const h = t + Math.max(V.att, hold); g.gain.setValueAtTime(V.g, h); g.gain.setTargetAtTime(0, h, V.rel / 3.2); src.stop(h + V.rel * 1.6 + 0.02); }
+  if (V.cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = V.cut; f.Q.value = 0.3; src.connect(f); f.connect(g); } else src.connect(g); g.connect(to); src.start(t, V.off); if (V.loop || hold < 8) { const h = t + Math.max(V.att, hold); g.gain.setValueAtTime(V.g, h); g.gain.setTargetAtTime(0, h, V.rel / 3.2); src.stop(h + V.rel * 1.6 + 0.02); }
 }
 function tick() {
   if (!ctx || ctx.state !== 'running') return; const T = now(); follow(T);
   for (const s of live.slice()) {
     if (s.end && T > s.end) { shut(s); continue; } if (s.fading) continue;
-    if (!s.on) { if (T < s.from - 0.1 || s.keys.some(k => !bufs.has(k))) continue; s.on = true; s.base = Math.max(T + 0.05, s.from); for (const g of [s.out.gain, s.send.gain]) { g.setValueAtTime(0, s.base - 0.02); g.linearRampToValueAtTime(s.g, s.base + s.fadeIn); } }
+    if (!s.on) { if (T < s.from - 0.1 || s.keys.some(k => !bufs.has(k))) continue; s.on = true; s.base = Math.max(T + 0.03, s.from); for (const g of [s.out.gain, s.send.gain]) { g.setValueAtTime(0, s.base - 0.02); g.linearRampToValueAtTime(s.g, s.base + s.fadeIn); } }
     for (let n = 0; n < 600; n++) {
       const X = s.C.secs[s.name], e = X.evs[s.ei], tk = e ? e.t : X.len; let when = s.base + tk * s.spt; if (when > T + AHEAD) break; if (when < T - 0.06) { s.base += T + 0.02 - when; when = T + 0.02; } // 止まっていたぶんは、まとめて鳴らさずに後ろへずらす
       if (!e) { if (s.once && s.fi >= s.form.length - 1) { s.end = when + 2.6; s.fading = true; break; } const S = s.S; s.base = when; s.ei = 0; if (s.cue) { s.name = s.cue; s.cue = null; } else if (!s.tour && S.hold && S.hold[s.name]) { /* 同じ段をくり返す */ } else if (!s.tour && S.next && S.next[s.name]) { s.name = S.next[s.name]; s.fi = Math.max(0, s.form.indexOf(s.name)); } else { s.fi = s.fi + 1 < s.form.length ? s.fi + 1 : s.C.loop; s.name = s.form[s.fi]; } continue; }
@@ -63,11 +63,14 @@ function tick() {
 function follow(T) {
   const w = wish; if (!vol) return; if (jing && T > jing.from + jing.len - 0.7) jing = null; if (!w) return;
   if (!w.id) { if (cur) { fade(cur, w.fade ?? 0.6); cur = null; } return; }
-  if (!cur || cur.id !== w.id || cur.lead !== (w.lead || '') || cur.tour !== !!w.tour) { const old = cur; if (old) fade(old, w.fade ?? 0.9); tidy(); cur = open(w, Math.max(T + (old && !w.hard ? (w.fade ?? 0.9) * 0.55 : 0.02), jing ? jing.from + jing.len - 0.5 : 0)); return; }
+  if (!cur || cur.id !== w.id || cur.lead !== (w.lead || '') || cur.tour !== !!w.tour) { const old = cur; if (old) fade(old, w.fade ?? 0.9); tidy(); cur = open(w, Math.max(T + (old && !w.hard ? (w.fade ?? 0.9) * 0.55 : 0), jing ? jing.from + jing.len - 0.5 : 0)); return; }
   const s = cur, lk = w.lamps ? w.lamps.map(Number).join('') : ''; if ((w.lv || 0) !== s.lv || lk !== (s.lk || '')) { s.lv = w.lv || 0; s.lamps = w.lamps || null; s.lk = lk; gate(s); } s.fast = w.fast || 1; if ((w.up || 0) !== s.up && s.upTo === undefined) s.upTo = w.up || 0;
   if ((w.sec || null) !== s.sec) { const was = s.sec; s.sec = w.sec || null; s.cue = s.sec || (s.S.after && s.S.after[was]) || null; }
 }
 export const want = w => { if (w !== null) wish = w; };
+// 合図の音のあいだだけ、5dB 下がってもどる
+export function duck() { if (!ctx || !vol || ctx.state !== 'running') return; const t = now(), g = dip.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.56, t, 0.012); g.setTargetAtTime(1, t + 0.26, 0.12); }
+export const kick = () => tick(); // いますぐ合わせる（主の名が叩きつけられる瞬間に、曲の頭をそろえる）
 // ひと節の合図。鳴るあいだ、曲は待つか、うしろへ下がる
 export function jingle(id) { if (!ctx || !vol || ctx.state !== 'running') return; const C = compile(id, SONGS), S = C.song, len = C.form.reduce((a, n) => a + C.secs[n].len, 0) / TPQ * 60 / S.bpm; if (jing) fade(jing.s, 0.15); const s = open({ id }, now() + 0.03); jing = { s, from: now() + 0.05, len }; if (cur && !cur.fading) { const c = cur, G = [c.out.gain, c.send.gain]; for (const g of G) { g.cancelScheduledValues(now()); g.setTargetAtTime(c.g * 0.12, now(), 0.08); g.setTargetAtTime(c.g, now() + len - 0.3, 0.5); } } }
 export const state = () => ({ ctx: ctx && ctx.state, id: cur && cur.id, on: !!(cur && cur.on), sec: cur && cur.name, lv: cur && cur.lv, wait: cur ? cur.keys.filter(k => !bufs.has(k)).length : 0, bufs: bufs.size, mb: Math.round([...bufs.values()].reduce((a, b) => a + (b ? b.length : 0), 0) * 4 / 1048576), live: live.length, worker: !!worker, wish });

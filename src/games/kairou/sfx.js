@@ -3,11 +3,11 @@ import { SR, mk, noise, env, lp, hp, bp, sine, ring, norm, taper, mix, BELL, MET
 // 提灯がはじける音: 小さな火の息と、五つの音階
 const lan = i => () => norm(mix(env(bp(noise(mk(0.3), 101 + i), 900 + i * 160, 0.7), 0.002, 0.12, 2), sine(mk(0.3), 150 + i * 14, 0.45, 0, 0.05), ring(mk(0.6), [784, 880, 1047, 1175, 1397][i], WOOD, 0.55, 0.005, 0.12)), 0.24);
 export const SFX = {
-  tame: () => norm(mix(env(bp(noise(mk(0.34), 63), 760, 0.8), 0.24, 0.08, 1.5), sine(mk(0.34), 196, 0.35, 0.02, 0.16), ring(mk(0.34), 587, WOOD, 0.3, 0.04, 0.1)), 0.2), // 主が弾の前に気を集める: 吸いこむ息
+  tame: () => norm(mix(env(bp(noise(mk(0.34), 63), 760, 0.8), 0.24, 0.08, 1.5), sine(mk(0.34), 196, 0.35, 0.02, 0.16), ring(mk(0.34), 587, WOOD, 0.3, 0.04, 0.1)), 0.28), // 主が弾の前に気を集める: 吸いこむ息
   lan0: lan(0), lan1: lan(1), lan2: lan(2), lan3: lan(3), lan4: lan(4),
   giveBack: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.12), ring(mk(0.5), 2349, BELL, 0.4, 0.02, 0.16), env(bp(noise(mk(0.2), 61), 2600, 0.7), 0.002, 0.14, 2)), 0.3), // 弾返し: 澄んだ音と風切り
   taiko: () => norm(mix(sine(mk(0.9), 74, 1, 0, 0.2), sine(mk(0.9), 111, 0.4, 0, 0.11), env(lp(noise(mk(0.14), 81), 480), 0.001, 0.06)), 0.5), // 主の間の大太鼓
-  clashtap: () => norm(mix(env(bp(noise(mk(0.14), 71), 1100, 0.8), 0.002, 0.09, 2), sine(mk(0.14), 130, 0.5, 0, 0.05)), 0.2), // 押し返すひと息
+  clashtap: () => norm(mix(env(bp(noise(mk(0.14), 71), 1100, 0.8), 0.002, 0.09, 2), sine(mk(0.14), 130, 0.4, 0, 0.05), ring(mk(0.14), 1175, BELL, 0.4, 0, 0.06)), 0.3), // 押し返すひと息
   clashlamp: () => norm(mix(ring(mk(1.2), 659, BELL, 0.6, 0, 0.5), ring(mk(1.2), 1319, BELL, 0.4, 0.03, 0.4), ring(mk(1.2), 1976, GLASS, 0.2, 0.06, 0.3)), 0.4),
   clashwin: () => norm(mix(sine(mk(2.6), 46, 0.9, 0, 0.8), env(lp(noise(mk(2.6), 72), 1200), 0.01, 1.8, 1.8), ...[0, 1, 2, 3, 4].map(i => ring(mk(2.6), [523, 659, 784, 1047, 1568][i], BELL, 0.4, i * 0.06, 1.1))), 0.6),
   tails: () => norm(mix(...[0, 1, 2, 3].map(i => ring(mk(1.4), [784, 988, 1175, 1568][i], BELL, 0.45, i * 0.07, 0.5))), 0.34), // 九つそろった
@@ -28,7 +28,7 @@ export const SFX = {
   kill: () => norm(mix(env(lp(noise(mk(0.2), 11), 2500), 0.002, 0.14), sine(mk(0.2), 160, 0.7, 0, 0.05)), 0.45),
   dash: () => norm(env(bp(noise(mk(0.15), 14), 1500, 0.6), 0.005, 0.12, 2), 0.36),
   cast: () => norm(mix(env(bp(noise(mk(0.25), 38), 1200, 0.7), 0.004, 0.18, 2), ring(mk(0.3), 660, BELL, 0.35, 0, 0.12)), 0.38),
-  ammo: () => norm(ring(mk(0.2), 1760, GLASS, 1, 0, 0.06), 0.14),
+  ammo: () => norm(ring(mk(0.2), 1760, GLASS, 1, 0, 0.06), 0.19),
   zap: () => { const d = env(hp(noise(mk(0.22), 43), 2500), 0.001, 0.18, 1.5); for (let i = 0; i < d.length; i++) d[i] *= (Math.floor(i / 300) % 3 ? 1 : 0.2); return norm(d, 0.36); },
   frost: () => norm(mix(ring(mk(0.5), 2200, GLASS, 0.5, 0, 0.14), ring(mk(0.5), 3100, GLASS, 0.4, 0.03, 0.1), env(hp(noise(mk(0.25), 30), 4000), 0.002, 0.15)), 0.32),
   boom: () => norm(mix(sine(mk(0.6), 52, 1, 0, 0.18), env(lp(noise(mk(0.5), 44), 1100), 0.002, 0.4, 2)), 0.7),

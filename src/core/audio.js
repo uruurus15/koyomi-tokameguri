@@ -1,6 +1,6 @@
 // audio.js — 効果音（WebAudio で前もって合成。音程が滑る音は使わない）。場所ごとの音の束を切りかえて鳴らす
 export const SR = 44100;
-let ctx = null, master = null, finalNode = null, on = true, vol = 0.55, mus = 6;
+let ctx = null, born = 0, master = null, finalNode = null, on = true, vol = 0.55, mus = 6;
 const banks = {}, last = {}; let cur = 'ui';
 try { const sv = JSON.parse(localStorage.getItem('koyomi.audio') || 'null'); if (sv) { on = sv.on; vol = sv.vol ?? vol; mus = sv.mus ?? (sv.on ? 6 : 0); } } catch (e) { /* 無視 */ }
 function save() { try { localStorage.setItem('koyomi.audio', JSON.stringify({ on, vol, mus })); } catch (e) { /* 無視 */ } }
@@ -51,10 +51,11 @@ function lastStage(c) { const a = c.createGain(), s = c.createWaveShaper(), n = 
 export const output = () => finalNode;
 export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? vol : 0; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; master.connect(c); c.connect(finalNode = lastStage(ctx)); use('ui'); } catch (e) { ctx = null; }
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); born = performance.now(); master = ctx.createGain(); master.gain.value = on ? vol : 0; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; master.connect(c); c.connect(finalNode = lastStage(ctx)); use('ui'); } catch (e) { ctx = null; }
 }
 export function play(n, v = 1, from, pitch = 1) {
-  if (!ctx || !on) return; const b = banks[from || cur] || {}, q = (b.make && b.make[n] && buf(b, n)) || (banks.ui.make[n] && buf(banks.ui, n)); if (!q) return;
+  if (!ctx || !on || (ctx.state !== 'running' && performance.now() - born > 300)) return; // 止まっているあいだの音はためない（動きだしたときに、まとめて鳴ってしまう）
+  const b = banks[from || cur] || {}, q = (b.make && b.make[n] && buf(b, n)) || (banks.ui.make[n] && buf(banks.ui, n)); if (!q) return;
   const now = ctx.currentTime, id = n; if (last[id] && now - last[id] < 0.035) return; last[id] = now;
   const src = ctx.createBufferSource(); src.buffer = q; src.playbackRate.value = (0.96 + Math.random() * 0.08) * pitch; const g = ctx.createGain(); g.gain.value = v; src.connect(g); g.connect(master); src.start();
 }

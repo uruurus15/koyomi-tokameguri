@@ -12,7 +12,7 @@ const IN = 26, BAND = 34; // 寄りおわる・帯がひらく
 let it = null, seal = null, H = null;
 const MOOD = { back: 'fierce', re: 'fierce', old: 'happy', oni: 'fierce' };
 
-export const introOn = () => !!it, introAt = () => (it ? { t: it.t, calm: !!it.calm, cut: !!it.cut } : null);
+export const introOn = () => !!it, introAt = () => (it ? { t: it.t, calm: !!it.calm, cut: !!it.cut, slam: it.cut ? 7 : it.F.in === 'ochi' ? IN + 11 : IN } : null);
 // kind: first 初めて / back・re・old・oni 再会のひとこと / '' 短い登場。oni は鬼の段の色
 export function startIntro(o, kind = 'first', oni = false) { const F = BOSSES[o.id]; if (!F) return false; const again = kind !== 'first', word = again && kind ? FOE_WORDS[o.id][kind] : ''; it = { ...o, F, t: 0, len: word ? 150 : again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again, kind, oni, say: again ? word : F.say }; return true; }
 // 体力が半分を切ったときの、目元の大写し

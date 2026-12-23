@@ -1,6 +1,8 @@
 // scene.js — いまの場面から、鳴らす曲を決める（DOM 非依存。tests/music_scene.mjs）。null = いまの曲のまま / id:null = 静かにする
+// 合図の音。鳴る瞬間だけ、曲が一歩下がる（player.js の duck）
+export const CUE = { koudou: ['hurt', 'growl', 'charge', 'crack', 'crumble', 'kage', 'quake', 'chgFull'], kairou: ['hurt', 'tame', 'taiko', 'clashlamp', 'spike', 'summon', 'bell'], niwa: ['tongue', 'buzz', 'boss', 'wave', 'naruko', 'leak', 'no'], horiba: ['hurt', 'creak', 'rumble', 'low', 'hidokei', 'rattle'], shokudo: ['warn', 'hanjo', 'taiko', 'furi', 'furiall', 'tick', 'rush', 'cat', 'vip', 'burn', 'fire', 'kaminari'] };
 const LEAD = { kairou: 'fue', koudou: 'shaku', niwa: 'fue', horiba: 'shami' }, step3 = k => (k < 0.34 ? 0 : k < 0.67 ? 1 : 2);
-// q: { mode, talk 語りの名, lit 灯の数, fin 最後の夜の前か, cur, s 遊びの中身, prog 道のり 0-1, phase 主の段階, fest, intro: { t, calm, cut } }
+// q: { mode, talk 語りの名, lit 灯の数, fin 最後の夜の前か, cur, s 遊びの中身, prog 道のり 0-1, phase 主の段階, fest, intro: { t, calm, cut, slam 名が叩きつけられるこま } }
 export function songFor(q) {
   const { mode, cur: c, s } = q;
   switch (mode) {
@@ -18,7 +20,7 @@ export function songFor(q) {
 function inPlay(q) {
   const { cur: c, s, intro: it } = q, b = s.boss, lord = c.lord && (it || (b && !b.dead));
   if (it && it.calm) return { id: null, fade: 0.5 }; // 主が鎮まる: 音がやむ
-  if (it && !it.cut && it.t < 26) return { id: null, fade: 0.3 }; // 登場の「しん」とした間。名前が叩きつけられる所で、主の曲が始まる
+  if (it && !it.cut && it.t < (it.slam || 26)) return { id: null, fade: 0.3 }; // 登場の「しん」とした間。名前が叩きつけられる所で、主の曲が始まる
   if (s.over && s.over !== 'win') return { id: null, fade: 1.2 };
   if (lord && !s.over) {
     if (c.lord === 'yoko') { const p3 = q.phase >= 3, w = { id: 'yoko', lv: q.phase >= 2 ? 1 : 0, fast: p3 ? 1.06 : 1, up: p3 ? 2 : 0, hard: 1, fade: 0.3 }; if (s.clash) return { ...w, sec: 'K', lamps: [0, 1, 2, 3, 4, 5].map(i => i < s.clash.lit || (i === 5 && s.clash.lit >= 5)) }; if (s.eclipse) return { ...w, sec: 'E', lamps: [0, 1, 2, 3, 4].map(i => (s.props || []).some(o => o.lamp === i && o.lit)).concat(false) }; return w; }
