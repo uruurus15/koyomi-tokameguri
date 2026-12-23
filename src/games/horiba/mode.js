@@ -27,7 +27,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }
-    if (e.t === 'coil' && e.first) host.toast('百足が鐘に巻きついた！ 殻が削れない。{A} で三度斬ってはがす'.replace('{A}', keyName('A')));
+    if (e.t === 'coil' && e.first) host.toast('百足を {A} で三度斬れ！'.replace('{A}', keyName('A')));
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
     if (e.t === 'dugout') { const id = s.ura && !e.k ? 'uh' + s.stage : `h${s.stage}.${e.k}`; host.sight?.(id); host.toast(`${sightOf(id).name}を掘り出した！ 油が満ち、体力が戻った`); }
     if (e.t === 'boss') { if (host.bossIn) host.bossIn({ id: s.st.lord, at: () => [(s.coreAt.c * T - R.cam.x) * Z, (s.coreAt.r * T - R.cam.y) * Z] }); else host.banner('鐘の間', '主があらわれた'); }
@@ -46,9 +46,9 @@ export function create(ctx, cfg, host) {
     refresh(eff) { cfg.eff = eff; applyEff(s, EFF.horiba(eff)); }, fail() { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; }, get fest() { return !!s.fest; },
     get hint() {
-      const p = s.p; if (s.over) return ''; if (s.fest) return s.fest.f > 60 && s.fest.f < 420 ? '石は{つながったまま}はじける。横にも下にも掘りまくろう' : ''; if (p.cart) return p.cart.t < 120 ? '{J} で{上}、{↓} で{下}へ曲がる' : ''; if (cartNear(s)) return '{A} で{トロッコ}に乗る。土も岩もつきやぶる'; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} で{おむすび}を食べる'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} で{狐掘り}。しばらく一気に掘れる';
-      if (s.boss && s.boss.st === 'coil') return '鐘に巻きついた百足を{斬ってはがす}。三度でほどける'; if (s.boss && s.boss.lord === 'komori' && !s.echoed && (s.boss.wav.length || s.boss.st === 'sing')) return '{こだま}が来たら {A} で斬る。{打ち返す}と蝙蝠が落ちてくる'; if (s.boss && s.boss.lord === 'komori' && s.boss.st === 'dizzy') return '蝙蝠が{目を回した}。今のうちに斬る'; if (s.boss && !s.weakN && s.weak && s.weak.age > 0 && s.f % 600 < 360) return s.nBomb > 0 && s.f % 1200 >= 600 ? '{F} の花火玉を{光る割れ目}に当てると、いっぺんに割れる' : s.weak.side ? '殻の{光る割れ目}へ回りこんで掘る。早く割れる' : '{J} で浮いて、上の{光る割れ目}を下へ掘る'; if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘に向かって{掘り続ける}。土煙の立った所から来るので{J}で浮くか離れる' : '';
-      if (s.dial && s.dial.t) return '光る土を掘ると{食材}。ぜんぶ掘ればおまけつき。消える前に'; if (canDial(s) && Math.hypot(p.x - s.dial.x, p.y - s.dial.y) < 70) return s.dial.arm ? `もう一度{A}で回す。日暮れまで ${mmss(s.limit - s.f)} が {${mmss(s.limit - s.f - dialCost(s) * 60)}} になる` : `{A} で日時計に触れる。日暮れを{${dialCost(s)}秒}早めて、まわりに{夕映えの食材}`; if (s.f < 420) return '横は{←→}、下は{↓}で掘る。{J} を押すあいだ浮く'; if (s.f < 900 && !s.bells) return '矢じるしの先に{鈴}がある。三つそろうと底の封が解ける'; return '';
+      const p = s.p; if (s.over) return ''; if (s.fest) return s.fest.f > 60 && s.fest.f < 420 ? '掘りまくれ！ {つながった}石ははじける' : ''; if (p.cart) return p.cart.t < 120 ? '{J} {上}へ、{↓} {下}へ' : ''; if (cartNear(s)) return '{A} {トロッコ}に乗る'; if (p.hp < p.maxHp * 0.35 && s.musubi > 0) return '{E} {おむすび}'; if (p.heat >= ZEN_MAX && !p.zen) return '{B} {狐掘り}で一気に掘る';
+      if (s.boss && s.boss.st === 'coil') return '百足を三度{斬ってはがせ}'; if (s.boss && s.boss.lord === 'komori' && !s.echoed && (s.boss.wav.length || s.boss.st === 'sing')) return '{こだま}を {A} で{打ち返せ}'; if (s.boss && s.boss.lord === 'komori' && s.boss.st === 'dizzy') return '{目を回した}！ 斬れ'; if (s.boss && !s.weakN && s.weak && s.weak.age > 0 && s.f % 600 < 360) return s.nBomb > 0 && s.f % 1200 >= 600 ? '{F} 花火玉を{光る割れ目}へ' : s.weak.side ? '{光る割れ目}を掘れ' : '{J} で浮いて{光る割れ目}を掘れ'; if (s.boss) return s.boss.n < 3 && s.f % 900 < 600 ? '鐘を{掘り続けろ}。土煙は{J}でよけろ' : '';
+      if (s.dial && s.dial.t) return '光る土の{食材}を全部掘れ'; if (canDial(s) && Math.hypot(p.x - s.dial.x, p.y - s.dial.y) < 70) return s.dial.arm ? `もう一度{A}：日暮れ ${mmss(s.limit - s.f)}→{${mmss(s.limit - s.f - dialCost(s) * 60)}}` : `{A} 日暮れを{${dialCost(s)}秒}早めて{夕映えの食材}`; if (s.f < 420) return '{←→}{↓} 掘る。{J} 浮く'; if (s.f < 900 && !s.bells) return '矢じるしの{鈴}を三つ集めろ'; return '';
     },
     where: () => (s.boss ? '鐘の間' : `鈴${s.bells} ${depthM(playerRow(s))}m`) + (s.over === 'dusk' ? '・日暮れ' : ''),
     hud() {

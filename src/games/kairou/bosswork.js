@@ -10,8 +10,8 @@ const KIT = {
   priest: { drum: [[76, 148], [404, 148]] },
 };
 export const TIP = {
-  tengu: '竹の茂みは{三度斬る}と倒れる。主を下敷きにしよう', gasha: '傾いた{墓石}を倒すと、人魂が主へ飛ぶ', gama: '{火の油つぼ}を斬ると爆ぜる。主がそばに来たときが好機',
-  kage: '{灯籠}をともすと、そばの影法師が動けなくなる', priest: '{大太鼓}を打つと、飛んでいる弾がすべて消える',
+  tengu: '竹を{三度斬って}主を下敷きに', gasha: '{墓石}を倒して主を攻撃', gama: '{火の油つぼ}は主のそばで斬れ',
+  kage: '{灯籠}で影法師が止まる', priest: '{大太鼓}で弾が消える',
 };
 export function setBossRoom(s, id) {
   const q = KIT[id]; s.room.bossId = id; s.workN = 0; if (!q) return;

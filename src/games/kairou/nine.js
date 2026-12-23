@@ -8,14 +8,14 @@ export const GAIN = { kill: 0.34, elite: 1.2, mikiri: 0.6, ret: 0.25, boss: 0.09
 export const retDmg = s => 7 + s.area * 3, nineDmg = s => 15 + s.area * 5;
 export function gain(s, k) {
   if (s.p.nine > 0) return; const a = s.tails || 0; s.tails = Math.min(TAILS, a + GAIN[k]);
-  if (a < TAILS - 0.001 && s.tails >= TAILS - 0.001) { s.tails = TAILS; fx(s, 'tailsFull', { x: s.p.x, y: s.p.y }); snd(s, 'tails'); if (!s.nines) fx(s, 'toast', { text: '九つの尾がともった。九尾の舞が舞える' }); }
+  if (a < TAILS - 0.001 && s.tails >= TAILS - 0.001) { s.tails = TAILS; fx(s, 'tailsFull', { x: s.p.x, y: s.p.y }); snd(s, 'tails'); if (!s.nines) fx(s, 'toast', { text: '九尾の舞が使える！' }); }
 }
 const live = s => s.enemies.filter(e => !e.dead && e.spawnT <= 0 && !(e.alpha < 0.5));
 export function giveBack(s, q, big) { // 斬った弾 → 狐火
   const p = s.p, a = Math.atan2(q.y - p.y, q.x - p.x); s.returns = (s.returns || 0) + 1;
   s.shots.push({ x: q.x, y: q.y, vx: Math.cos(a) * 4.6, vy: Math.sin(a) * 4.6, r: big ? 6 : 4, dmg: retDmg(s) * (big ? 1.8 : 1), life: 80, fox: true, big, turn: 0.16 });
   fx(s, 'giveBack', { x: q.x, y: q.y }); if (s.retSnd !== s.timeF) { s.retSnd = s.timeF; snd(s, 'giveBack'); } gain(s, 'ret');
-  if (s.returns === 1) fx(s, 'toast', { text: '弾返し！ 斬った弾は狐火になって妖へ返る。三段目なら大きく返る' });
+  if (s.returns === 1) fx(s, 'toast', { text: '弾を斬って返せ！' });
 }
 export function startNine(s) {
   const p = s.p; if ((s.tails || 0) < TAILS || p.nine > 0 || s.over || p.hp <= 0) return false;

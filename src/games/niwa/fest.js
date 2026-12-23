@@ -19,7 +19,7 @@ function flock(s, F) {
   if (kind === 2) put(bx, by, n, true);
 }
 export function festStep(s, R, io) {
-  const F = s.fest, p = s.p; F.f++; const t = F.f - WAIT; if (t === 0) io.msg('蛍の宴！ 光の列をたどって走ろう。斬っても集まる');
+  const F = s.fest, p = s.p; F.f++; const t = F.f - WAIT; if (t === 0) io.msg('蛍の宴！ 光を集めろ！');
   if (t >= 0 && t < FEST_T - 100 && (t % 74 === 0 || (t % 20 === 0 && F.L.length < 7))) flock(s, F);
   const r = p.dash > 0 ? 21 : p.atk > 0 ? R : 13; if (F.runT > 0 && --F.runT === 0) F.run = 0;
   for (const q of F.L) { q.t++; if (q.t < 0) continue; const d = hyp(q.x - p.x, q.y - p.y + 5) || 1; if (d < r + 12) { q.x += (p.x - q.x) / d * 2.4; q.y += (p.y - 5 - q.y) / d * 2.4; } if (d < r) { q.dead = true; F.n += q.v; F.run++; F.runT = 70; F.best = Math.max(F.best, F.run); io.snd(q.v > 1 ? 'buddy' : 'dew'); io.fx('mote', { x: q.x, y: q.y, v: q.v, run: F.run }); } else if (q.t > 330) q.dead = true; }

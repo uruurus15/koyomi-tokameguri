@@ -23,12 +23,12 @@ function pop(s, q, d, io) {
 export function festSwing(s, ang, range, half, io) { if (!s.fest) return; const p = s.p; for (const q of [...s.fest.L]) { if (q.dead || !seen(q)) continue; const dx = q.x - p.x, dy = q.y - p.y; if (Math.hypot(dx, dy) > range + 8) continue; let da = Math.atan2(dy, dx) - ang; da = Math.atan2(Math.sin(da), Math.cos(da)); if (half && Math.hypot(dx, dy) > 12 && Math.abs(da) > half + 0.3) continue; pop(s, q, 0, io); } }
 export function festStep(s, io) {
   const F = s.fest, p = s.p; F.f++; F.left = Math.max(0, FEST_T + WAIT - F.f); p.castN = Math.max(p.castN, 1); const t = F.f - WAIT;
-  if (t === 0) { io.fx('toast', { text: '提灯まつり！ 流れてくる提灯を斬ろう。火がうつって、つづけてはじける' }); io.snd('taiko'); }
+  if (t === 0) { io.fx('toast', { text: '提灯まつり！ 流れてくる提灯を斬れ！' }); io.snd('taiko'); }
   if (t >= 0 && t < FEST_T - 200 && t % GAP === 0) flock(s, F);
   if (F.runT > 0 && --F.runT === 0) F.run = 0;
   for (const q of F.L) { q.t++; q.x += q.vx; q.y += q.vy; if (q.fuse > 0 && --q.fuse === 0) pop(s, q, q.d, io); if (p.dashT > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 15) pop(s, q, 1, io); for (const b of s.shots) if (!b.dead && Math.hypot(b.x - q.x, b.y - q.y) < b.r + 9) pop(s, q, 0, io); if (q.t > 90 && !(q.x > RX0 - 90 && q.x < RX1 + 90 && q.y > RY0 - 90 && q.y < RY1 + 90)) q.dead = true; }
   F.L = F.L.filter(q => !q.dead);
   while (F.got < GOALS.length && F.n >= GOALS[F.got]) { if (s.opt.food) bag(s, GIFT[F.got], 1, p.x, p.y - 12); F.got++; io.snd('clashwin'); io.fx('festGoal', { x: p.x, y: p.y }); }
-  if (F.f >= FEST_T + WAIT && !F.end) { F.end = true; F.L = []; io.fx('toast', { text: `まつりはおしまい。はじけた提灯 ${F.n}。灯のともる鳥居から里へ帰ろう` }); }
+  if (F.f >= FEST_T + WAIT && !F.end) { F.end = true; F.L = []; io.fx('toast', { text: `はじけた提灯 ${F.n}！ 鳥居から帰ろう` }); }
 }
 export const festOn = s => !!s.fest && !s.fest.end;

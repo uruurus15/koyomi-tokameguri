@@ -5,9 +5,9 @@ const near = (s, c, d) => s.boats.filter(b => Math.abs(b.x - c - 0.5) < d).sort(
 // 浮かべる・すくう。返り値はひとこと（なければ成功）
 export function kawaPut(s, t, snd) {
   const p = s.p, h = p.hold;
-  if (!h) { const b = near(s, t.c, 0.9); if (!b) return '皿に盛った料理を川に浮かべると、客のところまで流れていく'; p.hold = b.it; s.boats.splice(s.boats.indexOf(b), 1); snd('pick'); return null; }
-  if (!h.plate || !h.parts.length) return '川に浮かべられるのは、皿に盛った料理だけ';
-  if (near(s, t.c, 0.86)) return 'まえの笹舟が流れるのを待とう';
+  if (!h) { const b = near(s, t.c, 0.9); if (!b) return '皿を川に流して届けろ'; p.hold = b.it; s.boats.splice(s.boats.indexOf(b), 1); snd('pick'); return null; }
+  if (!h.plate || !h.parts.length) return '流せるのは皿に盛った料理だけ';
+  if (near(s, t.c, 0.86)) return '次の笹舟を待て';
   s.boats.push({ x: t.c + 0.5, it: h, t: 0, wait: 0 }); s.boats.sort((a, b) => b.x - a.x); p.hold = null; s.floated = (s.floated || 0) + 1; snd('kawa'); return null;
 }
 // 流れる。先頭が岸に着いたら deliver(皿) → 渡せたら true

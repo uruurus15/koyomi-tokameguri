@@ -13,7 +13,7 @@ function row(s, r, lap) {
 }
 export function festStep(s, fx, snd, msg) {
   const F = s.fest, p = s.p, q = s.hall; F.f++; s.limit++; p.zen = Math.max(p.zen, 3); p.heat = 0; p.oil = Math.max(p.oil, 60); s.falls.length = 0;
-  const t = F.f - WAIT; if (t === 0) { msg(s, '鐘の余韻！ 鐘の間が、光る石でいっぱいになる。掘れるだけ掘ろう'); snd(s, 'ring'); }
+  const t = F.f - WAIT; if (t === 0) { msg(s, '光る石を掘りまくれ！'); snd(s, 'ring'); }
   if (t >= 0 && t % REFILL === 0 && t < FEST_T - 120) F.fill = { r: q.r1, lap: t / REFILL, w: 0 };
   if (F.fill && --F.fill.w <= 0) { const L = row(s, F.fill.r, F.fill.lap); if (L.length) fx(s, 'quakeOre', { tiles: L.filter((_, i) => i % 3 === 0), col: '#ffe07a' }); snd(s, 'creak'); F.fill.w = ROW_T; if (--F.fill.r <= q.r0) F.fill = null; }
   while (F.got < GOALS.length && F.n >= GOALS[F.got]) { bag(s, GIFT[F.got], 1, p.x, p.y - 10); F.got++; snd(s, 'treasure'); fx(s, 'festGoal', { x: p.x, y: p.y, n: F.got }); }

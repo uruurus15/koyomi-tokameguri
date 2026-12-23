@@ -108,7 +108,7 @@ export function step(s, inp) {
   const moved = walk(s, inp, P);
   // 持つ・置く
   if (P & K.A) { interact(s); refill(p); }
-  tsuraStep(s); if (!s.kasaneHint && !s.teach && s.orders.length >= 3 && s.served >= 3 && s.f % 60 === 0) { s.kasaneHint = 1; fx(s, 'msg', { text: '注文がたまってきた。できた皿は台に置けば客が待ってくれる。三枚まで重ねて持ち、まとめて出そう' }); }
+  tsuraStep(s); if (!s.kasaneHint && !s.teach && s.orders.length >= 3 && s.served >= 3 && s.f % 60 === 0) { s.kasaneHint = 1; fx(s, 'msg', { text: '皿は三枚まで重ねて、まとめて出せ' }); }
   // 投げる
   if (P & K.C) throwItem(s);
   flyStep(s);
@@ -141,7 +141,7 @@ export function step(s, inp) {
     if (it.st === 'burn') {
       it.burnT = (it.burnT || 0) + 1;
       if (it.burnT === FIRE_AFTER - 120) fx(s, 'msg', { text: `${STOVE_NAME[t.kind]}から煙が！ 早く捨て場へ` });
-      if (it.burnT >= FIRE_AFTER) { t.fire = { hp: FIRE_HP, t: 0 }; s.fires = (s.fires || 0) + 1; snd(s, 'fire'); fx(s, 'fire', { c: t.c, r: t.r }); fx(s, 'shake', { n: 8 }); fx(s, 'msg', { text: '火が出た！ 手ぶらで何度か叩いて消そう' }); }
+      if (it.burnT >= FIRE_AFTER) { t.fire = { hp: FIRE_HP, t: 0 }; s.fires = (s.fires || 0) + 1; snd(s, 'fire'); fx(s, 'fire', { c: t.c, r: t.r }); fx(s, 'shake', { n: 8 }); fx(s, 'msg', { text: '火事！ 手ぶらで叩け' }); }
       continue;
     }
     const t0 = t.t;
@@ -162,7 +162,7 @@ export function step(s, inp) {
   // 注文
   showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s), crowd: (n, k) => crowd(s, el, n, k) });
   mealStep(s, el, (t, o) => fx(s, t, o), n => snd(s, n));
-  if (s.ura) { if (s.f === 150 && s.stage === 0) fx(s, 'msg', { text: '今日は川床の出店。できた料理を下の川に浮かべると、客のところまで流れていく' }); kawaStep(s, it => { if (!orderFor(s, it)) return false; serve(s, { c: 14, r: 8 }, it); return true; }, text => fx(s, 'msg', { text })); }
+  if (s.ura) { if (s.f === 150 && s.stage === 0) fx(s, 'msg', { text: '料理を川に流して届けろ' }); kawaStep(s, it => { if (!orderFor(s, it)) return false; serve(s, { c: 14, r: 8 }, it); return true; }, text => fx(s, 'msg', { text })); }
   if (!showOn(s, 'tsukimi')) { markReady(s); for (const o of s.orders) if (!(s.outT > 0 && s.f % 2) && !(o.ready && s.f % READY_K)) o.left--; }
   for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; if (o.kind !== 'offer' && o.kind !== 'najimi') s.hp--; if (o.kind !== 'najimi') s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
@@ -322,7 +322,7 @@ export function throwItem(s) {
   const p = s.p, h = p.hold;
   if (!h) { // 手ぶら: 向いているこんろの火加減を切りかえる（強火は火の通りも焦げるのも HIGH_K 倍はやい）
     const ft = facing(s);
-    if (ft && STOVE[ft.kind] && !ft.fire) { ft.high = !ft.high; s.highUsed = (s.highUsed || 0) + 1; snd(s, ft.high ? 'fireUp' : 'fireDown'); fx(s, 'heat', { c: ft.c, r: ft.r, high: ft.high }); fx(s, 'msg', { text: ft.high ? '強火！ 早く火が通り、焦げるのも早い。絶品なら点がふたつぶん' : '火を弱めた' }); }
+    if (ft && STOVE[ft.kind] && !ft.fire) { ft.high = !ft.high; s.highUsed = (s.highUsed || 0) + 1; snd(s, ft.high ? 'fireUp' : 'fireDown'); fx(s, 'heat', { c: ft.c, r: ft.r, high: ft.high }); fx(s, 'msg', { text: ft.high ? '強火！ 焦げに注意' : '火を弱めた' }); }
     return;
   }
   if (h.plate) { fx(s, 'msg', { text: 'お皿は投げられない' }); snd(s, 'no'); return; }
@@ -360,7 +360,7 @@ export function interact(s) {
   const h = p.hold;
   const say = text => fx(s, 'msg', { text });
   if (t.fire) {
-    if (h) { say('火が出ている！ 手ぶらで叩いて消そう'); snd(s, 'no'); return; }
+    if (h) { say('手ぶらで叩いて消せ！'); snd(s, 'no'); return; }
     t.fire.hp--; snd(s, 'pat'); fx(s, 'pat', { c: t.c, r: t.r });
     if (t.fire.hp <= 0) { t.fire = null; t.item = null; t.t = 0; s.firesOut = (s.firesOut || 0) + 1; snd(s, 'trash'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'msg', { text: '火を消した！' }); }
     return;
@@ -369,7 +369,7 @@ export function interact(s) {
     case 'crate':
       if (h && !h.plate && h.k === t.ing && h.st === 'raw') { p.hold = null; if (left(s, t.ing) !== Infinity) { s.stock[t.ing]++; s.used[t.ing]--; } snd(s, 'put'); return; } // 取りすぎたら箱へ戻せる
       if (left(s, t.ing) <= 0) { say(`${ING[t.ing].name}は、もうない`); snd(s, 'no'); return; }
-      if (!h) { p.hold = { k: t.ing, st: 'raw' }; take(s, t.ing); snd(s, 'pick'); if (!s.tossHint && !s.thrown && s.served >= 2 && s.f < 60 * 120) { s.tossHint = 1; say('材料は {F} で、向いている先の台や鍋へ投げられる'); } }
+      if (!h) { p.hold = { k: t.ing, st: 'raw' }; take(s, t.ing); snd(s, 'pick'); if (!s.tossHint && !s.thrown && s.served >= 2 && s.f < 60 * 120) { s.tossHint = 1; say('{F} 材料を投げる'); } }
       else if (h.plate && ING[t.ing].raw && canAddToPlate(h, { k: t.ing, st: 'raw' })) { take(s, t.ing); addToPlate(s, h, { k: t.ing, st: 'raw' }); }
       else say('手がふさがっている');
       return;
@@ -406,15 +406,15 @@ export function interact(s) {
     }
     case 'board':
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
-      if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw' && !s.teach) say('{B} を押し続けるか、連打して切る'); return; }
+      if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw' && !s.teach) say('{B} 長押しか連打で切る'); return; }
       if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
       return;
     case 'kawa': { const no = kawaPut(s, t, n => snd(s, n)); if (no) { say(no); if (h) snd(s, 'no'); } return; }
-    case 'juu': { if (!h || !h.plate || !h.parts.length) { say('皿に盛った料理を、お重へつめよう。ちがう品を三つ'); return; } const no = juuPut(s, h, (t, o) => fx(s, t, o), n => snd(s, n), id => RECIPES[id].value); if (no) { say(no); snd(s, 'no'); } else p.hold = null; return; }
-    case 'irori': if (h && !h.plate && !t.item) { say('いろりには、皿に盛った料理を置こう。温まると「あつあつ」'); return; } // 皿なら台と同じ
+    case 'juu': { if (!h || !h.plate || !h.parts.length) { say('ちがう料理を三つ、お重へ'); return; } const no = juuPut(s, h, (t, o) => fx(s, t, o), n => snd(s, n), id => RECIPES[id].value); if (no) { say(no); snd(s, 'no'); } else p.hold = null; return; }
+    case 'irori': if (h && !h.plate && !t.item) { say('いろりで「あつあつ」に'); return; } // 皿なら台と同じ
     case 'counter':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
-      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('仕上がった皿は三枚まで重ねて持てる。まとめて出すと「連ね出し」'); } return; }
+      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('三枚まで重ねて「連ね出し」'); } return; }
       if (h && t.item) {
         if (canPile(p, t.item)) { pileUp(p, t.item); t.item = null; snd(s, 'kasane' + p.pile.length); fx(s, 'kasane', { n: p.pile.length + 1 }); return; } // 仕上がった皿どうしは重ねて持つ
         // 皿と材料を合わせる

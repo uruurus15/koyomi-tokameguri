@@ -757,40 +757,40 @@ export const LEVELS = [
     ab: { dash: false, djump: false, wall: false }, reward: 'dash',
     rows: join(S1.A, S1.B, S1.C, S1.D, S1.E, S1.F, S1.G, S1.ARENA),
     signs: [
-      '{J} で跳ぶ。長く押すと高く跳ぶ',
-      '{A} で斬る。空中で{下}を押しながら斬ると、敵やトゲを踏み台にして跳ねられる',
-      '{F} で狐火を飛ばす。斬るほど気がたまる',
+      '{J} 跳ぶ。長押しで高く',
+      '{A} 斬る。空中で{下}＋斬るは踏み台',
+      '{F} 狐火。斬ると気がたまる',
     ],
   },
   {
     id: 2, name: '水晶の鉱脈', theme: 'crystal', dark: 0.38, boss: 'golem', par: 240,
     ab: { dash: true, djump: false, wall: false }, reward: 'djump',
     rows: join(S2.A, S2.B, S2.C, S2.D, S2.E, S2.F, S2.G, S2.ARENA),
-    signs: ['C でダッシュ。空中でも1回使える。ジャンプの頂点で使うと遠くまで届く'],
+    signs: ['{S} ダッシュ。空中でも1回'],
   },
   {
     id: 3, name: '溶鉱の炉', theme: 'forge', dark: 0.42, boss: 'golem', par: 270,
     ab: { dash: true, djump: true, wall: false }, reward: 'wall',
     rows: join(S3.A, S3.B, S3.C, S3.D, S3.E, S3.F, S3.G, S3.ARENA),
-    signs: ['空中で {S} を押すと、そのまま横へ駆ける。空蹴りと合わせて遠くへ'],
+    signs: ['空中で {S}、横へ駆ける'],
   },
   {
     id: 4, name: '深淵の灯台', theme: 'abyss', dark: 0.8, boss: 'eater', par: 300,
     ab: { dash: true, djump: true, wall: true }, reward: null,
     rows: join(S4.A, S4.B, S4.C, S4.D, S4.E, S4.F, S4.G, S4.ARENA),
-    signs: ['壁に向かって押しながら落ちると、爪で壁にはりつく。そこで {J} を押すと壁を蹴って登れる'],
+    signs: ['壁を押して {J} で壁キック'],
   },
   {
     id: 5, name: '夜明けの帰り道', theme: 'dawn', dark: 0.28, boss: 'eater', par: 300,
     ab: { dash: true, djump: true, wall: true }, reward: null,
     rows: join(S5.A, S5.B, S5.C, S5.D, S5.E, S5.F, S5.G, S5.ARENA),
-    signs: ['灯台に火が戻った。地上まであと少し。覚えた力を全部使って登っていこう'],
+    signs: ['地上まであと少し。登れ！'],
   },
   {
     id: 6, name: 'もみじの切り通し', theme: 'momiji', dark: 0.12, boss: 'beetle', par: 210,
     ab: { dash: false, djump: false, wall: false }, reward: null,
     rows: join(S6.A, S6.B, S6.C, S6.D, S6.E, S6.F, S6.G, S1.ARENA),
-    signs: ['むかしの山道。落ち葉のつもった段は、{J} で越える', '足場は、下から跳んで抜けられる', 'ばねの草をふむと、上の棚までとどく'],
+    signs: ['落ち葉の段は {J} で越える', '足場は下から抜けられる', 'ばね草で上の棚へ'],
   },
 ];
 

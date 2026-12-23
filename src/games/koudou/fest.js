@@ -16,7 +16,7 @@ function ribbon(F) {
 export function festStep(s, io) {
   const F = s.fest, I = s.in, P = s.pressed; F.f++; const t = F.f - IN_T, k = Math.min(1, F.f / 90); if (F.boost > 0) F.boost--;
   F.v += ((2.1 + Math.max(0, t) / RISE_T * 1.3) * k + (F.boost > 0 ? 2.6 : 0) - F.v) * 0.08; F.alt += F.v;
-  if (F.f === 6) { io.msg('灯のぼり！ よみがえった灯が、空まで押しあげてくれる。飛びながら灯を集めよう'); io.snd('touka'); } if (t === SKY_AT) { io.snd('relic'); io.fx('sky', {}); }
+  if (F.f === 6) { io.msg('灯のぼり！ 灯を集めろ！'); io.snd('touka'); } if (t === SKY_AT) { io.snd('relic'); io.fx('sky', {}); }
   if (t > 0 && t < RISE_T - 150 && t % 78 === 1) ribbon(F);
   // 飛ぶ
   for (const q of ['atk', 'dashCd', 'dash']) if (F[q] > 0) F[q]--; const mx = (I & K.R ? 1 : 0) - (I & K.L ? 1 : 0), my = (I & (K.D) ? 1 : 0) - (I & (K.U | K.J) ? 1 : 0), m = Math.hypot(mx, my) || 1, sp = 3.3; if (mx) F.face = mx;

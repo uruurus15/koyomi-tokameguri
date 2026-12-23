@@ -12,12 +12,12 @@ export function stepKage(s, { hurt, bag, A, wake }) {
     const d = Math.abs(x - k.x); k.near = d < 70 && Math.abs(p.y + p.h - k.y) < 40; if (k.arm > 0) k.arm--; if (k.near && !k.tip) { k.tip = true; snd(s, 'ringout'); }
     if (gone || !(s.pressed & A) || d > 24 || Math.abs(p.y + p.h - k.y) > 12 || s.enemies.some(e => !e.dead && !e.harmless && Math.abs(cx(e) - x) < 60 && Math.abs(cy(e) - y) < 40)) return;
     if (!k.arm) { k.arm = ARM; snd(s, 'kage'); fx(s, 'kageArm', { x: k.x, y: k.y - 14 }); return; } if (k.arm > ARM - HOLD) return; // 一度目で目をさまし、すこし間をおいた二度目で影が起きる（連打の誤爆よけ）
-    k.st = 'run'; k.t = 0; for (let i = 0; i < LAG; i++) { k.tr[i * 3] = k.x; k.tr[i * 3 + 1] = k.y - p.h; k.tr[i * 3 + 2] = p.face; } s.kageN = (s.kageN || 0) + 1; fx(s, 'kage', { x: k.x, y: k.y - 14 }); snd(s, 'kage'); s.msg = { text: '影が起きた。立ちどまると踏まれる。逃げきろう', t: 150 }; return;
+    k.st = 'run'; k.t = 0; for (let i = 0; i < LAG; i++) { k.tr[i * 3] = k.x; k.tr[i * 3 + 1] = k.y - p.h; k.tr[i * 3 + 2] = p.face; } s.kageN = (s.kageN || 0) + 1; fx(s, 'kage', { x: k.x, y: k.y - 14 }); snd(s, 'kage'); s.msg = { text: '影から逃げろ！', t: 150 }; return;
   }
   if (k.st !== 'run') { k.t++; return; }
   const end = ok => { k.st = ok ? 'won' : 'lost'; k.t = 0; }, i = (k.t % LAG) * 3; k.sx = k.tr[i] + p.w / 2; k.sy = k.tr[i + 1] + p.h / 2; k.sf = k.tr[i + 2]; k.tr[i] = p.x; k.tr[i + 1] = p.y; k.tr[i + 2] = p.face; k.t++;
   if (p.deadT) { end(false); fx(s, 'kageGone', { x: k.sx, y: k.sy }); return; }
-  if (k.t >= LAST || (s.arena && k.t > LAST / 2)) { end(true); s.kageWon = true; s.hotCalm = true; for (const e of s.enemies) if (e.type === 'hotaru' && e.state) { e.state = 0; e.t = 0; e.hx = e.x; e.hy = e.y; } fx(s, 'kageWon', { x: k.sx, y: k.sy }); snd(s, 'relic'); bag(s, 'iwana', 2, x, y - 10); if (s.hotaruFled && !s.hotaruGot && s.hotaruAt) { s.hotaruFled = false; wake(s); } s.msg = { text: s.hotaruGot || !s.hotaruAt ? '影がおじぎをして消えた' : '影がおじぎをして消えた。金の蛍が心をゆるし、居場所を光で知らせている', t: 190 }; return; }
+  if (k.t >= LAST || (s.arena && k.t > LAST / 2)) { end(true); s.kageWon = true; s.hotCalm = true; for (const e of s.enemies) if (e.type === 'hotaru' && e.state) { e.state = 0; e.t = 0; e.hx = e.x; e.hy = e.y; } fx(s, 'kageWon', { x: k.sx, y: k.sy }); snd(s, 'relic'); bag(s, 'iwana', 2, x, y - 10); if (s.hotaruFled && !s.hotaruGot && s.hotaruAt) { s.hotaruFled = false; wake(s); } s.msg = { text: s.hotaruGot || !s.hotaruAt ? '影がおじぎをして消えた' : '逃げきった！ 光を追って蛍へ', t: 190 }; return; }
   if (s.arena) { end(false); return; }
   if (k.t > LAG + 10 && !gone && p.inv <= 0 && Math.abs(k.sx - x) < NEAR && Math.abs(k.sy - y) < NEAR + 4) { end(false); hurt(s, 1, k.sx); fx(s, 'kageHit', { x, y }); s.msg = { text: '影に踏まれた', t: 90 }; }
 }

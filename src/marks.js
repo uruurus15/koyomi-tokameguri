@@ -16,31 +16,31 @@ const time = s => ({ k: 'hayasa', t: `${mmss(s)}以内に越える`, cap: s, u: 
 const waza = (t, need, f, how) => ({ k: 'waza', t, need, how, u: '', val: S(f) });
 // 奥義: 新しい技を使いこなす四つめの印。三つの印とは別に数え、狐火の衣だけがひらく
 const ougi = (t, need, f, how) => ({ k: 'ougi', t, need, how, u: '', val: typeof f === 'function' ? S(f) : f.val });
-const rings = ougi('輪くぐりを二つともやりきる', 2, s => s.ringDone, '青い輪をくぐると、先の輪に火がともる。消える前に順にぜんぶ');
+const rings = ougi('輪くぐりを二つともやりきる', 2, s => s.ringDone, '青い輪を順に全部くぐれ');
 const lamp = { k: 'mamori', t: '灯を一度もかじらせずに', cap: 0, u: '回', val: M => M.s.leaks || 0 };
 export const MARKS = {
-  shokudo0: [{ k: 'mamori', t: '客をひとりも帰さず、火も出さずに', cap: 0, u: '回', val: M => M.tally().missed + M.tally().fires }, { k: 'hayasa', t: '評判を950まで集める', need: 950, u: '', val: M => M.tally().score }, { k: 'waza', t: '間をあけず5皿つづけて出す', need: 5, u: '皿', val: M => M.tally().streak, how: '先に下ごしらえをためておくと、続けて出せる' }],
-  kairou0: [hurt(3), time(65), waza('見切りを4回きめる', 4, s => s.mikiris, '当たるすれすれで身をかわすと「見切り」。しばらく与える傷が増える')],
-  kairou1: [hurt(4), time(115), waza('火の壺を2つはぜさせる', 2, s => s.fireJars, '「火」と書かれた赤い壺を斬ると、まわりの妖を巻きこんではぜる')],
-  koudou0: [hurt(1), time(65), waza('連撃を10つなぐ', 10, s => s.bestChain, '傷を受けずに続けて当てると連撃。間があくと途切れる')],
-  koudou1: [hurt(5), time(85), waza('地ならしを10回当てる', 10, s => s.quakeHits, '空中で 下＋{S} の急降下。着地の揺れが、まわりの敵にとどく')],
-  koudou2: [hurt(4), time(85), waza('灯火を8回当てる', 8, s => s.toukaHits, '灯をためきって放つ「灯火」は、見えている敵ぜんぶにとどく')],
-  niwa0: [lamp, time(130), waza('続けて8匹追い払う', 8, s => s.bestMulti, '番人が弱らせた列を、薙ぎ払いで一度に')],
-  niwa1: [lamp, time(220), waza('続けて8匹追い払う', 8, s => s.bestMulti, '舞の雨は庭じゅうにとどく。虫がかたまったときに')],
-  horiba0: [hurt(3), time(65), waza('花火玉を鐘に3回当てる', 3, s => s.bombHits, '光る割れ目に当てると、いっぺんに割れる。鐘の間まで取っておく')],
-  horiba1: [hurt(6), time(90), waza('無心に3回なる', 3, s => s.zens, '掘りつづけて熱がたまったら {B}。しばらく掘るのが速くなる')],
-  final0: [hurt(7), time(130), waza('見切りを5回きめる', 5, s => s.mikiris, '当たるすれすれで身をかわすと「見切り」')],
+  shokudo0: [{ k: 'mamori', t: '客をひとりも帰さず、火も出さずに', cap: 0, u: '回', val: M => M.tally().missed + M.tally().fires }, { k: 'hayasa', t: '評判を950まで集める', need: 950, u: '', val: M => M.tally().score }, { k: 'waza', t: '間をあけず5皿つづけて出す', need: 5, u: '皿', val: M => M.tally().streak, how: '下ごしらえをためて続けて出せ' }],
+  kairou0: [hurt(3), time(65), waza('見切りを4回きめる', 4, s => s.mikiris, 'ぎりぎりでよけると「見切り」')],
+  kairou1: [hurt(4), time(115), waza('火の壺を2つはぜさせる', 2, s => s.fireJars, '赤い壺を斬ってまとめて倒せ')],
+  koudou0: [hurt(1), time(65), waza('連撃を10つなぐ', 10, s => s.bestChain, '無傷で当て続けて連撃')],
+  koudou1: [hurt(5), time(85), waza('地ならしを10回当てる', 10, s => s.quakeHits, '空中で 下＋{S}：急降下')],
+  koudou2: [hurt(4), time(85), waza('灯火を8回当てる', 8, s => s.toukaHits, '灯火は敵ぜんぶに届く')],
+  niwa0: [lamp, time(130), waza('続けて8匹追い払う', 8, s => s.bestMulti, '番人が弱らせたら薙ぎ払え')],
+  niwa1: [lamp, time(220), waza('続けて8匹追い払う', 8, s => s.bestMulti, '虫がかたまったら舞え')],
+  horiba0: [hurt(3), time(65), waza('花火玉を鐘に3回当てる', 3, s => s.bombHits, '花火玉は鐘の間まで温存')],
+  horiba1: [hurt(6), time(90), waza('無心に3回なる', 3, s => s.zens, '熱がたまったら {B} で高速掘り')],
+  final0: [hurt(7), time(130), waza('見切りを5回きめる', 5, s => s.mikiris, 'ぎりぎりでよけて「見切り」')],
 };
 for (const [k, q] of Object.entries({
-  shokudo0: ougi('鍋ふりの火柱を5回立てる', 5, { val: M => M.tally().furi }, '火が通った品の前で {B}。輪が金になる拍子に、続けて三度'),
-  kairou0: ougi('弾を20返す', 20, s => s.returns, '飛んでくる弾を斬ると、狐火になって妖へ返る'),
-  kairou1: ougi('九尾の舞を3回舞う', 3, s => s.nines, '祓う・見切る・返すで尾がともる。九つで {Q}'),
+  shokudo0: ougi('鍋ふりの火柱を5回立てる', 5, { val: M => M.tally().furi }, '{B} 輪が金になったら三度'),
+  kairou0: ougi('弾を20返す', 20, s => s.returns, '弾を斬って返せ'),
+  kairou1: ougi('九尾の舞を3回舞う', 3, s => s.nines, '祓う・見切る・返すで尾を九つ、{Q}'),
   koudou0: rings, koudou1: rings, koudou2: rings,
   niwa0: ougi('番人をひとり開花させる', 1, s => s.blooms, '三段目まで育てた番人を、もう一度育てる'),
-  niwa1: ougi('番人をふたり開花させる', 2, s => s.blooms, '開花は一種につきひとり。ちがう番人を二種'),
-  horiba0: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, 'トロッコに乗ったら左右で舵をとり、鉱脈の濃いほうへ'),
-  horiba1: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, 'トロッコに乗ったら左右で舵をとり、鉱脈の濃いほうへ'),
-  final0: { k: 'ougi', t: '結びの狐火を5秒で押しきる', cap: 5, u: '秒', how: '最後の押し合いは、斬るキーの連打で', val: M => (M.s.clashF ? M.s.clashF / 60 : 99) },
+  niwa1: ougi('番人をふたり開花させる', 2, s => s.blooms, '開花は一種に一体。二種そろえろ'),
+  horiba0: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, '左右でトロッコを操り、鉱脈へ'),
+  horiba1: ougi('暴れトロッコひと乗りで宝を15', 15, s => s.bestCart, '左右でトロッコを操り、鉱脈へ'),
+  final0: { k: 'ougi', t: '結びの狐火を5秒で押しきる', cap: 5, u: '秒', how: '最後は斬るキー連打！', val: M => (M.s.clashF ? M.s.clashF / 60 : 99) },
 })) MARKS[k].push(q);
 export const markState = (q, M, t) => (q.cap !== undefined ? q.val(M, t) <= q.cap : q.val(M, t) >= q.need);
 export const MARK_KEYS = Object.keys(MARKS), MARK_TOTAL = MARK_KEYS.length * 3, KIND = { mamori: '守', hayasa: '早', waza: '技', ougi: '奥' };
