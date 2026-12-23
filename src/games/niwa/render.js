@@ -270,11 +270,9 @@ export function createRenderer(ctx, kinds = []) {
   function star(x, y) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * 0.628, r = i % 2 ? 1.5 : 3.4; ctx[i ? 'lineTo' : 'moveTo'](x + cos(a) * r, y + sin(a) * r); } ctx.closePath(); ctx.fillStyle = '#ffe070'; ctx.fill(); stroke(ctx, '#7a4a10', 0.5); }
   function drawEnemy(e) {
     const X = snap(e.x), Y = snap(e.y), wild = e === bossNow; if (wild) { rage.set(e.id, e.hp < e.maxHp / 2); rage.back(ctx, X, Y - 12, 30, frame); }
-    if (e.boss && e.act === 'tell' && e.id === 'slug') { const k = 1 - e.at / SLAM_T; ctx.save(); ctx.translate(X, Y + 6); ctx.scale(1 - k * 0.12, 1 + k * 0.35); ctx.translate(-X, -Y - 6 - k * 5); drawBug(ctx, e, frame, P); ctx.restore(); }
-    else if (e.id === 'slug' && (e.act === 'curl' || e.act === 'slide' || e.act === 'topple')) { const cu = e.act === 'curl', to = e.act === 'topple', k = cu ? Math.min(1, (CURL_T - e.at) / 30) : 1, r = to ? Math.min(1, (TOPPLE_T - e.at) / 12) * Math.min(1, e.at / 12) : 0; ctx.save(); ctx.translate(X + (cu ? sin(frame * 1.7) * 0.8 * k : 0), Y + 7); ctx.scale(cu ? 1 + 0.16 * k : to ? 1 : 1.2, cu ? 1 - 0.26 * k : to ? 1 : 0.8); if (to) { ctx.translate(0, -8 * r); ctx.rotate(Math.PI * r); ctx.translate(0, 8 * r); } ctx.translate(-X, -Y - 7); drawBug(ctx, e, frame, P); ctx.restore();
+    drawBug(ctx, e, frame, P); if (e.id === 'slug' && (e.act === 'curl' || e.act === 'slide' || e.act === 'topple')) { const to = e.act === 'topple';
       if (e.act === 'slide' && frame % 2 === 0) P({ x: X - cos(e.ang) * 14, y: Y + 5, vx: -cos(e.ang) * 0.8 + (Math.random() - 0.5), vy: -0.5 - Math.random() * 0.5, g: 0.06, life: 22, color: Math.random() < 0.5 ? '#d8f0c0' : '#ffffff', size: 1.8 }); if (to && e.at > 14) for (let i = 0; i < 3; i++) { const a = frame * 0.11 + i * 2.094; star(X + cos(a) * 13, Y - 19 + sin(a) * 3.6); }
       if (!to) for (let i = 0; i < SLIDE_CUTS; i++) { oval(ctx, X - 9 + i * 9, Y - 40, 2.9); ctx.fillStyle = i < e.cut ? '#ffe070' : 'rgba(30,14,20,0.75)'; ctx.fill(); stroke(ctx, '#fff4d8', 0.8); } }
-    else drawBug(ctx, e, frame, P);
     if (wild) rage.front(ctx, X, Y - 12, 28, frame);
     if (e.under) return; if (e.rage) add(() => glow(ctx, X, Y, 24, '#ff5030', 0.3 + 0.1 * sin(frame * 0.2)));
     if (th.dark && !e.boss) for (const q of [-1, 1]) { const c = cos(e.ang), n = sin(e.ang), hx = X + c * (e.r + 0.6) - n * q * 1.7, hy = Y + n * (e.r + 0.6) + c * q * 1.7; glow(ctx, hx, hy, 3.4, '#ff6048', 0.8); }

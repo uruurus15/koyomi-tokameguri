@@ -288,3 +288,4 @@
    - 2026.12.27a: 大天狗に関節つきの体（src/tengubody.js、考え方は yokobody.js と同じ: 構えの表 Q → 技の時間割 want → 体を描く tenguBody → 戦いの中 tenguFight）。あおぎ三段・急降下・つむじ風・羽の輪・大渦・気絶・怒りの構え。奥の院の間ごとに月へ近づく九尾の影（okuShade）
    - 2026.12.27b: 回廊の四主（ガマ・がしゃ・影法師・宮司）を関節のある体に。共通の土台は src/rig.js（makeRig: want=技→構え、body=絵、hold=技の尺）、体は gamabody/gashabody/kagebody/gujibody.js。技の動きの連続写真は shots/rigfilm.js の films（CODE は shots/cap.mjs run で）、重さは shots/cost.js。坑道の「◯連撃！」「巻きこみ×◯」の掛け声は、ユーザーの求めで消した（右上の数えは残し、ほかの掛け声は消すか確認中）
    - 2026.12.27c: 坑道の六主（甲虫・大蛾・番人・山椒魚・灯守の影・闇喰らい）を関節のある体に。横から見る主の土台は rig.js の sideRig（大技の段は 'G'+段の名で want に来る）、体は beetlebody/mothbody/golembody/sanshobody/shadebody/eaterbody.js。コマ送りは shots/kfilm.js の films(P, 名, 種, [[技, 時間, 体力の割合, おわり, 間]])
+   - 2026.12.27d: 庭の四主（なめくじ親分・女王バチ・鎌入道・蓑かぶりの浪人虫）を関節のある体に。土台は rig.js の niwaRig（構えの名は e.how、返す刀は 'back'、跳ぶ前は 'leapPrep'）、体は slugbody/queenbody/kamabody/minobody.js。コマ送りは shots/nfilm.js の films(P, 名, 種, [[技, 荒ぶり, はじめ, おわり, 間]])

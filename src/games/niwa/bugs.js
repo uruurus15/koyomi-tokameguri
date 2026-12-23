@@ -1,6 +1,9 @@
 // bugs.js — 虫たち（真上から見た絵。前が +x）。中心と向きは sim のまま
 import { HOP_P, HOP_L } from './sim.js';
-import { bossSprite } from '../../bossart.js';
+import { slug } from '../../slugbody.js';
+import { queen } from '../../queenbody.js';
+import { kama } from '../../kamabody.js';
+import { mino } from '../../minobody.js';
 import { css, lite, dark, mix, glow, shadow, blob, poly, rr, oval, body, ball, eye, stroke } from '../../core/art.js';
 
 const RS = 4, snap = v => Math.round(v * RS) / RS;
@@ -29,14 +32,12 @@ export function drawBug(g, e, frame, P) {
   g.save(); g.translate(X, Y); if (e.down > 0) { g.rotate(e.ang + Math.sin((e.down + (e.wob || 0)) * 0.16) * 0.24); g.scale(0.92, 0.92); } else if (!e.under) g.rotate(e.ang); g.drawImage(m, -R0, -R0, R0 * 2, R0 * 2); g.restore(); if (e.down > 0) for (let i = 0; i < 2; i++) { const a = e.down * 0.13 + i * 3.14; star(g, X + Math.cos(a) * 6.4, Y - e.r - 3.4 + Math.sin(a) * 1.9, 2); }
 }
 function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.57 + i * 0.628, q = i % 2 ? r * 0.48 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = '#ffe070'; g.fill(); }
-// 親玉: 立ち姿のまま、のそのそ・ぶんぶん
+// 親玉: 関節のある体（src/*body.js）が、技ごとに構えを変えて動く
+const LORD = { slug, queen, kama, mino }, NOBODY = {};
 function oyabun(g, e, f) {
-  if (e.id === 'mino') { const x = snap(e.x), y = snap(e.y), t = e.act === 'tell', spin = t && e.how === 'mawari', bare = e.act === 'bare', dz = bare && e.at > 240, L = Math.cos(e.ang) < 0, q = Math.sin(f * 0.1); shadow(g, x, y + 8, bare ? 13 : 18, bare ? 4.6 : 6.4, 0.45); bossSprite(g, 'mino', x, y + 10, 0.27, f, { white: e.flash > 0, flip: spin ? Math.cos(f * (0.3 + (1 - e.at / 50) * 0.5)) < 0 : L, rot: spin ? Math.sin(f * 0.5) * 0.08 : bare ? Math.sin(f * 0.5) * 0.05 : q * 0.04, sx: spin ? 1.1 : 1, sy: dz ? 0.9 : t && !spin ? 1.06 : 1 + q * 0.02, k: { v: bare ? 'bare' : '' } });
-    if (e.coat > 0) for (let i = 0; i < 6; i++) { oval(g, x - 10 + i * 4, y + 15, 1.5); g.fillStyle = i < e.coat ? '#f0c860' : 'rgba(30,20,10,0.55)'; g.fill(); stroke(g, 'rgba(50,30,10,0.8)', 0.5); } if (dz) for (let i = 0; i < 3; i++) { const a = f * 0.12 + i * 2.09; star(g, x + Math.cos(a) * 11, y - 26 + Math.sin(a) * 3, 2.2); } return; }
-  if (e.id === 'kama') { const x = snap(e.x), y = snap(e.y), t = e.act === 'tell', L = e.act === 'leap', z = e.oz || 0, left = t && e.how === 'cut' ? Math.cos(e.fa) < 0 : Math.cos(e.ang) < 0, q = Math.sin(f * 0.16); shadow(g, x, y + 8, 17 - z * 0.2, 6 - z * 0.07, 0.45); bossSprite(g, 'kama', x, y + 10 - z, 0.27, f, { white: e.flash > 0, flip: left, rot: t && e.how === 'cut' ? (left ? 0.2 : -0.2) * (e.back ? -1 : 1) : L ? (left ? -0.24 : 0.24) : q * 0.03, sx: t && e.how === 'leap' ? 1.12 : 1, sy: t && e.how === 'leap' ? 0.82 : L ? 1.1 : 1 + Math.abs(q) * 0.03 }); return; }
-  const X = snap(e.x), Y = snap(e.y), Q = e.id === 'queen', tell = e.act === 'tell', dive = e.act === 'dive', flip = Math.cos(e.ang) < 0, w = e.flash > 0; shadow(g, X, Y + 8, Q ? 14 : 24, Q ? 5 : 7, 0.45);
-  if (Q) { glow(g, X, Y - 14, 34, '#ffc83a', tell ? 0.6 : 0.3); bossSprite(g, 'queen', X, Y + 2 - (dive ? 0 : 6 + Math.sin(f * 0.1) * 2), 0.25, f * 2, { white: w, flip: !flip, rot: dive ? (Math.cos(Math.atan2(e.ly || 0, e.lx || 1)) > 0 ? 0.55 : -0.55) : tell ? Math.sin(f * 0.9) * 0.05 : Math.sin(f * 0.05) * 0.04, sy: dive ? 1.12 : 1 }); }
-  else { const k = tell ? 1 : 0, q = Math.sin(f * 0.08); bossSprite(g, 'slug', X, Y + 10, 0.27, f, { white: w, flip, sx: 1 + q * 0.03 - k * 0.06, sy: 1 - q * 0.03 + k * 0.1 }); }
+  const x = snap(e.x), y = snap(e.y), z = e.oz || 0, bare = e.act === 'bare', W = { slug: 24, queen: 14, kama: 17, mino: bare ? 13 : 18 }[e.id] * (e.act === 'slide' ? 1.2 : 1); shadow(g, x, y + 8, W - z * 0.2, W * 0.35 - z * 0.07, 0.45);
+  LORD[e.id].fight(g, e, NOBODY, f); if (e.id !== 'mino') return;
+  if (e.coat > 0) for (let i = 0; i < 6; i++) { oval(g, x - 10 + i * 4, y + 15, 1.5); g.fillStyle = i < e.coat ? '#f0c860' : 'rgba(30,20,10,0.55)'; g.fill(); stroke(g, 'rgba(50,30,10,0.8)', 0.5); } if (bare && e.at > 240) for (let i = 0; i < 3; i++) { const a = f * 0.12 + i * 2.09; star(g, x + Math.cos(a) * 11, y - 26 + Math.sin(a) * 3, 2.2); }
 }
 function paint(g, e, frame, P) {
   const f = frame + (e.wob || 0), a = e.ang, w = e.flash > 0, C = c => (w ? '#ffffff' : c), L = w ? { line: 0.15 } : {};

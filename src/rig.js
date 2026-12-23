@@ -35,3 +35,5 @@ export function makeRig(d) {
 }
 // 横から見る場所（坑道）の主: 足もと = 当たりの底、向きは b.face、大技のあいだの技の名は 'G' + 段
 export const sideRig = d => makeRig({ foot: 0, read: b => ({ x: b.x + b.w / 2, y: b.y + b.h, st: b.great && b.great.k !== 'broken' ? 'G' + b.great.k : b.state, t: b.great ? b.great.t : b.t, ph: b.hp <= b.maxHp / 2 ? 2 : 1, stun: !!b.broken, flash: b.flash > 0 && b.flash % 4 < 2 ? 6 : 0 }), turn: r => r.e.face || 1, ...d });
+// 見おろしの庭の主: 足もと = y + 10、技の名は構えなら e.how（なければ 'tell'）、向きは道の向き
+export const niwaRig = d => makeRig({ foot: 10, rest: 'walk', pace: 0.22, read: e => ({ x: e.x, y: e.y - (e.oz || 0), st: e.act === 'tell' ? (e.how === 'leap' ? 'leapPrep' : e.how === 'cut' && e.back ? 'back' : e.how || 'tell') : e.act || 'walk', t: e.at || 0, ph: e.rage ? 2 : 1, stun: false, flash: e.flash > 0 ? 6 : 0 }), turn: (r, w) => { const c = C(r.e.ang || 0); return Math.abs(c) < 0.25 ? w.dir : c < 0 ? -1 : 1; }, busy: r => r.st !== 'walk', ...d });
