@@ -3,7 +3,7 @@ import { crowdOn, paceAt, waitAt } from './bustle.js';
 import { STOVE, STOVE_NAME, T, COLS, ROWS, K, MAP, CRATES, STATIONS, ING, PART_NAME, COOKED_BY, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS, BASIC } from './data.js';
 import { speciesOf } from '../../kao.js';
 import { isStaple, kindsOf, FEAST } from '../../foods.js';
-import { mixOf, showOn, showStep, DAIKU_HEAT, taikoK } from './shows.js';
+import { mixOf, showOn, showStep, DAIKU_HEAT, taikoK, yamaK, extraOf } from './shows.js';
 import { FURI_PTS, furiStep, land } from './furi.js';
 import { setKawa, kawaPut, kawaStep } from './kawa.js';
 import { setMeal, mealStep, juuPut, hotPtsOf } from './meals.js';
@@ -63,7 +63,7 @@ const itemHas = (it, k) => (!it ? 0 : it.plate ? it.parts.filter(p => p.startsWi
 export function total(s, k) { let n = left(s, k); if (n === Infinity) return n; n += itemHas(s.p.hold, k); for (const q of s.p.pile) n += itemHas(q, k); for (const t of s.tiles) n += itemHas(t.item, k); for (const q of s.flying || []) n += itemHas(q.it, k); for (const q of s.boats || []) n += itemHas(q.it, k); return n; } // 箱の中＋台所に出ているもの
 const wanted = (s, k) => s.orders.reduce((a, o) => a + (RECIPES[o.id].foods.includes(k) ? 1 : 0), 0);
 export const SERVE_MAX = 2; // 品書きの一品は、ひと晩（ひと膳）に 2皿まで
-export const plates = (s, id) => s.st.bustle ? 9 : (s.st.night || !BASIC.includes(id) ? SERVE_MAX : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
+export const plates = (s, id) => s.st.bustle ? 9 : (s.st.night || !BASIC.includes(id) ? SERVE_MAX + extraOf(s, RECIPES[id].foods) : 99) - (s.dishCount[id] || 0) - s.orders.reduce((a, o) => a + (o.id === id ? 1 : 0), 0);
 export const canOrder = (s, id, n = 1) => plates(s, id) >= n && RECIPES[id].foods.every(k => total(s, k) - wanted(s, k) >= n); // もう入っている注文のぶんを引いて、まだ作れるか
 export const servable = (s, id) => plates(s, id) > 0 && RECIPES[id].foods.every(k => total(s, k) > 0);
 function shortage(s) { // 焦がしたり取られたりして足りなくなった注文は、あやまって引き取ってもらう（信用は減らない）
@@ -160,7 +160,7 @@ export function step(s, inp) {
   if (!s.outDone && el >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
   if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
-  showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s) });
+  showStep(s, el, { fx: (t, o) => fx(s, t, o), snd: n => snd(s, n), order: () => tabiOrder(s), crowd: (n, k) => crowd(s, el, n, k) });
   mealStep(s, el, (t, o) => fx(s, t, o), n => snd(s, n));
   if (s.ura) { if (s.f === 150 && s.stage === 0) fx(s, 'msg', { text: '今日は川床の出店。できた料理を下の川に浮かべると、客のところまで流れていく' }); kawaStep(s, it => { if (!orderFor(s, it)) return false; serve(s, { c: 14, r: 8 }, it); return true; }, text => fx(s, 'msg', { text })); }
   if (!showOn(s, 'tsukimi')) { markReady(s); for (const o of s.orders) if (!(s.outT > 0 && s.f % 2) && !(o.ready && s.f % READY_K)) o.left--; }
@@ -256,8 +256,10 @@ function tabiOrder(s) {
   if (s.orders.length >= MAX_ORDERS) return false; let L = s.menu.filter(id => tsuuOk(id) && canOrder(s, id)); const zep = L.length > 0; if (!zep) L = s.menu.filter(id => canOrder(s, id)); if (!L.length) return false; // 火を使う品がなければ、待たせずに出すことを喜ぶ
   const id = L[(s.seedTag >>> 0) % L.length], pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 1.3 * s.eff.wait); s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: zep ? 'tsuu' : '', tabi: true }); if (zep) fx(s, 'tsuu', { name: RECIPES[id].name }); return zep ? 1 : 2;
 }
-function newOrder(s, el) {
-  const can = s.menu.filter(id => canOrder(s, id)); let L = can.filter(id => !s.dishCount[id] && !s.orders.some(o => o.id === id)); // まだ出していない品書きの料理から先に注文が入る
+// 客がまとまって来る: 注文を n 枚まで入れる（k があれば、その食材を使う品だけ）
+function crowd(s, el, n, k) { while (s.orders.length < n && s.menu.some(id => canOrder(s, id) && (!k || RECIPES[id].foods.includes(k)))) newOrder(s, el, k); s.nextOrder = Math.max(s.nextOrder, 60 * 4); }
+function newOrder(s, el, only) {
+  const can = s.menu.filter(id => canOrder(s, id) && (!only || RECIPES[id].foods.includes(only))); let L = can.filter(id => !s.dishCount[id] && !s.orders.some(o => o.id === id)); // まだ出していない品書きの料理から先に注文が入る
   if (!L.length) L = can;
   if (!s.st.night && L.length < 2) L = L.concat(BASIC.filter(id => !L.includes(id))); // 昼の店は、いつもの品で続ける
   if (!L.length) { if (!s.orders.length) { s.over = s.soldout = true; s.score += SOLD_PTS; snd(s, 'end'); fx(s, 'soldout', { pts: SOLD_PTS }); } return; } // 夜の店は、完売で店じまい
@@ -446,7 +448,7 @@ function serve(s, t, it = null) { // it: 川を流れてきた皿
   const p = s.p, h = it || p.hold, cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : !tsuu && cand.tabi && cand.left > cand.max * 0.4 ? rc.value : 0, showPts = Math.round(rc.value * taikoK(s));
+  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value * (cand.tabi ? 2 : 1) : !tsuu && cand.tabi && cand.left > cand.max * 0.4 ? rc.value : 0, showPts = Math.round(rc.value * (taikoK(s) + yamaK(s, rc.foods)));
   if (tsuu) { if (tsuuHit) s.tsuuOk = (s.tsuuOk || 0) + 1; else s.tsuuNg = (s.tsuuNg || 0) + 1; }
   const tip = tsuu && !tsuuHit ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
