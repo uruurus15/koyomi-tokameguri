@@ -3,6 +3,7 @@ import { FAN_T, eaterSpots } from './bosses.js';
 import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { foeArt } from './foeart.js';
+import { drawRock, drawJar } from './props.js';
 import { beetle } from '../../beetlebody.js';
 import { moth } from '../../mothbody.js';
 import { golem } from '../../golembody.js';
@@ -63,16 +64,12 @@ export function drawFoe(g, e, s, f, th) {
     case 'wisp': {
       const hot = nm === 'forge'; halo(g, 0, -5, 20, hot ? '#ff7a28' : '#4ad8d0', 0.55); g.rotate(clamp(-(e.vx || 0) * 0.35, -0.7, 0.7)); const up = e.state === 1; if (up) { halo(g, 0, -6, 26, '#ffffff', 0.4 + 0.3 * Math.sin(f * 0.8)); g.translate(Math.sin(f * 1.9) * 0.6, 0); } onibi(g, up ? 5.6 : 4.7, f * (up ? 2 : 1) + sd * 9, up ? (hot ? ['#e85010', '#ffb040', '#fff0a8', '#ffffff'] : ['#1898a0', '#80fff0', '#e0fffa', '#ffffff']) : hot ? ['#c83c10', '#ff7a28', '#ffd070', '#fff6d8'] : ['#128088', '#30c4c0', '#a4fff0', '#f0fffc'], { look: dir * 0.8, white, mood: up ? 'angry' : 'sly' }); break;
     }
-    case 'rock': {
-      poly(g, [-5.6, -14, 5.6, -14, 3.6, -7.5, 1.6, -4, 0.4, 0.4, -1.6, -4.6, -3.8, -8]); body(g, C(nm === 'crystal' ? '#6a94d0' : '#767684'), -14, 0, { hi: 0.4, lo: 0.4, lw: 0.65, ...L }); if (!white) { poly(g, [-4.8, -13.6, -1, -13.6, -0.6, -3, -2.4, -7]); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fill(); poly(g, [2.6, -13.6, 5, -13.6, 3, -7.6, 1.4, -5]); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill(); } break;
-    }
+    case 'rock': drawRock(g, e, f, sd, C, L, white, th, nm); break; // props.js
+    case 'jar': drawJar(g, e, f, sd, C, L, white, th); break;
     case 'jet': {
       if (e.phase === 2) { g.globalCompositeOperation = 'lighter'; glow(g, 0, -22, 34, '#ff7020', 0.6); g.globalCompositeOperation = 'source-over'; flame(g, 0, -2, 15, 47 + Math.sin(f * 0.7) * 3, f * 2.4); flame(g, 0, -2, 9, 30 + Math.sin(f * 0.9) * 3, f * 3, ['#ffb03a', '#ffe88a', '#ffffff']); }
       if (e.phase === 1) { for (let i = 0; i < 3; i++) { const t = (f * 0.03 + i / 3) % 1; puff(g, Math.sin(i * 4 + f * 0.05) * 3, -5 - t * 16, 3 + t * 5, '#a89088', 0.6 * (1 - t), i); } glow(g, 0, -4, 11, '#ff7a28', 0.8); }
       rr(g, -7.4, -4.4, 14.8, 4.8, 1); body(g, '#5a4c4c', -4.6, 0.4, { hi: 0.3, lw: 0.6 }); rr(g, -4.6, -4.8, 9.2, 1.8, 0.7); g.fillStyle = e.phase ? '#ffb050' : '#180c0c'; g.fill(); stroke(g, '#1c1214', 0.5); for (const x of [-6, 6]) { g.fillStyle = '#a89888'; oval(g, x, -2, 0.6); g.fill(); } break;
-    }
-    case 'jar': {
-      g.beginPath(); g.moveTo(-2.6, 0); g.bezierCurveTo(-7.4, -2.4, -7, -8.4, -3, -9.8); g.lineTo(-3, -11.4); g.lineTo(3, -11.4); g.lineTo(3, -9.8); g.bezierCurveTo(7, -8.4, 7.4, -2.4, 2.6, 0); g.closePath(); body(g, C('#b4713e'), -12, 0, { hi: 0.4, lo: 0.5, lw: 0.65, ...L }); rr(g, -3.9, -12.8, 7.8, 2, 0.9); body(g, C('#cc8c54'), -13, -10.8, { lw: 0.5, ...L }); if (!white) { g.beginPath(); for (let i = 0; i <= 10; i++) g[i ? 'lineTo' : 'moveTo'](-5.4 + i * 1.08, -5.6 + (i % 2 ? -1 : 0.6)); stroke(g, '#f0d8a8', 0.6); g.fillStyle = 'rgba(255,255,255,0.42)'; oval(g, -3.4, -7, 0.9, 2, 0.3); g.fill(); } break;
     }
   }
   g.restore();
