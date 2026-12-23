@@ -328,3 +328,4 @@
    - 2026.12.28o: 選ぶ札の絵の窓（src/fudae.js、200×100・3倍）: 回廊のお守りは、こよみがその技（斬り・薙ぎ・疾駆・狐火・加護・組み合わせ）を的の妖に使ってみせる 96 コマのくり返し。背景は属性ごとに一度焼く。庭の御札と掘り場の磨きは絵を大きく。札の印は絵の左上、極の札は光が走る。絵の数は choose の cards[].pic（elem・slot か elems）で渡す。絵 shots/fudae.js、本物の画面 PL=niwa|horiba|kairou node shots/cap.mjs fuda
    - 2026.12.28p: 旅の店と地中の足場: 回廊の店は src/games/kairou/tabinomise.js（屋台 drawYatai・行灯 drawAndon・こまを回す子だぬき drawKotanuki、たぬきの体は scene.js の drawTanuki）。掘り場の段2の始まりは src/games/horiba/noeichi.js（板壁・深さの絵図・道具・寝床・鍋・石のトロッコ・提灯・足場の板）。どちらも飾りで当たり判定はない。本物の画面 ST=段 node shots/cap.mjs mise、PL=場所 ST=段 STEP=こま数 node shots/cap.mjs asobi
    - 2026.12.28q: 帳面の一枚目に「十日めぐりの絵図」（src/ezu.js）: 五つの場所と奥の院の丸窓（sazuke.js の roomPic を CUT で切り取り）、段の印・しるべ灯・覚える術、下に十日の玉と、今日の上に立つこよみ。縦画面は三つずつ二列。「これまで」の札の列はこの絵図に置きかえた。絵 node shots/cap.mjs ezu、帳面ぜんぶ node shots/cap.mjs chomen
+   - 2026.12.28r: 絵図の松が術の印に重ならないように
