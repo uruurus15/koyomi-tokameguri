@@ -16,7 +16,7 @@ import { wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { clashBack, clashFront, clashHero, LAMPS5 } from './clashview.js';
-import { yokoLive, lampPool } from './okunoin.js';
+import { yokoLive, lampPool, okuShade } from './okunoin.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin, mirrorYoko } from './actors.js';
 import { BODY, canToss, sweepR, KAMAE, TOSS_T } from './sim.js';
@@ -181,7 +181,7 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
-    if (!CL || CL.t < 30) { ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame); } // 押し合いの絵がおおったら、下は描かない
+    if (!CL || CL.t < 30) { ctx.drawImage(floor.c, 0, 0, VW, VH); okuShade(ctx, s, frame); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame); } // 押し合いの絵がおおったら、下は描かない
     if (s.room.bossId === 'yoko' && !CL) { yokoLive(ctx, s, frame); for (const o of s.props) if (o.lit && o.lamp !== undefined) lampPool(ctx, o.x, o.y, LAMP_COL[PLACE_KEYS[o.lamp]][1], 0.8 + 0.2 * Math.sin(frame * 0.05 + o.x)); mirrorYoko(ctx, s.boss, s, frame); }
     if (!CL) drawAir(s, 0);
     if (!CL || CL.t < 30) drawDoors(s);
@@ -345,7 +345,7 @@ export function createRenderer(ctx) {
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
     if (s.clashWon && s.boss && s.boss.dead) { o.pose = 'up'; o.happy = true; o.mood = undefined; o.cx = 0.3; o.sy = 0.95; o.run = false; o.low = false; }
     if (s.clash) { o.pose = s.clash.t < 58 ? 'up' : 'cast'; o.aim = -Math.PI / 2; o.cx = 0.3; o.sy = s.clash.t < 58 ? 0.9 : -0.6; o.mood = 'fierce'; o.run = false; o.low = false; }
-    if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
+    if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.over === 'dead') { o.pose = 'hurt'; o.mood = 'down'; o.cx = 0.3; o.sy = 0.95; o.run = false; o.low = false; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
   }
   const X0 = v => snap(v), frogAt = { x: 0, y: 0, side: -1 };

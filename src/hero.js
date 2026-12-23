@@ -201,6 +201,7 @@ function drawFace(a, H, o, t, f, D, d, m) {
   for (const i of [0, 1]) {
     const q = i ? 1 : -1, x = ex[i], w = rx[i];
     if (m === 'happy' || m === 'eat' || (m === 'wink' && !i)) { a.beginPath(); a.moveTo(x - w * 1.08, y + 0.9); a.quadraticCurveTo(x, y - 2.35, x + w * 1.08, y + 0.9); a.quadraticCurveTo(x, y - 1.15, x - w * 1.08, y + 0.9); a.closePath(); fill(a, C.lash); a.beginPath(); wisp(a, x + q * w * 0.98, y + 0.5, x + q * w * 1.2, y + 0.3, x + q * w * 1.4, y - 0.1, 0.4); fill(a, C.lash); continue; }
+    if (m === 'down') { a.beginPath(); const n = 26, R = min(w * 1.02, ry * 0.86); for (let j = 0; j <= n; j++) { const k = j / n, g2 = q * (k * TAU * 2.1 - f * 0.05), r = R * (0.08 + 0.92 * k); a[j ? 'lineTo' : 'moveTo'](x + cos(g2) * r, y + 0.1 + sin(g2) * r * 1.06); } line(a, C.lash, D ? 0.42 : 0.52); oval(a, x + q * w * 0.92, y + 2.1 + (D ? sin(f * 0.07 + i) * 0.12 : 0), 0.46, 0.62, q * 0.2); fill(a, 'rgba(176,228,255,0.96)'); if (D) line(a, '#5a9ad0', 0.14); continue; }
     if (m === 'hurt') { a.beginPath(); a.moveTo(x + q * w * 0.8, y - 1.25); a.lineTo(x - q * w * 0.75, y + 0.15); a.lineTo(x + q * w * 0.8, y + 1.25); line(a, C.lash, D ? 0.62 : 0.72); if (D) { oval(a, x + q * w * 1.05, y + 1.3, 0.42, 0.56, q * 0.3); fill(a, 'rgba(170,226,255,0.95)'); line(a, '#5a9ad0', 0.14); } continue; }
     eye(a, x, y, w, ry, q, m, H.gx * d * 0.5 + t * 0.12, H.gy * 0.4, m === 'sleep' || m === 'yawn' ? 1 : cl, D, d);
   }
@@ -209,6 +210,7 @@ function drawFace(a, H, o, t, f, D, d, m) {
   const mouth = '#8c2430', tk = o.talk ? abs(sin(f * 0.21)) * (0.6 + 0.4 * sin(f * 0.057)) : 0, open = (w, h) => { a.beginPath(); a.moveTo(mx - w, my - 0.25); a.quadraticCurveTo(mx, my + 0.1, mx + w, my - 0.25); a.bezierCurveTo(mx + w * 0.9, my + h, mx - w * 0.9, my + h, mx - w, my - 0.25); a.closePath(); fill(a, '#a3263a'); if (D) { a.save(); a.clip(); oval(a, mx, my + h * 0.86, w * 0.75, h * 0.42); fill(a, '#ff8a8a'); a.beginPath(); a.moveTo(mx + w * 0.4, my - 0.3); a.lineTo(mx + w * 0.62, my + 0.42); a.lineTo(mx + w * 0.84, my - 0.3); a.closePath(); fill(a, '#fff'); a.restore(); } };
   if (o.talk && m !== 'hurt' && m !== 'yawn') { const w = m === 'happy' || m === 'joy' ? 1.2 : 0.95; open(w, 0.25 + tk * (w + 0.35)); a.beginPath(); a.moveTo(mx - w * 1.1, my - 0.33); a.quadraticCurveTo(mx, my + 0.12, mx + w * 1.1, my - 0.33); line(a, mouth, D ? 0.2 : 0.34); }
   else if (m === 'happy' || m === 'joy' || m === 'wink' || o.open) { open(1.25, 1.75); a.beginPath(); a.moveTo(mx - 1.45, my - 0.35); a.quadraticCurveTo(mx, my + 0.14, mx + 1.45, my - 0.35); line(a, mouth, D ? 0.2 : 0.34); }
+  else if (m === 'down') { a.beginPath(); for (let j = 0; j <= 12; j++) { const k = j / 12; a[j ? 'lineTo' : 'moveTo'](mx - 1.35 + 2.7 * k, my + 0.42 + sin(k * PI * 5) * 0.3); } line(a, mouth, D ? 0.27 : 0.4); }
   else if (m === 'hurt') { oval(a, mx, my + 0.3, 0.85, 0.72); fill(a, '#a3263a'); line(a, mouth, 0.2); }
   else if (m === 'yawn') { oval(a, mx, my + 0.35, 0.95, 1.15); fill(a, '#a3263a'); line(a, mouth, 0.2); if (D) { oval(a, mx, my + 0.95, 0.6, 0.45); fill(a, '#ff8a8a'); } oval(a, ex[1] + rx[1] * 1.05, y + 1.1, 0.36, 0.48); fill(a, 'rgba(176,228,255,0.95)'); }
   else if (m === 'wow') { oval(a, mx, my + 0.35, 0.6, 0.78); fill(a, '#a3263a'); line(a, mouth, 0.2); }
@@ -222,10 +224,10 @@ function drawFace(a, H, o, t, f, D, d, m) {
 }
 function drawBrows(a, t, m, D) {
   if (!D && !m) return; const ek = EK[D], ex = [lerp(-2.9, -0.78, t), lerp(2.9, 4.2, t)];
-  for (const i of [0, 1]) { const q = i ? 1 : -1, x = ex[i], w = i ? lerp(1, 0.78, t) : 1, y = -2.7 + (1 - ek) * 2.6 - (m === 'wow' || m === 'joy' ? 0.7 : m === 'happy' ? 0.45 : 0), s = m === 'fierce' ? 0.85 : m === 'sad' || m === 'worry' ? -0.75 : m === 'hurt' ? 0.5 : -0.05; a.beginPath(); const x0 = x - q * 0.95 * w, x1 = x + q * 1.25 * w, y0 = y + s * 0.75, y1 = y - s * 0.35 + 0.3; leaf(a, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 - 0.6, x1, y1, D ? 0.26 : 0.42); fill(a, m ? '#7d2c0e' : 'rgba(150,60,20,0.8)'); }
+  for (const i of [0, 1]) { const q = i ? 1 : -1, x = ex[i], w = i ? lerp(1, 0.78, t) : 1, y = -2.7 + (1 - ek) * 2.6 - (m === 'wow' || m === 'joy' ? 0.7 : m === 'happy' ? 0.45 : 0), s = m === 'fierce' ? 0.85 : m === 'sad' || m === 'worry' || m === 'down' ? -0.75 : m === 'hurt' ? 0.5 : -0.05; a.beginPath(); const x0 = x - q * 0.95 * w, x1 = x + q * 1.25 * w, y0 = y + s * 0.75, y1 = y - s * 0.35 + 0.3; leaf(a, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 - 0.6, x1, y1, D ? 0.26 : 0.42); fill(a, m ? '#7d2c0e' : 'rgba(150,60,20,0.8)'); }
 }
 function drawHead(a, H, o, t, f, D, d, m, back) {
-  const l0 = H.lock[0].x * d, l1 = H.lock[1].x * d, lw = D ? 0.28 : 0.4, droop = m === 'hurt' || m === 'sad' || m === 'worry' ? 0.62 : o.pose === 'dash' ? 0.4 : m === 'fierce' ? -0.06 : 0, tw = H.ear > 0 ? sin(H.ear * 0.9) * 0.16 : 0;
+  const l0 = H.lock[0].x * d, l1 = H.lock[1].x * d, lw = D ? 0.28 : 0.4, droop = m === 'down' ? 0.95 : m === 'hurt' || m === 'sad' || m === 'worry' ? 0.62 : o.pose === 'dash' ? 0.4 : m === 'fierce' ? -0.06 : 0, tw = H.ear > 0 ? sin(H.ear * 0.9) * 0.16 : 0;
   // 耳
   const ear = q => { const x = lerp(q * 4.7, q > 0 ? 3.6 : -5, t), r = lerp(q * 0.26, q > 0 ? 0.2 : -0.3, t); drawEar(a, q, x, -4.9, r + q * droop + (q < 0 ? tw : tw * 0.4) - H.sl.x * d * 0.03 + (o.run && !o.air ? q * (0.5 + 0.5 * cos(H.ph * 2)) * 0.11 : 0), q > 0 ? lerp(0.96, 0.84, t) : lerp(0.96, 1, t), D, back, t); };
   if (back) {
@@ -437,7 +439,7 @@ export function ghostHero(g, H, x, y, a = 0.5, c = '#6cc0ff') {
 
 // o: { x, y, f, cx, sy, run, air, vy, pose, k, aim, flip, land, mood, happy, open, arts, staff, scale, alpha, rot, lean, tilt, pace, fire, snapTurn, day, low, talk, every }
 // pose: '' | 'slash' | 'spin' | 'dash' | 'hurt' | 'cast' | 'dig' | 'climb' | 'carry' | 'chop' | 'eat' | 'cry' | 'up' | 'float' | 'sit'
-// mood: '' | 'happy' | 'joy' | 'fierce' | 'hurt' | 'sad' | 'worry' | 'sleep' | 'wow' | 'eat' | 'wink' | 'yawn'
+// mood: '' | 'happy' | 'joy' | 'fierce' | 'hurt' | 'sad' | 'worry' | 'sleep' | 'wow' | 'eat' | 'wink' | 'yawn' | 'down'（負けた）
 export function drawHero(g, H, o) {
   const f = o.f || 0, S = o.scale || 1;
   if (H.f === null || abs(f - H.f) > 30 || f < H.f) { H.cx = o.cx ?? 1; H.sy = o.sy ?? 0.4; H.x = o.x; H.y = o.y; if (H.f === null) for (let i = 0; i < 60; i++) tick(H, o, 0, 0, f); H.f = f; H.df = -99; }

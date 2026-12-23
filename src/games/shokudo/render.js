@@ -169,7 +169,7 @@ export function createRenderer(g) {
     shadow(g, x, y + 7, 9, 3.2, 0.5); const moving = p.walk !== p.walk0; p.walk0 = p.walk; p.mv = moving ? 6 : Math.max(0, (p.mv || 0) - 1);
     const o = { x, y: y + 8, scale: 1.1, f, cx: p.fx, sy: p.fy, run: p.mv > 0, pace: 1.1, staff: false, arts: s.arts || {}, low: s.hp <= 2 };
     if (p.dash > 0) o.pose = 'dash'; else if (p.chopping) o.pose = 'chop'; else if (p.hold) o.pose = 'carry';
-    if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; }
+    if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; } else if (s.hp <= 0) { o.pose = 'cry'; o.mood = 'down'; o.cx = 0.2; o.sy = 1; o.run = false; }
     const up = p.fy < 0 && !p.fx, hx = up ? x - 8.8 : x + p.fx * 9.6, hy = y + (up ? 0.4 : p.fx ? 1.6 : 3.4) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0); // 顔をかくさない所に持つ
     drawHero(g, H, o); if (p.hold) { const L = [...(p.pile || []), p.hold]; const sx = L.length > 1 && p.fy > 0 && !p.fx ? 11 : 0; if (L.length > 1) shadow(g, hx + sx, hy + 5, 9, 2.6, 0.3); L.forEach((q, i) => { const qx = hx + sx + Math.sin(f * 0.16 + i * 0.9) * i * (p.mv ? 0.8 : 0.25), qy = hy + (L.length - 1) * 1.6 - i * 5.8; if (q === p.hold) hands.inHand(s, q, qx, qy, 1.02); else drawItem(g, q, qx, qy, 1.02); }); }
     if (p.chopping) { const ft = facing(s); if (ft) knife(g, ...hands.blade(s, ft)); }

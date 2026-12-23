@@ -3,6 +3,7 @@ import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { mk, h2, smooth, clamp01, css, mix, lite, dark, glow, puff, shadow, oval, blob, poly, rr, body, stroke, flame, ball } from '../../core/art.js';
 import { lily } from './scene.js';
 import { FOLK, FOLK_ART } from '../../folk.js';
+import { yokoArt } from '../../yokoart.js';
 const S = Math.sin, C = Math.cos, TAU = 6.2832;
 export const POND = [240, 146, 146, 78]; // 水鏡
 const add = (g, fn) => { g.save(); g.globalCompositeOperation = 'lighter'; fn(); g.restore(); };
@@ -30,6 +31,15 @@ export function wallOku(g) {
   skyStrip(g);
   for (const sd of [0, 1]) for (let i = 0; i < 12; i++) cedar(g, sd ? RX1 + 9 + h2(i, 7, sd) * 9 : RX0 - 9 - h2(i, 7, sd) * 9, RY0 + 24 + i * 20, 25 + h2(i, 8, sd) * 9, i + 60, 1.3);
   for (const [y, dir] of [[RY0 + 1, 1], [RY1 + 2, -1]]) { const p = [-10, y + dir * -8]; for (let i = 0; i <= 24; i++) p.push(i / 24 * VW, y + dir * (h2(i, y | 0, 43) * 5 - 1)); p.push(VW + 10, y + dir * -8); if (dir < 0) p.push(VW + 10, VH + 9, -10, VH + 9); blob(g, p); const q = g.createLinearGradient(0, y - 6, 0, y + 9); q.addColorStop(0, '#fff4f4'); q.addColorStop(0.5, '#ecd0e4'); q.addColorStop(1, '#9a86c8'); g.fillStyle = q; g.fill(); }
+}
+// 月に映る九尾の影: 間を進むごとに山の端からせり上がり、間を片づけると目がひらいてこちらを見る
+let shd = null, rise = 0, look = 0, shdRoom = null;
+export function okuShade(g, s, f) {
+  if (s.room.theme !== 'moon' || s.room.kind === 'boss' || !s.plan.some(q => q.k === 'boss' && q.a === s.area)) { shdRoom = null; return; }
+  const W = 104, H = 86, want = [0.34, 0.68, 1, 1][Math.min(3, s.roomNo)]; if (shdRoom !== s.room) { shdRoom = s.room; rise = want - 0.3; look = 0; } rise += (want - rise) * 0.018; look += ((s.room.open ? 1 : 0) - look) * 0.05;
+  if (!shd) { shd = mk(W, H, 4); const m = shd.g; m.save(); m.translate(W / 2, 51); m.scale(0.33, 0.33); yokoArt(m, 0, { n: 0 }); m.restore(); m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(34,8,36,0.93)'; m.fillRect(0, 0, W, H); }
+  const y = 41 - 51 * rise + S(f * 0.022) * 0.7; g.save(); g.beginPath(); g.rect(150, 0, 180, 31); g.clip(); g.globalAlpha = 0.5 + 0.4 * rise; g.drawImage(shd.c, 240 - W / 2, y, W, H); g.restore();
+  const e = look * (rise > 0.6 ? 1 : 0) * (f % 210 < 7 ? 0.1 : 1); if (e > 0.02) add(g, () => { for (const d of [-1, 1]) { const x = 240 + d * 6.4, ey = y + 37.4; if (ey > 30) continue; glow(g, x, ey, 9, '#7ac8ff', 0.95 * e); g.save(); g.translate(x, ey); g.rotate(-d * 0.3); g.fillStyle = `rgba(226,246,255,${e})`; oval(g, 0, 0, 3, 1 * e); g.fill(); g.restore(); } });
 }
 // 雪のなかの彼岸花ひとむら
 export function lilies(g, x, y, n, sd, z = 1) { add(g, () => glow(g, x, y - 6 * z, 17 * z, '#ff3a40', 0.3)); for (let i = 0; i < n; i++) lily(g, x + (h2(sd, i, 1) - 0.5) * 19 * z, y + (h2(sd, i, 2) - 0.5) * 7 * z, (1 + h2(sd, i, 3) * 0.55) * z); }

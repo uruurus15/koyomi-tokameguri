@@ -7,7 +7,7 @@ const quick = x => 1 - Math.pow(1 - clamp(x), 3), late = x => { x = clamp(x); re
 // ---------- 構え ----------
 // fx fy fa: うちわの手と、うちわの向き（0 が上） / ox oy: あいた手 / ax ay bx by: 足（手前・奥） / wo: 翼のひらき 0〜1 wr: 翼の上げ下げ wl: 翼の長さ
 // kr kx ky: 頭 / m: 口 e: 目をとじる / r: 全身の傾き x y: ずれ sx sy: のびちぢみ / h: すその流れ
-const BASE = { fx: 58, fy: 34, fa: 0.5, ox: -48, oy: 44, ax: 16, ay: 100, bx: -16, by: 96, wo: 0.8, wr: 0, wl: 1, kr: 0, kx: 0, ky: 0, m: 0, e: 0, r: 0, x: 0, y: -8, sx: 1, sy: 1, h: 0 };
+const BASE = { fx: 58, fy: 34, fa: 0.5, ox: -48, oy: 44, ax: 16, ay: 100, bx: -16, by: 96, wo: 0.8, wr: 0, wl: 1, kr: 0, kx: 0, ky: 0, m: 0, e: 0, r: 0, x: 0, y: -14, sx: 1, sy: 1, h: 0 };
 const KEYS = Object.keys(BASE), P = o => ({ ...BASE, ...o }), mix = (a, b, k) => { const o = {}; for (const q of KEYS) o[q] = a[q] + (b[q] - a[q]) * k; return o; };
 const run = (t, L) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; if (i >= L.length - 1) return L[L.length - 1][1]; return mix(L[i][1], L[i + 1][1], (L[i][2] || sm)((t - L[i][0]) / (L[i + 1][0] - L[i][0]))); };
 const Q = {
@@ -52,16 +52,16 @@ function want(e, w) { // 技のようす → いまの構え
 // ---------- 体を描く ----------
 const ik = (x, y, px, py, a, b, d) => { const L = clamp(Math.hypot(px - x, py - y), 6, a + b - 0.5), q = Math.atan2(py - y, px - x), k = Math.acos(clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1)) * d; return [x + C(q + k) * a, y + S(q + k) * a, x + C(q) * L, y + S(q) * L]; };
 function wing(g, q, p, far) { // 羽を三段に重ねる。wo でひらき、とじると下へそろう
-  g.save(); g.scale(q, 1); g.translate(20, -14); g.rotate(p.wr); if (far) g.scale(0.94, 0.94);
+  g.save(); g.scale(q, 1); g.translate(24, -10); g.rotate(p.wr); g.scale(1.22, 1.22); if (far) g.scale(0.94, 0.94);
   for (let r = 2; r >= 0; r--) for (let i = 7; i >= 0; i--) { const a = (0.98 + i * 0.1) * (1 - p.wo) + (-1.18 + i * 0.27) * p.wo, len = (104 - Math.abs(i - 2.4) * 7) * (1 - r * 0.27) * p.wl, c = r === 0 ? '#4a5278' : i % 2 ? '#20243a' : '#2c3250'; g.save(); g.rotate(a); form(g, () => { g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(len * 0.6, -11, len, -1); g.quadraticCurveTo(len * 0.72, 9, 0, 6); g.closePath(); }, c, [0, -10, len, 9], { hi: 0.4, lw: 1.5, rim: r ? 0 : 0.42, rw: 1.8 }); line(g, 'rgba(170,186,236,0.4)', 0.9, 8, 0, len * 0.6, -2.4, len * 0.92, -1); g.restore(); } g.restore();
 }
 function leg(g, x, y, px, py, far) { // 袴のすそをしぼり、一本歯の下駄をはく
-  const [jx, jy, ex, ey] = ik(x, y, px, py - 14, 24, 26, -1), c = far ? '#3e2660' : '#5a387f'; limb(g, far ? '#a87850' : '#d89a66', [jx, jy, (jx + ex) / 2, (jy + ey) / 2, ex, ey], 5.4, 4.2, { lw: 1.8, rim: 0 });
-  limb(g, c, [x, y, (x + jx) / 2 + 2, (y + jy) / 2, jx, jy, jx + (ex - jx) * 0.5, jy + (ey - jy) * 0.5], 15, 9.5, { lw: 2, rw: 2.4 }); line(g, '#f0d070', 2.4, jx + (ex - jx) * 0.5 - 7, jy + (ey - jy) * 0.5, jx + (ex - jx) * 0.5 + 7, jy + (ey - jy) * 0.5 + 1);
+  const [jx, jy, ex, ey] = ik(x, y, px, py - 14, 28, 30, -1), c = far ? '#3e2660' : '#5a387f'; limb(g, far ? '#a87850' : '#d89a66', [jx, jy, (jx + ex) / 2, (jy + ey) / 2, ex, ey], 5.4, 4.2, { lw: 1.8, rim: 0 });
+  limb(g, c, [x, y, (x + jx) / 2 + 2, (y + jy) / 2, jx, jy, jx + (ex - jx) * 0.5, jy + (ey - jy) * 0.5], 18, 11, { lw: 2, rw: 2.4 }); line(g, '#f0d070', 2.4, jx + (ex - jx) * 0.5 - 7, jy + (ey - jy) * 0.5, jx + (ex - jx) * 0.5 + 7, jy + (ey - jy) * 0.5 + 1);
   form(g, () => rr(g, ex - 9, ey + 2, 22, 5, 2), '#7a4a22', [ex - 9, ey + 2, ex + 13, ey + 7], { lw: 1.6, rim: 0 }); form(g, () => rr(g, ex - 1, ey + 6, 6, 9, 1), '#5a3416', [ex - 1, ey + 6, ex + 5, ey + 15], { lw: 1.5, rim: 0 }); line(g, '#c8321e', 2, ex - 4, ey + 2, ex + 4, ey - 3, ex + 9, ey + 2);
 }
 function arm(g, x, y, px, py, far, d) { // 大きな袖から、赤い手が出る
-  const [jx, jy, ex, ey] = ik(x, y, px, py, 35, 36, d), c = far ? '#cbbd9c' : '#e8dbbd', a = Math.atan2(ey - jy, ex - jx); limb(g, far ? '#a82a1c' : '#d4301f', [jx, jy, (jx + ex) / 2, (jy + ey) / 2, ex, ey], 5.6, 4.8, { lw: 1.8, rim: 0 });
+  const [jx, jy, ex, ey] = ik(x, y, px, py, 38, 39, d), c = far ? '#cbbd9c' : '#e8dbbd', a = Math.atan2(ey - jy, ex - jx); limb(g, far ? '#a82a1c' : '#d4301f', [jx, jy, (jx + ex) / 2, (jy + ey) / 2, ex, ey], 5.6, 4.8, { lw: 1.8, rim: 0 });
   const wx = jx + (ex - jx) * 0.74, wy = jy + (ey - jy) * 0.74, dn = clamp(1 - Math.abs(S(a))) * 9; form(g, () => { g.beginPath(); g.moveTo(x - 6, y - 12); g.quadraticCurveTo(jx + S(a) * 13, jy - C(a) * 13 - 3, wx + S(a) * 12, wy - C(a) * 12); g.lineTo(wx - S(a) * 17 - C(a) * 3, wy + C(a) * 17 + dn); g.quadraticCurveTo(jx - S(a) * 16, jy + C(a) * 8 + 14, x - 6, y + 18); g.closePath(); }, c, [Math.min(x, wx) - 12, Math.min(y, wy) - 12, Math.max(x, wx) + 12, Math.max(y, wy) + 18], { lw: 2, rw: 2.6 });
   line(g, '#54347a', 3, wx + S(a) * 10.5 - C(a) * 1.5, wy - C(a) * 10.5 - S(a) * 1.5, wx - S(a) * 15 - C(a) * 4, wy + C(a) * 15 + dn - 1); O(g, far ? '#a82a1c' : '#e0402c', ex, ey, 7.4, 6.6, a, { lw: 1.7, rim: 0 }); return [ex, ey];
 }
@@ -69,7 +69,7 @@ function uchiwa(g, x, y, a, z = 1.24) {
   g.save(); g.translate(x, y); g.rotate(a); g.scale(z, z); line(g, '#4a2c14', 5, 0, 12, 0, -14); for (let i = 0; i < 7; i++) { g.save(); g.translate(0, -12); g.rotate((i - 3) * 0.4); form(g, () => { g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(-10, -22, 0, -42); g.quadraticCurveTo(10, -22, 0, 2); g.closePath(); }, i % 2 ? '#3e8a5c' : '#5cb074', [-8, -42, 8, 2], { hi: 0.46, lw: 1.5, rim: 0 }); line(g, 'rgba(235,255,220,0.6)', 0.9, 0, 0, 0, -36); g.restore(); } O(g, '#e0a83c', 0, -10, 5.4, 5.4, 0, { lw: 1.4 }); g.restore();
 }
 function head(g, f, p) {
-  const sw = S(f * 0.07) * 2 - p.h * 9; g.save(); g.translate(p.kx, p.ky); g.translate(0, -14); g.rotate(p.kr); g.translate(0, 14);
+  const sw = S(f * 0.07) * 2 - p.h * 9; g.save(); g.translate(p.kx, p.ky - 10); g.translate(0, -10); g.rotate(p.kr); g.scale(0.8, 0.8); g.translate(0, 14);
   B(g, '#ece6e4', [-38, -20, -48 - Math.abs(p.h) * 5, -46, -42, -76, -16, -90, 16, -90, 42, -76, 48, -46, 38, -20, 40 + sw, 2, 22, -8, 0, -2, -26, -8, -44 + sw, 4], { lo: 0.36, lw: 2.2, rw: 3.4, tex: () => { for (let i = 0; i < 9; i++) both(g, () => line(g, 'rgba(120,110,140,0.35)', 1.4, 8 + i * 2.6, -90, 26 + i * 3.4, -50, 24 + i * 2.8, 4)); } });
   B(g, '#d4301f', [-31, -34, -30, -60, -14, -74, 14, -74, 30, -60, 31, -34, 17, -15, 0, -10, -17, -15], { hi: 0.42, lo: 0.5, lw: 2.3, rw: 3.2 });
   both(g, () => { line(g, 'rgba(110,8,4,0.5)', 1.6, 12, -28, 19, -26, 24, -33); if (p.e > 0.6) line(g, '#5a0c08', 2.6, 6, -45, 14, -40, 23, -46); else { add(g, () => glow(g, 14, -46, 14, '#ffd24a', 0.6)); O(g, '#fff4c0', 14, -46, 8.4, 6, -0.14, { hi: 0.8, lo: 0.2, lw: 1.7, rim: 0 }); g.fillStyle = '#d88a10'; oval(g, 12.6, -45.4, 3.9); g.fill(); g.fillStyle = '#180604'; oval(g, 12.2, -45.4, 1.9, 2.6); g.fill(); g.fillStyle = '#fff'; oval(g, 14, -47.6, 1.2); g.fill(); }
@@ -82,16 +82,16 @@ function head(g, f, p) {
 export function tenguBody(g, f, p) {
   g.save(); g.lineJoin = 'round'; g.translate(p.x, p.y + 30); g.scale(p.sx, p.sy); g.rotate(p.r); g.translate(0, -30); const front = p.wo < 0.3 && p.wr > 0.3; // 身をくるむときは、翼が手前にくる
   if (!front) { wing(g, -1, p, true); wing(g, 1, p, false); }
-  leg(g, -10, 54, p.bx, p.by, true); arm(g, -26, 6, p.ox, p.oy, true, 1); leg(g, 11, 54, p.ax, p.ay, false);
+  leg(g, -14, 50, p.bx * 1.25, p.by + 8, true); g.save(); g.scale(-1, 1); arm(g, 37, 4, 8 - p.ox, p.oy, true, -1); g.restore(); leg(g, 15, 50, p.ax * 1.25, p.ay + 8, false);
   // 装束: 胸・腰帯・短いすそ
-  const h = p.h * 12; form(g, () => { g.beginPath(); g.moveTo(-30, -4); g.bezierCurveTo(-40, 18, -34, 44, -38 + h, 66); g.quadraticCurveTo(-18 + h, 60, h, 69); g.quadraticCurveTo(20 + h, 60, 38 + h, 66); g.bezierCurveTo(34, 44, 40, 18, 30, -4); g.closePath(); }, '#efe4ca', [-42, -4, 42, 80], { hi: 0.5, lo: 0.42, lw: 2.4, rw: 3.4, tex: () => { for (let i = 0; i < 6; i++) line(g, 'rgba(110,88,60,0.3)', 2, -34 + i * 13.6 + h, 70, -28 + i * 11, 58, -18 + i * 7, 40); } });
-  both(g, () => line(g, '#b8301f', 6, 27, -4, 6, 20, -18, 42)); for (const [x, y] of [[-14, 10], [14, 10], [-8, 29], [8, 29]]) O(g, '#ffa63a', x, y, 7, 7, 0, { hi: 0.6, lw: 1.5, rim: 0 }); form(g, () => rr(g, -36, 44, 72, 13, 5), '#54347a', [-36, 44, 36, 57], { lw: 2 }); for (let i = 0; i < 6; i++) line(g, 'rgba(255,220,130,0.6)', 1.4, -29 + i * 11, 47, -24 + i * 11, 54);
-  const hand = () => { const [, , ex, ey] = ik(26, 6, p.fx, p.fy, 35, 36, -1); uchiwa(g, ex, ey, p.fa); arm(g, 26, 6, p.fx, p.fy, false, -1); }, high = p.fy < -28 && p.fx < 62; if (high || front) hand();
+  const h = p.h * 12; form(g, () => { g.beginPath(); g.moveTo(-26, -14); g.bezierCurveTo(-52, -8, -50, 18, -34, 44); g.lineTo(-40 + h, 62); g.quadraticCurveTo(-18 + h, 57, h, 65); g.quadraticCurveTo(20 + h, 57, 40 + h, 62); g.lineTo(34, 44); g.bezierCurveTo(50, 18, 52, -8, 26, -14); g.closePath(); }, '#efe4ca', [-50, -14, 50, 68], { hi: 0.5, lo: 0.42, lw: 2.4, rw: 3.4, tex: () => { for (let i = 0; i < 6; i++) line(g, 'rgba(110,88,60,0.3)', 2, -34 + i * 13.6 + h, 70, -28 + i * 11, 58, -18 + i * 7, 40); } });
+  both(g, () => line(g, '#b8301f', 7, 32, -10, 8, 18, -18, 42)); for (const [x, y] of [[-14, 10], [14, 10], [-8, 29], [8, 29]]) O(g, '#ffa63a', x, y, 7, 7, 0, { hi: 0.6, lw: 1.5, rim: 0 }); form(g, () => rr(g, -36, 44, 72, 13, 5), '#54347a', [-36, 44, 36, 57], { lw: 2 }); for (let i = 0; i < 6; i++) line(g, 'rgba(255,220,130,0.6)', 1.4, -29 + i * 11, 47, -24 + i * 11, 54);
+  const hand = () => { const [, , ex, ey] = ik(37, 4, p.fx + 10, p.fy, 38, 39, -1); uchiwa(g, ex, ey, p.fa); arm(g, 37, 4, p.fx + 10, p.fy, false, -1); }, high = p.fy < -28 && p.fx < 62; if (high || front) hand();
   head(g, f, p); if (front) { wing(g, -1, p, true); wing(g, 1, p, false); }
   if (!high && !front) hand(); g.restore();
 }
 // ---------- 戦いのなかで ----------
-export const Z = 0.31; const BW = 440, BH = 400, OX = 220, OY = 210, SC = 1.4; let pad = null, wht = null; const mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(BW * SC); c.height = Math.ceil(BH * SC); c.g = c.getContext('2d'); return c; };
+export const Z = 0.345; const BW = 520, BH = 470, OX = 260, OY = 250, SC = 1.3; let pad = null, wht = null; const mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(BW * SC); c.height = Math.ceil(BH * SC); c.g = c.getContext('2d'); return c; };
 function step(e, s, f) {
   let w = e.tb; if (!w || w.f > f + 2) w = e.tb = { f, x: e.x, y: e.y, ph: 0, v: 0, lead: 1, dir: 1, face: 1, p: { ...Q.hover }, st: e.state, phs: e.phase, hold: 0, hq: Q.hover, roar: 0, ghosts: [], spin: 0, rot: 0, key: -1 }; if (w.f === f) return w; const n = Math.min(4, f - w.f); w.f = f;
   if (w.st !== e.state) { if (e.state === 'idle' && HOLD[w.st]) [w.hq, w.hold] = HOLD[w.st]; w.st = e.state; } else if (w.hold > 0) w.hold -= n; if (w.phs !== e.phase) { if (e.phase > w.phs) w.roar = 38; w.phs = e.phase; } else if (w.roar > 0) w.roar -= n;
@@ -109,7 +109,7 @@ export function tenguFight(g, e, s, f) {
   if (typeof document === 'undefined') return; const w = step(e, s, f), y = e.y + 13, c = paper(w, f), al = g.globalAlpha, white = e.flash > 0, t = e.t;
   for (const o of w.ghosts) { if (Math.hypot(o.x - e.x, o.y - e.y) < 5 && e.state !== 'storm') continue; g.globalAlpha = al * 0.2 * (1 - (f - o.t) / 14); put(g, c, o.x, o.y + 13, thin(o.fc)); } g.globalAlpha = al;
   let q = c; if (white) { if (!wht) wht = mk(); const h = wht.g; h.globalCompositeOperation = 'copy'; h.drawImage(c, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = `rgba(255,255,255,${0.55 * Math.min(1, e.flash / 6)})`; h.fillRect(0, 0, wht.width, wht.height); q = wht; } put(g, q, e.x, y, thin(w.face));
-  const D = w.face < 0 ? -1 : 1, cy = e.y - 14; if (e.stunT > 0) return; // うちわの軌跡
+  const D = w.face < 0 ? -1 : 1, cy = e.y - 18; if (e.stunT > 0) return; // うちわの軌跡
   const arc = (a, b, k, r = 34) => add(g, () => { for (let i = 0; i < 3; i++) { g.beginPath(); const u = a + (b - a) * Math.max(0, k - 0.5), v = a + (b - a) * Math.min(1, k * 1.5); g.arc(e.x, cy, r + i * 5, D > 0 ? Math.min(u, v) : PI - Math.max(u, v), D > 0 ? Math.max(u, v) : PI - Math.min(u, v)); g.lineCap = 'round'; stroke(g, i % 2 ? `rgba(255,255,255,${0.7 * (1 - k)})` : `rgba(190,240,170,${0.8 * (1 - k)})`, (3 - i * 0.7) * (1 - k * 0.6)); } });
   if (e.state === 'fan') { if (t > 19 && t < 30) arc(-2.2, 0.9, (t - 19) / 11); if (t > 41 && t < 52) arc(1.5, -1, (t - 41) / 11); } if (e.state === 'idle' && w.hq === Q.hit3 && w.hold > 5) arc(-2.9, 0.4, (16 - w.hold) / 11, 38); if (e.state === 'gust' && t > 18 && t < 32) arc(-1.9, 1.2, (t - 18) / 14, 40);
   if (e.state === 'storm' && t > 20) add(g, () => { for (let i = 0; i < 4; i++) { const u = f * 0.22 + i * 1.6; oval(g, e.x, e.y + 12 - i * 13, 15 + i * 6, 5 + i * 2); g.save(); g.setLineDash([26 + i * 8, 30]); g.lineDashOffset = -u * 26; stroke(g, 'rgba(214,250,190,0.45)', 1.4); g.restore(); } });

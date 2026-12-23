@@ -5,7 +5,7 @@ import { INK, SKIN, add, line, lock, fur, robe, tail } from './yokoart.js';
 const S = Math.sin, C = Math.cos, PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => clamp((t - a) / (b - a));
 // ---------- 構え ----------
 // h: 腰 / c: 胸 / k: 頭 / fn ff: 前あし（手前・奥）/ bn bf: 後ろあし / ta: 尾の向き ts: ひろがり tc: 巻き tl: 長さ tw: しなり / m: 口 e: 目をとじる er: 耳を伏せる / r: 全身の傾き x y: ずれ sx sy: のびちぢみ
-const BASE = { hx: -42, hy: 22, cx: 30, cy: 14, kx: 60, ky: -36, kr: 0, kt: 0.7, fnx: 46, fny: 98, ffx: 26, ffy: 95, bnx: -44, bny: 98, bfx: -64, bfy: 95, ta: -2.12, ts: 2.05, tc: 0.95, tl: 0.94, tw: 0, m: 0, e: 0, er: 0, r: 0, x: 0, y: 0, sx: 1, sy: 1, w: 0.3, g: 1 };
+const BASE = { hx: -42, hy: 22, cx: 30, cy: 14, kx: 60, ky: -36, kr: 0, kt: 0.7, fnx: 46, fny: 98, ffx: 26, ffy: 95, bnx: -44, bny: 98, bfx: -64, bfy: 95, ta: -2.12, ts: 2.05, tc: 0.95, tl: 0.94, tw: 0, m: 0, e: 0, er: 0, r: 0, x: 0, y: 0, sx: 1, sy: 1, w: 0.3, g: 1, fnr: 0, ffr: 0, bnr: 0, bfr: 0, cl: 0 };
 const big = o => { const cx = o.cx * 1.2 + 2, cy = o.cy < 30 ? o.cy - 18 : 12 + (o.cy - 30) * 0.95; return { ...o, hx: o.hx * 1.34 - 4, hy: o.hy < 30 ? o.hy - 12 : 18 + (o.hy - 30) * 0.92, cx, cy, kx: cx + (o.kx - o.cx) * 1.5 + 4, ky: cy + (o.ky - o.cy) * 1.16 - 2, kr: o.kr + 0.12, fnx: o.fnx * 1.24 + 4, ffx: o.ffx * 1.2 - 2, bnx: o.bnx * 1.3 - 2, bfx: o.bfx * 1.3 - 4, tl: o.tl * 1.06 }; }; // 構えの表は細身のころの寸法なので、大妖の体つきに直す
 const KEYS = Object.keys(BASE), P0 = o => ({ ...BASE, ...o }), P = o => big(P0(o)), mixP = (a, b, k) => { const o = {}; for (const q of KEYS) o[q] = a[q] + (b[q] - a[q]) * k; return o; };
 const run = (t, L) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; if (i >= L.length - 1) return L[L.length - 1][1]; return mixP(L[i][1], L[i + 1][1], (L[i][2] || sm)(seg(t, L[i][0], L[i + 1][0]))); }; // [コマ, 構え, 進み方]
@@ -28,7 +28,7 @@ const Q = {
   // 九尾の輪: 宙に立ち、尾を日輪のようにひろげる
   nine: P({ hx: -4, hy: 44, cx: 6, cy: -4, kx: 10, ky: -56, kr: 0, kt: 0.15, m: 0.5, fnx: 74, fny: -16, ffx: -58, ffy: -12, bnx: 18, bny: 92, bfx: -16, bfy: 88, ta: 0, ts: 5.585, tc: 0.12, tl: 0.86, y: -26, w: 0, g: 0 }),
   // 呼び声: 腰をおろして、月へ長く鳴く
-  howl: P({ hx: -34, hy: 62, cx: 12, cy: 18, kx: 24, ky: -44, kr: -0.62, kt: 0.85, m: 0.9, e: 1, fnx: 26, ffx: 10, bnx: -14, bfx: -30, ta: -3.0, ts: 1.0, tc: 0.7, tl: 0.8, er: 0.5 }),
+  howl: P({ hx: -38, hy: 58, cx: 14, cy: 16, kx: 18, ky: -52, kr: -1.02, kt: 0.9, m: 1, e: 1, ta: -2.62, ts: 1.75, tc: 0.95, tl: 0.92, er: 0.75, r: -0.05, w: 0.7 }),
   // 荒ぶり: 前あしを踏みしめて吠える
   roar: P({ hx: -44, hy: 26, cx: 24, cy: 48, kx: 62, ky: 2, kr: -0.1, m: 1, fnx: 60, ffx: 36, bnx: -50, bfx: -66, ta: -1.7, ts: 2.7, tc: 1, tl: 0.96, er: 1, sx: 1.03 }),
   // ワープ: 尾にくるまってまるまり、狐火になって消える
@@ -38,9 +38,32 @@ const Q = {
   down: P({ hx: -44, hy: 74, cx: 24, cy: 76, kx: 56, ky: 58, kr: 0.26, e: 1, m: 0.1, fnx: 74, fny: 97, ffx: 58, ffy: 94, bnx: -14, bny: 98, bfx: -70, bfy: 96, ta: -3.2, ts: 0.7, tc: 0.35, tl: 0.78, er: 1, w: 0 }),
   flinch: P({ hx: -30, hy: 38, cx: 22, cy: 20, kx: 38, ky: -30, kr: -0.34, e: 1, m: 0.4, fnx: 50, fny: 84, ffx: 30, bnx: -40, bfx: -58, ta: -2.0, ts: 2.0, er: 1, x: -6 }),
 };
-function trot(ph, v) { // v: 0 立つ 〜 1 駆け足。足の運びは進んだ長さに合わせる（すべらない）
+// 四本の脚の役割: [x, y, 足先の傾き]。fn ff: 前あし（手前・奥）/ bn bf: 後ろあし。踏む・浮かせる・伸ばす・たたむを、構えごとに変える。cl: 手前の前あしの指をひらいて爪を出す
+const FEET = {
+  stand: { fn: [66, 98, 0], ff: [12, 92, 0.1], bn: [-34, 98, 0], bf: [-98, 91, 0.3] },
+  crouch: { fn: [84, 98, 0], ff: [24, 91, 0.25], bn: [-30, 98, 0], bf: [-98, 88, 0.55] },
+  spring: { fn: [122, 0, 1], ff: [84, 44, 0.8], bn: [-72, 104, 0.35], bf: [-18, 78, 0.8], cl: 1 },
+  fly: { fn: [124, 14, 1.15], ff: [78, 38, 0.8], bn: [-142, 20, 0.2], bf: [-88, 56, 0.4], cl: 1 },
+  dive: { fn: [90, 98, -0.1], ff: [48, 70, 0.7], bn: [-98, -52, 0], bf: [-86, 22, 0.5], cl: 1 },
+  land: { fn: [92, 98, 0], ff: [18, 91, 0.1], bn: [-34, 98, 0], bf: [-118, 87, 0.5], cl: 0.5 },
+  tuck: { fn: [54, 72, 0.9], ff: [6, 92, 0], bn: [-14, 98, 0], bf: [-78, 91, 0.25] },
+  burst: { fn: [104, -6, 0.95], ff: [58, 52, 0.6], bn: [-4, 98, 0], bf: [-94, 90, 0.4], cl: 1 },
+  draw: { fn: [96, 98, 0], ff: [34, 91, 0], bn: [-88, 98, 0.2], bf: [-10, 90, 0], cl: 0.5 },
+  whip: { fn: [78, 98, 0], ff: [8, 91, 0.2], bn: [-88, -66, 0], bf: [-68, 4, 0.6] },
+  spin: { fn: [70, 98, 0], ff: [0, 88, 0.4], bn: [-112, 62, 0.3], bf: [-34, 91, 0] },
+  nine: { fn: [96, 12, 1.05], ff: [-62, 26, -0.5], bn: [40, 70, 0.5], bf: [-44, 104, 0.5], cl: 1 },
+  howl: { fn: [50, 98, 0], ff: [84, 34, 0.55], bn: [-36, 98, 0], bf: [-116, 91, 0.5], cl: 0 },
+  roar: { fn: [90, 98, 0], ff: [6, 91, 0.1], bn: [-36, 98, 0], bf: [-122, 88, 0.45], cl: 1 },
+  curl: { fn: [48, 62, 0.8], ff: [20, 82, 0.5], bn: [0, 88, 0.3], bf: [-46, 70, 0.6] },
+  unfurl: { fn: [102, 40, 0.8], ff: [46, 72, 0.7], bn: [-26, 92, 0], bf: [-120, 54, 0.4], cl: 1 },
+  down: { fn: [100, 98, 0], ff: [44, 92, 0], bn: [-16, 98, 0], bf: [-124, 93, 0.5] },
+  flinch: { fn: [74, 54, 0.7], ff: [4, 92, 0], bn: [-20, 98, 0], bf: [-98, 90, 0.35] },
+};
+for (const k in FEET) { const F = FEET[k]; for (const q of ['fn', 'ff', 'bn', 'bf']) [Q[k][q + 'x'], Q[k][q + 'y'], Q[k][q + 'r']] = F[q]; Q[k].cl = F.cl || 0; }
+function trot(ph, v, f = 0) { // v: 0 立つ 〜 1 駆け足。足の運びは進んだ長さに合わせる（すべらない）
   const o = P({ ta: -2.2 - 0.24 * v + 0.08 * S(ph), ts: 2.05 - 0.6 * v, tc: 0.95, tl: 0.94, kx: 60, ky: -35 + S(ph * 2 + 0.6) * 2.4 * v, hy: 23 + S(ph * 2) * 3 * v, cy: 15 + S(ph * 2 + 1.2) * 3 * v, r: S(ph * 2) * 0.02 * v, w: 0.3 + 0.5 * v });
-  for (const [k, bx, q] of [['fn', 54, 0], ['bf', -82, 0.35], ['ff', 32, PI], ['bn', -62, PI + 0.35]]) { const a = ph + q, by = o[k + 'y']; o[k + 'x'] = bx + C(a) * 28 * v; o[k + 'y'] = by - Math.max(0, S(a)) * 26 * v; } return o;
+  const paw = Math.pow(Math.max(0, S(f * 0.021)), 6) * (1 - v); // 立ちどまると、ときどき前あしを浮かせて水面をなでる
+  for (const [k, bx, q, am] of [['fn', 58, 0, 36], ['bf', -78, 0.5, 34], ['ff', 34, PI, 36], ['bn', -60, PI + 0.5, 34]]) { const F = FEET.stand[k], a = ph + q, up = Math.max(0, S(a)); o[k + 'x'] = F[0] + (bx + C(a) * am - F[0]) * v; o[k + 'y'] = F[1] - up * 30 * v; o[k + 'r'] = F[2] * (1 - v) + v * (up * 0.85 + Math.max(0, -C(a)) * (up > 0 ? 0.2 : 0.3)); } o.fny -= paw * 24; o.fnr += paw * 0.8; o.fnx += paw * 8; return o;
 }
 const T_ROAR = 44, T_WARP = 38;
 export const yokoTimes = { ROAR: T_ROAR, WARP: T_WARP };
@@ -53,11 +76,11 @@ function want(e, w) {
     case 'tails': return [run(t, ph2 ? [[0, Q.stand], [22, Q.draw], [41, Q.draw, late], [47, Q.whip], [58, Q.whip], [70, Q.spin, quick], [79, Q.spin], [90, Q.stand]] : [[0, Q.stand], [24, Q.draw], [41, Q.draw, late], [47, Q.whip], [64, Q.whip], [84, Q.stand]]), 0.7];
     case 'pounce': { const n = (ph2 ? 3 : 2) * 40, u = t <= n ? (t - 1) % 40 : 40 + t - n; return [u < 39 ? run(u, [[0, t > 40 ? Q.land : Q.stand], [9, Q.crouch], [14, Q.crouch, quick], [18, Q.spring], [25, Q.fly], [31, Q.fly], [37, Q.dive]]) : run(u, [[39, Q.land], [48, Q.land], [66, Q.stand]]), 0.66]; }
     case 'nine': return [t < 132 ? { ...Q.nine, tl: 0.86 + 0.2 * Math.max(0, 1 - ((t - 14) % 26 + 26) % 26 / 9) * (t > 34 ? 1 : 0), y: -26 + S(w.f * 0.1) * 3 } : run(t, [[132, Q.nine], [146, Q.land], [156, Q.stand]]), t < 14 ? 0.22 : 0.5];
-    case 'call': return [run(t, [[0, Q.stand], [10, Q.tuck], [17, Q.howl], [40, Q.howl]]), 0.4];
+    case 'call': { const o = run(t, [[0, Q.stand], [10, Q.tuck], [17, Q.howl, quick], [40, Q.howl]]), k = clamp((t - 16) / 5) * S(t * 0.55); return [{ ...o, kr: o.kr + k * 0.05, ky: o.ky - k * 2.4, cy: o.cy - k * 1.4 }, 0.5]; } // 鳴くあいだ、のどと胸がふるえる
     case 'roar': return [run(t, [[0, Q.flinch], [9, Q.tuck], [15, Q.roar, quick], [T_ROAR - 6, Q.roar], [T_ROAR, Q.stand]]), 0.55];
     case 'warp': return [run(t, [[0, Q.stand], [10, Q.curl, quick], [28, Q.curl], [33, Q.unfurl, quick], [T_WARP, Q.stand]]), 0.6];
   }
-  return [trot(w.ph, w.v), 0.24];
+  return [trot(w.ph, w.v, w.f), 0.24];
 }
 // ---------- 体を描く ----------
 const tube = (g, pts) => { // [x, y, 太さ] をなめらかにつなぐ
@@ -69,14 +92,14 @@ const ik = (x, y, px, py, a, b, d) => { const L = clamp(Math.hypot(px - x, py - 
 const W = ['#ffffff', '#f4f3ff', '#cfcdf4', '#9a97da'], FAR = ['#bab7e6', '#9f9cd6', '#7f7cc0', '#625fa6'];
 const mane = (g, x, y, a, l, w, b, soft) => fur(g, () => lock(g, x, y, a, l, w, b), [x, y, x + C(a) * l, y + S(a) * l], ['#ffffff', '#fbfaff', '#dcdaf7', '#a9a6e4'], { lw: soft ? 1.2 : 2, ink: soft ? '#9a95d2' : INK, sh: 0.1, sw: 6, hw: 2.4 });
 const tuft = (g, x, y, a, l, w, b, far) => fur(g, () => lock(g, x, y, a, l, w, b), [x, y, x + C(a) * l, y + S(a) * l], far ? ['#a9a6dc', '#8d8aca', '#6d6ab2'] : ['#ffffff', '#f1f0ff', '#bcb9ee'], { lw: 1.6, sh: 0.1, sw: 4, hw: 2, hi: far ? 0.2 : 0.8 });
-function leg(g, x, y, px, py, back, far, K, f) { // 太い腿と前腕、大きな足。肘とかかとに房毛
+function leg(g, x, y, px, py, back, far, K, f, tilt = 0, lean = 0, open = 0) { // 太い腿と前腕、大きな足。肘とかかとに房毛
   const cols = far ? FAR : W, [jx, jy, ex, ey] = back ? ik(x, y, px - 2, py - 12, 40, 38, -1) : ik(x, y, px - 2, py - 12, 36, 38, 1), a = Math.atan2(ey - jy, ex - jx), low = clamp((a - 0.2) / 1.1);
   for (const [k, l, w] of back ? [[0.05, 19, 6], [0.4, 15, 5]] : [[0, 20, 6], [0.3, 17, 5.4], [0.6, 14, 5]]) tuft(g, jx + (ex - jx) * k + S(a) * 9, jy + (ey - jy) * k - C(a) * 9, a + (back ? 0.9 : 1.05) + S(f * 0.05 + k * 5) * 0.06, l, w, -2, far);
   const mid = back ? [[x, y - 4, 29], [x + (jx - x) * 0.45 + 3, y + (jy - y) * 0.45, 26], [jx, jy, 14.5], [(jx + ex) / 2, (jy + ey) / 2, 11.4], [ex, ey, 12]] : [[x, y, 26], [(x + jx) / 2, (y + jy) / 2, 21], [jx, jy, 15.4], [(jx + ex) / 2, (jy + ey) / 2, 12.6], [ex, ey, 12.4]];
   fur(g, tube(g, mid), [x + 6, y - 20, ex, ey], cols, { lw: 2.1, sh: far ? 0.1 : 0.17, sw: 11, hi: far ? 0.25 : 0.8 });
   if (!far) for (const [u, v, l] of back ? [[0.1, -8, 17], [0.35, 4, 16], [0.6, -4, 13]] : [[0.2, -6, 15], [0.5, 4, 13]]) { const X = x + (jx - x) * u + v, Y = y + (jy - y) * u + 6; line(g, 'rgba(120,112,210,0.45)', 1.5, X, Y, X - 3, Y + l * 0.5, X - 9, Y + l); }
-  g.save(); g.translate(ex, ey); g.rotate((a - PI / 2) * (1 - 0.6 * low)); // 足: 三つに割れた指と、太い爪
-  fur(g, () => { g.beginPath(); g.moveTo(-13, -5); g.bezierCurveTo(-17, 6, -14, 13.4, -7, 13.6); g.lineTo(19, 13.6); g.bezierCurveTo(29, 13, 27, 0, 14, -6); g.closePath(); }, [0, -7, 0, 14], [cols[0], cols[1], cols[2]], { lw: 2, sh: 0.1, hw: 2 }); for (const [q, w] of [[8, 0], [16, 0]]) line(g, INK, 1.5, q, 5, q + 1.6, 9, q + 1, 13); for (const q of [6, 14, 22]) { g.beginPath(); g.moveTo(q - 3, 9.6); g.quadraticCurveTo(q + 5, 8.6, q + 8, 15.4); g.quadraticCurveTo(q + 1, 14.8, q - 3, 13.4); g.closePath(); g.fillStyle = far ? '#4a3a70' : K.claw; g.fill(); stroke(g, '#1c1438', 1.1); } g.restore();
+  g.save(); g.translate(ex, ey); { const air = clamp((88 - py) / 24); g.rotate((a - PI / 2) * (1 - 0.4 * low) * air + tilt - lean * (1 - air)); } // 足: 三つに割れた指と、太い爪
+  fur(g, () => { g.beginPath(); g.moveTo(-13, -5); g.bezierCurveTo(-17, 6, -14, 13.4, -7, 13.6); g.lineTo(19, 13.6); g.bezierCurveTo(29, 13, 27, 0, 14, -6); g.closePath(); }, [0, -7, 0, 14], [cols[0], cols[1], cols[2]], { lw: 2, sh: 0.1, hw: 2 }); if (open > 0.3) for (const [q, r] of [[2, 0.62], [12, 0.2], [20, -0.3]]) { g.save(); g.translate(q, 4); g.rotate(r * open); fur(g, () => { g.beginPath(); g.moveTo(-6, -4); g.bezierCurveTo(6, -8, 19, -4, 19, 3); g.bezierCurveTo(19, 9, 6, 10, -6, 7); g.closePath(); }, [0, -6, 0, 9], [cols[0], cols[1], cols[2]], { lw: 1.7, sh: 0.1, hw: 1.6 }); g.beginPath(); g.moveTo(14, -2); g.quadraticCurveTo(27, -3, 33, 7); g.quadraticCurveTo(22, 6, 14, 6); g.closePath(); g.fillStyle = K.claw; g.fill(); stroke(g, '#1c1438', 1.2); g.restore(); } else for (const [q, w] of [[8, 0], [16, 0]]) line(g, INK, 1.5, q, 5, q + 1.6, 9, q + 1, 13); if (!(open > 0.3)) for (const q of [6, 14, 22]) { g.beginPath(); g.moveTo(q - 3, 9.6); g.quadraticCurveTo(q + 5, 8.6, q + 8, 15.4); g.quadraticCurveTo(q + 1, 14.8, q - 3, 13.4); g.closePath(); g.fillStyle = far ? '#4a3a70' : K.claw; g.fill(); stroke(g, '#1c1438', 1.1); } g.restore();
   g.save(); g.translate(ex - C(a) * 14, ey - S(a) * 14); g.rotate(a - PI / 2); g.beginPath(); g.moveTo(-14, -4.6); g.quadraticCurveTo(0, -1, 14, -4.6); g.lineTo(14, 4); g.quadraticCurveTo(0, 7.6, -14, 4); g.closePath(); const q = g.createLinearGradient(-14, 0, 14, 0); q.addColorStop(0, '#8a5414'); q.addColorStop(0.35, far ? '#b08a48' : '#ffe08a'); q.addColorStop(1, '#a06a1c'); g.fillStyle = q; g.fill(); stroke(g, '#4a2a0c', 1.4); if (!far) ball(g, 1, 1.4, 3, '#e8304c', { lw: 0.8 }); g.restore();
 }
 // 顔: 長い鼻づらの横顔。まん中 (0,0) が頭の骨、鼻先は x = 74
@@ -115,7 +138,7 @@ export function yokoBody(g, f, p, o = {}) { // p: 構え、o: { v, n: 火のと�
   const lit = [4, 3, 5, 2, 6, 1, 7, 0, 8]; for (const [i, T] of tips) if (lit.indexOf(i) < n) { const x = T[0] + C(T[2]) * 6, y = T[1] + S(T[2]) * 6; add(g, () => glow(g, x, y, 30, K.lit, 0.9)); g.save(); g.translate(x, y); g.rotate(-p.r); flame(g, 0, 9, 12, 27, f + i * 17, K.fire); g.restore(); }
   for (let i = 0; i < 7; i++) { const u = i / 6, q = f * 0.02 + i * 1.9; puff(g, hx - 40 + (cx - hx + 90) * u + S(q) * 9, 84 - p.y * 0.6 + C(q * 0.8) * 6 - (i % 2) * 12, 26 + 7 * S(q * 1.3), v === 'ikari' ? '#4a0c30' : '#1c1250', p.g > 0.5 ? 0.5 : 0.24, i % 3); } // 妖気
   // 奥の脚
-  leg(g, hx + 8, hy + 8, p.bfx, p.bfy, true, true, K, f); leg(g, cx - 6, cy + 12, p.ffx, p.ffy, false, true, K, f);
+  leg(g, hx + 8, hy + 8, p.bfx, p.bfy, true, true, K, f, p.bfr, p.r); leg(g, cx - 6, cy + 12, p.ffx, p.ffy, false, true, K, f, p.ffr, p.r);
   // 羽衣（肩から後ろへなびく）
   { const w = p.w, wy = S(f * 0.07) * 7; robe(g, [[cx + 2, cy - 26], [cx - 40, cy - 56], [cx - 88 - w * 18, cy - 54 - w * 10 + wy], [cx - 128 - w * 34, cy - 24 - w * 30 - wy], [cx - 164 - w * 40, cy - 2 - w * 34 + wy], [cx - 192 - w * 40, cy - 18 - w * 34]], 11, f, 1.3); }
   const na = Math.atan2(ky + 10 - cy, kx - 12 - cx), nc = C(na), ns = S(na), nl = Math.hypot(kx - 12 - cx, ky + 10 - cy), mx = (hx + cx) / 2, my = (hy + cy) / 2;
@@ -125,7 +148,7 @@ export function yokoBody(g, f, p, o = {}) { // p: 構え、o: { v, n: 火のと�
   fur(g, tube(g, [[hx - bc * 40, hy - bs * 40 + 6, 13], [hx - bc * 18, hy - bs * 18 + 2, 27], [hx + bc * 6, hy + bs * 6, 34], [mx, my + 1, 32], [cx - bc * 8, cy - bs * 8, 41], [cx + bc * 6, cy + bs * 6, 39], [cx + nc * nl * 0.5, cy + ns * nl * 0.5, 31], [kx - 12, ky + 8, 23]]), [mx + bs * 40, my - bc * 40, mx - bs * 42, my + bc * 42], ['#ffffff', '#ffffff', '#e6e4fc', '#b3b0e8', '#8a87d0'], { lw: 2.3, sh: 0.2, sw: 16 });
   for (let i = 0; i < 6; i++) { const u = 0.06 + i * 0.15, x = hx + (cx - hx) * u + bs * 33, y = hy + (cy - hy) * u - bc * 33; tuft(g, x + bc * 8, y + 5 + bs * 8, ba + PI + 0.2 + S(f * 0.05 + i) * 0.06 - p.w * 0.1, 30, 8, 3); } // 背の逆毛
   // 手前の脚
-  leg(g, hx + 2, hy + 6, p.bnx, p.bny, true, false, K, f); leg(g, cx + 6, cy + 14, p.fnx, p.fny, false, false, K, f);
+  leg(g, hx + 2, hy + 6, p.bnx, p.bny, true, false, K, f, p.bnr, p.r); leg(g, cx + 6, cy + 14, p.fnx, p.fny, false, false, K, f, p.fnr, p.r, p.cl);
   // たてがみ: 首のうしろ（背へ流れる）→ 胸（前へ垂れる）
   const px = -ns, py = nc; // 首に直角（のど側が正）
   const row = (u0, side, m, l, w, a0, soft) => { for (let i = 0; i < m; i++) { const u = u0 + i * (0.86 - u0) / (m - 1), d = side * (17 + 12 * (1 - u)), x = cx + nc * nl * u + px * d, y = cy + ns * nl * u + py * d, a = a0 + (i % 2 ? 0.14 : -0.1) + S(f * 0.045 + i * 1.3 + side) * 0.06 - p.w * 0.12 * side; mane(g, x, y, a, l * (1.08 - 0.26 * u), w, side * -7, soft); } };
