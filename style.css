@@ -191,3 +191,4 @@ body.port #wrap #pause-body { width: 100%; } body.port #pause-body .two { grid-t
 body.port .rseals { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.7em; }
 body:not(.port) #wrap[data-mode="result"] #scr-result { justify-content: flex-end; background: none; padding-right: 1.6%; } body:not(.port) #wrap[data-mode="result"] #result-body { width: 57%; min-width: 0; box-sizing: border-box; }
 #ezu { display: block; width: 100%; height: auto; margin: 0.1em 0 0.5em; }
+body:not(.port) #wrap.bento #scr-result { justify-content: flex-end; background: none; padding-right: 1.6%; } body:not(.port) #wrap.bento #result-body { width: 54%; min-width: 0; box-sizing: border-box; } #wrap.bento #result-body .grid small { white-space: nowrap; }
