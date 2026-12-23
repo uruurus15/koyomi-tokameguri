@@ -1,7 +1,7 @@
 // sasoi.js — 誘いの灯籠: 波のあいだに斬ると紫にともり、つぎの波が「大群れ」になる。一匹も通さなければ、露と食材のごほうび（DOM 非依存）
 import { T, OX, OY } from './data.js';
 // more: 増える割合 / hp・spd: 大群れの虫の丈夫さと足 / dew: ふえた分の虫が落とす露の割合
-export const HORDE = [{ more: 1.2, hp: 2.1, spd: 1.3, dew: 0, pay: [0, 0], food: ['aona', 'aona', 'mitsu'] }, { more: 0.6, hp: 1.1, spd: 1.1, dew: 0.3, pay: [16, 3], food: ['aona', 'aona'] }]; // pay: ごほうびの露（元, 波ごと） / food: ごほうびの食材
+export const HORDE = [{ more: 1.2, hp: 1.15, spd: 1.05, dew: 0, pay: [0, 0], food: ['aona', 'aona', 'mitsu'] }, { more: 0.6, hp: 1.1, spd: 1.1, dew: 0.3, pay: [16, 3], food: ['aona', 'aona'] }]; // pay: ごほうびの露（元, 波ごと） / food: ごほうびの食材
 export const makeSasoi = (at, on) => (at && on ? { x: OX + at[0] * T + 8, y: OY + at[1] * T + 8, lit: false, hot: false, t: 0, leak0: 0, won: 0, n: 0, end: 0 } : null);
 // ともせるのは、ひと波しのいでから主の来る波の手前まで
 export const canLight = s => !!s.saso && !s.over && s.calm && !s.saso.lit && s.wave >= 1 && s.wave < s.st.waves.length - 1;
