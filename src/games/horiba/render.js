@@ -225,7 +225,7 @@ export function createRenderer(g) {
       if (v === LAVA) { glow(dg, x, y, 38, '#000000', 0.9); warm.push([x, y, 28, '#ff6a1c', 0.26]); } else if (v === SEAL) glow(dg, x, y, 30, '#000000', 0.9);
       else if ((v === ORE && (k >= 5 || shine)) || v === TREASURE || (v === ROCK && k === 1)) { glow(dg, x, y, 19, '#000000', shine ? 0.85 : 0.6); if (v === ORE) warm.push([x, y, 12, ORES[k].color, 0.24]); }
     }
-    g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, c, k] of warm) glow(g, x, y, r, c, k); });
+    g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, c, k] of warm) glow(g, x, y, r, c, k); }); tells(s, ox, oy, f);
     if (eve > 0 && gy > 0) { g.fillStyle = `rgba(255,96,40,${eve * 0.16})`; g.fillRect(0, 0, VW, gy + 2); }
     add(() => { for (let i = 0; i < 22; i++) { const x = ((h2(i, 71) * 520 + f * (0.06 + h2(i, 72) * 0.1) - ox * 0.6) % (VW + 20) + VW + 20) % (VW + 20) - 10, y = ((h2(i, 73) * 300 + Math.sin(f * 0.01 + i) * 8 - oy * 0.6) % (VH + 20) + VH + 20) % (VH + 20) - 10, d = Math.hypot(x - lx, y - ly); if (y < gy) continue; const k = Math.max(0, 1 - d / 100) * (0.35 + 0.25 * Math.sin(f * 0.03 + i * 2)); if (k > 0.02) { g.fillStyle = `rgba(255,232,190,${k})`; oval(g, x, y, 0.35 + h2(i, 74) * 0.4); g.fill(); } } });
   }
@@ -265,7 +265,8 @@ export function createRenderer(g) {
     const j = s.p.scrape > 0 && !won ? Math.sin(f * 1.9) * 0.5 : 0, top = (s.coreAt.r - 1) * T - oy; g.save(); g.translate(xm + j, top - 1); g.scale(1.12, 1.05); if (won) g.rotate(Math.sin(f * 0.1) * 0.2);
     drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); if (!won) shell(k); g.restore(); if (!won && s.weak && s.weak.age > 0) drawWeak(g, s.weak, xm, top, f, add);
     if (won) add(() => { for (let i = 0; i < 4; i++) { const u = (f * 0.012 + i / 4) % 1; oval(g, xm, top + 16, 16 + u * 130); g.strokeStyle = `rgba(255,222,130,${(1 - u) * 0.6})`; g.lineWidth = 2; g.stroke(); } });
-    // 予告: 土煙の口
+  }
+  function tells(s, ox, oy, f) { // 予告。暗がりの層のあとに描いて、色を沈ませない
     const b = s.boss; if (b && b.lord === 'mukade') mukadeTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'yado') yadoTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'komori') komoriTell(g, s, ox, oy, f, add, label); else if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = beat(f); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); if (b.kind !== 'up') arrows(g, x, y, b.dir[0], a, f); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
   }
   function shell(k) { // 鐘をおおう岩の殻。割れるほど少なくなる
