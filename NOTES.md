@@ -290,3 +290,4 @@
    - 2026.12.27c: 坑道の六主（甲虫・大蛾・番人・山椒魚・灯守の影・闇喰らい）を関節のある体に。横から見る主の土台は rig.js の sideRig（大技の段は 'G'+段の名で want に来る）、体は beetlebody/mothbody/golembody/sanshobody/shadebody/eaterbody.js。コマ送りは shots/kfilm.js の films(P, 名, 種, [[技, 時間, 体力の割合, おわり, 間]])
    - 2026.12.27d: 庭の四主（なめくじ親分・女王バチ・鎌入道・蓑かぶりの浪人虫）を関節のある体に。土台は rig.js の niwaRig（構えの名は e.how、返す刀は 'back'、跳ぶ前は 'leapPrep'）、体は slugbody/queenbody/kamabody/minobody.js。コマ送りは shots/nfilm.js の films(P, 名, 種, [[技, 荒ぶり, はじめ, おわり, 間]])
    - 2026.12.27e: 掘り場のやまびこ蝙蝠・鐘負いヤドカリを関節のある体に（komoribody/yadobody.js、makeRig の read で盤面の状態を構えの名にする）。鐘だけで転がるときは、ふちが床につく高さで回る。百足と大みみずは節ごとに動く元の描き方のまま。コマ送りは shots/hfilm.js
+   - 2026.12.27f: 回廊の道中の敵3体に技の動き: 影武者は両手で刀をふり上げ・踏みこみ・ふり下ろし（foeart.js の lunge/swing）、猪は対角の歩き・前足で地をかく・跳ねる突進、鎌いたちは低くのびて斬り抜け、道に残像。技のあいだは、こよみを追い越してもねらった向きのまま（actors.js の held）。コマ送りは shots/zfilm.js・zlive.js

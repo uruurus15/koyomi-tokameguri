@@ -10,9 +10,15 @@ const rope = (g, pts, w) => { g.beginPath(); g.moveTo(pts[0], pts[1]); g.quadrat
 const ART = {
   // 黒雲の猪: 逆立つ毛、首のしめ縄、雲をけたてる足
   boar(g, e, f, u, C, L, white) {
-    const aim = e.state === 'aim', r = S(f * 0.35 + u) * (aim ? 0.35 : 1), base = C('#5e4478'), hot = aim ? '#ff6a4a' : '#b48ae0';
+    const aim = e.state === 'aim', rush = e.state === 'rush', tire = e.state === 'rest', ph = rush ? e.t * 0.62 : f * 0.2 + u, base = C('#5e4478'), hot = aim || rush ? '#ff6a4a' : '#b48ae0', bob = rush ? S(ph + 0.9) : aim ? 0 : S(ph * 2) * 0.3;
     for (let i = 0; i < 5; i++) { const k = (f * 0.03 + i / 5) % 1; glow(g, -7 + i * 3.4 - k * 5, 7.4 - k * 2, 4.4 * (1 - k * 0.5), '#9a86c0', 0.42 * (1 - k)); }
-    for (const [x, k, far] of [[-3, -1, 1], [6.4, 1, 1], [-7, 1, 0], [2.6, -1, 0]]) { const X = x + r * k; g.beginPath(); g.moveTo(x - 2, 0.6); g.lineTo(X - 1.5, 6); g.lineTo(X + 1.5, 6); g.lineTo(x + 2.2, 0.6); g.closePath(); body(g, C(far ? '#33243f' : '#4c3660'), 0, 7, { lw: 0.5, ...L }); rr(g, X - 1.6, 5.8, 3.3, 2.1, 0.6); g.fillStyle = C('#1c1424'); g.fill(); }
+    // 脚: ふだんは対角に踏み、構えは前足で地をかき、突進は前後そろえて跳ね、休みは踏んばって開く。[付け根, 前足か, 奥か, ふだんの拍]
+    for (const [x, fore, far, q] of [[-4.4, 0, 1, 3.14], [6.8, 1, 1, 0], [-7, 0, 0, 0], [3.2, 1, 0, 3.14]]) {
+      let dx, up = 0; if (rush) { const a = ph + (fore ? 0 : 2.5) + (far ? 0.45 : 0); dx = S(a) * 6.6; up = Math.max(0, C0(a)) * 3; } else if (aim && fore && !far) { const a = f * 0.34; dx = 1.4 + S(a) * 3; up = Math.max(0, C0(a)) * 2.6; } else if (aim) dx = fore ? 1 : -2.2; else if (tire) dx = fore ? 2.4 : -2.4; else { dx = S(ph + q) * 1.9; up = Math.max(0, C0(ph + q)) * 1.5; }
+      const X = x + dx, Y = 6 - up, kx = x + dx * 0.35 + (fore ? 1.1 : -1.1), ky = 3.2 - up * 0.5 + bob; g.beginPath(); g.moveTo(x - 2.5, bob - 2); g.quadraticCurveTo(kx - 2, ky, X - 1.4, Y); g.lineTo(X + 1.4, Y); g.quadraticCurveTo(kx + 2, ky, x + 2.6, bob - 2); g.closePath(); body(g, C(far ? '#33243f' : '#4c3660'), 0, 7, { lw: 0.5, ...L }); g.save(); g.translate(X, Y); g.rotate(up * (dx > 0 ? -0.12 : 0.2)); rr(g, -1.6, -0.2, 3.4, 2.1, 0.6); g.fillStyle = C('#1c1424'); g.fill(); g.restore();
+    }
+    if (aim && !white) for (let i = 0; i < 3; i++) { const k = (f * 0.054 + i / 3) % 1; glow(g, 1 - k * 10, 7 - k * 4, 1.6 + k * 2.6, '#d8c8b0', 0.55 * (1 - k)); }
+    g.translate(0, -2.5 + bob * (rush ? 1.5 : 1) + (aim ? 0.8 : tire ? 1.3 + S(f * 0.22 + u) * 0.5 : 0)); g.rotate(rush ? S(ph + 0.2) * 0.1 : aim ? 0.13 : tire ? 0.1 : 0);
     g.beginPath(); g.moveTo(-10.4, -3); g.quadraticCurveTo(-14.4 + S(f * 0.2 + u), -4.6, -13.6, -8.4 + S(f * 0.24 + u)); stroke(g, C('#33243f'), 1.5); g.beginPath(); g.moveTo(-14.6, -7.6); g.lineTo(-13.2, -11.4 + S(f * 0.24 + u)); g.lineTo(-12.2, -7.8); g.closePath(); g.fillStyle = C(hot); g.fill();
     // 胴
     g.beginPath(); g.moveTo(-10.6, 1.8); fur(g, -10.6, 1.8, -7.4, -8, 4, 1.4, 0.1, 1.2); g.bezierCurveTo(-3, -11.4, 5, -11, 8.6, -7.4); g.bezierCurveTo(12, -5, 13.6, -2.4, 14, -0.4); g.bezierCurveTo(14.2, 2.8, 11.6, 4.6, 8, 4.6); fur(g, 7, 4.8, -9, 5, 9, 1.5, 0.2); g.quadraticCurveTo(-10.6, 4.6, -10.6, 1.8); g.closePath(); body(g, base, -11, 6, { hi: 0.36, lo: 0.52, lw: 0.75, ...L });
@@ -29,9 +35,9 @@ const ART = {
   },
   // 鎌いたち: つむじ風に乗る、白い腹の長い胴。前足が鎌
   kama(g, e, f, u, C, L, white) {
-    const aim = e.state === 'aim', b = aim ? 0 : S(f * 0.3 + u) * 1.4, fur1 = C(aim ? '#8fd8b4' : '#5fa586');
+    const aim = e.state === 'aim', cut = e.state === 'rest' && e.t < 16, tire = e.state === 'rest' && !cut, ck = cut ? 1 - Math.pow(1 - Math.min(1, e.t / 7), 2) : 0, out = cut ? Math.min(1, (16 - e.t) / 7) : 0, b = aim || cut ? 0 : tire ? 2 + S(f * 0.22 + u) * 0.5 : S(f * 0.3 + u) * 1.4, fur1 = C(aim ? '#8fd8b4' : '#5fa586');
     for (let i = 0; i < 4; i++) { const w = 10 - i * 2, y = 7.6 - i * 2.4, a = f * (aim ? 0.5 : 0.24) + i * 1.3 + u; g.beginPath(); g.ellipse(S(a * 0.5) * 0.8, y, w, w * 0.26, 0, a, a + 4.1); stroke(g, `rgba(206,246,228,${0.85 - i * 0.16})`, 0.9); g.beginPath(); g.ellipse(0, y, w * 0.72, w * 0.18, 0, a + 2.6, a + 5.4); stroke(g, 'rgba(255,255,255,0.6)', 0.5); }
-    g.translate(0, b);
+    g.translate(aim ? -1.6 * Math.min(1, e.t / 12) : 0, b + (aim ? Math.min(1, e.t / 12) * 1.8 : 0)); if (cut) { g.translate(out * 2.6, 2.6 * out); g.rotate(0.62 * out); g.scale(1 + 0.24 * out, 1 - 0.14 * out); } else if (aim) g.rotate(-0.16 * Math.min(1, e.t / 12)); // 構えは身をちぢめ、斬り抜けは低く長くのびる
     // しっぽ → 胴（S字） → 首
     g.beginPath(); g.moveTo(-4, 3); g.bezierCurveTo(-10, 5.4, -14.4, 2, -13.6, -4.4 + S(f * 0.17 + u) * 1.6); fur(g, -13.6, -4.4 + S(f * 0.17 + u) * 1.6, -10, -1.4, 3, 1.4); g.bezierCurveTo(-9, 1.2, -6.6, 0.8, -3, -1); g.closePath(); body(g, fur1, -6, 5, { lw: 0.6, ...L }); g.save(); g.clip(); glow(g, -13.4, -4, 5.4, '#f4fff8', 1); g.restore();
     g.beginPath(); g.moveTo(-5.4, 0); g.bezierCurveTo(-5.4, -5.4, -0.6, -4.6, 0.4, -8); g.bezierCurveTo(1.6, -11.4, 6, -11.4, 7, -8); g.bezierCurveTo(7.4, -3.6, 5.6, -1, 4.2, 1.6); g.bezierCurveTo(2.4, 5.4, -4.6, 5.6, -5.4, 0); g.closePath(); body(g, fur1, -11, 5, { hi: 0.38, lo: 0.42, lw: 0.7, ...L });
@@ -44,14 +50,14 @@ const ART = {
     // 赤い首巻き
     g.beginPath(); g.moveTo(0.6, -5.8); g.quadraticCurveTo(3.6, -4, 6.6, -5.2); g.lineTo(6.2, -3.4); g.quadraticCurveTo(3.4, -2.4, 0.4, -4); g.closePath(); body(g, C('#d8483c'), -6, -2.4, { lw: 0.5, ...L }); g.beginPath(); g.moveTo(1, -4.8); g.quadraticCurveTo(-4, -6 + S(f * 0.3) * 1.2, -7.6, -4 + S(f * 0.3 + 1) * 1.8); g.lineTo(-6.6, -2.2 + S(f * 0.3 + 1) * 1.8); g.quadraticCurveTo(-3, -3.6, 1, -3.4); g.closePath(); body(g, C('#c03a34'), -7, -2, { lw: 0.5, ...L });
     // 鎌の前足
-    for (const [x, y, a, s] of [[2.6, -1.6, aim ? -1.3 : 0.1 + S(f * 0.3 + u) * 0.12, 0.88], [5.2, -2, aim ? -0.8 : 0.45 + S(f * 0.3 + u + 1) * 0.12, 1]]) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.beginPath(); g.moveTo(0, 0); g.lineTo(5, -0.6); stroke(g, C('#2c5a48'), 2.6); g.beginPath(); g.moveTo(0, 0); g.lineTo(5, -0.6); stroke(g, fur1, 1.5); g.beginPath(); g.moveTo(4, -1.8); g.bezierCurveTo(9.4, -4.6, 13.6, -0.6, 12.6, 6.8); g.bezierCurveTo(11, 2.4, 8.4, 0.8, 4.4, 0.8); g.closePath(); if (aim) glow(g, 9, 0, 9, '#ffffff', 0.6); body(g, C('#e4f0f8'), -4, 7, { hi: 0.8, lo: 0.3, lw: 0.6 }); g.beginPath(); g.moveTo(5.4, -1.4); g.bezierCurveTo(9.4, -2.6, 12, 0.4, 12.2, 4.4); stroke(g, 'rgba(90,120,150,0.65)', 0.45); g.restore(); }
+    for (const [x, y, a, s] of [[2.6, -1.6, aim ? -1.3 - 0.5 * Math.min(1, e.t / 12) : cut ? (-1.8 + 4.1 * ck) * out + 0.9 * (1 - out) : tire ? 0.9 + S(f * 0.22 + u) * 0.08 : 0.1 + S(f * 0.3 + u) * 0.12, 0.88], [5.2, -2, aim ? -0.8 - 0.6 * Math.min(1, e.t / 12) : cut ? (-1.4 + 3 * ck) * out + 1.1 * (1 - out) : tire ? 1.1 + S(f * 0.22 + u + 1) * 0.08 : 0.45 + S(f * 0.3 + u + 1) * 0.12, 1]]) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.beginPath(); g.moveTo(0, 0); g.lineTo(5, -0.6); stroke(g, C('#2c5a48'), 2.6); g.beginPath(); g.moveTo(0, 0); g.lineTo(5, -0.6); stroke(g, fur1, 1.5); g.beginPath(); g.moveTo(4, -1.8); g.bezierCurveTo(9.4, -4.6, 13.6, -0.6, 12.6, 6.8); g.bezierCurveTo(11, 2.4, 8.4, 0.8, 4.4, 0.8); g.closePath(); if (aim) glow(g, 9, 0, 9, '#ffffff', 0.6); body(g, C('#e4f0f8'), -4, 7, { hi: 0.8, lo: 0.3, lw: 0.6 }); g.beginPath(); g.moveTo(5.4, -1.4); g.bezierCurveTo(9.4, -2.6, 12, 0.4, 12.2, 4.4); stroke(g, 'rgba(90,120,150,0.65)', 0.45); g.restore(); }
   },
   // 鎧武者: 大袖と草摺、面頬、破れた旗。中身はうらみの火
   samurai(g, e, f, u, C, L, white, d, X, Y, face) {
-    const wind = e.state === 'wind', w = S(f * 0.2 + u), lac = C('#b03a34'), ir = C('#3c4166'), go = C('#e8b84a');
+    const wind = e.state === 'wind', hold = wind || e.state === 'rest', lun = lunge(e), w = hold ? 0 : S(f * 0.2 + u), lac = C('#b03a34'), ir = C('#3c4166'), go = C('#e8b84a');
     // 旗
     g.save(); g.translate(-5, -4); g.rotate(-0.12); rr(g, -0.5, -20, 1, 22, 0.3); body(g, C('#5a4232'), -20, 2, { lw: 0.4, ...L }); g.beginPath(); g.moveTo(-0.4, -19.4); g.quadraticCurveTo(-4, -20 + w * 0.4, -7.4, -19 + w * 0.6); g.lineTo(-7.8 + w * 0.5, -8.4); g.lineTo(-6, -9.8); g.lineTo(-5, -7); g.lineTo(-3.2, -9.4); g.lineTo(-1.8, -7.6); g.lineTo(-0.4, -9); g.closePath(); body(g, C('#5c3a74'), -20, -7, { hi: 0.25, lw: 0.5, ...L }); if (!white) { oval(g, -4, -15.4, 1.9); stroke(g, '#e8d8ff', 0.7); g.beginPath(); g.moveTo(-4, -17.2); g.lineTo(-4, -11.4); stroke(g, 'rgba(232,216,255,0.6)', 0.5); } g.restore();
-    for (const q of [-1, 1]) { rr(g, q * 3 - 1.8 + w * q * 0.8, 3, 3.6, 5, 1); body(g, C('#24223a'), 3, 8, { lw: 0.5, ...L }); if (!white) { g.beginPath(); g.moveTo(q * 3 - 1.4 + w * q * 0.8, 5); g.lineTo(q * 3 + 1.4 + w * q * 0.8, 5); stroke(g, '#c8a04c', 0.5); } }
+    for (const q of [-1, 1]) { const up = hold ? 0 : Math.max(0, C0(f * 0.2 + u) * q) * 1.9, sx = q * 3 + w * q * 1.3 + (hold ? q * (1.2 + (q > 0 ? 3.4 * lun : 1.6 * lun)) : 0); g.save(); g.translate(sx, 3 - up); g.transform(1, 0, hold ? -q * (0.1 + 0.32 * lun) : 0, 1, 0, 0); rr(g, -1.8, 0, 3.6, 5, 1); body(g, C('#24223a'), 0, 5, { lw: 0.5, ...L }); if (!white) { g.beginPath(); g.moveTo(-1.4, 2); g.lineTo(1.4, 2); stroke(g, '#c8a04c', 0.5); } g.restore(); }
     // 草摺（四枚）
     for (const [x, a] of [[-6, 0.3], [-2.1, 0.08], [2.1, -0.08], [6, -0.3]]) { g.save(); g.translate(x, 0.6); g.rotate(a); rr(g, -2.2, 0, 4.4, 5.6, 0.6); body(g, ir, 0, 6, { lw: 0.55, ...L }); if (!white) { g.beginPath(); for (const y of [1.6, 3.2, 4.8]) { g.moveTo(-1.9, y); g.lineTo(1.9, y); } stroke(g, y0(lac), 0.6); } g.restore(); }
     // 胴
@@ -113,5 +119,8 @@ export function rokuHead(g, x, y, f, u, C, L, white, d, rd) {
   g.restore();
 }
 const y0 = c => c;
+// 影武者の踏みこみ 0→1→0 と、刀の向き（ねらいからのずれ。まわりこむ側は sgn）
+export const lunge = e => e.state === 'wind' ? Math.max(0, Math.min(1, (e.t - 21) / 7)) : e.state === 'rest' ? Math.max(0, Math.min(1, (26 - e.t) / 10)) : 0;
+export function swing(e) { const o = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3); if (e.state === 'wind') return e.t < 21 ? 0.6 - 2.9 * o(e.t / 14) : -2.3 + 2.1 * Math.pow((e.t - 21) / 7, 2); if (e.state === 'rest') return e.t < 18 ? -0.2 + 1.9 * o(e.t / 7) : 1.7 - 1.1 * o((e.t - 18) / 16); return 0.6; }
 export function foeArt(g, e, f, X, Y, d, white, C, L, face) { const a = ART[e.id]; if (!a) return false; withRim(g, X, Y, 32, g => { g.save(); g.translate(X, Y); if (e.id !== 'bomber') g.scale(d, 1); a(g, e, f, e.uid || 0, C, L, white, d, X, Y, face); g.restore(); }); return true; }
 void lite; void dark; void flame;
