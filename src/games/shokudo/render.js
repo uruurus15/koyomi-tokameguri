@@ -20,6 +20,7 @@ const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo
 const FEELS = { festGoal: ['joy', 80], festTake: ['happy', 30], juuDone: ['joy', 100], hot: ['happy', 40], asa: ['happy', 60], furiAll: ['joy', 80], furi: ['happy', 30], served: ['happy', 50], zep: ['joy', 45], miss: ['sad', 60], fire: ['wow', 60], smoke: ['worry', 50], catSteal: ['wow', 60], hpUp: ['joy', 60], fruit: ['joy', 90], dish: ['joy', 60], soldout: ['joy', 120], tsuu: ['wow', 45], vip: ['wow', 45], last: ['fierce', 60] };
 import { mealBack, mealFront } from './mealview.js';
 import { createFestView } from './festview.js';
+import { createTemoto } from './temoto.js';
 import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 import { season } from '../../season.js';
 import { falling } from './shiki.js';
@@ -35,6 +36,7 @@ export function createRenderer(g) {
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   function label(t, x, y, size, col, font = FONT, line = 'rgba(44,14,8,0.95)') { g.font = `bold ${size}px ${font}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = line; g.lineWidth = size * 0.32; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
   function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage, s.ura); scn = bakeScene(s.stage, s.ev, undefined, !!s.ura); bgStage = s.stage + ':' + s.seedTag; }
+  const hands = createTemoto(g, { add, chips, steam, floats, chipCol: CHIPCOL }); // 取る・置く・切る・盛るの手ごたえ
   // 進みの棒
   function bar(x, y, w, k, col) { k = Math.max(0, Math.min(1, k)); rr(g, x - 0.8, y - 0.8, w + 1.6, 4, 1.8); g.fillStyle = 'rgba(30,12,10,0.92)'; g.fill(); if (k > 0.02) { rr(g, x, y, w * k, 2.4, 1.1); body(g, col, y, y + 2.4, { hi: 0.5, lo: 0.2, lw: 0 }); } }
 
@@ -86,7 +88,7 @@ export function createRenderer(g) {
 
 
   function draw(s) {
-    events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
+    events(s); hands.track(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
     const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
     if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
     g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s); if (s.ura) { chimes(g, f); drawRiver(g, s, add, s.over || s.fest ? null : facing(s)); } if (s.fest) fest.back(s); yoiBack(g, s, add); mealBack(g, s, add, label);
@@ -108,7 +110,7 @@ export function createRenderer(g) {
         if (cooked && t.t < ZEP_T) { const k = 1 - t.t / ZEP_T; add(() => { glow(g, cx, cy, 19, '#ffd050', 0.42 + 0.3 * k * ((f >> 2) & 1)); g.beginPath(); g.ellipse(cx, cy, 11.4 + Math.sin(f * 0.3) * 0.6, 8.6 + Math.sin(f * 0.3) * 0.5, 0, 0, 6.283); stroke(g, `rgba(255,224,120,${0.6 + 0.4 * k})`, 1.4); }); if (f % 6 === 0) pops.push({ x: cx - 7 + Math.random() * 14, y: cy - 9 + Math.random() * 8, life: 18, gold: true }); }
         if (it.st !== 'burn') { if (!cooked) bar(x + 3, y - 4.4, T - 6, t.t / COOK[t.kind], '#6cdc54'); else if (t.t > BURN[t.kind] * 0.45) { const on = (f >> 3) & 1; bar(x + 3, y - 4.4, T - 6, 1 - t.t / BURN[t.kind], on ? '#ff4830' : '#ffb030'); g.save(); g.translate(x + T - 3.4, y - 7); g.scale(on ? 1.15 : 1, on ? 1.15 : 1); ball(g, 0, 0, 4.4, on ? '#ff4830' : '#ffc040', { hi: 0.5, lw: 0.8 }); g.font = `bold 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('!', 0, 2.5); g.restore(); } else { ball(g, x + T - 4, y - 2.6, 3.4, '#58c84c', { hi: 0.5, lw: 0.7 }); L(g, '#ffffff', 1.1, x + T - 5.6, y - 2.6, x + T - 4.4, y - 1.3, x + T - 2.3, y - 4); } }
       }
-      else { drawItem(g, it, cx, cy + (t.kind === 'board' ? 0 : 0.6), 1.04); if (t.kind === 'board') { if (!(s.p.chopping && facing(s) === t)) knife(g, x + 20.4, y + 7, 0.24); if (it.st === 'raw' && t.t > 0) bar(x + 3, y - 4.4, T - 6, t.t / CHOP_TIME, '#5cb0ff'); } }
+      else { hands.onTile(s, t, it, cx, cy + (t.kind === 'board' ? 0 : 0.6), 1.04); if (t.kind === 'board') { if (!(s.p.chopping && facing(s) === t)) knife(g, x + 20.4, y + 7, 0.24); if (it.st === 'raw' && t.t > 0) bar(x + 3, y - 4.4, T - 6, t.t / CHOP_TIME, '#5cb0ff'); } }
     }
     for (const t of s.tiles) if (t.high && !t.fire && (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry')) { const x = OX + t.c * T, y = OY + t.r * T; rr(g, x - 0.4, y + T - 12, 9.4, 9.4, 1.6); body(g, '#dc3420', y + T - 12, y + T - 2, { hi: 0.4, lw: 0.8 }); g.font = `bold 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.fillText('強', x + 4.3, y + T - 4.8); }
     // 向いている台: 角のかぎ
@@ -167,8 +169,8 @@ export function createRenderer(g) {
     if (p.dash > 0) o.pose = 'dash'; else if (p.chopping) o.pose = 'chop'; else if (p.hold) o.pose = 'carry';
     if (s.won) { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; o.run = false; }
     const up = p.fy < 0 && !p.fx, hx = up ? x - 8.8 : x + p.fx * 9.6, hy = y + (up ? 0.4 : p.fx ? 1.6 : 3.4) + (p.mv ? -Math.abs(Math.sin(f * 0.3)) : 0); // 顔をかくさない所に持つ
-    drawHero(g, H, o); if (p.hold) { const L = [...(p.pile || []), p.hold]; const sx = L.length > 1 && p.fy > 0 && !p.fx ? 11 : 0; if (L.length > 1) shadow(g, hx + sx, hy + 5, 9, 2.6, 0.3); L.forEach((q, i) => drawItem(g, q, hx + sx + Math.sin(f * 0.16 + i * 0.9) * i * (p.mv ? 0.8 : 0.25), hy + (L.length - 1) * 1.6 - i * 5.8, 1.02)); }
-    if (p.chopping) { const ft = facing(s); if (ft) { const k = Math.abs(Math.sin(f * 0.42)); knife(g, OX + ft.c * T + 13, OY + ft.r * T + 2 - k * 6, 0.1); } }
+    drawHero(g, H, o); if (p.hold) { const L = [...(p.pile || []), p.hold]; const sx = L.length > 1 && p.fy > 0 && !p.fx ? 11 : 0; if (L.length > 1) shadow(g, hx + sx, hy + 5, 9, 2.6, 0.3); L.forEach((q, i) => { const qx = hx + sx + Math.sin(f * 0.16 + i * 0.9) * i * (p.mv ? 0.8 : 0.25), qy = hy + (L.length - 1) * 1.6 - i * 5.8; if (q === p.hold) hands.inHand(s, q, qx, qy, 1.02); else drawItem(g, q, qx, qy, 1.02); }); }
+    if (p.chopping) { const ft = facing(s); if (ft) knife(g, ...hands.blade(s, ft)); }
   }
   // 注文の札: 壁にかかる。料理・材料と手間・残りの時間
   const HOW = { cook: { pot: '煮', pan: '焼', fry: '揚' }, chop: '切', raw: '生', soup: '切煮' };
@@ -227,5 +229,5 @@ export function createRenderer(g) {
     if (s.rush) { const k = 0.4 + 0.2 * Math.sin(f * 0.12); add(() => { for (const [x, y] of [[0, VH * 0.5], [VW, VH * 0.5], [VW * 0.3, VH], [VW * 0.7, VH]]) glow(g, x, y, 130, '#ff4820', k * 0.55, 90); }); }
   }
   void blob; void mk;
-  return { draw, push, reset: () => { if (fxq) fxq.length = 0; bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
+  return { draw, push, reset: () => { if (fxq) fxq.length = 0; hands.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }
