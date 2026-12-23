@@ -44,7 +44,7 @@ export function createRenderer(ctx) {
   const parts = [];
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
-  let finT = 0, finX = 0, finY = 0; // ボスを倒したときの「討ち取った」と白い光
+  let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
   let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo;
 
@@ -247,21 +247,13 @@ export function createRenderer(ctx) {
       }
     }
     if (finT > 0) {
-      // 白い光（はじめの数フレーム）と、倒した所からの光の筋、「討ち取った」
+      // 白い光（はじめの数フレーム）と、倒した所からの光の筋。字は「鎮」の印（intro.js）にまかせる
       if (finT < 14) { ctx.fillStyle = `rgba(255,250,235,${(1 - finT / 14) * 0.7})`; ctx.fillRect(0, 0, 480, 270); }
       if (finT < 60) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(finX, finY); ctx.rotate(finT * 0.01);
         const al = (1 - finT / 60) * 0.35;
         for (let i = 0; i < 10; i++) { ctx.rotate(6.28 / 10); ctx.fillStyle = `rgba(255,220,150,${al})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(300, -10); ctx.lineTo(300, 10); ctx.closePath(); ctx.fill(); }
         ctx.restore();
-      }
-      if (finT > 18) { // しずまる場面（倒して12コマで始まる）のあとから
-        const k = Math.min(1, (finT - 18) / 12), out = finT > 120 ? (finT - 120) / 30 : 0;
-        ctx.globalAlpha = Math.max(0, 1 - out);
-        const bg = ctx.createLinearGradient(0, 0, 480, 0); bg.addColorStop(0, 'rgba(10,4,12,0)'); bg.addColorStop(0.25, 'rgba(10,4,12,0.82)'); bg.addColorStop(0.75, 'rgba(10,4,12,0.82)'); bg.addColorStop(1, 'rgba(10,4,12,0)'); ctx.fillStyle = bg; ctx.fillRect(0, 194 - 23 * k, 480, 46 * k); // 上は「鎮」の印の場所
-        const ln = ctx.createLinearGradient(60, 0, 420, 0); ln.addColorStop(0, 'rgba(240,190,90,0)'); ln.addColorStop(0.5, 'rgba(255,222,140,1)'); ln.addColorStop(1, 'rgba(240,190,90,0)'); ctx.fillStyle = ln; ctx.fillRect(60, 194 - 23 * k, 360, 0.8); ctx.fillRect(60, 194 + 23 * k, 360, 0.8);
-        ctx.textAlign = 'center'; glow(ctx, 240, 194, 110, '#ff7a30', 0.35, 30); label('討ち取った', 240, 205, 31 + (1 - k) * 16, '#ffe6b0', '#5a1408');
-        ctx.globalAlpha = 1;
       }
     }
     if (hud) drawHud(s);

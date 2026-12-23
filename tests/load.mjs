@@ -1,0 +1,6 @@
+// 読みこみの重さ: node tests/load.mjs（すぐ終わる）。題名の画面までと、五つの場所それぞれの、ファイル数・大きさ・連なりの深さ
+import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
+const root = path.resolve(import.meta.dirname, '..'), rd = f => fs.readFileSync(f, 'utf8'), imps = f => [...rd(f).matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"();]*?from\s*'(\.[^']+)'|(?:^|[;\n])\s*import\s*'(\.[^']+)'/g)].map(m => path.resolve(path.dirname(f), m[1] || m[2]));
+export function walk(entry, had = new Map()) { const at = new Map(); let L = [path.resolve(root, entry)], d = 1; while (L.length) { const N = []; for (const f of L) if (!had.has(f) && !at.has(f)) { at.set(f, d); N.push(...imps(f)); } L = N; d++; } return at; }
+const show = (n, m) => { const F = [...m.keys()], raw = F.reduce((a, f) => a + fs.statSync(f).size, 0), gz = F.reduce((a, f) => a + zlib.gzipSync(rd(f)).length, 0); console.log(`${n}　${F.length}本　${(raw / 1024).toFixed(0)}KB（縮めて ${(gz / 1024).toFixed(0)}KB）　深さ ${Math.max(0, ...m.values())}`); };
+if (process.argv[1] && path.resolve(process.argv[1]) === path.join(root, 'tests', 'load.mjs')) { const base = walk('src/main.js'); show('題名まで', base); for (const p of ['koudou', 'kairou', 'niwa', 'horiba', 'shokudo']) show(p, walk(`src/games/${p}/mode.js`, base)); }

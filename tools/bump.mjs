@@ -7,5 +7,8 @@ const files = [];
 const map = Object.fromEntries(files.map(f => ['./' + f, `./${f}?v=${v}`]));
 let h = fs.readFileSync('index.html', 'utf8');
 h = h.replace(/\?v=[\w.]+/g, '?v=' + v).replace(/<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">${JSON.stringify({ imports: map })}</script>`);
+// 題名の画面までに要る分は、連なりを待たずに一度に取りに行く（import map のあとに置く）
+const { walk } = await import('../tests/load.mjs'), pre = [...walk('src/main.js').keys()].map(f => path.relative('.', f).split(path.sep).join('/')).filter(f => f !== 'src/main.js');
+h = h.replace(/\n<link rel="modulepreload"[^\n]*/g, '').replace(/(<script type="importmap">[\s\S]*?<\/script>)/, (a) => a + '\n' + pre.map(f => `<link rel="modulepreload" href="${f}?v=${v}">`).join(''));
 fs.writeFileSync('index.html', h);
 console.log('bumped', v, files.length, 'modules');
