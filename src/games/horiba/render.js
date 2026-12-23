@@ -13,6 +13,7 @@ import { drawFest } from './festview.js';
 import { drawFlyer } from './flyers.js';
 import { tobiBack, embers } from './tobiview.js';
 import { createKara } from './kara.js';
+import { createWorm } from './wormview.js';
 import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
@@ -34,7 +35,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const kara = createKara(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const kara = createKara(), bigWorm = createWorm(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   // 字の下端がこれより上へ行くと、左上の体力・持ち物や右上の札に重なる
@@ -172,7 +173,7 @@ export function createRenderer(g) {
     embers(g, s, ox, oy, f, add);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
     const wb = s.boss, wid = wb && (wb.lord || 'worm'), wa = !wb || s.over || wb.x < 0 || wb.st === 'tell' && wid === 'worm' ? 0 : 1, wr = wid === 'yado' ? 26 : 20, wy = wid === 'yado' ? -16 : 0; rage.set(wid, !!wb && !s.over && s.shell < s.shellMax / 2); if (wb) rage.back(g, wb.x - ox, wb.y - oy + wy, wr, f, wa);
-    if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'komori') drawKomori(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);
+    if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'komori') drawKomori(g, s, ox, oy, f, add); else if (s.boss) bigWorm(g, s, ox, oy, f);
     if (wb) rage.front(g, wb.x - ox, wb.y - oy + wy, wr, f, wa);
     for (const q of s.falls) { // 落石
       if (q.t < 0) continue; const x = q.c * T - ox + 8, y = (q.fall ? q.y : q.r * T) - oy + 8; if (!vis(x, y, 16)) continue; const j = q.fall ? 0 : Math.sin(q.t * 1.7) * (0.8 + q.t / FALL_SHAKE), on = !q.fall && (q.t >> 3) % 2; g.save(); g.translate(x + j, y); g.rotate(q.fall ? Math.sin(q.y * 0.05) * 0.25 : j * 0.04); if (on) glow(g, 0, 0, 20, '#ff5020', 0.75); g.drawImage(rockSprite(Math.floor(h2(q.c, q.r, 1) * 6), dep(q.r), false).c, -12, -12, 24, 24); if (q.fall) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-5 + i * 5, -9); g.lineTo(-5 + i * 5, -15 - i % 2 * 4); stroke(g, 'rgba(230,214,190,0.55)', 1); } g.restore(); if (on) label('!', x, y - 9, 8, '#ff9a60');
@@ -280,11 +281,6 @@ export function createRenderer(g) {
   }
   function tells(s, ox, oy, f) { // 予告。暗がりの層のあとに描いて、色を沈ませない
     const b = s.boss; if (b && b.lord === 'mukade') mukadeTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'yado') yadoTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'komori') komoriTell(g, s, ox, oy, f, add, label); else if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = beat(f); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); if (b.kind !== 'up') arrows(g, x, y, b.dir[0], a, f); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
-  }
-  function bigWorm(s, ox, oy, f) {
-    const b = s.boss, q = s.hall; g.save(); g.beginPath(); g.rect(q.c0 * T - ox - 3, q.r0 * T - oy - 3, (q.c1 - q.c0 + 1) * T + 6, (q.r1 - q.r0 + 1) * T + 5); g.clip(); const n = b.segs.length;
-    for (let i = n - 1; i >= 0; i--) { const z = b.segs[i], r = (12 - i * 0.62) * (1 + Math.sin(f * 0.2 - i * 0.8) * 0.04), x = z.x - ox, y = z.y - oy; ball(g, x, y, r, i === 2 || i === 3 ? '#f0b0a4' : i % 2 ? '#a84a62' : '#c05e74', { hi: 0.4, lo: 0.5, lw: 1.1 }); g.beginPath(); g.arc(x, y, r * 0.62, 3.5, 5.1); stroke(g, 'rgba(255,226,226,0.5)', 1.1); if (i % 3 === 0) { poly(g, [x - 2.4, y - r + 1, x, y - r - 4, x + 2.4, y - r + 1]); body(g, '#ead8c0', y - r - 4, y - r, { lw: 0.5 }); } }
-    const x = b.x - ox, y = b.y - oy, [dx, dy] = b.dir; ball(g, x, y, 13.4, '#cc6a80', { hi: 0.46, lo: 0.52, lw: 1.3 }); g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx)); if (dx < 0) g.scale(1, -1); const o = b.st === 'rush' ? 10 : 8.4 + Math.sin(f * 0.3) * 0.8; g.save(); g.translate(7.4, 0.6); ball(g, 0, 0, o * 0.72, '#d87a8c', { ry: o + 1.4, lw: 1 }); oval(g, 0.4, 0, o * 0.55, o); g.fillStyle = '#3a0814'; g.fill(); glow(g, 0.6, 0, o * 0.7, '#ff5a30', 0.8); for (let i = 0; i < 12; i++) { const a = i * 0.5236 + f * 0.02, ca = Math.cos(a), sa = Math.sin(a); poly(g, [0.4 + Math.cos(a - 0.2) * o * 0.55, Math.sin(a - 0.2) * o, 0.4 + ca * o * 0.24, sa * o * 0.5, 0.4 + Math.cos(a + 0.2) * o * 0.55, Math.sin(a + 0.2) * o]); g.fillStyle = '#fff6e4'; g.fill(); stroke(g, 'rgba(80,20,30,0.5)', 0.3); } g.restore(); const mad = b.st === 'rush'; oval(g, 1.4, -6.4, 3.2, 3); g.fillStyle = '#fff'; g.fill(); stroke(g, '#3a0814', 0.8); oval(g, 2.6, -6, 1.4, 1.6); g.fillStyle = mad ? '#c01020' : '#1c1420'; g.fill(); if (mad) { g.beginPath(); g.moveTo(-2, -10.4); g.lineTo(5, -7.8); stroke(g, '#5a1424', 1.6); } g.restore(); g.restore();
   }
   // めざす鈴の向き
   function arrow(s, p, ox, oy, f) {
