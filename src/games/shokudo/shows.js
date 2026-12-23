@@ -20,6 +20,7 @@ export const showOn = (s, ev) => !!s.show && s.show.t > 0 && s.ev === ev;
 // el: 店の進み（0〜1）。order(id): 旅の食通の注文を入れる。入れられなければ false で、次のコマにまた試す
 export function showStep(s, el, { fx, snd, order, crowd }) {
   const S = SHOWS[s.ev]; if (!S) return;
+  if (s.early) { if (--s.early === 0) { s.show = { t: TAIKO[2][1], n: TAIKO[2][1], w: 2 }; fx('show', { ev: s.ev, w: 2 }); snd('taiko'); } return; } // 売り切れそうなときは、しめの太鼓を早めて鳴らす
   if (s.show && s.show.t > 0) { s.show.t--; if (s.ev === 'matsuri' && s.show.t % 36 === 0) snd('taiko'); if (s.show.t === 0) fx('showEnd', { ev: s.ev }); return; }
   if (s.ev === 'matsuri') { const w = s.show ? s.show.w + 1 : 0, Q = TAIKO[w]; if (!Q) return; if (el < Q[0]) { if (w && s.soon !== w && el > Q[0] - SOON) { s.soon = w; fx('showSoon', { ev: s.ev, w }); snd('taiko'); crowd(3); } return; } s.show = { t: Q[1], n: Q[1], w }; fx('show', { ev: s.ev, w }); snd('taiko'); return; }
   if (s.show || el < S.at) return;

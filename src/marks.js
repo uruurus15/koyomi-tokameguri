@@ -1,6 +1,6 @@
 // marks.js — 腕だめし（段ごとに三つの印）と、鬼の段、衣。どれも十日めぐりの進み具合には関わらない
 // val(M, tally) = いまの数。cap は「n 以下で越える」、need は「n 以上」。tally = { hurts, f }（main の host が数える）
-// 目安は tests/marks.mjs の実測から。守り・早さは二、三割の挑戦で届くところ、技は狙えば届くところに置く
+// 目安は tests/marks.mjs の実測から。早さは、初めてだと届きにくく（0〜5割）、育って戻ると届く（5割〜）ところ。守りは二〜五割、技は狙えば届くところに置く
 import { BOSS_KEYS } from './foes.js';
 import { kinCount, KIN_NEED } from './kinin.js';
 import { foeCount } from './album.js';
@@ -24,8 +24,8 @@ export const MARKS = {
   kairou1: [hurt(2), time(115), waza('火の壺を2つはぜさせる', 2, s => s.fireJars, '「火」と書かれた赤い壺を斬ると、まわりの妖を巻きこんではぜる')],
   koudou0: [hurt(1), time(65), waza('連撃を10つなぐ', 10, s => s.bestChain, '傷を受けずに続けて当てると連撃。間があくと途切れる')],
   koudou1: [hurt(2), time(65), waza('地ならしを10回当てる', 10, s => s.quakeHits, '空中で 下＋{S} の急降下。着地の揺れが、まわりの敵にとどく')],
-  koudou2: [hurt(4), time(80), waza('灯火を8回当てる', 8, s => s.toukaHits, '灯をためきって放つ「灯火」は、見えている敵ぜんぶにとどく')],
-  niwa0: [lamp, time(140), waza('続けて8匹追い払う', 8, s => s.bestMulti, '番人が弱らせた列を、薙ぎ払いで一度に')],
+  koudou2: [hurt(4), time(85), waza('灯火を8回当てる', 8, s => s.toukaHits, '灯をためきって放つ「灯火」は、見えている敵ぜんぶにとどく')],
+  niwa0: [lamp, time(150), waza('続けて8匹追い払う', 8, s => s.bestMulti, '番人が弱らせた列を、薙ぎ払いで一度に')],
   niwa1: [lamp, time(220), waza('続けて8匹追い払う', 8, s => s.bestMulti, '舞の雨は庭じゅうにとどく。虫がかたまったときに')],
   horiba0: [hurt(2), time(60), waza('花火玉を鐘に3回当てる', 3, s => s.bombHits, '花火玉は鐘の殻を大きくけずる。鐘の間まで取っておく')],
   horiba1: [hurt(5), time(110), waza('無心に3回なる', 3, s => s.zens, '掘りつづけて熱がたまったら {B}。しばらく掘るのが速くなる')],

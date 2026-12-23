@@ -262,6 +262,7 @@ function newOrder(s, el, only) {
   const can = s.menu.filter(id => canOrder(s, id) && (!only || RECIPES[id].foods.includes(only))); let L = can.filter(id => !s.dishCount[id] && !s.orders.some(o => o.id === id)); // まだ出していない品書きの料理から先に注文が入る
   if (!L.length) L = can;
   if (!s.st.night && L.length < 2) L = L.concat(BASIC.filter(id => !L.includes(id))); // 昼の店は、いつもの品で続ける
+  if (!L.length && !only && s.ev === 'matsuri' && s.soon !== 2) { const old = s.soon; s.soon = 2; if (s.menu.some(id => canOrder(s, id))) { s.early = 300; if (s.show) s.show.t = 0; fx(s, 'showSoon', { ev: s.ev, w: 2 }); snd(s, 'taiko'); crowd(s, el, 3); return; } s.soon = old; }
   if (!L.length) { if (!s.orders.length) { s.over = s.soldout = true; s.score += SOLD_PTS; snd(s, 'end'); fx(s, 'soldout', { pts: SOLD_PTS }); } return; } // 夜の店は、完売で店じまい
   const id = L[Math.floor(rnd(s) * L.length)], n = RECIPES[id].parts.length;
   const vip = el > 0.15 && !s.orders.some(o => o.vip) && rnd(s) < VIP_P;

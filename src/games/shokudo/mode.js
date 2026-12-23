@@ -24,7 +24,7 @@ export function toKeys(b) {
   if (b & (B.A | B.J)) k |= K.A; if (b & B.B) k |= K.B; if (b & B.F) k |= K.C; if (b & B.S) k |= K.S; return k;
 }
 // cfg: night 夜の店 / feast 満願の膳 / menu 品書き / stock 蔵の食材 / shop(eff) 店の格の効き目
-const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: ['はじめの太鼓が来た！ 鳴っているあいだ、点が1.3倍。あと二度来る', '中の太鼓！ 鳴っているあいだ、点が1.5倍', 'しめの太鼓！ 点が2倍。どんどん出そう'], tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
+const SAY = { yama: 1, kodomo: '子どもたちが、のら猫を連れてきた！ 近づいて追い払おう', daiku: '大工の棟梁が火を見てくれる。いまは早く煮えて、焦げない！', tsukimi: '雲が切れて、まんまるの月。みんな見とれて、しばらく待ってくれる', matsuri: ['はじめの太鼓が来た！ 鳴っているあいだ、点が1.3倍。しめの太鼓なら2倍', '中の太鼓！ 鳴っているあいだ、点が1.5倍', 'しめの太鼓！ 点が2倍。どんどん出そう'], tabi: '諸国をめぐる食通が来た。絶品を出せば、大きな評判になる' };
 // 手の皿に合う注文がなくなって、しばらくたったか
 let lostT = 0; const lostDish = s => { const h = s.p.hold, lost = h && h.plate && h.parts.length && s.orders.length && !(s.juu && !s.juu.done && !s.juu.off) && !s.orders.some(o => { const L = RECIPES[o.id].parts.slice(); return h.parts.every(q => { const k = L.indexOf(q); if (k < 0) return false; L.splice(k, 1); return true; }); }); if (!lost) { lostT = 0; return false; } if (!lostT || s.f < lostT) lostT = s.f; return s.f - lostT > 100; };
 export function create(ctx, cfg, host) {
