@@ -14,6 +14,7 @@ import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, draw
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
+import { createSeats } from '../../core/seat.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { createBuried } from './buried.js';
 import { hallBack, drawWeak } from './bellhall.js';
@@ -37,7 +38,7 @@ export function createRenderer(g) {
   const say = (x, y, text, col, big) => floats.push({ x, y, text, col, big, life: big ? 90 : 56, max: big ? 90 : 56, age: 0 });
   const shake = v => { cam.shake = Math.max(cam.shake, v); };
 
-  const foefall = createFalls(), rage = createRage(VW, VH);
+  const foefall = createFalls(), rage = createRage(VW, VH), seats = createSeats();
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
@@ -170,7 +171,7 @@ export function createRenderer(g) {
     particles(ox, oy);
     light(s, p, ox, oy, rs, r1, c0, c1, f); rage.stage(g, f);
     for (const q of slashes) { const k = q.t / 12, x = q.x - ox + q.d * 6, y = q.y - oy - 1; g.save(); g.translate(x, y); g.scale(q.d, 1); g.globalAlpha = 1 - k; g.globalCompositeOperation = 'lighter'; const a0 = -1.7 + k * 1.5, a1 = a0 + 1.7; g.beginPath(); g.arc(0, 0, 14 + k * 3, a0, a1); g.arc(-3.5, 0, 12.5 + k * 3, a1, a0, true); g.closePath(); g.fillStyle = '#bfeaff'; g.fill(); g.beginPath(); g.arc(0, 0, 14.5 + k * 3, a0 + 0.3, a1); stroke(g, '#ffffff', 0.9); g.restore(); }
-    for (const q of floats) { const z = q.age < 6 ? 0.5 + q.age * 0.12 : q.age < 11 ? 1.22 - (q.age - 6) * 0.044 : 1; g.save(); g.globalAlpha = Math.min(1, q.life / 18); g.translate(Math.max(30, Math.min(VW - 30, q.x - ox)), q.y - oy); g.scale(z, z); label(q.text, 0, 0, q.big ? 7.6 : 5.8, q.col); g.restore(); }
+    seats.begin(); for (const q of floats) { const lift = seats.put(q, q.x - ox, q.y + q.age * 0.24 - oy, q.text, q.big ? 7.6 : 5.8), z = q.age < 6 ? 0.5 + q.age * 0.12 : q.age < 11 ? 1.22 - (q.age - 6) * 0.044 : 1; g.save(); g.globalAlpha = Math.min(1, q.life / 18); g.translate(Math.max(30, Math.min(VW - 30, q.x - ox)), Math.max(12, q.y - lift - oy)); g.scale(z, z); label(q.text, 0, 0, q.big ? 7.6 : 5.8, q.col); g.restore(); }
     if (s.dial && !s.fest) shineDial(g, s.dial, ox, oy, f, canDial(s)); arrow(s, p, ox, oy, f);
     if (flash > 0) add(() => { g.globalAlpha = flash / 40; g.fillStyle = flashC; g.fillRect(0, 0, VW, VH); });
     if (p.hurt > 0 || s.dry) { const a = s.dry ? 0.34 + 0.14 * Math.sin(f * 0.1) : Math.min(1, p.hurt / 20) * 0.55, q = g.createRadialGradient(VW / 2, VH / 2, VH * 0.36, VW / 2, VH / 2, VH * 0.98); q.addColorStop(0, 'rgba(160,10,20,0)'); q.addColorStop(1, `rgba(${s.dry ? '30,6,40' : '190,14,24'},${a})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }

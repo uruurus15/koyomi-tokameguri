@@ -15,6 +15,7 @@ import { canGrow, stats, posAt, CURL_T, TOPPLE_T, SLIDE_CUTS, cheerR, SLAM_R, SL
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
+import { createSeats } from '../../core/seat.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -36,7 +37,7 @@ export function createRenderer(ctx, kinds = []) {
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
   const falls = [];
-  const foefall = createFalls(16), rage = createRage(CW, CH);
+  const foefall = createFalls(16), rage = createRage(CW, CH), seats = createSeats();
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
@@ -199,7 +200,7 @@ export function createRenderer(ctx, kinds = []) {
     if (!th.dark && s.rainT <= 0 && !s.fest) add(() => { for (let i = 0; i < 4; i++) { const k = 0.1 + 0.05 * sin(frame * 0.008 + i * 1.7); ctx.save(); ctx.translate(-20 + i * 40 - ox * 0.2, -30); ctx.rotate(0.55 + i * 0.13 + sin(frame * 0.003 + i * 2) * 0.02); ctx.globalAlpha = Math.max(0, k); ctx.drawImage(rayM.c, 0, -30, 320, 60); ctx.restore(); } });
     add(() => { for (const q of parts) if (q.firefly) { const a = sin(Math.min(1, q.t / q.life) * 3.14) * (0.6 + 0.4 * sin(q.t * 0.1)); glow(ctx, X(q.x), Y(q.y), 7, '#d8ff70', a); oval(ctx, X(q.x), Y(q.y), 0.8); ctx.fillStyle = `rgba(250,255,210,${Math.max(0, a)})`; ctx.fill(); } });
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const x of texts) { const k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1, y = Math.max(x.big ? (s.boss ? 50 : 36) : 0, Y(x.y) - 12 * (1 - (1 - k) ** 2) * (x.life / 50)), hw = x.s.length * (x.big ? 4.4 : 3.4); ctx.globalAlpha = Math.min(1, (1 - k) * 2.4); ctx.save(); ctx.translate(x.big ? Math.max(28 + hw, Math.min((y > 40 && y < 84 ? 298 : CW - 4) - hw, X(x.x))) : Math.max(24, Math.min(CW - 24, X(x.x))), y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
+    seats.begin(); for (const x of texts) { const lift = seats.put(x, X(x.x), Y(x.y), x.s, x.big ? 8.6 : 6.6), k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1, y = Math.max(x.big ? (s.boss ? 50 : 36) : 0, Y(x.y) - lift - 12 * (1 - (1 - k) ** 2) * (x.life / 50)), hw = x.s.length * (x.big ? 4.4 : 3.4); ctx.globalAlpha = Math.min(1, (1 - k) * 2.4); ctx.save(); ctx.translate(x.big ? Math.max(28 + hw, Math.min((y > 40 && y < 84 ? 298 : CW - 4) - hw, X(x.x))) : Math.max(24, Math.min(CW - 24, X(x.x))), y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1; if (flash > 0) { ctx.globalAlpha = flash / 50; ctx.fillStyle = flashC; ctx.fillRect(0, 0, CW, CH); ctx.globalAlpha = 1; }
     ctx.restore();
     if (!s.over && !s.fest && !cine) { arrows(s, ox, oy); map(s, ox, oy); thinTo('bar', under(s, ox, oy, BAR[0], BAR[1], BAR[0] + BAR[2], BAR[1] + 5 * (BAR[3] + 2))); bar(s); }

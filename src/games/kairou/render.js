@@ -5,6 +5,7 @@ import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, sh
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
+import { createSeats } from '../../core/seat.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
@@ -52,7 +53,7 @@ export function createRenderer(ctx) {
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
   function burst(x, y, n, color, sp = 2, life = 22, size = 2, add = false) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); P({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.6), color, size, add }); } }
-  const foefall = createFalls(), rage = createRage(VW, VH); let fallRoom = -1;
+  const foefall = createFalls(), rage = createRage(VW, VH), seats = createSeats(); let fallRoom = -1;
   function onFxSpike(e) {
     if (e.t === 'spikeUp') { for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 28, y: e.y + (Math.random() - 0.5) * 28, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 16, color: 'rgba(200,190,180,0.7)', size: 1.5 }); }
     else if (e.t === 'spikeHit') { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 - 0.8, life: 20, color: i % 2 ? '#e8e8f0' : '#ff7060', size: 2 }); } }
@@ -221,7 +222,7 @@ export function createRenderer(ctx) {
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const n of s.nums) { const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14); label(n.v, n.x, n.y - Math.min(12, n.t * 0.7), (big ? 10.5 : 9.5) * pop, n.c); }
+    seats.begin(); for (const n of s.nums) { const lift = seats.put(n, n.x, n.y, n.v, n.c && n.c !== '#fff' && n.c !== '#ffffff' ? 10.5 : 9.5); const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14); label(n.v, n.x, Math.max(16, n.y - lift - Math.min(12, n.t * 0.7)), (big ? 10.5 : 9.5) * pop, n.c); }
     ctx.globalAlpha = 1;
     if (mikiriF > 0) {
       if (mikiriF > 34) { ctx.fillStyle = 'rgba(160,215,255,' + ((mikiriF - 34) / 6 * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, 480, 270); }
@@ -328,8 +329,8 @@ export function createRenderer(ctx) {
     for (const b of s.boonLog) if (SPIRITS[b.spirit]) cnt[b.spirit] = (cnt[b.spirit] || 0) + 1;
     const ids = Object.keys(cnt), n = ids.length, p = s.p;
     ids.forEach((id, i) => {
-      const a = frame * 0.035 + i / n * Math.PI * 2, rr = 15 + Math.sin(frame * 0.05 + i) * 2;
-      const x = p.x + Math.cos(a) * rr, y = p.y - 4 + Math.sin(a) * rr * 0.55 + Math.sin(frame * 0.09 + i * 2) * 1.5;
+      const a = frame * 0.035 + i / n * Math.PI * 2, rr = 21 + Math.sin(frame * 0.05 + i) * 2; // 体の前を通ると顔が白く飛ぶので、足もとまわりを大きめに回す
+      const x = p.x + Math.cos(a) * rr, y = p.y + 2 + Math.sin(a) * rr * 0.55 + Math.sin(frame * 0.09 + i * 2) * 1.5;
       const tr = wispTrail[id] || (wispTrail[id] = []); tr.push([x, y]); if (tr.length > 7) tr.shift();
       const col = SPIRITS[id].color, k = Math.min(1, 0.6 + cnt[id] * 0.12), sz = 2.2 + Math.min(2.4, cnt[id] * 0.45);
       ctx.fillStyle = col;
@@ -486,7 +487,7 @@ export function createRenderer(ctx) {
     if (q.kind === 'arcFlash') { const g = ctx.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r); g.addColorStop(0, 'rgba(255,240,230,0)'); g.addColorStop(1, `rgba(255,240,220,${a * 0.9})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.arc(q.x, q.y, q.r, q.ang - q.half, q.ang + q.half); ctx.closePath(); ctx.fill(); return; }
     if (q.ring) { const r = Math.max(0.1, q.size + q.t * (q.grow || 1)); ctx.globalAlpha = a * 0.35; ctx.strokeStyle = q.color; ctx.lineWidth = 6 * a + 1; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.28); ctx.stroke(); ctx.globalAlpha = a; ctx.lineWidth = 0.6 + 1.6 * a; ctx.stroke(); ctx.globalAlpha = 1; return; }
     if (q.leaf) { ctx.save(); ctx.globalAlpha = Math.min(1, a * 4) * 0.9; ctx.translate(q.x + Math.sin(q.t * 0.04) * 6, q.y); ctx.rotate(q.t * 0.05 + q.life); ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.sin(q.t * 0.07))); ctx.beginPath(); ctx.moveTo(-3.2, 0); ctx.quadraticCurveTo(0, -1.6, 3.2, 0); ctx.quadraticCurveTo(0, 1.6, -3.2, 0); ctx.fillStyle = q.color || '#a4cc60'; ctx.fill(); ctx.restore(); return; }
-    const r = Math.max(0.2, Math.abs(q.size) * 0.62 * (0.35 + 0.65 * a)); if (q.add) glow(ctx, q.x, q.y, r * 4, q.color, a * 0.8); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = q.add ? lite(q.color, 0.5) : q.color; oval(ctx, q.x, q.y, r); ctx.fill(); ctx.globalAlpha = 1;
+    const r = Math.max(0.2, Math.abs(q.size) * 0.62 * (0.35 + 0.65 * a)); const near = q.add && Math.abs(q.x - s.p.x) < 11 && Math.abs(q.y - s.p.y + 4) < 14 ? 0.3 : 1; if (q.add) glow(ctx, q.x, q.y, r * 4, q.color, a * 0.8 * near); ctx.globalAlpha = Math.min(1, a * 1.6) * near; ctx.fillStyle = q.add ? lite(q.color, 0.5) : q.color; oval(ctx, q.x, q.y, r); ctx.fill(); ctx.globalAlpha = 1;
   }
 
   // ---------- 明かり ----------
@@ -510,7 +511,7 @@ export function createRenderer(ctx) {
     // 連討の数（3から。残り時間の細い帯つき）
     const since = s.timeF - (s.lastKillF ?? -9999);
     if (s.chain >= 3 && since <= 150) {
-      const k = 1 - since / 150, pop = Math.max(0, 1 - since / 10), x = 470, y = 58, col = s.chain >= 20 ? '#ff7a50' : s.chain >= 10 ? '#ffd040' : '#fff0c8'; ctx.globalAlpha = Math.min(1, k * 3); glow(ctx, x - 24, y - 6, 34, col, 0.28 + pop * 0.4, 20); ctx.textAlign = 'right';
+      const k = 1 - since / 150, pop = Math.max(0, 1 - since / 10), x = 470, y = 66, col = s.chain >= 20 ? '#ff7a50' : s.chain >= 10 ? '#ffd040' : '#fff0c8'; ctx.globalAlpha = Math.min(1, k * 3); glow(ctx, x - 24, y - 6, 34, col, 0.28 + pop * 0.4, 20); ctx.textAlign = 'right';
       label(String(s.chain), x - 21, y, 20 + pop * 8 + Math.min(7, s.chain / 5), col, '#3a0a08'); label('連討', x, y, 9.5, col, '#3a0a08');
       rr(ctx, x - 48, y + 4, 48, 2.2, 1); ctx.fillStyle = 'rgba(10,4,8,0.7)'; ctx.fill(); if (k > 0.02) { rr(ctx, x - 48 * k, y + 4, 48 * k, 2.2, 1); ctx.fillStyle = col; ctx.fill(); } ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }

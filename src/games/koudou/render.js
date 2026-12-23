@@ -632,7 +632,7 @@ export function createRenderer(ctx) {
       const b = banners[i]; b.t++; if (row > 0 && b.t < 44) b.t = Math.max(b.t, 8) + 1; const to = row++ * 21; b.y = b.y === undefined ? to : b.y + (to - b.y) * 0.55;
       if (b.t > 70) { banners.splice(i, 1); continue; }
       const a = b.t < 8 ? b.t / 8 : b.t > 50 ? (70 - b.t) / 20 : 1;
-      ctx.globalAlpha = a; label(b.text, VW / 2, 78 - b.t * 0.2 + b.y, `600 ${b.small || row > 1 ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');
+      ctx.globalAlpha = a; label(b.text, VW / 2, (s.boss && !s.boss.dead ? 98 : 78) - b.t * 0.2 + b.y, `600 ${b.small || row > 1 ? 13 : 22}px ${MIN}`, '#fff0bc', 'center');
       ctx.globalAlpha = 1;
     }
   }
