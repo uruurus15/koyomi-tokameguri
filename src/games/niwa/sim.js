@@ -281,7 +281,7 @@ function bug(s, e) {
   if (E.bump && !e.under && hyp(e.x - p.x, e.y - p.y) < e.r + 3) stunMe(s, 16, e.x, e.y);
   if (e.d >= path.total) {
     if (e.boss) { e.d = path.total; if (++e.gnaw > 55 || !e.gnaw) { if (e.gnaw) hurtLamp(s, 1, e.x, e.y); e.gnaw = 1; } return; }
-    e.dead = true; if (E.bonusBug) { fx(s, 'goldAway', { x: e.x, y: e.y }); return; } hurtLamp(s, E.leak ?? 1, e.x, e.y);
+    e.dead = true; if (E.bonusBug) { fx(s, 'goldAway', { x: e.x, y: e.y }); return; } s.why = E.fly ? 'fly' : (E.armor || 0) >= 3 ? 'hard' : ''; hurtLamp(s, E.leak ?? 1, e.x, e.y);
   }
 }
 // 親玉: 歩く → 構える（見てよけられる）→ 打つ。半分を切ると間が詰まる

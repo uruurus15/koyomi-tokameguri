@@ -222,7 +222,7 @@ export function createRenderer(ctx) {
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
+    for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(s.boss && !s.boss.dead ? 62 : 16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: s.boss && !s.boss.dead ? 60 : 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
     ctx.globalAlpha = 1;
     if (mikiriF > 0) {
       if (mikiriF > 34) { ctx.fillStyle = 'rgba(160,215,255,' + ((mikiriF - 34) / 6 * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, 480, 270); }
@@ -258,9 +258,9 @@ export function createRenderer(ctx) {
       if (finT > 10) {
         const k = Math.min(1, (finT - 10) / 12), out = finT > 120 ? (finT - 120) / 30 : 0;
         ctx.globalAlpha = Math.max(0, 1 - out);
-        const bg = ctx.createLinearGradient(0, 0, 480, 0); bg.addColorStop(0, 'rgba(10,4,12,0)'); bg.addColorStop(0.25, 'rgba(10,4,12,0.82)'); bg.addColorStop(0.75, 'rgba(10,4,12,0.82)'); bg.addColorStop(1, 'rgba(10,4,12,0)'); ctx.fillStyle = bg; ctx.fillRect(0, 132 - 23 * k, 480, 46 * k);
-        const ln = ctx.createLinearGradient(60, 0, 420, 0); ln.addColorStop(0, 'rgba(240,190,90,0)'); ln.addColorStop(0.5, 'rgba(255,222,140,1)'); ln.addColorStop(1, 'rgba(240,190,90,0)'); ctx.fillStyle = ln; ctx.fillRect(60, 132 - 23 * k, 360, 0.8); ctx.fillRect(60, 132 + 23 * k, 360, 0.8);
-        ctx.textAlign = 'center'; glow(ctx, 240, 132, 110, '#ff7a30', 0.35, 30); label('討ち取った', 240, 143, 31 + (1 - k) * 16, '#ffe6b0', '#5a1408');
+        const bg = ctx.createLinearGradient(0, 0, 480, 0); bg.addColorStop(0, 'rgba(10,4,12,0)'); bg.addColorStop(0.25, 'rgba(10,4,12,0.82)'); bg.addColorStop(0.75, 'rgba(10,4,12,0.82)'); bg.addColorStop(1, 'rgba(10,4,12,0)'); ctx.fillStyle = bg; ctx.fillRect(0, 194 - 23 * k, 480, 46 * k); // 上は「鎮」の印の場所
+        const ln = ctx.createLinearGradient(60, 0, 420, 0); ln.addColorStop(0, 'rgba(240,190,90,0)'); ln.addColorStop(0.5, 'rgba(255,222,140,1)'); ln.addColorStop(1, 'rgba(240,190,90,0)'); ctx.fillStyle = ln; ctx.fillRect(60, 194 - 23 * k, 360, 0.8); ctx.fillRect(60, 194 + 23 * k, 360, 0.8);
+        ctx.textAlign = 'center'; glow(ctx, 240, 194, 110, '#ff7a30', 0.35, 30); label('討ち取った', 240, 205, 31 + (1 - k) * 16, '#ffe6b0', '#5a1408');
         ctx.globalAlpha = 1;
       }
     }
@@ -511,7 +511,7 @@ export function createRenderer(ctx) {
     // 連討の数（3から。残り時間の細い帯つき）
     const since = s.timeF - (s.lastKillF ?? -9999);
     if (s.chain >= 3 && since <= 150) {
-      const k = 1 - since / 150, pop = Math.max(0, 1 - since / 10), x = 470, y = 66, col = s.chain >= 20 ? '#ff7a50' : s.chain >= 10 ? '#ffd040' : '#fff0c8'; ctx.globalAlpha = Math.min(1, k * 3); glow(ctx, x - 24, y - 6, 34, col, 0.28 + pop * 0.4, 20); ctx.textAlign = 'right';
+      const k = 1 - since / 150, pop = Math.max(0, 1 - since / 10), x = 470, y = 66, col = s.chain >= 20 ? '#ff7a50' : s.chain >= 10 ? '#ffd040' : '#fff0c8', dim = p.x > 408 && p.y < 96 ? 0.3 : 1; ctx.globalAlpha = Math.min(1, k * 3) * dim; glow(ctx, x - 24, y - 6, 34, col, 0.28 + pop * 0.4, 20); ctx.textAlign = 'right';
       label(String(s.chain), x - 21, y, 20 + pop * 8 + Math.min(7, s.chain / 5), col, '#3a0a08'); label('連討', x, y, 9.5, col, '#3a0a08');
       rr(ctx, x - 48, y + 4, 48, 2.2, 1); ctx.fillStyle = 'rgba(10,4,8,0.7)'; ctx.fill(); if (k > 0.02) { rr(ctx, x - 48 * k, y + 4, 48 * k, 2.2, 1); ctx.fillStyle = col; ctx.fill(); } ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }

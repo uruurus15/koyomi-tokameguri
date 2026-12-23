@@ -74,7 +74,7 @@ export function drawBackdrop(g, bd, ox, oy, oy0, f, k = 0) {
     const g2 = g.createLinearGradient(0, 0, 0, VH); g2.addColorStop(0, `rgba(110,150,220,${k * 0.6})`); g2.addColorStop(0.55, `rgba(255,176,130,${k * 0.6})`); g2.addColorStop(1, `rgba(255,226,170,${k * 0.85})`); g.fillStyle = g2; g.fillRect(0, 0, VW, VH);
     const sx = VW * 0.72, sy = VH * 0.86 - k * VH * 0.52; for (let i = 0; i < 26; i++) { const a = (0.7 - k) * (0.5 + 0.5 * Math.sin(f * 0.03 + i)); if (a > 0) { g.fillStyle = `rgba(255,250,235,${a})`; oval(g, h2(i, 1, 5) * VW, h2(i, 2, 5) * VH * 0.5, 0.5 + h2(i, 3, 5) * 0.5); g.fill(); } }
     glow(g, sx, sy, 210, '#ffd8a0', 0.45 + k * 0.4); glow(g, sx, sy, 60, '#fff2d0', 0.7); g.fillStyle = `rgba(255,246,222,${0.7 + k * 0.3})`; oval(g, sx, sy, 17); g.fill();
-    for (let i = 0; i < 11; i++) { const x = ((h2(i, 7, 5) * 700 - ox * 0.05 + f * (0.03 + h2(i, 8, 5) * 0.04)) % 700 + 700) % 700 - 110, y = 24 + h2(i, 9, 5) * 95, r = 34 + h2(i, 10, 5) * 44; puff(g, x, y, r, mix('#8a6a90', '#fff0e0', 0.25 + k * 0.6), 0.55, i % 3, r * 0.34); puff(g, x + 4, y + 5, r * 0.8, mix('#ffb088', '#ffe2b8', k), 0.4, (i + 1) % 3, r * 0.2); }
+    for (let i = 0; i < 11; i++) { const x = ((h2(i, 7, 5) * 700 - ox * 0.05 + f * (0.03 + h2(i, 8, 5) * 0.04)) % 700 + 700) % 700 - 110, y = 24 + h2(i, 9, 5) * 95, r = 34 + h2(i, 10, 5) * 44; const kq = Math.round(k * 12) / 12; puff(g, x, y, r, mix('#8a6a90', '#fff0e0', 0.25 + kq * 0.6), 0.55, i % 3, r * 0.34); puff(g, x + 4, y + 5, r * 0.8, mix('#ffb088', '#ffe2b8', kq), 0.4, (i + 1) % 3, r * 0.2); }
   }
   const oyd = oy - oy0;
   for (let li = 0; li < 3; li++) {

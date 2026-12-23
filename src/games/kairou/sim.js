@@ -125,7 +125,7 @@ function spikeStep(s) {
     const ph = spkPhase(s, o);
     if (ph === SPK_UP) { o.id++; fx(s, 'spikeUp', { x: o.x, y: o.y }); if (Math.hypot(p.x - o.x, p.y - o.y) < 220) snd(s, 'spike'); }
     if (ph < SPK_UP) continue;
-    if (onSpk(o, p.x, p.y, 4) && hurtPlayer(s, spkDmg(s), o.x, o.y)) s.spkHurt = (s.spkHurt || 0) + 1;
+    if (onSpk(o, p.x, p.y, 4) && hurtPlayer(s, spkDmg(s), o.x, o.y)) { s.spkHurt = (s.spkHurt || 0) + 1; s.why = 'spike'; }
     for (const e of s.enemies) {
       if (e.dead || e.isBoss || e.spawnT > 0 || SPK_FLOAT[e.id] || e.spk === o.id + o.x * 1000 || !onSpk(o, e.x, e.y, e.r)) continue;
       e.spk = o.id + o.x * 1000; s.spkHits = (s.spkHits || 0) + 1; fx(s, 'spikeHit', { x: e.x, y: e.y });
@@ -707,7 +707,7 @@ export function hurtPlayer(s, dmg, sx, sy, atk) {
   if (p.shield) { const gb = s.boons.dash; p.shield = false; if (gb && SPIRITS[gb.spirit].elem === 'guard') p.guardCd = guardSec(rk(gb)) * 60; p.inv = 30; fx(s, 'shield', { x: p.x, y: p.y }); snd(s, 'clang'); return false; }
   const red = Math.min(0.5, 0.12 * s.pas.frost);
   const d = Math.max(1, Math.round(dmg * (1 - red) * (s.vows.fierce ? 1.4 : 1)));
-  p.hp -= d; p.inv = 54; p.hurtT = 12;
+  p.hp -= d; p.inv = 54; p.hurtT = 12; s.why = atk ? '' : 'body';
   if (s.duo.raijin) { for (const e of s.enemies) if (!e.dead && e.spawnT <= 0 && dist(p, e) - e.r < 70) { hit(s, e, 40, 'zap', 2); fx(s, 'bolt', { x: e.x, y: e.y }); } fx(s, 'zapRing', { x: p.x, y: p.y }); snd(s, 'zap'); }
   const a = Math.atan2(p.y - sy, p.x - sx); p.kx = Math.cos(a) * 3; p.ky = Math.sin(a) * 3;
   s.shake = 10; s.hitstop = 6;

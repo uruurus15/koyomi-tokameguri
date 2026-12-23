@@ -412,11 +412,12 @@ function updatePlayer(s) {
 
 // 主の体に触れた傷: 体当たりの技でなければ、ハートはひとつだけ（予告がないから）。鬼はもとのまま
 const BODY = new Set(['roll', 'leap', 'swoop', 'slam', 'jump', 'dash']);
-export function hurt(s, dmg, srcX, haz) {
+export function hurt(s, dmg, srcX, haz, by) {
   const p = s.p;
   if (p.deadT || p.hazT) return;
   if (s.god && !haz) return;
   if (p.inv > 0 && !haz) return;
+  s.why = haz ? 'haz' : by || '';
   p.plunge = false; if (!haz && s.arena && !s.bossDone) dmg *= s.lv.hit;
   if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; s.msg = { text: 'しるべ灯が受けとめてくれた。もう一度つづくと、ハートがへる', t: 130 }; } }
   if (!(p.inv > 0 && haz) && !s.god) p.hp -= dmg;
@@ -627,8 +628,8 @@ function combat(s) {
       continue;
     }
     const harm = e.harm !== undefined ? e.harm : !def.harmless;
-    if (harm && overlap({ x: p.x + 1, y: p.y + 2, w: p.w - 2, h: p.h - 2 }, e)) hurt(s, e.isBoss && s.soft && !BODY.has(e.state) && s.lv.hit > 1 ? 1 / s.lv.hit : 1, cx(e));
-    if (e.boxes) for (const bx of e.boxes) if (overlap(p, bx)) hurt(s, 1, cx(e));
+    if (harm && overlap({ x: p.x + 1, y: p.y + 2, w: p.w - 2, h: p.h - 2 }, e)) hurt(s, e.isBoss && s.soft && !BODY.has(e.state) && s.lv.hit > 1 ? 1 / s.lv.hit : 1, cx(e), false, e.type);
+    if (e.boxes) for (const bx of e.boxes) if (overlap(p, bx)) hurt(s, 1, cx(e), false, e.type);
   }
   // 弾
   for (const q of s.projs) {
