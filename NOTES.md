@@ -293,3 +293,4 @@
    - 2026.12.27f: 回廊の道中の敵3体に技の動き: 影武者は両手で刀をふり上げ・踏みこみ・ふり下ろし（foeart.js の lunge/swing）、猪は対角の歩き・前足で地をかく・跳ねる突進、鎌いたちは低くのびて斬り抜け、道に残像。技のあいだは、こよみを追い越してもねらった向きのまま（actors.js の held）。コマ送りは shots/zfilm.js・zlive.js
    - 2026.12.27g: 食堂と里の客が歩く: guests.js の pose（walk/carry/mad/joy、8こまの足の運び）。guestSprite の state は wait/walk/come/happy/carry/angry/joy。コマ送りは shots/gwalk.js・glive.js
    - 2026.12.27h: 庭の守り手に攻めの動き: 放つ前のため（pre）と放ってからのコマ（since）を render.js の act が数え、guards.js の motion と各絵が姿勢を変える（かえるの口・のど・まばたき、蜂の巣の揺れ、きのこのふくらみ、ひまわりの突き出し、かかしのそで）。コマ送りは shots/tfilm.js・tlive.js
+   - 2026.12.27i: 里へ来た小さな主を、一枚絵の横すべりから戦いと同じ関節の体へ（src/satoaruki.js）: 歩く → その主らしい仕草 → もどる、近よるとこちらを向いてあいさつ。百足とミミズは土へもぐって動く。よける側は空いたほうを選ぶ（chibi.js の yieldAll）。確かめは shots/afilm.js・aumi.js・acost.js

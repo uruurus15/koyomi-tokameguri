@@ -188,4 +188,4 @@ function after(g, e, f, K, y, w) { // 技の気配: 溜めの火、鳴き声の�
   if (e.state === 'call' && t > 15 || e.state === 'roar' && t > 14) add(g, () => { const hx = e.x + D * (e.state === 'call' ? 12 : 24), hy = y - (e.state === 'call' ? 58 : 34); for (let i = 0; i < 3; i++) { const k = ((t - 15) * 0.05 + i / 3) % 1; g.beginPath(); g.arc(hx, hy, 6 + k * 40, 0, PI * 2); stroke(g, e.state === 'call' ? `rgba(190,220,255,${0.7 * (1 - k)})` : `rgba(255,150,170,${0.8 * (1 - k)})`, 1.6 * (1 - k) + 0.3); } });
   if (e.state === 'tails') for (const [a, b, up] of [[41, 52, 1], [66, 82, 0]]) if (t > a && t < b && (up || e.phase >= 2)) add(g, () => { const k = (t - a) / (b - a); for (let i = 0; i < 4; i++) { g.beginPath(); if (up) g.arc(e.x + D * 4, y - 18, 40 + i * 7, D > 0 ? -PI + 0.2 : 0 - 0.2, D > 0 ? -PI + 0.2 + 2.9 * k : -0.2 - 2.9 * k, D < 0); else g.ellipse(e.x, y - 14, 46 + i * 6, 16 + i * 3, 0, k * 6, k * 6 + 2.4); g.lineCap = 'round'; stroke(g, i % 2 ? `rgba(255,255,255,${0.7 * (1 - k)})` : K.fire[1], (3 - i * 0.6) * (1 - k * 0.6)); } });
 }
-export const POSES = Q; void INK; void puff;
+export const POSES = Q, yokoTrot = trot; void INK; void puff;

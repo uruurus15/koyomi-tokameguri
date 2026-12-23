@@ -114,4 +114,4 @@ export function tenguFight(g, e, s, f) {
   if (e.state === 'fan') { if (t > 19 && t < 30) arc(-2.2, 0.9, (t - 19) / 11); if (t > 41 && t < 52) arc(1.5, -1, (t - 41) / 11); } if (e.state === 'idle' && w.hq === Q.hit3 && w.hold > 5) arc(-2.9, 0.4, (16 - w.hold) / 11, 38); if (e.state === 'gust' && t > 18 && t < 32) arc(-1.9, 1.2, (t - 18) / 14, 40);
   if (e.state === 'storm' && t > 20) add(g, () => { for (let i = 0; i < 4; i++) { const u = f * 0.22 + i * 1.6; oval(g, e.x, e.y + 12 - i * 13, 15 + i * 6, 5 + i * 2); g.save(); g.setLineDash([26 + i * 8, 30]); g.lineDashOffset = -u * 26; stroke(g, 'rgba(214,250,190,0.45)', 1.4); g.restore(); } });
 }
-export const POSES = Q;
+export const POSES = Q, tenguWant = want;

@@ -1,7 +1,7 @@
 // chibi.js — しずめた主は、小さくなって里へ遊びに来る。住みかに近い道ばたで、ぴょこぴょこ過ごす
 import { shadow, glow } from './core/art.js';
-import { BOSS_ART } from './portraits2.js';
-// at 居る所 / r 歩きまわる幅 / hop 跳ねる高さ（0 はすべるように）/ say 近よったときの言葉
+import { ARUKI, placeOf, drawAruki, drawHori } from './satoaruki.js';
+// at 居る所 / r 歩きまわる幅 / hop は使わない（動きは satoaruki.js）/ say 近よったときの言葉
 export const CHIBI = {
   slug: { at: 134, r: 6, hop: 0, s: 0.125, name: 'なめくじ親分', say: ['塩だけは勘弁な。', '灯は、ながめるだけにした。', '葉っぱの裏は涼しいぞ。'] },
   mino: { at: 398, r: 7, hop: 1, s: 0.12, name: '蓑かぶりの浪人虫', say: ['旅の話なら、三晩はつづくぞ。', '糸ならある。つくろい物はないか。', '……蓑は、のぞくでないぞ。'] },
@@ -26,19 +26,27 @@ export const CHIBI = {
 };
 export const CHIBI_KEYS = Object.keys(CHIBI);
 export const cameHome = (sv, id) => ((sv.foes || {})[id] || {}).won > 0;
-const BOX = 300, Q = 0.5, sheets = {}; // 一度だけ描いて使いまわす
-function sheet(id) { let c = sheets[id]; if (!c) { c = sheets[id] = document.createElement('canvas'); c.width = c.height = BOX * Q; const g = c.getContext('2d'); g.setTransform(Q, 0, 0, Q, BOX * Q / 2, (BOX / 2 + 14) * Q); BOSS_ART[id](g, 40, {}); } return c; }
 const seedOf = id => id.charCodeAt(0) * 7 + id.length * 31;
-const off = {}, side = {}, GAP = 33; // こよみに道をゆずって、横に並ぶ
-const base = (id, f) => CHIBI[id].at + Math.sin(f * 0.006 + seedOf(id)) * CHIBI[id].r;
+const off = {}, side = {}, GAP = 46; // こよみに道をゆずって、横に並ぶ
+const walks = new Set(ARUKI), base = (id, f) => CHIBI[id].at + (walks.has(id) ? placeOf(id, f + seedOf(id) * 5) * CHIBI[id].r * 1.2 : 0);
 export const chibiX = (id, f) => base(id, f) + (off[id] || 0);
-function yieldTo(id, x, f) { const d = base(id, f) - x; let to = 0; if (Math.abs(d) < GAP) { if (!side[id] || d * side[id] < -14) side[id] = d < 0 ? -1 : 1; to = side[id] * GAP - d; } else side[id] = 0; off[id] = (off[id] || 0) + (to - (off[id] || 0)) * 0.14; }
+// こよみのそばの主は、右か左の空いたほうへよける。里の者（folk）や、ほかの主のいる側はさける
+function yieldAll(L, x, f, folk) {
+  const near = L.filter(id => Math.abs(base(id, f) - x) < GAP), used = { '-1': 0, 1: 0 };
+  for (const id of L) if (!near.includes(id)) { side[id] = 0; off[id] = (off[id] || 0) * 0.86; }
+  for (const id of near.sort((a, b) => Math.abs(base(a, f) - x) - Math.abs(base(b, f) - x))) {
+    const d = base(id, f) - x, cost = s => Math.abs(s * GAP - d) + (folk.some(q => Math.abs(q - x - s * GAP) < 26) ? 60 : 0) + used[s] * 50 + L.reduce((n, o) => n + (!near.includes(o) && Math.abs(base(o, f) - x - s * GAP) < 24 ? 40 : 0), 0) - (side[id] === s ? 30 : 0);
+    const s = cost(-1) <= cost(1) ? -1 : 1; side[id] = s; const to = s * (GAP + used[s]++ * 34) - d; off[id] = (off[id] || 0) + (to - (off[id] || 0)) * 0.14;
+  }
+}
 export function chibiNear(sv, x, f) { let best = null, d0 = 26; for (const id of CHIBI_KEYS) if (cameHome(sv, id)) { const d = Math.abs(base(id, f) - x); if (d < d0) { d0 = d; best = id; } } return best; }
 export const chibiSay = (id, i) => CHIBI[id].say[i % CHIBI[id].say.length];
-export function drawChibis(g, sv, cam, y, f, x) {
+export function drawChibis(g, sv, cam, y, f, x, folk = []) {
+  yieldAll(CHIBI_KEYS.filter(id => cameHome(sv, id)), x, f, folk);
   for (const id of CHIBI_KEYS) {
-    if (!cameHome(sv, id)) continue; yieldTo(id, x, f); const q = CHIBI[id], wx = chibiX(id, f), sx = wx - cam; if (sx < -40 || sx > 520) continue; const n = f + seedOf(id) * 5, close = Math.abs(wx - x) < 42, t = (n % (close ? 26 : 74)) / 26, up = t < 1 ? Math.sin(t * Math.PI) : 0, sq = t < 1 ? 1 + up * 0.08 : 1 - Math.max(0, 1 - (t - 1) * 5) * 0.1, lift = (q.fly || 0) + (q.fly ? Math.sin(n * 0.06) * 2.4 : 0) + up * (q.hop + (close ? 2 : 0)), dir = close ? (x < wx ? -1 : 1) : Math.cos(f * 0.006 + seedOf(id)) > 0 ? 1 : -1, s = q.s * 1.06;
-    shadow(g, sx, y, 9 - lift * 0.16, 2.2, 0.42 - lift * 0.012); if (id === 'yoko' || id === 'eater') { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, sx, y - 13, 20, id === 'yoko' ? '#6ab8ff' : '#a070ff', 0.3); g.restore(); }
-    g.save(); g.translate(sx, y - lift); g.scale(dir * s / sq, s * sq); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sheet(id), -BOX / 2, -BOX / 2 - 112, BOX, BOX); g.restore();
+    if (!cameHome(sv, id)) continue; const q = CHIBI[id], wx = chibiX(id, f), sx = wx - cam; if (sx < -40 || sx > 520) continue; const n = f + seedOf(id) * 5, close = Math.abs(wx - x) < 56, s = q.s * 1.06;
+    if (!walks.has(id)) { shadow(g, sx, y, 9, 2.2, 0.42); drawHori(g, id, sx, wx, y, s, f); continue; }
+    const lift = (q.fly || 0) + (q.fly ? Math.sin(n * 0.06) * 2.4 : 0); shadow(g, sx, y, 9 - lift * 0.16, 2.2, 0.42 - lift * 0.012); if (id === 'yoko' || id === 'eater') { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, sx, y - 13, 20, id === 'yoko' ? '#6ab8ff' : '#a070ff', 0.3); g.restore(); }
+    drawAruki(g, id, sx, wx, y - lift, s, n, { close, dir: x < wx ? -1 : 1 });
   }
 }
