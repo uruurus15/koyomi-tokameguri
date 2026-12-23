@@ -1,4 +1,5 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
+import { drawNoeichi } from './noeichi.js';
 import { beat, arrows } from './tellview.js';
 import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
 import { drawYado, yadoTell } from './yadoview.js';
@@ -254,11 +255,7 @@ export function createRenderer(g) {
   }
   // 深い闇の野営地
   function camp(s, ox, oy, f) {
-    const q = s.camp, x0 = q.c0 * T - ox, yb = (q.r + 1) * T - oy; if (yb < -20 || yb > VH + 90) return; const xm = x0 + q.w * 8; glow(g, xm, yb - 20, 100, '#ffb050', 0.3, 60);
-    for (const a of [4, q.w * T - 9]) { rr(g, x0 + a, yb - 64, 5, 64, 0.6); body(g, '#8a5a32', yb - 64, yb, { lw: 0.8 }); } rr(g, x0, yb - 64, q.w * T, 5, 0.8); body(g, '#a46c3c', yb - 64, yb - 59, { lw: 0.8 });
-    g.beginPath(); g.moveTo(xm, yb - 90); g.lineTo(xm, yb - 38); stroke(g, '#5a3c20', 1.2); poly(g, [x0 + 28, yb - 2, x0 + 31, yb - 14, x0 + 49, yb - 14, x0 + 52, yb - 2]); body(g, '#a86a3a', yb - 14, yb - 2, { lw: 0.8 }); for (let i = 0; i < 4; i++) gem(g, x0 + 33 + i * 4.6, yb - 15.4 - (i % 2), 2.4, i, ORES[3 + i].color, 1); for (const a of [33, 47]) ball(g, x0 + a, yb - 1.8, 2, '#5a4a48', { lw: 0.5 });
-    for (const a of [16, q.w * T - 18]) { const sw = Math.sin(f * 0.04 + a) * 1; glow(g, x0 + a + sw, yb - 48, 20, '#ffa040', 0.7); oval(g, x0 + a + sw, yb - 48, 4.4, 5.6); body(g, '#ff7a44', yb - 54, yb - 42, { hi: 0.6, lw: 0.7 }); }
-    drawFolk(g, x0 + q.w * T - 34, yb, -1, '#ec5a40', f, { cloth: '#f0c860', wave: s.f < 500 });
+    const q = s.camp, x0 = q.c0 * T - ox, yb = (q.r + 1) * T - oy; if (yb < -20 || yb > VH + 90) return; drawNoeichi(g, x0, yb, q.w * T, f, s.f < 500);
   }
   function suzuShrine(x, y, got, f) { // 鈴の祠
     for (const q of [-1, 1]) { rr(g, x + q * 17 - 1.5, y - 34, 3, 34, 0.5); body(g, '#d2402c', y - 34, y, { hi: 0.35, lw: 0.7 }); } blob(g, [x - 25, y - 38, x, y - 35.4, x + 25, y - 38, x + 24, y - 33.4, x, y - 31.6, x - 24, y - 33.4]); body(g, '#d2402c', y - 38, y - 32, { hi: 0.35, lw: 0.8 }); rr(g, x - 19, y - 28, 38, 2.6, 0.5); body(g, '#b8301e', y - 28, y - 25, { lw: 0.6 });

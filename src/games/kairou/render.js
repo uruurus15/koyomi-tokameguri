@@ -15,7 +15,8 @@ import { season } from '../../season.js';
 import { wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
 import { kekkaiFloor, drawKekkai, kekkaiWrap, kekkaiEvent } from './kekkaiview.js';
-import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
+import { drawYatai, drawAndon, drawKotanuki } from './tabinomise.js';
+import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat } from './scene.js';
 import { clashBack, clashFront, clashHero, LAMPS5 } from './clashview.js';
 import { yokoLive, lampPool, okuShade } from './okunoin.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
@@ -202,7 +203,7 @@ export function createRenderer(ctx) {
     for (const o of s.room.obs) list.push({ y: o.y + o.h, f: () => drawObs(o, s) });
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 < 22) list.push({ y: o.y + o.h + 1, f: () => drawFalling(ctx, o, s.room.theme, (s.timeF - o.t0) / 22) });
     for (const it of s.room.shop) list.push({ y: it.y + 6, f: () => drawShopItem(it, s) });
-    if (s.room.kind === 'shop') list.push({ y: 126, f: () => drawShopKeeper(ctx, 86, 122, frame) });
+    if (s.room.kind === 'shop') { list.push({ y: 142, f: () => drawYatai(ctx, 68, 140, frame) }, { y: 96, f: () => drawKotanuki(ctx, 392, 92, frame) }); for (const [x, y] of [[430, 118], [430, 166], [110, 168]]) list.push({ y, f: () => drawAndon(ctx, x, y, frame) }); }
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
     for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o, s) });
     for (const e of s.enemies) list.push({ y: e.y, f: () => { drawEnemy(e, s); if (e.bindT > 0) drawBind(ctx, e, frame); } });
