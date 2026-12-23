@@ -1,0 +1,13 @@
+// 庭: 「つぎの波」の札が本当に来る虫と合うか（大群れ・終わらない夜もふくむ）と、はたき落としの決まり: node tests/ahead.mjs
+globalThis.window ||= { addEventListener() {} }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { newGame, step, nextWave, K, DOWN_T } = await import('../src/games/niwa/sim.js'), { EFF } = await import('../src/effects.js'), { light } = await import('../src/games/niwa/sasoi.js'); let ng = 0; const bad = (...a) => { ng++; console.log('NG', ...a); };
+const eff = EFF.niwa({ inochi: 4, chikara: 4, ashi: 4, ki: 4, a: { dash: 1, claw: 1, musubi: 1 } }), IO = { fx() {}, snd() {} };
+for (const [stage, o] of [[0, {}], [1, {}], [0, { map: 1 }], [1, { map: 1 }], [0, { endless: true }], [1, { alt: true }]]) for (const lit of o.endless ? [0] : [0, 1]) {
+  const s = newGame(stage, { eff, seed: 5, ...o }); for (let w = 0; w < Math.min(24, s.st.waves.length); w++) { s.wave = w; s.calm = true; s.enemies = []; s.spawnQ = []; s.boss = null; s.pend = null; s.lives = 99; if (s.saso) { s.saso.lit = s.saso.hot = false; if (lit && w >= 1 && w < s.st.waves.length - 1) light(s, IO); }
+    const say = nextWave(s), n = {}; s.cd = 1; step(s, 0); for (const q of [...s.spawnQ, ...s.enemies]) if (q.id !== 'gold') n[q.id] = (n[q.id] || 0) + 1; const boss = ['slug', 'queen', 'kama', 'mino']; let mine = 0, lord = 0; for (const k in n) if (boss.includes(k)) lord++; else mine += n[k];
+    if (say.some(q => q.lord) !== !!lord) bad('主', stage, w); const all = say.filter(q => !q.lord); if (all.length !== Object.keys(n).filter(k => !boss.includes(k)).length || all.some(q => !n[q.id])) bad('顔ぶれ', stage, w, JSON.stringify(say), JSON.stringify(n)); for (const q of all) if (n[q.id] !== q.n) bad('数', stage, w, q.id, q.n, n[q.id]); if (all.reduce((a, q) => a + q.n, 0) !== mine) bad('合計', stage, w); if (say.length > 5) bad('札に入らない', stage, w); } }
+{ // 三段目で落ちる・足がにぶる・DOWN_T で飛びなおす・主は落ちない
+  const s = newGame(1, { eff, seed: 9 }); s.wave = 3; s.calm = true; s.cd = 1; let g = 0; while (s.enemies.filter(e => e.id === 'hachi').length < 1 && g++ < 400) step(s, 0); const e = s.enemies.find(q => q.id === 'hachi'); e.hp = e.maxHp = 9999; for (let i = 0; i < 40; i++) step(s, 0); let f = 0; while (!(e.down > 0) && f++ < 300) { s.p.x = e.x + 10; s.p.y = e.y; s.p.stun = 0; s.p.inv = 9; step(s, K.A); }
+  if (!(e.down > 0) || e.fly) bad('落ちない'); s.p.x = 60; s.p.y = 60; for (let i = 0; i < 8; i++) step(s, 0); const d0 = e.d; for (let i = 0; i < 60; i++) step(s, 0); const v = (e.d - d0) / 60; if (v > e.spd * 0.45) bad('足がにぶらない', v, e.spd); let n = 0; while (e.down > 0 && n++ < DOWN_T + 5) step(s, 0); if (!e.fly) bad('飛びなおさない'); if (s.downs < 1) bad('数');
+}
+console.log(ng ? 'ahead NG ' + ng : 'ahead OK'); process.exit(ng ? 1 : 0);

@@ -13,7 +13,7 @@ const BAD = typeof process !== 'undefined' ? +(process.env.BAD || 0) : 0; // 判
 export function makeBot(rand, M) {
   let wg = null, wt = 0;
   let dg0 = null, dgoal = null;
-  let fd = null, cg = null, fg = null, fgN = 0; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const want = [rand() < 0.8, rand() < 0.65, rand() < 0.5], slow = 0.12;
+  let fd = null, cg = null, fg = null, fgN = 0; const bad = new Set(); let belt = null, oilT = null, plan = null, planT = 0, stuck = 0, lx = 0, ly = 0, wig = 0, wd = 1, prevA = 0; const seek = !!globalThis.process?.env.SEEK, want = [rand() < 0.8 || seek, rand() < 0.65 || seek, rand() < 0.5 || seek], slow = 0.12; // SEEK=1 実のうわさを読んで、残りの実をねらう遊び手
   const s = M.s, p = s.p;
   function route(goal) { // 目的地から逆向きに
     const D = new Float64Array(W * H).fill(1e9), N = new Int32Array(W * H).fill(-1), q = [], st = goal.r * W + goal.c; D[st] = 0; const push = (i, d) => { q.push([d, i]); let k = q.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } }, pop = () => { const a = q[0], b = q.pop(); if (q.length) { q[0] = b; let k = 0; for (;;) { let m = k; const l = k * 2 + 1; if (l < q.length && q[l][0] < q[m][0]) m = l; if (l + 1 < q.length && q[l + 1][0] < q[m][0]) m = l + 1; if (m === k) break; [q[m], q[k]] = [q[k], q[m]]; k = m; } } return a; };

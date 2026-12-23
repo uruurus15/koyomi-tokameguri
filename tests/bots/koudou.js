@@ -38,12 +38,13 @@ function plans(s) {
   }
   P.push(f => (f < 14 ? K.J : 0) | K.U | (f === 12 ? K.A : 0)); P.push(f => K.U | (f % 18 === 0 ? K.A : 0));
   if (s.arena) for (const t of waits(s)) for (const d of [0, 1, -1]) P.push(f => (f > t - 6 ? D(d) : 0) | (f >= t && f < t + 18 ? K.J : 0)); // 予告を見て、待ってから跳ぶ
-  if (s.p.meter >= 33) P.push(f => (f === 1 ? K.F : 0)); if (s.p.meter >= 99) P.push(f => (f === 1 ? K.F | K.D : 0));
+  if (s.p.meter >= 33 && !NOF) P.push(f => (f === 1 ? K.F : 0)); if (s.p.meter >= 99 && !NOTOUKA) P.push(f => (f === 1 ? K.F | K.D : 0));
   return P;
 }
 // 壁の奥の実へは、壁の外がわの足場を下から順にたどる
 function stepsTo(s, g) { const X = Math.floor(cx(g) / T), Y = Math.floor(cy(g) / T), k = [1, 2, 3, 4, -1, -2, -3, -4].find(a => s.tiles[Y * s.w + X + a] === 7); if (!k) return []; const d = Math.sign(k), out = [[X + k + d, Y]]; let x = X + k + d, y = Y; for (let n = 0; n < 5; n++) { let hit = null; for (let j = y + 2; j <= y + 4 && !hit; j++) for (let i = 1; i <= 7 && !hit; i++) { const a = x + d * i; if (s.tiles[j * s.w + a] === 2 && s.tiles[j * s.w + a + d] === 2) hit = [a + d, j - 1]; } if (!hit) break; out.unshift(hit); [x, y] = hit; } return out; }
 const walls = s => { let n = 0; const X = Math.floor(cx(s.p) / T), Y = Math.floor(cy(s.p) / T); for (let y = Math.max(0, Y - 3); y <= Math.min(s.h - 1, Y + 3); y++) for (let x = Math.max(0, X - 4); x <= Math.min(s.w - 1, X + 4); x++) if (s.tiles[y * s.w + x] === 7) n++; return n; }, holes = (s, c) => { let n = 0; for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] === 7 && c.tiles[i] !== 7) n++; return n; }; // 実の手前の、斬れば崩れる壁
+const NOF = !!(globalThis.process && process.env.NOF), NOTOUKA = NOF || !!(globalThis.process && process.env.NOTOUKA); // NOF=1 狐火も灯火も使わない / NOTOUKA=1 灯火だけ使わない
 const toB = k => { let b = 0; for (const [a, q] of [['L', 'L'], ['R', 'R'], ['U', 'U'], ['D', 'D'], ['J', 'J'], ['A', 'A'], ['S', 'S'], ['F', 'F'], ['E', 'E']]) if (k & K[a]) b |= B[q]; return b; };
 const KAGE = typeof process !== 'undefined' && !!process.env.KAGE; // 影踏みに挑む
 export function makeBot(rand) {

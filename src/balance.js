@@ -33,7 +33,7 @@ export const TIERS = {
   oni: {
     kairou: [{ hp: 2.1, hurt: 3.2, num: 1.4, boss: 3.1, alt: 3.1 }, { hp: 1.5, hurt: 1.3, num: 1.2, boss: 1.9 }],
     koudou: [{ boss: 5, foe: 3, heart: 0.2, hit: 2, lives: 0.67 }, { boss: 2, foe: 2, heart: 0.5, hit: 1 }, { boss: 1.7, foe: 1.6, heart: 0.5, hit: 1.5 }],
-    niwa: [{ hp: 2.3, boss: 3.7, spd: 1 }, { hp: 1.41, boss: 1.5, spd: 1.03, ura: 0.82 }],
+    niwa: [{ hp: 2.95, boss: 3.7, spd: 1 }, { hp: 1.62, boss: 1.5, spd: 1.03, ura: 0.82 }],
     horiba: [{ shell: 2.5, hurt: 3, worm: 1.12, limit: 0.78 }, { shell: 1.5, hurt: 1.15, worm: 1.04, limit: 1.05 }],
     shokudo: [{ goal: 2.3, wait: 0.92, gap: 0.97 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
   },

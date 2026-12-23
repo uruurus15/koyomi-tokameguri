@@ -11,7 +11,7 @@ import { drawSasoi, glowSasoi, LIT } from './sasoiview.js';
 import { canLight } from './sasoi.js';
 import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.js';
 import { riverLine } from './works.js';
-import { canGrow, stats, posAt, CURL_T, TOPPLE_T, SLIDE_CUTS, cheerR, SLAM_R, SLAM_T, KAMA_T, ITO_T, MAWARI_T, MAWARI_R, KAMA_BACK, KAMA_R, KAMA_A, LEAP_T, LEAP_R, DIVE_T, reach, kaguraNeed } from './sim.js';
+import { canGrow, stats, posAt, CURL_T, TOPPLE_T, SLIDE_CUTS, cheerR, SLAM_R, SLAM_T, KAMA_T, ITO_T, MAWARI_T, MAWARI_R, KAMA_BACK, KAMA_R, KAMA_A, LEAP_T, LEAP_R, DIVE_T, reach, kaguraNeed, nextWave } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
@@ -76,6 +76,7 @@ export function createRenderer(ctx, kinds = []) {
         break;
       }
       case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
+      case 'down': P({ ring: true, x: e.x, y: e.y + 3, size: 3, grow: 1.3, life: 14, color: '#d8f0ff' }); burst(e.x, e.y + 3, 7, ['#e8dcc0', '#c8e4ff'], 1.6, 20, { g: 0.05 }); if (s.downs <= 3 || s.downs % 5 === 0) say(e.x, e.y - 20, s.downs > 3 ? `はたき落とし ×${s.downs}` : 'はたき落とし', '#c8ecff', false, 46); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'roll': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.4, life: 14, color: '#ffe0a0' }); burst(e.x, e.y, 8, ['#ffe0a0', '#d8a060'], 1.8, 20, { g: 0.06 }); break;
@@ -203,7 +204,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const { q: x, x: tx, y, a } of layText(texts.map(x => { const k = x.t / x.life, y = Math.max(x.big ? (s.boss ? 50 : 36) : s.boss ? 48 : 0, Y(x.y) - 12 * (1 - (1 - k) ** 2) * (x.life / 50)), hw = x.s.length * (x.big ? 4.4 : 3.4); return { q: x, x: x.big ? Math.max(28 + hw, Math.min((y > 40 && y < 84 ? 298 : CW - 4) - hw, X(x.x))) : Math.max(48, Math.min(CW - 24, X(x.x))), y, s: x.s, z: x.big ? 8.6 : 6.6, top: x.big ? 26 : s.boss ? 46 : 8 }; }))) { if (a <= 0) continue; const k = x.t / x.life, sc = x.t < 5 ? 0.6 + x.t * 0.12 : x.t < 9 ? 1.2 - (x.t - 5) * 0.05 : 1; ctx.globalAlpha = Math.min(1, (1 - k) * 2.4) * a; ctx.save(); ctx.translate(tx, y); ctx.scale(sc, sc); ctx.font = `bold ${x.big ? 8.6 : 6.6}px ${FONT}`; ctx.strokeStyle = 'rgba(42,24,10,0.92)'; ctx.lineWidth = x.big ? 2.6 : 2; ctx.strokeText(x.s, 0, 0); ctx.fillStyle = x.c; ctx.fillText(x.s, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1; if (flash > 0) { ctx.globalAlpha = flash / 50; ctx.fillStyle = flashC; ctx.fillRect(0, 0, CW, CH); ctx.globalAlpha = 1; }
     ctx.restore();
-    if (!s.over && !s.fest && !cine) { arrows(s, ox, oy); map(s, ox, oy); thinTo('bar', under(s, ox, oy, BAR[0], BAR[1], BAR[0] + BAR[2], BAR[1] + 5 * (BAR[3] + 2))); bar(s); }
+    if (!s.over && !s.fest && !cine) { arrows(s, ox, oy); map(s, ox, oy); ahead(s); thinTo('bar', under(s, ox, oy, BAR[0], BAR[1], BAR[0] + BAR[2], BAR[1] + 5 * (BAR[3] + 2))); bar(s); }
   }
   // 足もとのマス: 置けるなら影絵、番人がいるなら育てる値
   function drawSpot(s) {
@@ -310,10 +311,6 @@ export function createRenderer(ctx, kinds = []) {
     const t = frame * 0.05; ctx.lineCap = 'round';
     for (let k = 0; k < 3; k++) { ctx.beginPath(); for (const [x, y, h] of tufts) { if (s.grid[Math.floor((y - OY) / T)][Math.floor((x - OX) / T)] !== 0) continue; const sw = Math.sin(t + x * 0.05 + y * 0.03) * 1.5, L = 3.6 + h * 2.4; for (let i = k; i < 6; i += 3) { const a = (i - 2.5) * 0.9; ctx.moveTo(x + a * 0.5, y); ctx.quadraticCurveTo(x + a * 0.8, y - L * 0.5, x + a * 1.5 + sw, y - L * (1 - Math.abs(i - 2.5) * 0.12)); } } ctx.strokeStyle = [dark(th.g[1], 0.38), css(th.g[1]), css(th.g[2])][k]; ctx.lineWidth = 0.75; ctx.stroke(); } ctx.lineCap = 'butt';
   }
-  function drawGrass(s) {
-    const t = frame * 0.05; ctx.lineCap = 'round';
-    for (let k = 0; k < 3; k++) { ctx.beginPath(); for (const [x, y, h] of tufts) { if (s.grid[Math.floor((y - OY) / T)][Math.floor((x - OX) / T)] !== 0) continue; const sw = Math.sin(t + x * 0.05 + y * 0.03) * 1.5, L = 3.6 + h * 2.4; for (let i = k; i < 6; i += 3) { const a = (i - 2.5) * 0.9; ctx.moveTo(x + a * 0.5, y); ctx.quadraticCurveTo(x + a * 0.8, y - L * 0.5, x + a * 1.5 + sw, y - L * (1 - Math.abs(i - 2.5) * 0.12)); } } ctx.strokeStyle = [dark(th.g[1], 0.38), css(th.g[1]), css(th.g[2])][k]; ctx.lineWidth = 0.75; ctx.stroke(); } ctx.lineCap = 'butt';
-  }
   function drawLight(s, X, Y) {
     if (!th.dark) return; const p = s.p;
     lctx.setTransform(LS, 0, 0, LS, 0, 0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, CW, CH); lctx.fillStyle = `rgba(8,12,44,${th.dark + 0.16})`; lctx.fillRect(0, 0, CW, CH); lctx.globalCompositeOperation = 'destination-out';
@@ -333,6 +330,11 @@ export function createRenderer(ctx, kinds = []) {
     const tk = thinTo('map', under(s, ox, oy, X - 2, Y - 2, X + W + 2, Y + HH + 2)); ctx.save(); ctx.globalAlpha = 0.86 * tk; rr(ctx, X - 2, Y - 2, W + 4, HH + 4, 2.4); ctx.fillStyle = 'rgba(20,10,18,0.9)'; ctx.fill(); stroke(ctx, 'rgba(226,180,96,0.8)', 0.6); ctx.drawImage(mapM.c, X, Y, W, HH); const mx = x => X + (x - OX) / T * k, my = y => Y + (y - OY) / T * k; ctx.globalAlpha = tk < 1 ? 0.35 + 0.65 * tk : 1; ctx.beginPath(); ctx.rect(X, Y, W, HH); ctx.clip();
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.5; ctx.strokeRect(mx(ox), my(oy), CW / T * k, CH / T * k); const dot = (x, y, r, c) => { oval(ctx, mx(x), my(y), r); ctx.fillStyle = c; ctx.fill(); };
     for (const t of s.towers) dot(t.x, t.y, 1.1, '#b8f080'); dot(s.goalP.x, s.goalP.y, 2 + sin(frame * 0.1) * 0.3, goalShake && frame % 8 < 4 ? '#ff4030' : '#ffe060'); for (const e of s.enemies) if (e.id !== 'gold') dot(e.x, e.y, e.boss ? 2 : 0.9, '#ff5040'); else dot(e.x, e.y, 1.4, '#ffe860'); if (s.saso && (s.saso.lit || s.saso.hot || (canLight(s) && frame % 40 < 28))) dot(s.saso.x, s.saso.y, 1.5, LIT); if (s.bush && frame % 60 < 40) dot(s.bush.x, s.bush.y, 1.2, '#ffa0c8'); dot(s.p.x, s.p.y, 1.8, '#ffffff'); dot(s.p.x, s.p.y, 1.2, '#ff8a30'); ctx.restore();
+  }
+  // つぎの波の顔ぶれ（地図の下）。飛ぶ虫には「飛」、かかしや蜂の針が通りにくい虫には「殻」
+  function ahead(s) {
+    const L = nextWave(s); if (!L) return; const lit = s.saso && s.saso.lit && !L.some(q => q.lord), X = 400.5, W = 75.5, Y = 106, HH = 29, n = Math.max(3, L.length), cw = (W - 5) / n; ctx.save(); ctx.globalAlpha = (s.calm ? 0.94 : 0.62) * thin.map; rr(ctx, X, Y, W, HH, 2.4); ctx.fillStyle = 'rgba(20,10,18,0.86)'; ctx.fill(); stroke(ctx, lit ? LIT : 'rgba(226,180,96,0.7)', lit ? 1.1 : 0.6); lab(lit ? 'つぎは大群れ' : 'つぎの波', X + 3.6, Y + 7.2, 5.8, lit ? '#ecc8ff' : '#ffe0a8', 'left');
+    L.forEach((q, i) => { const cx = X + 2.5 + cw * (i + 0.5), cy = Y + 18.6; if (q.lord) { oval(ctx, cx, cy, 6.6); ctx.fillStyle = '#8a1e26'; ctx.fill(); stroke(ctx, '#ffb070', 0.8); lab('主', cx, cy + 3, 8, '#fff0d8'); return; } drawBug(ctx, { id: q.id, x: cx - 1.6, y: cy, r: ENEMIES[q.id].r, fly: true, ang: 0, wob: 0, flash: 0, curl: 0, hp: 1, maxHp: 1 }, 9, () => {}); lab('×' + q.n, cx + cw / 2 - 1, Y + HH - 2, 6.4, '#fff4e0', 'right'); const m = q.fly ? ['飛', '#8fdcff'] : q.hard ? ['殻', '#e8c898'] : null; if (m) { rr(ctx, cx - cw / 2 + 0.6, Y + 9.8, 6.8, 6.8, 1.4); ctx.fillStyle = m[1]; ctx.fill(); ctx.font = `bold 5.4px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#241018'; ctx.fillText(m[0], cx - cw / 2 + 4, Y + 15.2); } }); ctx.restore();
   }
   const faces = {}, face = id => faces[id] || (faces[id] = (() => { const m = mk(32, 32, 4); m.g.translate(16, 16); m.g.scale(0.8, 0.8); drawTower(m.g, { id, x: 0, y: 0, lv: 1, ang: 0.6, anim: 0, cd: 0, kills: 0 }, 0); return m.c; })());
   // 主・こよみが番人の札や地図の下に入る間だけ、その札をうすくする

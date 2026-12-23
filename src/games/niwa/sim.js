@@ -4,7 +4,7 @@ import { makeWaves, hardAt } from './endless.js';
 import { BUDDIES, T, COLS, ROWS, OX, OY, TOWERS, TOWER_KEYS, LV, ENEMIES, STAGES, upCost, FUDA, FUDA_AT, KAGURA } from './data.js';
 import { bag } from '../../foods.js';
 import { beadStep } from './beads.js';
-import { HORDE, makeSasoi, ripe, light, swell, settle } from './sasoi.js';
+import { HORDE, makeSasoi, ripe, light, swell, settle, extra } from './sasoi.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
@@ -101,6 +101,12 @@ function build(s) {
 export function select(s, i) { if (i >= 0 && i < TOWER_KEYS.length && i !== s.sel) { s.sel = i; snd(s, 'click'); } }
 
 // ---------- 波 ----------
+// つぎの波に来る虫（種類ごとの数）。飛ぶ虫・殻のかたい虫のしるしつき。主は名を伏せる。灯籠がともっていれば、大群れでふえた数
+export function nextWave(s) {
+  const W = s.st.waves[s.wave]; if (!W || s.over) return null; const L = [], Q = []; for (const [id, n, gap, delay] of W) for (let i = 0; i < n; i++) Q.push({ id, t: Math.round((delay + i * gap) * s.st.gap) });
+  if (s.saso && s.saso.lit && !W.some(q => ENEMIES[q[0]].boss)) { Q.sort((a, b) => a.t - b.t); Q.push(...extra(Q, HORDE[s.stage].more)); }
+  for (const { id } of Q) { const E = ENEMIES[id], q = L.find(o => o.id === id); if (q) q.n++; else L.push({ id, n: 1, lord: !!E.boss, fly: !!E.fly, hard: (E.armor || 0) >= 3 }); } return L;
+}
 function startWave(s) {
   const w = s.wave, hm = s.endless ? hardAt(w) : s.st.hp * (1 + s.st.grow * w); let k = 0;
   for (const [id0, n, gap, delay, path] of s.st.waves[w]) { const id = s.alt && id0 === 'queen' ? 'kama' : s.alt && id0 === 'slug' ? 'mino' : id0; for (let i = 0; i < n; i++) s.spawnQ.push({ id, t: Math.round((delay + i * gap) * s.st.gap), path: ENEMIES[id].boss ? 0 : (path ?? k++) % s.paths.length, hm: ENEMIES[id].boss ? (s.endless ? hardAt(w) * 0.2 : 1) : hm }); }
@@ -212,7 +218,10 @@ function hero(s, b, aim) {
 const IO = s => ({ fx: (t, o) => fx(s, t, o), snd: n => snd(s, n) });
 // 橋から川へ: 露はその場にこぼれる
 function plunge(s, e) { s.fell = (s.fell || 0) + 1; s.myKills++; fx(s, 'plunge', { x: e.x, y: e.y, e }); snd(s, 'plunge'); kill(s, e, null); }
-function hit(s, e, d, kb, big) { if (e.act === 'curl' || e.act === 'slide') cutSlide(s, e); if (e.coat > 0) shed(s, e, big ? 2 : 1); if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
+// はたき落とし: 飛ぶ虫に三段目の斬りか狐火の直撃を当てると、しばらく地を這う（足がにぶり、かかし・キノコ・殻も届く。橋の上なら、つぎの三段目で川へ）
+export const DOWN_T = 150, DOWN_V = 0.4;
+function swat(s, e) { if (e.dead || e.boss || !e.fly || !ENEMIES[e.id].fly) return; e.fly = false; e.down = DOWN_T; s.downs = (s.downs || 0) + 1; fx(s, 'down', { x: e.x, y: e.y }); snd(s, 'swat'); }
+function hit(s, e, d, kb, big) { if (e.act === 'curl' || e.act === 'slide') cutSlide(s, e); if (e.coat > 0) shed(s, e, big ? 2 : 1); if (e.curl > 0) { e.armor = 0; d = Math.max(d, e.hp); } const n = damage(s, e, d, 'me'); if (!n) return; fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big, me: true }); if (big && s.bridges && canFall(s, e)) { plunge(s, e); return; } if (big) swat(s, e); if (!e.dead && !e.boss && e.kbCd <= 0) { e.kb = kb * (e.armor > 4 ? 0.3 : 1); e.kbCd = 40; } }
 function pick(s) {
   const p = s.p;
   for (const d of s.drops) { d.t++; d.x += d.vx; d.y += d.vy; d.vx *= 0.88; d.vy *= 0.88; const q = hyp(p.x - d.x, p.y - 5 - d.y); if (d.t > 14 && q < 40) { const k = Math.min(1, (d.pull = (d.pull || 0) + 0.035)); d.x += (p.x - d.x) * k; d.y += (p.y - 5 - d.y) * k; } if (d.t > 14 && q < 9) { d.dead = true; const v = gain(s, d.v); fx(s, 'dropGot', { x: p.x, y: p.y - 14, v }); snd(s, 'drop'); } else if (d.t > 540) { d.dead = true; gain(s, d.v / 2); } }
@@ -275,13 +284,14 @@ function bug(s, e) {
   if (e.poison > 0) { e.poison--; damage(s, e, e.pdps / 60, e.by, true, true); if (e.dead) return; }
   if (e.curl > 0 && --e.curl === 0) { e.armor -= 5; e.curlCd = 150; } else if (e.curlCd > 0) e.curlCd--;
   if (E.heal) { e.hT = (e.hT || 0) + 1; if (e.hT % 240 === 0) { let n = 0; for (const o of s.enemies) if (!o.dead && !o.boss && !o.under && o.hp < o.maxHp && hyp(o.x - e.x, o.y - e.y) <= 38) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.12); n++; } fx(s, 'heal', { x: e.x, y: e.y, n }); if (n) snd(s, 'heal'); } }
+  if (e.down > 0 && --e.down === 0) { e.fly = true; e.poison = 0; fx(s, 'hop', { x: e.x, y: e.y }); }
   if (E.burrow) { e.bT = (e.bT || 0) + 1; if (!e.under && e.bT >= 150) { e.under = true; e.bT = 0; e.poison = 0; fx(s, 'dig', { x: e.x, y: e.y }); } else if (e.under && e.bT >= 60) { e.under = false; e.bT = 0; fx(s, 'dig', { x: e.x, y: e.y, up: true }); snd(s, 'dig'); } }
   if (E.hop) { e.jT = (e.jT || 0) + 1; const up = e.jT % 100 >= 82; if (up && !e.fly) { e.fly = true; e.slowNow = 0; fx(s, 'hop', { x: e.x, y: e.y }); } else if (!up && e.fly) { e.fly = false; fx(s, 'land', { x: e.x, y: e.y }); } }
-  let v = e.spd * (e.curl > 0 ? 1.6 : 1) * (e.under ? 1.8 : e.fly && E.hop ? 4 : 1 - e.slowNow);
+  let v = e.spd * (e.curl > 0 ? 1.6 : 1) * (e.down > 0 ? DOWN_V : 1) * (e.under ? 1.8 : e.fly && E.hop ? 4 : 1 - e.slowNow);
   if (e.boss) v *= boss(s, e, E);
   if (e.kb > 0) { v -= e.kb * 0.28; e.kb = e.kb < 0.4 ? 0 : e.kb * 0.74; }
   e.d = Math.max(0, e.d + v); const q = posAt(path, e.d); e.x = q.x + e.ox; e.y = q.y + e.oy; e.ang = e.act === 'dive' ? e.da : q.ang;
-  if (E.bump && !e.under && hyp(e.x - p.x, e.y - p.y) < e.r + 3) stunMe(s, 16, e.x, e.y);
+  if (E.bump && !e.under && !(e.down > 0) && hyp(e.x - p.x, e.y - p.y) < e.r + 3) stunMe(s, 16, e.x, e.y);
   if (e.d >= path.total) {
     if (e.boss) { e.d = path.total; if (++e.gnaw > 55 || !e.gnaw) { if (e.gnaw) { s.why = 'lord'; hurtLamp(s, 1, e.x, e.y); } e.gnaw = 1; } return; }
     e.dead = true; if (E.bonusBug) { fx(s, 'goldAway', { x: e.x, y: e.y }); return; } s.why = E.fly ? 'fly' : (E.armor || 0) >= 3 ? 'hard' : ''; hurtLamp(s, E.leak ?? 1, e.x, e.y);

@@ -1,5 +1,5 @@
 // mode.js — 庭守の庭を十日めぐりの一日に合わせる
-import { newGame, step, applyEff, chooseFuda, kaguraNeed, maxFire, spotCost, canGrow, select, K } from './sim.js';
+import { newGame, step, applyEff, chooseFuda, kaguraNeed, maxFire, spotCost, canGrow, select, nextWave, K } from './sim.js';
 import { FUDA, STAGES, ENEMIES, TOWERS, TOWER_KEYS, upCost } from './data.js';
 import { createRenderer } from './render.js';
 import { fudaImg } from './icons.js';
@@ -44,7 +44,7 @@ export function create(ctx, cfg, host) {
       if (s.boss && (s.boss.act === 'curl' || s.boss.act === 'slide')) return '灯へすべってくる。{A} で三度{斬って}止める'; if (s.boss && s.boss.act === 'topple') return 'ひっくり返った。{いまのうち}に斬る';
       if (s.boss && s.boss.act === 'tell') return s.boss.id === 'kama' ? (s.boss.how === 'leap' ? '跳んでくる。落ちる{輪の外}へ' : '鎌の扇から出る。{うしろ}は安全') : s.boss.id === 'slug' ? '立ち上がったら輪の{外}へ' : 'まっすぐ来る。{横}へよける';
       if (s.uri && s.uri.mark && !s.uri.got && (s.calm ? s.kagura < kaguraNeed(s) && s.f % 900 < 420 : s.kagura >= kaguraNeed(s))) return s.calm ? '大群れのざわめきで、{しるしの花}が目をさました。舞がたまったら、そのそばで舞おう' : '{しるしの花}のそばで {J} の{舞}。花のかげに、幻の食材が実る';
-      if (!s.calm && s.kagura >= kaguraNeed(s)) return '{J} で{舞}。夕立が虫をまとめて打つ'; if (s.wave === 1) return '{A} で斬る。番人の{そば}にいると手が早くなる'; if (s.shi && s.shi.w >= 1 && !s.shi.n && !s.calm) return '{ししおどし}に水がたまった。斬って鳴らすと、まわりの虫がすくむ'; if (s.bridges && !s.fell && !s.calm && s.wave > 1) return '{橋の上}の虫は、三段目の斬りで川へ落とせる'; if (s.wave === 2 && s.calm) return '番人のそばで{B}を押すと{育つ}'; if (s.saso && s.saso.lit) return '紫の火がともった。つぎは{大群れ}。一匹も通さなければ、食材がどっさり'; if (canLight(s) && s.wave > 2 && !s.saso.n) return '{紫のしるし}の灯籠を斬ると、つぎは{大群れ}。一匹も通さなければ食材'; if (s.calm && !s.blooms && s.spot && s.spot.t && s.spot.t.lv === 3 && canGrow(s, s.spot.t)) return `{B} で{咲かせる}。${TOWERS[s.spot.t.id].bloom.name}になる（一種につき一体だけ）`; return '';
+      if (!s.calm && s.kagura >= kaguraNeed(s)) return '{J} で{舞}。夕立が虫をまとめて打つ'; if (!s.calm && s.wave > 1 && !s.downs && s.enemies.some(e => e.fly && !e.boss && ENEMIES[e.id].fly)) return '飛ぶ虫は、{三段目}の斬りか狐火で地に落とせる。落ちれば何でも届く'; if (s.calm && s.wave > 0 && s.towers.filter(t => TOWERS[t.id].air).length < 3 && (nextWave(s) || []).some(q => q.fly)) return 'つぎは{飛ぶ虫}が来る。かかしと毒キノコは届かない'; if (s.wave === 1) return '{A} で斬る。番人の{そば}にいると手が早くなる'; if (s.shi && s.shi.w >= 1 && !s.shi.n && !s.calm) return '{ししおどし}に水がたまった。斬って鳴らすと、まわりの虫がすくむ'; if (s.bridges && !s.fell && !s.calm && s.wave > 1) return '{橋の上}の虫は、三段目の斬りで川へ落とせる'; if (s.wave === 2 && s.calm) return '番人のそばで{B}を押すと{育つ}'; if (s.saso && s.saso.lit) return '紫の火がともった。つぎは{大群れ}。一匹も通さなければ、食材がどっさり'; if (canLight(s) && s.wave > 2 && !s.saso.n) return '{紫のしるし}の灯籠を斬ると、つぎは{大群れ}。一匹も通さなければ食材'; if (s.calm && !s.blooms && s.spot && s.spot.t && s.spot.t.lv === 3 && canGrow(s, s.spot.t)) return `{B} で{咲かせる}。${TOWERS[s.spot.t.id].bloom.name}になる（一種につき一体だけ）`; return '';
     },
     where: () => `波${s.wave}/${st.waves.length}`,
     hud() {
