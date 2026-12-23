@@ -39,7 +39,7 @@ export const BOSS = {
             for (let i = 0; i < n; i++) {
               const x = A.x0 + 40 + rnd(s) * (A.x1 - A.x0 - 80);
               warn(s, x - 6, A.top, 12, A.floor - A.top, 34, 'drop');
-              s.later.push({ t: 34, f: () => shoot(s, { x, y: A.top + 6, w: 10, h: 10, vy: 0.5, grav: 0.22, kind: 'pebble', life: 160 }) });
+              s.later.push({ t: 34, f: s => shoot(s, { x, y: A.top + 6, w: 10, h: 10, vy: 0.5, grav: 0.22, kind: 'pebble', life: 160 }) });
             }
             if (ph2 && !b.second) { b.second = true; b.face *= -1; b.state = 'rollPrep'; b.t = 16; }
             else { b.second = false; b.state = 'dizzy'; b.t = 50; b.face *= -1; }
@@ -124,7 +124,7 @@ export const BOSS = {
             while (xs.length < n) xs.push(A.x0 + 30 + rnd(s) * (A.x1 - A.x0 - 60));
             for (const x of xs) {
               warn(s, x - 6, A.top, 12, A.floor - A.top, 40, 'drop');
-              s.later.push({ t: 40, f: () => shoot(s, { x, y: A.top + 6, w: 8, h: 14, vy: 1, grav: 0.3, kind: 'icicle', life: 120 }) });
+              s.later.push({ t: 40, f: s => shoot(s, { x, y: A.top + 6, w: 8, h: 14, vy: 1, grav: 0.3, kind: 'icicle', life: 120 }) });
             }
             snd(s, 'chime');
           }
@@ -184,7 +184,7 @@ export const BOSS = {
             for (let i = 0; i < 3; i++) xs.push(A.x0 + 30 + rnd(s) * (A.x1 - A.x0 - 60));
             for (const x of xs) {
               warn(s, x - 8, A.floor - 70, 16, 70, 44, 'floor');
-              s.later.push({ t: 44, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 16, h: 68, kind: 'pillar', life: 40, solid: false }); q.noHit = true; } });
+              s.later.push({ t: 44, f: s => { const q = shoot(s, { x, y: A.floor - 34, w: 16, h: 68, kind: 'pillar', life: 40, solid: false }); q.noHit = true; } });
             }
             snd(s, 'rumble');
           }
@@ -232,7 +232,7 @@ export const BOSS = {
         case 'quillPrep': b.vx = 0; b.arch = 1 - b.t / 36;
           if (b.t <= 0) {
             b.state = 'quill'; b.t = 74; b.arch = 0; s.shake = 6; snd(s, 'spit'); fx(s, 'shards', { x: cx(b), y: b.y }); const n = ph2 ? 6 : 4, X = [cx(p)]; for (let i = 1; i < n; i++) X.push(clamp(cx(p) + (i % 2 ? 1 : -1) * (34 + 34 * Math.floor((i - 1) / 2)) + (rnd(s) - 0.5) * 8, A.x0 + 20, A.x1 - 20));
-            X.forEach((x, i) => { const t = 40 + i * 6; s.later.push({ t: t - 34, f: () => warn(s, x - 5, A.top, 10, A.floor - A.top, 34, 'drop') }); s.later.push({ t, f: () => shoot(s, { x: x - 4, y: A.top + 6, w: 8, h: 14, vy: 1.4, grav: 0.3, kind: 'icicle', life: 120 }) }); });
+            X.forEach((x, i) => { const t = 40 + i * 6; s.later.push({ t: t - 34, f: s => warn(s, x - 5, A.top, 10, A.floor - A.top, 34, 'drop') }); s.later.push({ t, f: s => shoot(s, { x: x - 4, y: A.top + 6, w: 8, h: 14, vy: 1.4, grav: 0.3, kind: 'icicle', life: 120 }) }); });
           }
           break;
         case 'quill': b.vx = 0; if (b.t <= 0) rest(30); break;
@@ -299,7 +299,7 @@ export const BOSS = {
             while (xs.length < n) xs.push(A.x0 + 30 + rnd(s) * (A.x1 - A.x0 - 60));
             for (const x of xs) {
               warn(s, x - 7, A.floor - 56, 14, 56, 40, 'floor');
-              s.later.push({ t: 40, f: () => { const q = shoot(s, { x, y: A.floor - 26, w: 14, h: 52, kind: 'tendril', life: 34, solid: false }); q.noHit = true; } });
+              s.later.push({ t: 40, f: s => { const q = shoot(s, { x, y: A.floor - 26, w: 14, h: 52, kind: 'tendril', life: 34, solid: false }); q.noHit = true; } });
             }
             snd(s, 'rumble');
           }
@@ -307,7 +307,7 @@ export const BOSS = {
           break;
         case 'beamPrep':
           if (b.t <= 0) {
-            const q = shoot(s, { x: (A.x0 + A.x1) / 2, y: b.by, w: A.x1 - A.x0, h: 10, kind: 'beam', life: 22, solid: false });
+            const q = shoot(s, { x: (A.x0 + A.x1) / 2, y: b.by, w: A.x1 - A.x0, h: 10, kind: 'beam', life: 16, solid: false });
             q.noHit = true; s.shake = 10; snd(s, 'beam');
             b.state = 'hover'; b.t = 80;
           }
@@ -358,7 +358,7 @@ BOSS.shade = {
       case 'march': // 影の火の列: 端から順に立ちあがる。先頭を跳びこえる
         if (b.t === 60) {
           const L = A.x0 + 12, R = A.x1 - 12, n = Math.floor((R - L) / 17);
-          for (let i = 0; i < n; i++) { const x = b.side < 0 ? L + 8 + i * 17 : R - 8 - i * 17, d = 34 + i * 5; if (i % 2 === 0) warn(s, x - 8, A.floor - 30, 34, 30, d, 'floor'); s.later.push({ t: d, f: () => { const q = shoot(s, { x, y: A.floor - 15, w: 13, h: 30, kind: 'pillar', life: 13, solid: false }); q.noHit = true; if (i % 5 === 0) snd(s, 'flame'); } }); }
+          for (let i = 0; i < n; i++) { const x = b.side < 0 ? L + 8 + i * 17 : R - 8 - i * 17, d = 34 + i * 5; if (i % 2 === 0) warn(s, x - 8, A.floor - 30, 34, 30, d, 'floor'); s.later.push({ t: d, f: s => { const q = shoot(s, { x, y: A.floor - 15, w: 13, h: 30, kind: 'pillar', life: 13, solid: false }); q.noHit = true; if (i % 5 === 0) snd(s, 'flame'); } }); }
         }
         if (b.t <= 0) { b.state = 'move'; b.t = 90; newSpot(s, b); }
         break;

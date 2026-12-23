@@ -7,7 +7,7 @@ export function cloneState(s) {
   const memo = new Map(), go = (v, top) => { if (v === null || typeof v !== 'object') return typeof v === 'function' ? null : v; if (memo.has(v)) return memo.get(v); let o;
     if (ArrayBuffer.isView(v)) { o = v.slice(); memo.set(v, o); return o; } if (v instanceof Map) { o = new Map(); memo.set(v, o); for (const [k, q] of v) o.set(go(k), go(q)); return o; } if (v instanceof Set) return new Set(v);
     if (Array.isArray(v)) { o = new Array(v.length); memo.set(v, o); for (let i = 0; i < v.length; i++) o[i] = go(v[i]); return o; }
-    o = {}; memo.set(v, o); for (const k in v) o[k] = top && SHARE.has(k) ? (k === 'fx' || k === 'later' ? [] : v[k]) : go(v[k]); return o; };
+    o = {}; memo.set(v, o); for (const k in v) o[k] = top && SHARE.has(k) ? (k === 'fx' ? [] : k === 'later' ? v[k].map(l => ({ ...l })) : v[k]) : go(v[k]); return o; };
   return go(s, true);
 }
 // 目あてまでの道のり（升の広さ優先。物理は見ない）
@@ -20,6 +20,12 @@ function field(s, tx, ty) {
 let RINGS = false;
 function ringV(c) { let v = 0; for (const r of c.rings) { if (r.st === 'done') { v += 60 + r.at.length * 14; continue; } const [x, y] = r.at[r.i], d = Math.hypot(cx(c.p) - x, cy(c.p) - y); if (r.st === 'run') v += r.i * 14 + 40 - Math.min(160, d) * 0.16; else if (d < 150) v += 20 - d * 0.13; } return v; }
 const D = d => (d > 0 ? K.R : d < 0 ? K.L : 0);
+// 床ぎわの光の予告と、駆けてくる主から、跳びはじめるコマを数える
+function waits(s) {
+  const A = s.arena, b = s.boss, p = s.p, L = []; for (const w of s.warns) if (w.kind === 'beam' && w.y + w.h > A.floor - 13 && w.t >= 6 && w.t < 48) L.push(w.t - 5);
+  if (b && !b.dead && b.state === 'dash' && b.vx && Math.sign(b.vx) === Math.sign(p.x - b.x)) { const n = Math.floor((Math.abs(cx(b) - cx(p)) - 30) / Math.abs(b.vx)) - 6; if (n > 0 && n < 40) L.push(n); }
+  return L;
+}
 function plans(s) {
   const P = [], ab = s.ab; P.push(() => 0);
   for (const d of [1, -1]) {
@@ -31,6 +37,7 @@ function plans(s) {
     if (ab.wall) for (const k of [14, 18]) { P.push(f => D(Math.floor(f / k) % 2 ? -d : d) | (f % k < 6 ? K.J : 0)); P.push(f => (f % k < 6 ? K.J : 0) | (f % k < 4 ? D(-d) : D(d))); }
   }
   P.push(f => (f < 14 ? K.J : 0) | K.U | (f === 12 ? K.A : 0)); P.push(f => K.U | (f % 18 === 0 ? K.A : 0));
+  if (s.arena) for (const t of waits(s)) for (const d of [0, 1, -1]) P.push(f => (f > t - 6 ? D(d) : 0) | (f >= t && f < t + 18 ? K.J : 0)); // 予告を見て、待ってから跳ぶ
   if (s.p.meter >= 33) P.push(f => (f === 1 ? K.F : 0)); if (s.p.meter >= 99) P.push(f => (f === 1 ? K.F | K.D : 0));
   return P;
 }

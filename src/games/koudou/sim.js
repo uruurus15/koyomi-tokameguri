@@ -204,7 +204,7 @@ export function step(s, input) {
   if (s.shake > 0) s.shake--;
   if (s.msg && --s.msg.t <= 0) s.msg = null;
 
-  for (let i = s.later.length - 1; i >= 0; i--) { const l = s.later[i]; if (--l.t <= 0) { s.later.splice(i, 1); l.f(); } }
+  for (let i = s.later.length - 1; i >= 0; i--) { const l = s.later[i]; if (--l.t <= 0) { s.later.splice(i, 1); l.f(s); } }
   for (let i = s.warns.length - 1; i >= 0; i--) if (--s.warns[i].t <= 0) s.warns.splice(i, 1);
 
   updateMovers(s);
@@ -736,7 +736,7 @@ export const BLAZE_CHAIN = 10, BLAZE_R = 56, BLAZE_DELAY = 7;
 function blaze(s, e) {
   const x = cx(e), y = cy(e);
   s.blazes = (s.blazes || 0) + 1; fx(s, 'blaze', { x, y });
-  s.later.push({ t: BLAZE_DELAY, f: () => {
+  s.later.push({ t: BLAZE_DELAY, f: s => {
     fx(s, 'blazeBoom', { x, y }); snd(s, 'blaze'); s.shake = Math.max(s.shake, 3);
     for (const o of s.enemies) {
       if (o.dead || o.isBoss || o.type === 'jar' || o.hittable === false) continue;

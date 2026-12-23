@@ -52,7 +52,7 @@ const MOVE = {
       if (G.n === 1) { if (!ok(g)) { const d = g < m ? -1 : 1; g = ok(m + d * 56) ? m + d * 56 : m - d * 56; } }
       else { const d = rnd(s) < 0.5 ? -1 : 1; for (const q of [d * 84, -d * 84, d * 58, -d * 58]) if (ok(G.x + q) && (G.x + q < m) === (G.x < m)) { g = G.x + q; break; } }
       G.x = g;
-      for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, FIRE_T, 'floor'); s.later.push({ t: FIRE_T, f: () => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
+      for (let x = x0 + 8; x < x1; x += 17) if (Math.abs(x - G.x) > 32) { warn(s, x - 8, A.floor - 70, 16, 70, FIRE_T, 'floor'); s.later.push({ t: FIRE_T, f: s => { const q = shoot(s, { x, y: A.floor - 34, w: 14, h: 68, kind: 'pillar', life: 24, solid: false }); q.noHit = true; if (x < x0 + 20) { s.shake = 10; snd(s, 'flame'); } } }); }
       fx(s, 'safe', { x: G.x, y: A.floor, n: FIRE_T }); snd(s, 'rumble');
     }
   },
@@ -72,7 +72,7 @@ const MOVE = {
   eater(s, b, G, A) {
     const mx = (A.x0 + A.x1) / 2 - b.w / 2, my = A.top + 34; b.state = 'beamPrep'; b.harm = false; b.alpha = 1; if (G.k !== 'sink') { b.x += (mx - b.x) * 0.09; b.y += (my - b.y) * 0.09; }
     if (G.k === 'prep') { if (G.t <= 0) { G.k = 'beam'; G.n = 0; G.t = 0; } }
-    else if (G.k === 'beam') { if (G.t <= 0) { if (G.n >= 5) { G.k = 'sink'; return; } const low = G.n % 2 === 0, y = A.floor - (low ? 9 : 50); G.n++; G.t = 58; warn(s, A.x0, y - (low ? 5 : 8), A.x1 - A.x0, low ? 10 : 16, 44, 'beam'); s.later.push({ t: 44, f: () => { const q = shoot(s, { x: (A.x0 + A.x1) / 2, y, w: A.x1 - A.x0, h: low ? 9 : 16, kind: 'beam', life: 13, solid: false }); q.noHit = true; s.shake = Math.max(s.shake, 6); snd(s, 'beam'); } }); snd(s, 'charge'); } }
+    else if (G.k === 'beam') { if (G.t <= 0) { if (G.n >= 5) { G.k = 'sink'; return; } const low = G.n % 2 === 0, y = A.floor - (low ? 9 : 50); G.n++; G.t = 58; warn(s, A.x0, y - (low ? 5 : 8), A.x1 - A.x0, low ? 10 : 16, 44, 'beam'); s.later.push({ t: 44, f: s => { const q = shoot(s, { x: (A.x0 + A.x1) / 2, y, w: A.x1 - A.x0, h: low ? 9 : 16, kind: 'beam', life: 13, solid: false }); q.noHit = true; s.shake = Math.max(s.shake, 6); snd(s, 'beam'); } }); snd(s, 'charge'); } }
     else { b.y += 2 + (b.y - my) * 0.06; if (b.y + b.h >= A.floor) { b.y = A.floor - b.h; fx(s, 'rubble', { x: cx(b), y: b.y + b.h }); fall(s, b); } }
   },
 };
