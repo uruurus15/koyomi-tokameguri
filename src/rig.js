@@ -33,3 +33,5 @@ export function makeRig(d) {
   const over = (g, e, s, f) => { if (typeof document === 'undefined' || !d.after || !e.rig) return; const [w, r] = step(e, s, f); d.after(g, r, w, f); }; // 体の外へのびるもの（舌・刀の筋など）
   return { fight, over, step, d };
 }
+// 横から見る場所（坑道）の主: 足もと = 当たりの底、向きは b.face、大技のあいだの技の名は 'G' + 段
+export const sideRig = d => makeRig({ foot: 0, read: b => ({ x: b.x + b.w / 2, y: b.y + b.h, st: b.great && b.great.k !== 'broken' ? 'G' + b.great.k : b.state, t: b.great ? b.great.t : b.t, ph: b.hp <= b.maxHp / 2 ? 2 : 1, stun: !!b.broken, flash: b.flash > 0 && b.flash % 4 < 2 ? 6 : 0 }), turn: r => r.e.face || 1, ...d });

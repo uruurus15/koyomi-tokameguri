@@ -3,7 +3,12 @@ import { FAN_T, eaterSpots } from './bosses.js';
 import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { foeArt } from './foeart.js';
-import { bossSprite } from '../../bossart.js';
+import { beetle } from '../../beetlebody.js';
+import { moth } from '../../mothbody.js';
+import { golem } from '../../golembody.js';
+import { sansho } from '../../sanshobody.js';
+import { shade } from '../../shadebody.js';
+import { eater } from '../../eaterbody.js';
 import { onibi, halo } from '../../onibi.js';
 import { withRim } from '../../core/rim.js';
 
@@ -76,16 +81,8 @@ export function drawFoe(g, e, s, f, th) {
 // ---------- ボス ----------
 // 飛んでくる道の予告。k とともに伸びる。w は道の太さ、len は届く長さ
 function rays(g, b, L, c0, c1, w = 7, len = 260) { const k = 1 - b.t / FAN_T, x = b.x + b.w / 2, y = b.y + b.h / 2, r = 40 + k * (len - 40); g.save(); g.lineCap = 'round'; for (const a of L) { const c = Math.cos(a), q = Math.sin(a); for (const [lw, col] of [[w, `rgba(${c0},${0.1 + k * 0.14})`], [1.6, `rgba(${c1},${0.35 + k * 0.5})`]]) { g.beginPath(); g.moveTo(x + c * 16, y + q * 16); g.lineTo(x + c * r, y + q * r); stroke(g, col, lw); } } g.restore(); }
-// 炉の番人の構え: 火炎はのけぞって火を吸いこみ、火柱は踏んばって床へ熱を送り、跳びは深くしゃがむ（当たりと時間は bosses.js のまま）
+// 炉の番人のまわり: 落ちる所の影・床へ走る熱・吸いこむ火（体の動きは golembody.js）
 const RISE = 16;
-function golemPose(b) {
-  if (b.state === 'breathPrep') { const k = clamp(1 - b.t / 32, 0, 1); return { sy: 1 + k * 0.05, sx: 1 - k * 0.02, rot: -0.13 * Math.min(1, k * 1.6) }; }
-  if (b.state === 'breath') return { sy: 0.98, sx: 1.02, rot: 0.09 };
-  if (b.state === 'jets') { const k = b.t > RISE ? Math.min(1, (60 - b.t) / 10) : Math.max(0, b.t / RISE - 0.5); return { sy: 1 - k * 0.1, sx: 1 + k * 0.06, rot: 0 }; }
-  if (b.state === 'jumpPrep') { const k = Math.min(1, (24 - b.t) / 14); return { sy: 1 - k * 0.2, sx: 1 + k * 0.1, rot: 0 }; }
-  if (b.state === 'jump') return b.vy < 0 ? { sy: 1.08, sx: 0.95, rot: 0.05 } : { sy: 1.02, sx: 1, rot: -0.05 };
-  return { sy: 1, sx: 1, rot: 0 };
-}
 function golemBack(g, b, s, X, Y, f) {
   const A = s.arena, fl = A ? A.floor : Y + b.h;
   if (b.state === 'jump' && A) { // 落ちる所: 影が濃くなり、輪がちぢむ
@@ -104,52 +101,34 @@ function golemFront(g, b, X, Y, dir, f) {
 export function drawBossArt(g, b, s, f, th) {
   const X = snap(b.x), Y = snap(b.y), dir = b.face || 1, white = b.flash > 0 && b.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {};
   if (b.broken && !b.flipDraw) for (let i = 0; i < 5; i++) { const a = f * 0.11 + i * TAU / 5; star(g, X + b.w / 2 + Math.cos(a) * 19, Y - 7 + Math.sin(a) * 4.4, 2.7, '#ffe070'); }
-  if (b.broken && b.type === 'beetle' && !b.flipDraw) { b.flipDraw = true; g.save(); g.translate(0, Y + b.h - 4); g.scale(1, -1); g.translate(0, -Y); drawBossArt(g, b, s, f * 2.2, th); g.restore(); b.flipDraw = false; return; }
   switch (b.type) {
-    case 'beetle': {
-      const roll = b.state === 'roll', sq = b.squash ? 3 : 0, wob = b.wobble || 0; if (!b.great || b.great.k === 'prep') shadow(g, X + 20, Y + 28, 24, 3.4, 0.45); g.save(); g.translate(X + 20 + (roll ? 0 : wob), Y + 28);
-      if (roll) { g.translate(0, -14); g.rotate(f * 0.5 * dir); ball(g, 0, 0, 16.4, C('#34755f'), { hi: 0.55, lo: 0.55, lw: 1.3, ...L }); if (!white) { for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -4, 14.8, 0); stroke(g, '#2e1c10', 1); g.fillStyle = 'rgba(151,196,99,0.75)'; oval(g, 8, -5, 2.6, 1.5, 0.5); g.fill(); } } g.restore(); break; }
-      g.scale(dir, 1); for (let i = 0; i < 4; i++) { const a = Math.sin(f * 0.2 + i * 2) * 1.8, x = -14 + i * 9.4; for (const [w, c] of [[3.2, '#1a100a'], [1.7, '#6a4628']]) { g.beginPath(); g.moveTo(x, -8); g.lineTo(x - 3 + a, -5.4); g.lineTo(x - 1 + a, 0.4); stroke(g, C(c), w); } }
-      // 首と頭
-      g.beginPath(); g.moveTo(13, -21 + sq); g.bezierCurveTo(20, -23 + sq, 28, -18 + sq, 28, -10 + sq); g.bezierCurveTo(27, -3.6, 20, -2.4, 12, -4.4); g.closePath(); body(g, C('#4a2f1c'), -22 + sq, -3, { hi: 0.46, lw: 1, ...L });
-      // 大あごと触角
-      for (const q of [0, 1]) { g.beginPath(); g.moveTo(25, -7 + q * 1.6); g.quadraticCurveTo(31, -7 + q * 2, 31.4, -2.2 + q); stroke(g, C('#1a100a'), 2.4); g.beginPath(); g.moveTo(25, -7 + q * 1.6); g.quadraticCurveTo(31, -7 + q * 2, 31.4, -2.2 + q); stroke(g, C('#7a5230'), 1); }
-      // 二またの大角
-      g.beginPath(); g.moveTo(18, -19 + sq); g.bezierCurveTo(25, -22 + sq, 28, -28 + sq, 27, -37 + sq); g.quadraticCurveTo(29.4, -34 + sq, 31, -35.4 + sq); g.quadraticCurveTo(32, -39 + sq, 36.4, -40.6 + sq); g.bezierCurveTo(37, -29 + sq, 34, -18 + sq, 25.6, -13.4 + sq); g.closePath(); body(g, C('#5c3c22'), -40 + sq, -13, { hi: 0.6, lo: 0.5, lw: 1, ...L }); if (!white) { g.beginPath(); g.moveTo(22, -18.6 + sq); g.quadraticCurveTo(29, -23 + sq, 30.4, -32 + sq); stroke(g, 'rgba(255,226,180,0.55)', 0.8); }
-      const dz = b.state === 'dizzy', ang = b.state === 'rollPrep' || b.state === 'leapPrep'; glow(g, 23.6, -11 + sq, ang ? 10 : 7, dz ? '#88aaff' : ang ? '#ff5a20' : '#ffb830', 0.9); ball(g, 23.6, -11 + sq, 2.7, C(dz ? '#a8c0ff' : '#ffc23a'), { hi: 0.8, lw: 0.6 }); g.fillStyle = '#2a0c04'; oval(g, 24.4, -11 + sq, 0.8, 1.9); g.fill(); g.beginPath(); g.moveTo(20, -15.4 + sq); g.lineTo(27, -13.2 + sq); stroke(g, C('#1a0e08'), 1.5);
-      // 甲羅
-      const sh = () => { g.beginPath(); g.moveTo(-23, -3.6); g.bezierCurveTo(-27, -21 + sq, -15, -32 + sq, -1, -32 + sq); g.bezierCurveTo(12, -32 + sq, 21, -22 + sq, 19.4, -3.6); g.quadraticCurveTo(0, 0, -23, -3.6); g.closePath(); }; sh(); body(g, C('#34755f'), -32 + sq, -1, { hi: 0.5, lo: 0.58, lw: 1.3, ...L });
-      if (!white) { g.save(); sh(); g.clip(); const cg = g.createLinearGradient(-20, -32, 18, 0); cg.addColorStop(0, 'rgba(255,214,110,0.46)'); cg.addColorStop(0.36, 'rgba(120,220,160,0.1)'); cg.addColorStop(0.68, 'rgba(196,96,60,0.42)'); cg.addColorStop(1, 'rgba(60,20,70,0.42)'); g.fillStyle = cg; g.fillRect(-28, -34, 52, 36); for (let i = 0; i < 11; i++) { g.beginPath(); g.moveTo(-1 + (i - 5) * 1.6, -33 + sq); g.quadraticCurveTo((i - 5) * 4.4, -16, (i - 5) * 4.9 - 1, 0); stroke(g, 'rgba(8,24,20,0.46)', 0.7); } g.beginPath(); g.moveTo(-2, -33); g.quadraticCurveTo(-7, -15, -5, 0); stroke(g, '#2c1808', 1.5); g.beginPath(); g.moveTo(-1, -33); g.quadraticCurveTo(-5.6, -15, -3.8, 0); stroke(g, 'rgba(255,222,170,0.5)', 0.6);
-        g.fillStyle = 'rgba(255,238,200,0.34)'; oval(g, -10, -25 + sq, 7, 2.6, -0.5); g.fill(); for (const [x, y, r] of [[-16, -13, 4], [9, -20, 4.4], [2, -8, 3.4], [-8, -29, 4.6], [14, -9, 2.8]]) { blob(g, [x - r, y, x - r * 0.4, y - r * 0.8, x + r * 0.7, y - r * 0.6, x + r, y + r * 0.3, x, y + r * 0.7]); g.fillStyle = 'rgba(128,178,74,0.92)'; g.fill(); stroke(g, 'rgba(50,84,24,0.6)', 0.5); for (let j = 0; j < 5; j++) { g.fillStyle = 'rgba(214,240,140,0.85)'; oval(g, x + Math.cos(j * 2.4) * r * 0.55, y + Math.sin(j * 2.4) * r * 0.36, 0.55); g.fill(); } } g.restore();
-        for (let i = 0; i < 9; i++) { const x = -14 + i * 2.6, y = -30.6 + sq + Math.abs(i - 5) ** 2 * 0.22, h = 3 + (i * 7 % 4), w = Math.sin(f * 0.06 + i) * 1; g.beginPath(); g.moveTo(x - 0.6, y + 1); g.quadraticCurveTo(x + w * 0.4, y - h * 0.6, x + w, y - h); g.quadraticCurveTo(x + 0.8 + w * 0.4, y - h * 0.5, x + 0.8, y + 1); g.closePath(); g.fillStyle = i % 2 ? '#9acb58' : '#6a9c38'; g.fill(); } }
-      g.restore(); if (dz) for (let i = 0; i < 4; i++) { const a = f * 0.12 + i * 1.57; star(g, X + 20 + dir * 14 + Math.cos(a) * 12, Y - 4 + Math.sin(a) * 3.4, 2.2, '#ffe070'); } break;
-    }
+    case 'beetle': { if (!b.great || b.great.k === 'prep') shadow(g, X + 20, Y + 28, 24, 3.4, 0.45); beetle.fight(g, b, s, f); break; }
     case 'moth': {
       const x = X + b.w / 2, y = Y + b.h / 2, sw = b.state === 'swoop', pr = b.state === 'fanPrep' || b.state === 'swoopPrep'; if (b.fan && b.state === 'fanPrep') rays(g, b, b.fan, '80,170,255', '220,244,255'); if (b.dive && b.state === 'swoopPrep') rays(g, b, [Math.atan2(b.dive[1], b.dive[0])], '255,120,90', '255,224,190', 22, 190); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 50, '#58b8ff', pr ? 0.7 : 0.4); g.globalCompositeOperation = 'source-over';
-      bossSprite(g, 'moth', x, y + (b.broken ? 14 : 27), 0.27, b.broken ? 0 : (b.flap || 0) * 1.6, { white, flip: dir < 0, rot: sw ? clamp(b.vx * 0.09, -0.4, 0.4) : b.broken ? 0.12 : 0, sx: pr ? 1.08 : 1, sy: pr ? 0.94 : b.broken ? 0.86 : 1 }); break;
+      moth.fight(g, b, s, f); break;
     }
     case 'golem': {
-      const arm = b.arm || 0, hot = b.state === 'breathPrep' || b.state === 'breath', cc = hot ? '#fff0a0' : '#ff8a30', pul = 0.75 + 0.25 * Math.sin(f * 0.1); if (b.state !== 'jump') shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); const pose = golemPose(b), ak = Math.round(Math.max(0, Math.min(1, arm)) * 10) / 10; if (hot) glow(g, X + 20, Y + 22, 46, '#ff7a20', 0.7); void cc; golemBack(g, b, s, X, Y, f); bossSprite(g, 'golem', X + 20, Y + 45, 0.285, f, { white, flip: dir < 0, sy: b.tired ? 0.95 : pose.sy + Math.sin(f * 0.07) * 0.01, sx: b.tired ? 1.03 : pose.sx, rot: b.tired ? 0.05 : pose.rot * dir + Math.sin(f * 0.04) * 0.012, k: { arm: ak, hot, key: `${ak}${hot}` } }); golemFront(g, b, X, Y, dir, f);
+      const hot = b.state === 'breathPrep' || b.state === 'breath'; if (b.state !== 'jump') shadow(g, X + 20, Y + 44, 26, 3.6, 0.5); if (hot) glow(g, X + 20, Y + 22, 46, '#ff7a20', 0.7); golemBack(g, b, s, X, Y, f); golem.fight(g, b, s, f); golemFront(g, b, X, Y, dir, f);
       if (b.tired) for (let i = 0; i < 3; i++) { const t = ((f + i * 14) % 42) / 42; puff(g, X + 20 + Math.sin(f * 0.07 + i * 2) * 7, Y - 4 - t * 18, 4 + t * 7, '#d8d0c8', 0.7 * (1 - t), i); } break;
     }
     case 'sansho': { // 床より下は見せない（もぐるとき）
-      const A = s.arena, sk = b.sink || 0, x = X + b.w / 2, fl = A ? A.floor : Y + b.h, y = Y + b.h + 1 + sk * 46, up = b.state === 'leap', mv = b.state === 'crawl' && Math.abs(b.vx) > 0.1; if (sk >= 1) break; if (!up) shadow(g, x, fl, 30 * (1 - sk), 3.4, 0.45);
+      const A = s.arena, sk = b.sink || 0, x = X + b.w / 2, fl = A ? A.floor : Y + b.h, y = Y + b.h + 1 + sk * 46, up = b.state === 'leap'; if (sk >= 1) break; if (!up) shadow(g, x, fl, 30 * (1 - sk), 3.4, 0.45);
       g.save(); g.beginPath(); g.rect(x - 90, fl - 200, 180, 200.5); g.clip(); g.globalCompositeOperation = 'lighter'; glow(g, x - dir * 6, y - 26, 40, '#6ad8ff', 0.4 + (b.arch || 0) * 0.5); g.globalCompositeOperation = 'source-over';
       const tg = b.tongue || 0; if (tg > 2) { const mx = x + dir * 24, my = y - 9; for (const [w, c] of [[6.6, '#6a1c30'], [4.8, '#e8607c'], [1.6, '#ffb0bc']]) { g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx + dir * tg * 0.5, my - 3 + Math.sin(f * 0.6) * 1.4, mx + dir * tg, my + 1); g.lineCap = 'round'; stroke(g, c, w); } ball(g, mx + dir * tg, my + 1, 4.6, '#e8607c', { hi: 0.6 }); }
-      bossSprite(g, 'sansho', x, y, 0.33, mv ? f * 1.6 : f, { white, flip: dir < 0, rot: up ? dir * clamp((b.great ? b.great.v || 0 : b.vy) * 0.05, -0.42, 0.3) : 0, sx: 1 + (b.arch || 0) * -0.08 + (b.broken ? 0.06 : 0), sy: b.broken ? 0.84 : 1 + (b.arch || 0) * 0.14, k: { v: b.broken ? 'sideko' : tg > 2 || b.state === 'lickPrep' ? 'sideopen' : 'side' } }); g.restore();
+      sansho.fight(g, b, s, f); g.restore();
       if (b.state === 'rest' && !b.broken) for (let i = 0; i < 2; i++) { const t = ((f + i * 20) % 44) / 44; puff(g, x + dir * (26 + t * 8), y - 16 - t * 12, 2 + t * 4, '#d8f0ff', 0.7 * (1 - t), i); } break;
     }
     case 'shade': {
-      const dash = b.state === 'dash', bob = b.broken ? 3 : Math.sin(f * 0.08) * 1.6, ga = g.globalAlpha, rage = b.hp <= b.maxHp / 2, x = X + b.w / 2, y = Y + b.h + 2 + bob, o = { flip: dir < 0, rot: dash ? dir * 0.42 : b.broken ? dir * 0.16 : 0, sy: b.broken ? 0.9 : 1 };
+      const bob = b.broken ? 3 : Math.sin(f * 0.08) * 1.6, rage = b.hp <= b.maxHp / 2, x = X + b.w / 2, y = Y + b.h + 2 + bob;
       if (b.fan && b.state === 'fanPrep') rays(g, b, b.fan, '255,90,60', '255,214,150');
-      if (dash) for (let i = 4; i >= 1; i--) { g.globalAlpha = ga * 0.09 * (5 - i); bossSprite(g, 'shade', x - b.vx * i * 1.7, y, 0.22, f, o); } g.globalAlpha = ga; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 34, '#ffd8e8', 0.62); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; withRim(g, x, y - 20, 48, g => bossSprite(g, 'shade', x, y, 0.22, f, { ...o, white }), { color: '#ffd8ec', a: 0.85, d: 0.6 }); break;
+      g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 34, '#ffd8e8', 0.62); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; withRim(g, x, y - 20, 48, g => shade.fight(g, b, s, f), { color: '#ffd8ec', a: 0.85, d: 0.6 }); break;
     }
     case 'eater': {
       if (b.state === 'fadeOut' && s.arena && b.next !== undefined) { const q = eaterSpots(s.arena)[b.next], k = 1 - b.t / 22; if (q) { g.save(); g.translate(q.x, q.y); g.globalAlpha = Math.min(1, k * 1.8); glow(g, 0, 0, 40, '#a060ff', 0.85); // つぎに出る所: 闇の中で一つ目が開く
         for (let r = 0; r < 2; r++) { const a = f * 0.09 + r * 3.14; g.beginPath(); g.arc(0, 0, 24 - k * 5, a, a + 2); stroke(g, 'rgba(226,190,255,0.85)', 1.3); }
         const h = 1 + k * 8; g.beginPath(); g.moveTo(-15, 0); g.quadraticCurveTo(0, -h * 1.5, 15, 0); g.quadraticCurveTo(0, h * 1.5, -15, 0); g.closePath(); g.fillStyle = '#f4e8ff'; g.fill(); g.save(); g.clip(); ball(g, 0, 0, 7, '#8a4af0', { hi: 0.7, lw: 0.5 }); g.fillStyle = '#1c0838'; oval(g, 0, 0, 1.7, 6); g.fill(); g.restore(); stroke(g, '#3a1c70', 1.4); g.restore(); } }
       const x = X + 18, y = Y + 18; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 54, '#7a48ff', 0.6); g.globalCompositeOperation = 'source-over';
-      const ex = Math.round(clamp((cx(s.p) - x) / 30, -1, 1) * 4) * 2.4 * (dir < 0 ? 1 : 1), ey = Math.round(clamp((cy(s.p) - y) / 30, -1, 1) * 4) * 1.8, bm = b.state === 'beamPrep'; if (bm) glow(g, x, y, 40, '#ff4a8a', 0.6 + 0.3 * Math.sin(f * 0.5)); bossSprite(g, 'eater', x, y + 31.4, 0.315, f, { white, sx: bm ? 0.94 : 1 + Math.sin(f * 0.06) * 0.02, sy: bm ? 0.94 : 1 - Math.sin(f * 0.06) * 0.02, k: { lx: ex, ly: ey, hot: bm, key: `${ex}|${ey}|${bm}` } }); break;
+      const bm = b.state === 'beamPrep'; if (bm) glow(g, x, y, 40, '#ff4a8a', 0.6 + 0.3 * Math.sin(f * 0.5)); eater.fight(g, b, s, f); break;
     }
   }
 }
