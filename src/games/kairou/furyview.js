@@ -1,8 +1,8 @@
 // furyview.js — 怒った主の大技の絵。当たる範囲と予告の長さは sim.js の warn のまま、その中で何が起きるかを描く（計算には関わらない）
-// w.fury: 'ame' 大ガマの大雨 / 'kage' 影法師の追い影 / 'te' がしゃ髑髏の大なぎ。大天狗の羽の大渦は e.state === 'storm' を見る
-import { clamp01, css, glow, oval, stroke, shadow, poly } from '../../core/art.js';
+// w.fury: 'o' 妖狐の九尾の輪 / 'ame' 大ガマの大雨 / 'kage' 影法師の追い影 / 'te' がしゃ髑髏の大なぎ。大天狗の羽の大渦は e.state === 'storm' を見る
+import { clamp01, css, glow, oval, stroke, shadow, poly, flame } from '../../core/art.js';
 const sin = Math.sin, cos = Math.cos, ease = k => k * k * (3 - 2 * k);
-let wet = 0, vort = 0, after = [];
+let wet = 0, vort = 0, moon = 0, after = [];
 export const furyHit = w => { after.push({ w, t: 0 }); }; // 落ちたあとの余韻
 
 // 床に敷く分（予告の輪の上、キャラの下）
@@ -12,6 +12,11 @@ export function furyBack(g, s, f) {
     g.save(); g.translate(b.x, b.y + 4); g.scale(1, 0.72); shadow(g, 0, 8, 30, 14, 0.5 * vort);
     for (let i = 0; i < 9; i++) { const r = 24 + i * 15, a = f * (0.15 - i * 0.008) + i * 2.1, L = 1.5 + (i % 3) * 0.5, al = vort * (0.62 - i * 0.05); for (const [w, c, q] of [[5.5, '#2c5a4c', 0.5], [2.6, '#c8f0d0', 1], [0.9, '#ffffff', 1]]) { g.beginPath(); g.arc(0, 0, r, a, a + L); stroke(g, css(c, al * q), w * (1 - i * 0.05)); } }
     g.restore();
+  }
+  moon += ((b && !b.dead && b.state === 'nine' ? 1 : 0) - moon) * 0.1;
+  if (b && moon > 0.02) { // 九尾の輪: 主を囲む月の輪と、九つの狐火
+    g.save(); g.translate(b.x, b.y + 4); g.scale(1, 0.72); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 74, '#6a9cff', 0.5 * moon); g.globalCompositeOperation = 'source-over'; for (const [r, w2, c] of [[58, 3.4, 'rgba(30,50,130,'], [58, 1.5, 'rgba(200,226,255,'], [47, 0.8, 'rgba(160,200,255,']]) { oval(g, 0, 0, r * (0.7 + 0.3 * moon)); stroke(g, c + 0.85 * moon + ')', w2); } g.restore();
+    for (let i = 0; i < 9; i++) { const a = f * 0.03 + i * 0.698, x = b.x + cos(a) * 58, y = b.y + 4 + sin(a) * 42; g.save(); g.globalAlpha *= moon; flame(g, x, y + 5, 8, 15, f * 0.3 + i, ['#3a6cff', '#8fd0ff', '#ffffff']); g.restore(); }
   }
   for (const w of s.warns) if (w.fury === 'kage') { // 追い影: 主から伸びた影が足もとにたまる
     const k = clamp01(1 - w.t / w.t0), R = w.r * (0.35 + 0.6 * ease(k)); if (b && !b.dead && k < 0.8) { const dx = w.x - b.x, dy = w.y - b.y - 14, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, n = 14, e = clamp01(k * 3); for (const [lw, al] of [[9, 0.3], [4.5, 0.55]]) { g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n * e, m = sin(u * 7 + f * 0.2) * 5 * sin(u * 3.14); g[i ? 'lineTo' : 'moveTo'](b.x + dx * u + nx * m, b.y + 14 + dy * u + ny * m); } stroke(g, `rgba(14,6,34,${al * (1 - k)})`, lw); } }
@@ -33,6 +38,12 @@ function hand(g, x, y, z, dir, spread) {
   g.restore();
 }
 
+// 尾: 根もとが細く、先の手前でふくらみ、先は青い。len = 伸びた割合
+function tail(g, w, len, a, f) {
+  const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) * len; if (L < 6) return; const h = w.w * 0.95; g.save(); g.globalAlpha *= a; g.translate(w.x1, w.y1); g.rotate(Math.atan2(dy, dx)); const sw = k => sin(f * 0.35 + k * 5 + w.x2 * 0.05) * 2.4 * k;
+  g.beginPath(); g.moveTo(0, -1.6); g.bezierCurveTo(L * 0.3, -h * 0.55 + sw(0.3), L * 0.62, -h * 1.05 + sw(0.7), L, sw(1)); g.bezierCurveTo(L * 0.62, h * 1.05 + sw(0.7), L * 0.3, h * 0.55 + sw(0.3), 0, 1.6); g.closePath(); const q = g.createLinearGradient(0, 0, L, 0); q.addColorStop(0, '#c8d4f4'); q.addColorStop(0.5, '#ffffff'); q.addColorStop(0.78, '#a8d4ff'); q.addColorStop(1, '#3a78f0'); g.fillStyle = q; g.fill(); stroke(g, '#27356e', 1.1);
+  g.beginPath(); g.moveTo(L * 0.12, 0.6); g.quadraticCurveTo(L * 0.5, h * 0.42 + sw(0.5), L * 0.8, sw(0.8) + 1); stroke(g, 'rgba(120,150,220,0.6)', 1.3); g.restore();
+}
 const see = (s, w) => (Math.abs(s.p.x - w.x - w.w / 2) < 66 ? 0.6 : 1); // こよみが手の下にいるときは透かす
 // キャラより手前に出る分（敵の弾より下）
 export function furyFront(g, s, f) {
@@ -40,11 +51,13 @@ export function furyFront(g, s, f) {
   if (wet > 0.02) { g.save(); const q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, `rgba(20,40,70,${0.5 * wet})`); q.addColorStop(1, 'rgba(20,40,70,0)'); g.fillStyle = q; g.fillRect(0, 0, 480, 150); g.beginPath(); for (let i = 0; i < 54; i++) { const x = (i * 97.3 + f * 1.4) % 500 - 10, y = (i * 61.7 + f * 9) % 300 - 20; g.moveTo(x, y); g.lineTo(x - 2.4, y + 13); } stroke(g, `rgba(190,228,255,${0.3 * wet})`, 0.8); g.restore(); }
   for (const w of s.warns) {
     if (w.fury === 'ame') { const k = clamp01(1 - w.t / w.t0), h = (1 - k) * 190; shadow(g, w.x, w.y, w.r * (0.3 + 0.45 * k), w.r * (0.2 + 0.3 * k), 0.2 + 0.3 * k); g.beginPath(); g.moveTo(w.x, w.y - h - 14); g.lineTo(w.x, w.y - h - 46); stroke(g, 'rgba(190,232,255,0.4)', 2); drop(g, w.x, w.y - h - 4, 1.25, Math.min(1, k * 4)); }
+    else if (w.fury === 'o' && w.t < 14) tail(g, w, 0.16 * ease(1 - w.t / 14), 0.95, f); // 放つ前に、尾が短く張る
     else if (w.fury === 'kage' && w.t < 9) claws(g, w, 1 - w.t / 9);
     else if (w.fury === 'te') { const k = clamp01(1 - w.t / w.t0), x = w.x + w.w / 2, y = w.y + w.h * 0.62, up = w.t > 7 ? 62 + 10 * sin(f * 0.12) * (1 - k) : 62 * (w.t / 7) ** 2; shadow(g, x, y + 12, 62 + 22 * k, 26 + 8 * k, 0.25 + 0.3 * k); g.save(); g.globalAlpha *= (0.25 + 0.6 * clamp01(k * 2.4)) * see(s, w); hand(g, x, y - up, 1.55, x < 240 ? 1 : -1, w.t > 7 ? 1 : 0.4); g.restore(); }
   }
   after = after.filter(o => o.t++ < 22); for (const { w, t } of after) {
     const a = 1 - t / 22; g.save(); if (w.fury === 'ame') { for (let i = 0; i < 2; i++) { oval(g, w.x, w.y, (w.r * 0.5 + t * 1.1) * (1 - i * 0.35), (w.r * 0.32 + t * 0.7) * (1 - i * 0.35)); stroke(g, `rgba(200,240,255,${a * 0.9})`, 1.6 - i * 0.5); } for (let i = 0; i < 7; i++) { const q = i / 7 * 6.283, r = t * 1.2 + 4, z = Math.max(0, 16 * sin(Math.min(1, t / 16) * 3.14)); oval(g, w.x + cos(q) * r, w.y + sin(q) * r * 0.6 - z, 1.7 * a + 0.4); g.fillStyle = `rgba(170,226,255,${a})`; g.fill(); } }
+    else if (w.fury === 'o') { if (t < 16) tail(g, w, t < 4 ? 0.4 + 0.15 * t : Math.max(0, 1 - ((t - 4) / 12) ** 2), t < 5 ? 0.95 : 0.95 - (t - 5) * 0.06, f); }
     else if (w.fury === 'kage') { g.globalAlpha = a; claws(g, w, 1 - t / 30); glow(g, w.x, w.y, w.r * 1.3, '#7a3aff', 0.4 * a); }
     else { g.globalAlpha = a * 0.95 * see(s, w); hand(g, w.x + w.w / 2, w.y + w.h * 0.62, 1.55, w.x + w.w / 2 < 240 ? 1 : -1, 1); g.globalAlpha = a; for (let i = 0; i < 9; i++) { const q = i / 9 * 6.283, r = 40 + t * 3; oval(g, w.x + w.w / 2 + cos(q) * r * 1.3, w.y + w.h * 0.68 + sin(q) * r * 0.6, 7 * a + 2, 4 * a + 1); g.fillStyle = 'rgba(214,200,190,0.5)'; g.fill(); } }
     g.restore();

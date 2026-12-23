@@ -1349,7 +1349,7 @@ const BOSS_AI = {
         break;
       }
       case 'nine': // 怒り: 九本の尾がまわりながら何度も薙ぐ
-        if (e.t % 26 === 1 && e.t < 110) { for (let i = 0; i < 9; i++) { const g = e.ang + i * Math.PI * 2 / 9; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(g) * rayLen(e.x, e.y, g), y2: e.y + Math.sin(g) * rayLen(e.x, e.y, g), w: 9, t: 40, dmg: e.dmg, snd: i === 0 ? 'beam' : undefined }); } e.ang += Math.PI / 9; }
+        if (e.t % 26 === 1 && e.t < 110) { for (let i = 0; i < 9; i++) { const g = e.ang + i * Math.PI * 2 / 9; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(g) * rayLen(e.x, e.y, g), y2: e.y + Math.sin(g) * rayLen(e.x, e.y, g), w: 9, fury: 'o', t: 40, dmg: e.dmg, snd: i === 0 ? 'beam' : undefined }); } e.ang += Math.PI / 9; }
         if (e.t > 150) { e.state = 'idle'; e.t = 0; }
         break;
       case 'call':
