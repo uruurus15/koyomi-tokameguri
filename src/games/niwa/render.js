@@ -14,6 +14,7 @@ import { riverLine } from './works.js';
 import { canGrow, stats, posAt, CURL_T, TOPPLE_T, SLIDE_CUTS, cheerR, SLAM_R, SLAM_T, KAMA_T, ITO_T, MAWARI_T, MAWARI_R, KAMA_BACK, KAMA_R, KAMA_A, LEAP_T, LEAP_R, DIVE_T, reach, kaguraNeed } from './sim.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
+import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -35,7 +36,7 @@ export function createRenderer(ctx, kinds = []) {
   const say = (x, y, s, c, big, life = 60) => texts.push({ x, y, s, t: 0, life, c, big });
 
   const falls = [];
-  const foefall = createFalls(16);
+  const foefall = createFalls(16), rage = createRage(CW, CH);
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
@@ -154,7 +155,9 @@ export function createRenderer(ctx, kinds = []) {
 
   // ---------- 絵 ----------
   const vis = (x, y, m = 26) => x > eye2.x - m && x < eye2.x + CW + m && y > eye2.y - m && y < eye2.y + CH + m;
+  let bossNow = null;
   function draw(s, cine = 0) {
+    bossNow = s.boss && !s.boss.dead ? s.boss : null; if (!bossNow) rage.set('', false);
     if (!bg) { th = themeOf(s.st); bg = bakeGarden(s.st, RS).c; tufts = makeTufts(s); } const p = s.p; wind = frame * 0.05;
     const bs = s.boss, tx = bs ? Math.max(0, Math.min(WW - CW, bs.x - CW / 2)) : 0, ty = bs ? Math.max(-TOP, Math.min(WH - CH, bs.y - CH / 2)) : 0; eye2.x = bs ? cam.x + (tx - cam.x) * cine : cam.x; eye2.y = bs ? cam.y + (ty - cam.y) * cine : cam.y; eye2.on = true; let ox = Math.round(eye2.x * RS) / RS, oy = Math.round(eye2.y * RS) / RS; if (shake > 0) { ox += snap((Math.random() - 0.5) * shake * 0.4); oy += snap((Math.random() - 0.5) * shake * 0.4); } ox = Math.max(0, Math.min(WW - CW, ox)); oy = Math.max(0, Math.min(WH - CH, oy));
     ctx.save(); ctx.scale(Z, Z); ctx.imageSmoothingEnabled = true; if (oy >= 0) ctx.drawImage(bg, ox * RS, oy * RS, CW * RS, CH * RS, 0, 0, CW, CH); else { ctx.drawImage(bg, ox * RS, 0, CW * RS, (CH + oy) * RS, 0, -oy, CW, CH + oy); ctx.save(); ctx.translate(0, -oy); ctx.scale(1, -1); ctx.drawImage(bg, ox * RS, 0, CW * RS, -oy * RS, 0, 0, CW, -oy); ctx.restore(); } ctx.translate(-ox, -oy); ctx.lineCap = 'round';
@@ -192,7 +195,7 @@ export function createRenderer(ctx, kinds = []) {
     ctx.restore();
     ctx.save(); ctx.scale(Z, Z); const X = x => x - ox, Y = y => y - oy;
     if (s.rainT > 0) { ctx.fillStyle = `rgba(40,60,110,${Math.min(0.2, s.rainT / 200)})`; ctx.fillRect(0, 0, CW, CH); }
-    drawLight(s, X, Y); if (s.saso) glowSasoi(ctx, s.saso, X(s.saso.x), Y(s.saso.y), frame, canLight(s)); if (s.fest) drawFest(ctx, s, X, Y, CW, CH, frame, !!th.dark);
+    drawLight(s, X, Y); rage.stage(ctx, frame); if (s.saso) glowSasoi(ctx, s.saso, X(s.saso.x), Y(s.saso.y), frame, canLight(s)); if (s.fest) drawFest(ctx, s, X, Y, CW, CH, frame, !!th.dark);
     if (!th.dark && s.rainT <= 0 && !s.fest) add(() => { for (let i = 0; i < 4; i++) { const k = 0.1 + 0.05 * sin(frame * 0.008 + i * 1.7); ctx.save(); ctx.translate(-20 + i * 40 - ox * 0.2, -30); ctx.rotate(0.55 + i * 0.13 + sin(frame * 0.003 + i * 2) * 0.02); ctx.globalAlpha = Math.max(0, k); ctx.drawImage(rayM.c, 0, -30, 320, 60); ctx.restore(); } });
     add(() => { for (const q of parts) if (q.firefly) { const a = sin(Math.min(1, q.t / q.life) * 3.14) * (0.6 + 0.4 * sin(q.t * 0.1)); glow(ctx, X(q.x), Y(q.y), 7, '#d8ff70', a); oval(ctx, X(q.x), Y(q.y), 0.8); ctx.fillStyle = `rgba(250,255,210,${Math.max(0, a)})`; ctx.fill(); } });
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -264,11 +267,13 @@ export function createRenderer(ctx, kinds = []) {
   }
   function star(x, y) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * 0.628, r = i % 2 ? 1.5 : 3.4; ctx[i ? 'lineTo' : 'moveTo'](x + cos(a) * r, y + sin(a) * r); } ctx.closePath(); ctx.fillStyle = '#ffe070'; ctx.fill(); stroke(ctx, '#7a4a10', 0.5); }
   function drawEnemy(e) {
-    const X = snap(e.x), Y = snap(e.y); if (e.boss && e.act === 'tell' && e.id === 'slug') { const k = 1 - e.at / SLAM_T; ctx.save(); ctx.translate(X, Y + 6); ctx.scale(1 - k * 0.12, 1 + k * 0.35); ctx.translate(-X, -Y - 6 - k * 5); drawBug(ctx, e, frame, P); ctx.restore(); }
+    const X = snap(e.x), Y = snap(e.y), wild = e === bossNow; if (wild) { rage.set(e.id, e.hp < e.maxHp / 2); rage.back(ctx, X, Y - 12, 30, frame); }
+    if (e.boss && e.act === 'tell' && e.id === 'slug') { const k = 1 - e.at / SLAM_T; ctx.save(); ctx.translate(X, Y + 6); ctx.scale(1 - k * 0.12, 1 + k * 0.35); ctx.translate(-X, -Y - 6 - k * 5); drawBug(ctx, e, frame, P); ctx.restore(); }
     else if (e.id === 'slug' && (e.act === 'curl' || e.act === 'slide' || e.act === 'topple')) { const cu = e.act === 'curl', to = e.act === 'topple', k = cu ? Math.min(1, (CURL_T - e.at) / 30) : 1, r = to ? Math.min(1, (TOPPLE_T - e.at) / 12) * Math.min(1, e.at / 12) : 0; ctx.save(); ctx.translate(X + (cu ? sin(frame * 1.7) * 0.8 * k : 0), Y + 7); ctx.scale(cu ? 1 + 0.16 * k : to ? 1 : 1.2, cu ? 1 - 0.26 * k : to ? 1 : 0.8); if (to) { ctx.translate(0, -8 * r); ctx.rotate(Math.PI * r); ctx.translate(0, 8 * r); } ctx.translate(-X, -Y - 7); drawBug(ctx, e, frame, P); ctx.restore();
       if (e.act === 'slide' && frame % 2 === 0) P({ x: X - cos(e.ang) * 14, y: Y + 5, vx: -cos(e.ang) * 0.8 + (Math.random() - 0.5), vy: -0.5 - Math.random() * 0.5, g: 0.06, life: 22, color: Math.random() < 0.5 ? '#d8f0c0' : '#ffffff', size: 1.8 }); if (to && e.at > 14) for (let i = 0; i < 3; i++) { const a = frame * 0.11 + i * 2.094; star(X + cos(a) * 13, Y - 19 + sin(a) * 3.6); }
       if (!to) for (let i = 0; i < SLIDE_CUTS; i++) { oval(ctx, X - 9 + i * 9, Y - 40, 2.9); ctx.fillStyle = i < e.cut ? '#ffe070' : 'rgba(30,14,20,0.75)'; ctx.fill(); stroke(ctx, '#fff4d8', 0.8); } }
     else drawBug(ctx, e, frame, P);
+    if (wild) rage.front(ctx, X, Y - 12, 28, frame);
     if (e.under) return; if (e.rage) add(() => glow(ctx, X, Y, 24, '#ff5030', 0.3 + 0.1 * sin(frame * 0.2)));
     if (th.dark && !e.boss) for (const q of [-1, 1]) { const c = cos(e.ang), n = sin(e.ang), hx = X + c * (e.r + 0.6) - n * q * 1.7, hy = Y + n * (e.r + 0.6) + c * q * 1.7; glow(ctx, hx, hy, 3.4, '#ff6048', 0.8); }
     if (e.poison > 0 && frame % 10 === 0) P({ x: X + (Math.random() - 0.5) * 6, y: Y - 2, vy: -0.4, life: 16, color: 'rgba(200,120,240,0.8)', size: 1 }); if (e.slowNow > 0 && frame % 14 === 0) P({ x: X + (Math.random() - 0.5) * 6, y: Y + 2, vy: 0.1, life: 14, color: '#e8d090', size: 1 });

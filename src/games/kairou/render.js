@@ -4,6 +4,7 @@ import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
 import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
+import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
@@ -51,7 +52,7 @@ export function createRenderer(ctx) {
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
   function burst(x, y, n, color, sp = 2, life = 22, size = 2, add = false) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); P({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.6), color, size, add }); } }
-  const foefall = createFalls(); let fallRoom = -1;
+  const foefall = createFalls(), rage = createRage(VW, VH); let fallRoom = -1;
   function onFxSpike(e) {
     if (e.t === 'spikeUp') { for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 28, y: e.y + (Math.random() - 0.5) * 28, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.6, life: 16, color: 'rgba(200,190,180,0.7)', size: 1.5 }); }
     else if (e.t === 'spikeHit') { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8 - 0.8, life: 20, color: i % 2 ? '#e8e8f0' : '#ff7060', size: 2 }); } }
@@ -213,7 +214,7 @@ export function createRenderer(ctx) {
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
     ctx.restore();
-    drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH);
+    drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!s.clash) rage.stage(ctx, frame);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
     if (s.wish && !s.clash) wishFront(ctx, s, frame);
@@ -411,11 +412,13 @@ export function createRenderer(ctx) {
       ctx.restore();
       if (frame % 5 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.5, vx: 0, vy: -0.6 - Math.random() * 0.5, life: 30, color: '#ffd860', size: 1, add: true, drag: 1 });
     }
+    const wild = e.isBoss && e === s.boss && !s.clash, wa = wild ? (e.alpha ?? 1) : 0; if (wild) { rage.set(e.id, !e.dead && e.phase >= 2); rage.back(ctx, X, Y - (e.z || 0) - 4, e.r * 2.1, frame, wa); }
     if (e.isBoss && e.phase === 3 && !e.dead) { const k = 0.25 + 0.15 * Math.sin(frame * 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(X, Y, 2, X, Y, e.r * 2.2); g.addColorStop(0, `rgba(255,60,30,${k})`); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, e.r * 2.2, 0, 6.28); ctx.fill(); ctx.restore(); if (frame % 3 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.3, vx: 0, vy: -1 - Math.random(), life: 24, color: '#ff5030', size: 1.5, add: true, drag: 1 }); }
     ctx.save();
     if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);
     if (e.isBoss && e.dead) { ctx.globalAlpha = Math.max(0, 1 - (s.room.deadT || 0) / 80); }
     if (e.elite || e.id === 'yoko') { const z = e.elite ? 1.14 : 1.32, fy = e.elite ? 0 : 12; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); } else drawFoe(ctx, e, s, frame, P);
+    if (wild) rage.front(ctx, X, Y - (e.z || 0) - 4, e.r * 1.9, frame);
     // 状態の印
     if (e.burn > 0 && frame % 4 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y - e.r, vy: -0.6, life: 14, color: '#ff8a3a', size: 2, add: true, drag: 1 });
     if (e.frost > 0) { glow(ctx, X, Y, e.r + 9, '#a0e4ff', 0.55); for (let i = 0; i < 5; i++) { const a = i * 1.257 + e.uid, x = X + Math.cos(a) * (e.r + 1), y = Y + 3 + Math.sin(a) * (e.r * 0.6), h = 5 + h2(i, e.uid) * 4; poly(ctx, [x - 1.7, y, x - 0.4, y - h, x + 1.7, y]); body(ctx, '#bcecff', y - h, y, { hi: 0.7, lw: 0.4, line: 0.5 }); } }

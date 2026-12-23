@@ -13,6 +13,7 @@ import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } fro
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
+import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { createBuried } from './buried.js';
 import { hallBack, drawWeak } from './bellhall.js';
@@ -36,7 +37,7 @@ export function createRenderer(g) {
   const say = (x, y, text, col, big) => floats.push({ x, y, text, col, big, life: big ? 90 : 56, max: big ? 90 : 56, age: 0 });
   const shake = v => { cam.shake = Math.max(cam.shake, v); };
 
-  const foefall = createFalls();
+  const foefall = createFalls(), rage = createRage(VW, VH);
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
@@ -156,7 +157,9 @@ export function createRenderer(g) {
     if (foefall.n) { g.save(); g.translate(-ox, -oy); foefall.draw(g, f); g.restore(); }
     for (const m of s.mobs) if (!m.dead && vis(m.x - ox, m.y - oy, 16)) drawFlyer(g, m.x - ox, m.y - oy, m.t, m.cd === 0 && Math.hypot(p.x - m.x, p.y - m.y) < 96, m.kind, m);
     for (const w of s.worms) if (vis(w.x - ox, w.y - oy, 80)) { drawWorm(g, w, ox, oy, DIR[w.dir], f); if (w.cd > 90) label('!', w.x - ox, w.y - oy - 9, 7, '#ffe070'); }
+    const wb = s.boss, wid = wb && (wb.lord || 'worm'), wa = !wb || s.over || wb.x < 0 || wb.st === 'tell' && wid === 'worm' ? 0 : 1, wr = wid === 'yado' ? 26 : 20, wy = wid === 'yado' ? -16 : 0; rage.set(wid, !!wb && !s.over && s.shell < s.shellMax / 2); if (wb) rage.back(g, wb.x - ox, wb.y - oy + wy, wr, f, wa);
     if (s.boss && s.boss.lord === 'mukade') drawMukade(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'yado') drawYado(g, s, ox, oy, f, add); else if (s.boss && s.boss.lord === 'komori') drawKomori(g, s, ox, oy, f, add); else if (s.boss && s.boss.st !== 'wait' && s.boss.st !== 'tell') bigWorm(s, ox, oy, f);
+    if (wb) rage.front(g, wb.x - ox, wb.y - oy + wy, wr, f, wa);
     for (const q of s.falls) { // 落石
       if (q.t < 0) continue; const x = q.c * T - ox + 8, y = (q.fall ? q.y : q.r * T) - oy + 8; if (!vis(x, y, 16)) continue; const j = q.fall ? 0 : Math.sin(q.t * 1.7) * (0.8 + q.t / FALL_SHAKE), on = !q.fall && (q.t >> 3) % 2; g.save(); g.translate(x + j, y); g.rotate(q.fall ? Math.sin(q.y * 0.05) * 0.25 : j * 0.04); if (on) glow(g, 0, 0, 20, '#ff5020', 0.75); g.drawImage(rockSprite(Math.floor(h2(q.c, q.r, 1) * 6), dep(q.r), false).c, -12, -12, 24, 24); if (q.fall) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-5 + i * 5, -9); g.lineTo(-5 + i * 5, -15 - i % 2 * 4); stroke(g, 'rgba(230,214,190,0.55)', 1); } g.restore(); if (on) label('!', x, y - 9, 8, '#ff9a60');
       if (q.free && !q.fall) { const yy = (s.hall.r1 + 1) * T - oy; oval(g, x, yy - 1, 9, 2); g.fillStyle = `rgba(255,90,50,${0.3 + 0.25 * Math.sin(f * 0.5)})`; g.fill(); }
@@ -165,7 +168,7 @@ export function createRenderer(g) {
     if (s.pup) { const q = s.pup, d = q.st === 'dig'; drawFrog(g, q.x - ox, q.y - oy + 5, { face: q.x < p.x ? 1 : -1, hop: d ? (f % 12) / 12 : q.st === 'follow' ? (Math.hypot(q.x - p.x, q.y - p.y) > 20 ? (f % 24) / 24 : 0) : (f % 18) / 18, f, scale: 0.55, mood: d ? 'happy' : '' }); if (q.carry != null) gem(g, q.x - ox, q.y - oy - 6, 1.8, 0.4, ORES[q.carry] ? ORES[q.carry].color : '#ffe080'); }
     koyomi(s, p, ox, oy, f);
     particles(ox, oy);
-    light(s, p, ox, oy, rs, r1, c0, c1, f);
+    light(s, p, ox, oy, rs, r1, c0, c1, f); rage.stage(g, f);
     for (const q of slashes) { const k = q.t / 12, x = q.x - ox + q.d * 6, y = q.y - oy - 1; g.save(); g.translate(x, y); g.scale(q.d, 1); g.globalAlpha = 1 - k; g.globalCompositeOperation = 'lighter'; const a0 = -1.7 + k * 1.5, a1 = a0 + 1.7; g.beginPath(); g.arc(0, 0, 14 + k * 3, a0, a1); g.arc(-3.5, 0, 12.5 + k * 3, a1, a0, true); g.closePath(); g.fillStyle = '#bfeaff'; g.fill(); g.beginPath(); g.arc(0, 0, 14.5 + k * 3, a0 + 0.3, a1); stroke(g, '#ffffff', 0.9); g.restore(); }
     for (const q of floats) { const z = q.age < 6 ? 0.5 + q.age * 0.12 : q.age < 11 ? 1.22 - (q.age - 6) * 0.044 : 1; g.save(); g.globalAlpha = Math.min(1, q.life / 18); g.translate(Math.max(30, Math.min(VW - 30, q.x - ox)), q.y - oy); g.scale(z, z); label(q.text, 0, 0, q.big ? 7.6 : 5.8, q.col); g.restore(); }
     if (s.dial && !s.fest) shineDial(g, s.dial, ox, oy, f, canDial(s)); arrow(s, p, ox, oy, f);

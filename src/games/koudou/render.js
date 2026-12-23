@@ -11,6 +11,7 @@ import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, d
 
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
+import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { drawRings } from './ringview.js';
 import { drawKage, drawHotMark } from './kageview.js';
@@ -41,7 +42,7 @@ export function createRenderer(ctx) {
   const parts = [];
   const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
-  let theme = THEMES.moss; const foefall = createFalls();
+  let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
   const banners = [], tell = b => { const i = banners.findIndex(q => q.kind === b.kind && q.t < 60); if (i >= 0) { b.y = banners[i].y; b.t = 4; banners.splice(i, 1); } banners.push(b); }; // 同じ種類の知らせは、積まずに書き換える
 
@@ -348,7 +349,7 @@ export function createRenderer(ctx) {
     // 液体・溶岩のにじみ
     ctx.restore();
     drawAmbient(s, ox, oy);
-    ctx.drawImage(vig.c, 0, 0, VW, VH);
+    ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); rage.stage(ctx, frame);
     // 灯華: 金色の光が画面に満ち、花びらのような光の筋が回る
     if (toukaF > 0) {
       const k = toukaF / 50;
@@ -526,7 +527,8 @@ export function createRenderer(ctx) {
     const appear = clamp((s.arenaT - 40) / 30, 0, 1);
     ctx.save(); ctx.globalAlpha = appear * (b.alpha === undefined ? 1 : b.alpha);
     if (b.dead) { ctx.globalAlpha = 1; ctx.translate((Math.random() - 0.5) * 3, 0); }
-    drawBossArt(ctx, b, s, frame, theme);
+    const wx = b.x + b.w / 2, wy = b.y + b.h / 2, wr = Math.max(b.w, b.h) * 0.8, wa = b.dead || b.state === 'under' ? 0 : 1; rage.set(b.type, !b.dead && b.hp <= b.maxHp / 2); rage.back(ctx, wx, wy, wr, frame, wa);
+    drawBossArt(ctx, b, s, frame, theme); rage.front(ctx, wx, wy, wr, frame, wa);
     ctx.restore();
   }
 
