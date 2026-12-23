@@ -368,7 +368,7 @@ export const ECL_K = 0.22, ECL_STUN = 150;
 function lampStep(s) {
   const b = s.boss; if (!b || b.dead) return;
   if (b.phase > (s.lampPh || 1)) { s.lampPh = b.phase; s.eclipse = 1; for (const o of s.props) { o.lit = false; fx(s, 'lampOut', { x: o.x, y: o.y }); } snd(s, 'fade'); fx(s, 'eclipse', {}); fx(s, 'toast', { text: 'しるべ灯が消された！ 五つともともし直せ' }); }
-  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '里のみんなの願いが灯に宿った！ 灯を斬ると、助太刀が来る' }); } }
+  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; b.z = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '里のみんなの願いが灯に宿った！ 灯を斬ると、助太刀が来る' }); } }
   if (!s.eclipse) toroStep(s); wishStep(s, hit);
   if (b.stunT > 0) b.stunT--;
 }
@@ -666,7 +666,7 @@ export function dmgMul(s, e) {
 }
 
 function hit(s, e, base, src, kb) {
-  if (e.dead) return;
+  if (e.dead || (e.id === 'yoko' && e.state === 'warp' && e.t > 12 && e.t < 28)) return; // 狐火になっているあいだは当たらない
   if (e.ai === 'wall' && NURI_WEAK.has(src)) { base *= NURI_CAST; if (s.timeF - (e.clangF ?? -99) > 10) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   if (s.eclipse && e.id === 'yoko') { base *= ECL_K; if (s.timeF - (e.clangF ?? -99) > 12) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   const mk = s.p.mikiri > 0 && (src === 'atk' || src === 'sp');
@@ -1108,6 +1108,7 @@ function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; 
 export const DECOY_T = 360;
 // 構え: 予告の輪を出さない技は、放つ前に WIND コマ光を集める（e.wind 0→1、絵は render.js の gather）。ねらいは放つ LOCK コマ前に止める
 export const WIND = 20, PALE_T = 40;
+const WARP_P = 0.33; // 妖狐が二の段から、技のまえに狐火で回りこむ割合
 export const FURY = { kage: '追い影', tengu: '羽の大渦', gama: '大雨', gasha: '両の手の大なぎ', yoko: '九尾の輪', priest: '闇の四つ帯' };
 // 「怒り狂った」のあとの最初の一手は、かならず怒りの技。そのあとはくじで k の割合
 const fury = (e, r, k) => { if (e.furyN && r >= k) return false; e.furyN = (e.furyN || 0) + 1; return true; };
@@ -1326,14 +1327,15 @@ const BOSS_AI = {
   },
   yoko(s, e, d, a, slow) {
     const p = s.p;
-    if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'saigo', { id: e.id, name: FURY[e.id] }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; e.state = 'roar'; e.t = 0; e.z = 0; }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'saigo', { id: e.id, name: FURY[e.id] }); fx(s, 'rage', { x: e.x, y: e.y }); e.state = 'roar'; e.t = 0; e.z = 0; }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
-    if (d < e.r + p.r) bump(s, e);
+    if (d < e.r + p.r && !(e.z > 6) && e.state !== 'warp') bump(s, e);
     switch (e.state) {
       case 'idle':
+        e.z = 0;
         moveToward(s, e, 240 + Math.sin(e.t * 0.025) * 110, 105 + Math.sin(e.t * 0.05) * 35, 1.1 * slow);
-        if (e.t > (ph3 ? 34 : ph2 ? 44 : 62)) {
+        if (e.t > (ph3 ? 26 : ph2 ? 34 : 54)) {
           e.t = 0; e.k = 0;
           const r = rnd(s);
           if (ph3 && fury(e, r, 0.3)) { e.state = 'nine'; e.ang = a; }
@@ -1345,7 +1347,18 @@ const BOSS_AI = {
             const n = s.enemies.filter(o => !o.dead && o.id === 'kama').length;
             if (n < 2) { spawnEnemy(s, 'kama', null, 40); spawnEnemy(s, 'kama', null, 40); snd(s, 'summon'); }
           }
+          if (ph2 && e.state !== 'call' && rnd(s) < WARP_P) { // 狐火になって消え、こよみの向こうがわへ現れてから技に入る
+            const q = a + (rnd(s) - 0.5) * 1.2; e.next = e.state; e.state = 'warp'; e.nx = clamp(p.x + Math.cos(q) * 96, RX0 + 40, RX1 - 40); e.ny = clamp(p.y + Math.sin(q) * 80, RY0 + 34, RY1 - 26); snd(s, 'fade');
+          }
         }
+        break;
+      case 'roar': // 荒ぶり: 身をちぢめてから吠える
+        if (e.t > 44) { e.state = 'idle'; e.t = 0; }
+        break;
+      case 'warp':
+        if (e.t === 14) { e.x = e.nx; e.y = e.ny; }
+        if (e.t === 28) snd(s, 'wind');
+        if (e.t > 38) { e.state = e.next; e.t = 0; e.k = 0; e.ang = a; }
         break;
       case 'foxfire': // 狐火: ゆっくり追ってくる青い火の輪
         if (e.t === 12 || (ph2 && e.t === 52)) { const n = ph2 ? 8 : 6, off = e.t === 52 ? Math.PI / n : 0; for (let i = 0; i < n; i++) bullet(s, e.x, e.y, off + i * Math.PI * 2 / n, 1.05, { dmg: 9, kind: 'fox', r: 4, home: 0.022, life: 240 }); snd(s, 'shoot'); }
@@ -1359,10 +1372,12 @@ const BOSS_AI = {
       }
       case 'pounce': { // 跳びかかり: 足もとに印、遅れて降ってくる
         const times = ph2 ? 3 : 2;
+        { const u = e.t % 40; if (e.hx !== undefined && e.air && u >= 15 && u < 39) { const k = (u - 14) / 24; e.x = e.hx + (e.tx - e.hx) * k; e.y = e.hy + (e.ty - e.hy) * k; e.z = Math.sin(k * Math.PI) * 46; } else e.z = 0; }
         if (e.t % 40 === 1 && e.k < times) {
-          e.k++;
+          e.k++; e.air = true;
           const tx = clamp(p.x, RX0 + 16, RX1 - 16), ty = clamp(p.y, RY0 + 16, RY1 - 16);
-          warn(s, { kind: 'circle', x: tx, y: ty, r: 30, t: 38, dmg: e.dmg, snd: 'slam', owner: e.uid, then: () => { if (!e.dead) { fx(s, 'dash', { x1: e.x, y1: e.y, x2: tx, y2: ty }); e.x = tx; e.y = ty; s.shake = 8; } } });
+          e.hx = e.x; e.hy = e.y; e.tx = tx; e.ty = ty;
+          warn(s, { kind: 'circle', x: tx, y: ty, r: 30, t: 38, dmg: e.dmg, snd: 'slam', owner: e.uid, then: () => { if (!e.dead && e.state === 'pounce') { e.x = tx; e.y = ty; e.z = 0; e.air = false; fx(s, 'land', { x: tx, y: ty }); s.shake = 8; if (ph2) { const n = ph3 ? 10 : 8, o = rnd(s) * 6.28; for (let i = 0; i < n; i++) bullet(s, tx, ty, o + i * Math.PI * 2 / n, 1.75, { dmg: 12, kind: 'fox', r: 4, life: 110 }); } } } });
         }
         if (e.t > times * 40 + 30) { e.state = 'idle'; e.t = 0; }
         break;

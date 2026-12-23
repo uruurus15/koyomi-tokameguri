@@ -4,7 +4,7 @@ import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, b
 import { paperLantern } from './scene.js';
 import { foeArt, rokuBody, rokuHead } from './foeart.js';
 import { bossSprite } from '../../bossart.js';
-import { cloud } from '../../yokoart.js';
+import { yokoFight, yokoMirror } from '../../yokobody.js';
 import { POND } from './okunoin.js';
 import { onibi, halo } from '../../onibi.js';
 import { withRim } from '../../core/rim.js';
@@ -19,7 +19,7 @@ export function tail(g, x, y, a, L, w, c, tip, f, sd = 0) {
   g.save(); g.clip(); glow(g, x2, y2, w * 1.9, tip, 1); g.restore();
 }
 // 水鏡にうつる妖狐
-export function mirrorYoko(g, e, f) { if (!e || e.id !== 'yoko' || e.dead) return; g.save(); oval(g, POND[0], POND[1], POND[2], POND[3]); g.clip(); g.globalAlpha = 0.2; bossSprite(g, 'yoko', e.x + Math.sin(f * 0.06) * 1.2, e.y + 24, 0.33, f, { sy: -0.86, k: { v: e.phase === 3 ? 'ikari' : '', n: e.phase === 3 ? 9 : e.phase === 2 ? 6 : 3, key: e.phase === 3 ? 9 : e.phase === 2 ? 6 : 3 } }); g.restore(); }
+export function mirrorYoko(g, e, s, f) { if (!e || e.id !== 'yoko' || e.dead || e.spawnT > 0) return; g.save(); oval(g, POND[0], POND[1], POND[2], POND[3]); g.clip(); yokoMirror(g, e, s, f); g.restore(); } // 水鏡にうつる姿
 // ---------- 妖 ----------
 const DUST = 'rgba(200,190,170,0.7)';
 export function drawFoe(g, e, s, f, P) {
@@ -55,8 +55,7 @@ export function drawFoe(g, e, s, f, P) {
     case 'gama': { const z = e.z || 0, y = Y - z, pu = Math.sin(f * 0.12) * 1.2, rage = e.phase === 3, c = rage ? '#8a8a34' : '#5c9440'; if (e.state === 'tongueAim') for (const [ang, t0] of [[e.ang, 38], [e.ang2, 60]]) { if (ang == null || e.t <= t0 || e.t > t0 + 22) continue; const T2 = 190 * Math.min(1, (e.t - t0) / 4); for (const [w, q] of [[6.4, '#6a1428'], [4.8, '#f0607c'], [1.4, '#ffb0c0']]) { g.beginPath(); g.moveTo(X, y); g.lineTo(X + Math.cos(ang) * T2, y + Math.sin(ang) * T2); stroke(g, q, w); } ball(g, X + Math.cos(ang) * T2, y + Math.sin(ang) * T2, 5, '#ff7a90'); }
       const up = z > 0, pre = e.state === 'hopAim' || e.state === 'lick' || (e.state === 'tongueAim' && e.t < 38) || e.wind > 0; withRim(g, X, y - 8, 56, g => bossSprite(g, 'gama', X, y + 15, 0.31, f, { white, flip: d < 0, sx: up ? 0.93 : pre ? 1.1 : 1 + Math.sin(f * 0.1) * 0.012, sy: up ? 1.1 : pre ? 0.86 : 1 - Math.sin(f * 0.1) * 0.02, k: { red: rage, v: rage ? 'r' : '', lick: e.state === 'tongueAim', key: e.state === 'tongueAim' ? 'l' : '' } }), { a: 0.6, d: 0.55 }); void pu; void c; break; }
     case 'gasha': { const act = e.state === 'act', q = act ? (e.t < 44 ? -Math.min(1, e.t / 16) * 0.8 : Math.min(1, (e.t - 44) / 6) * (e.t < 58 ? 1 : 0.5)) : 0, k = Math.round(q * 8) / 8; bossSprite(g, 'gasha', X, Y + 30, 0.4, f, { white, sy: act && e.t > 46 ? 0.95 : 1 + Math.sin(f * 0.05) * 0.012, rot: Math.sin(f * 0.035) * 0.025, k: { red: e.phase >= 2, v: e.phase >= 2 ? 'r' : '', slam: k, key: k } }); break; }
-    case 'yoko': { const rage = e.phase === 3, n = rage ? 9 : e.phase === 2 ? 6 : 3, aim = e.state === 'pounce' && e.t % 40 > 0 && e.t % 40 < 38, act = e.state === 'foxfire' || e.state === 'tails' || e.state === 'nine', k = aim ? Math.min(1, (e.t % 40) / 14) : 0, up = Math.sin(f * 0.055) * 1.8 + k * 5; // 雲にのって漂う。跳ぶ前は身をちぢめ、技のあいだは尾をひろげる
-      cloud(g, X, Y + 15 - up * 0.4, 0.36 * (1 - k * 0.12), f, rage); const p = s.p, hide = Math.abs(p.x - e.x) < 30 && p.y < e.y - 4 && p.y > e.y - 62; e.veil = (e.veil || 0) + ((hide ? 1 : 0) - (e.veil || 0)) * 0.14; g.globalAlpha *= 1 - 0.5 * e.veil; /* 後ろのこよみが見えるように透かす */ bossSprite(g, 'yoko', X, Y + 13 - up, 0.345, f, { white, rot: Math.sin(f * 0.031) * 0.03, sx: act ? 1.05 + Math.sin(f * 0.3) * 0.012 : 1 + k * 0.07, sy: act ? 1.03 : 1 - k * 0.1, k: { v: rage ? 'ikari' : '', n, key: n } }); break; }
+    case 'yoko': { const p = s.p, z = e.z || 0, hide = z < 6 && Math.abs(p.x - e.x) < 34 && p.y < e.y - 4 && p.y > e.y - 56; e.veil = (e.veil || 0) + ((hide ? 1 : 0) - (e.veil || 0)) * 0.14; g.globalAlpha *= 1 - 0.5 * e.veil; /* 後ろのこよみが見えるように透かす */ yokoFight(g, e, s, f, white); break; } // yokobody.js
     case 'priest': { const b = Math.sin(f * 0.06) * 1; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 8, 46, e.phase >= 2 ? '#a030d0' : '#5a38c0', 0.5); g.restore(); const cast = e.state === 'spiral' || e.state === 'eclipse' || e.state === 'seal' || (e.state === 'fade' && e.t > 22); bossSprite(g, 'priest', X, Y + 12 + b - (cast ? 3 : 0), 0.28, f * (cast ? 2 : 1), { white, flip: d < 0, sy: cast ? 1.05 : 1, rot: cast ? Math.sin(f * 0.3) * 0.03 : 0 }); break; }
   }
   void DUST;

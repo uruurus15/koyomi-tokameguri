@@ -134,6 +134,7 @@ export function createRenderer(ctx) {
       case 'toss': P({ x: e.x, y: e.y, ring: true, life: 14, size: 8, color: '#fff0c0', grow: 2.6, add: true }); burst(e.x, e.y, 14, '#ffe08a', 3.2, 20, 2.4, true); if (e.n <= 3 || e.n % 4 === 0) s.nums.push({ x: e.x, y: e.y - 18, v: e.heavy ? '崩し' : e.n > 3 ? `薙ぎ返し ×${e.n}` : '薙ぎ返し', t: 0, c: '#ffe08a' }); break;
       case 'crash': P({ x: e.x, y: e.y, ring: true, life: 12, size: 6, color: '#ffffff', grow: 2.2, add: true }); burst(e.x, e.y, e.wall ? 8 : 12, e.wall ? '#d8c8b0' : '#ffd070', 2.8, 18, 2.2, !e.wall); break;
       case 'pop': burst(e.x, e.y, 4, '#ddd', 1.4, 10, 2); break;
+      case 'land': burst(e.x, e.y + 8, 22, '#bfe0ff', 2.6, 24, 1.6, true); for (const r of [2.6, 4]) P({ x: e.x, y: e.y + 10, ring: true, life: 26, size: 10, color: '#d8ecff', grow: r, add: true }); break; // 妖狐が水面へ降りる
       case 'revive': burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
       case 'lantern': { const c = e.v > 1 ? '#ffd45a' : LAN[e.hue]; for (let i = 0; i < (e.v > 1 ? 34 : 13); i++) { const a = Math.random() * 6.28, v = (e.v > 1 ? 1.2 : 0.6) + Math.random() * 2.2; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 20 + Math.random() * 16, size: 1.4 + Math.random() * 1.6, color: i % 3 ? c : '#fff6d8', add: true, drag: 0.92 }); } if (e.run % 10 === 0) s.nums.push({ x: s.p.x, y: s.p.y - 22, v: `${e.run} つづけて！`, t: 0, c: '#ffe28a' }); break; }
       case 'festGoal': for (let i = 0; i < 36; i++) { const a = i / 36 * 6.28; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 40, size: 2.2, color: i % 2 ? '#ffe28a' : '#ffffff', add: true, drag: 0.93 }); } break;
@@ -181,7 +182,7 @@ export function createRenderer(ctx) {
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
     if (!CL || CL.t < 30) { ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame); } // 押し合いの絵がおおったら、下は描かない
-    if (s.room.bossId === 'yoko' && !CL) { yokoLive(ctx, s, frame); for (const o of s.props) if (o.lit && o.lamp !== undefined) lampPool(ctx, o.x, o.y, LAMP_COL[PLACE_KEYS[o.lamp]][1], 0.8 + 0.2 * Math.sin(frame * 0.05 + o.x)); mirrorYoko(ctx, s.boss, frame); }
+    if (s.room.bossId === 'yoko' && !CL) { yokoLive(ctx, s, frame); for (const o of s.props) if (o.lit && o.lamp !== undefined) lampPool(ctx, o.x, o.y, LAMP_COL[PLACE_KEYS[o.lamp]][1], 0.8 + 0.2 * Math.sin(frame * 0.05 + o.x)); mirrorYoko(ctx, s.boss, s, frame); }
     if (!CL) drawAir(s, 0);
     if (!CL || CL.t < 30) drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
