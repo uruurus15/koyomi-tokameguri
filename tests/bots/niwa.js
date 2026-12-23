@@ -4,7 +4,12 @@ import { TOWERS, TOWER_KEYS, T, COLS, ROWS, OX, OY, upCost } from '../../src/gam
 import { B } from '../../src/core/input.js';
 import { canLight } from '../../src/games/niwa/sasoi.js';
 const hyp = Math.hypot;
+// 岩に引っかかったら、横へよけて回りこむ（まっすぐしか歩けないと、岩ひとつで何十秒も止まる）
 export function makeBot(rng, M) {
+  const bot = brain(rng, M), DIR = B.L | B.R | B.U | B.D; let x = 0, y = 0, n = 0, side = 0, left = 0;
+  return () => { const o = bot(), p = M.s.p; if (Math.hypot(p.x - x, p.y - y) > 1.5 || !(o.b & DIR) || p.stun > 0) { x = p.x; y = p.y; n = 0; } else n++; if (left <= 0 && n > 14) { left = 16 + rng() * 26; side = !side; n = 0; } if (left > 0) { left--; const h = o.b & (B.L | B.R); return { ...o, b: (o.b & ~DIR) | (h ? (side ? B.U : B.D) : (side ? B.L : B.R)) }; } return o; };
+}
+function brain(rng, M) {
   const s = M.s, ONLY = globalThis.process?.env.ONLY, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM).map(k => (ONLY && k !== 'up' && k !== 'bloom' ? ONLY : k)); let pi = 0, slow = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
   // 道がよく見えるマス
   const BAD = +(globalThis.process?.env.BAD || 0); // 判断の下手な遊び手: 1 でたらめに置く、2 でたらめ＋育てるのが遅い、3 でたらめ＋育てない、4 番人を置かない、5 番人だけでこよみは斬らない
