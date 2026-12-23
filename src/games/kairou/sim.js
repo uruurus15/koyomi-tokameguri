@@ -10,6 +10,7 @@ import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
 import { grantWish, wishReady, callWish, wishStep } from './wish.js';
 import { setBossRoom, workHit, workStep } from './bosswork.js';
+import { placeKekkai, kekkaiHit, kekkaiDone, inRing, KK } from './kekkai.js';
 export { K };
 
 const LAYOUTS = [
@@ -153,6 +154,7 @@ function toroStep(s) {
   }
 }
 function breakJar(s, o) {
+  if (o.kekkai) { kekkaiHit(s, o, unwind); return; }
   if (o.lamp !== undefined && o.lit) { if (wishReady(s, o)) callWish(s, o, hit); return; }
   if (o.shade || o.drum) { workHit(s, o, hit); return; } if (o.home && (!s.boss || s.boss.dead)) return; if (o.home) s.workN = (s.workN || 0) + 1;
   if (o.toro) { lightToro(s, o); return; }
@@ -181,6 +183,7 @@ function enterRoom(s, door) {
   s.enemies = []; s.bullets = []; s.shots = []; s.zones = []; s.warns = []; s.picks = []; s.later = []; s.boss = null;
   s.props = door.kind === 'combat' ? placeJars(s) : [];
   if (door.kind === 'combat' && s.roomNo >= 1) placeToro(s);
+  if (door.kind === 'combat') placeKekkai(s, hsh);
   s.spikes = door.kind === 'combat' && s.roomNo >= 2 ? placeSpikes(s) : [];
   const p = s.p;
   p.x = 240; p.y = 232; p.dashT = 0; p.atkT = 0; p.spT = 0; p.kx = p.ky = 0; p.inv = Math.max(p.inv, 30);
@@ -384,7 +387,7 @@ function goDoor(s, d) {
 
 function roomCleared(s) {
   const r = s.room;
-  r.cleared = true;
+  r.cleared = true; kekkaiDone(s);
   s.bullets = []; s.warns = [];
   if (s.duo.tsukimamori && !s.p.shield) { s.p.shield = true; fx(s, 'shield', { x: s.p.x, y: s.p.y }); }
   if (s.pas.moon && s.p.hp < s.p.maxHp) { const h = Math.round(8 * s.pas.moon); s.p.hp = Math.min(s.p.maxHp, s.p.hp + h); s.nums.push({ x: s.p.x, y: s.p.y - 14, v: '+' + h, t: 0, c: '#b8ffc8' }); fx(s, 'moonUp', { x: s.p.x, y: s.p.y }); }
@@ -669,6 +672,7 @@ function hit(s, e, base, src, kb) {
   if (e.dead || (e.id === 'yoko' && e.state === 'warp' && e.t > 12 && e.t < 28)) return; // 狐火になっているあいだは当たらない
   if (e.ai === 'wall' && NURI_WEAK.has(src)) { base *= NURI_CAST; if (s.timeF - (e.clangF ?? -99) > 10) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   if (s.eclipse && e.id === 'yoko') { base *= ECL_K; if (s.timeF - (e.clangF ?? -99) > 12) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
+  if (!e.isBoss && inRing(s, e)) base *= KK; // 結界柱の輪の中
   const mk = s.p.mikiri > 0 && (src === 'atk' || src === 'sp');
   const d = Math.max(1, Math.round(base * (mk ? MIKIRI_K : 1) * dmgMul(s, e) * (e.ai === 'neck' && e.state === 'neck' ? NECK_K : 1) * (src === 'zap' && s.duo.itekaminari && e.frost > 0 ? 1.6 : 1) * (src === 'wind' && s.duo.kaenbo && e.burn > 0 ? 2 : 1)));
   e.hp -= d; e.flash = 6;

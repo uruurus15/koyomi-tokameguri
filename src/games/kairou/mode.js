@@ -60,7 +60,7 @@ export function create(ctx, cfg, host) {
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
     if (s.room && s.room !== lastRoom && s.room.theme) { lastRoom = s.room; const q = roomSight(s.room.theme, dressOf(s.room, s.roomNo)); if (q) host.sight?.(q.id); }
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => (s.boss ? [s.boss.x, s.boss.y - 6] : [240, 135]) }); else host.banner(q.sub, q.name); }
-    hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} 提灯を斬る。{B} 薙ぎ' : ''; if (hint) return; const r = s.room; if (s.clash) { hint = '{A} 押し返せ！'; return; }
+    hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} 提灯を斬る。{B} 薙ぎ' : ''; if (hint) return; const r = s.room; if (!s.kekkaiN && r.kind === 'combat' && !r.open && r.t > 60 && r.t < 360 && s.props.some(o => o.kekkai && !o.dead)) { hint = '紫の{結界柱}を割れ'; return; } if (s.clash) { hint = '{A} 押し返せ！'; return; }
     if (cfg.first && r.kind === 'combat' && !r.open && s.step < 2) { hint = s.step === 0 ? (r.t < 260 ? '{A} 連打で三段斬り' : '{B} 大薙ぎ。まとめて祓う') : r.t < 240 ? '{A} 弾を斬って返せ' : '{F} 狐火。遠くに届く'; if (r.t < 520) return; hint = ''; }
     if (nagiT > 0) nagiT--; else if (!(s.tossN > 1) && s.step > 0 && r.kind === 'combat' && !r.open && s.p.spCd === 0 && s.enemies.some(e => KAMAE.has(e.state) && canToss(e) && Math.hypot(e.x - s.p.x, e.y - s.p.y) < 80)) nagiT = 240; if (r.open || r.kind !== 'combat') nagiT = 0;
     if (nagiT > 0) { hint = '構えた妖は {B} で{薙ぐ}！'; return; }

@@ -14,6 +14,7 @@ import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
 import { season } from '../../season.js';
 import { wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
+import { kekkaiFloor, drawKekkai, kekkaiWrap, kekkaiEvent } from './kekkaiview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
 import { clashBack, clashFront, clashHero, LAMPS5 } from './clashview.js';
 import { yokoLive, lampPool, okuShade } from './okunoin.js';
@@ -71,7 +72,7 @@ export function createRenderer(ctx) {
     if (e.t === 'fruit') { burst(e.x, e.y - 6, 26, '#fff0b0', 2.6, 34, 2, true); P({ x: e.x, y: e.y - 6, life: 26, ring: true, size: 8, color: '#ffe9a0', add: true }); return; }
     if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
-    wishEvent(e); if (e.t === 'eclipse') { eclF = 60; return; }
+    wishEvent(e); kekkaiEvent(e); if (e.t === 'kekkaiHit') { burst(e.x, e.y - 12, e.hp ? 8 : 16, '#d8a0ff', 2, 20, 2, true); return; } if (e.t === 'kekkaiBreak') { burst(e.x, e.y - 12, 26, '#f0d0ff', 3, 30, 2.4, true); return; } if (e.t === 'eclipse') { eclF = 60; return; }
     if (e.t === 'lampAll') { eclF = 0; finFlash = 8; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
     feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
     switch (e.t) {
@@ -186,6 +187,7 @@ export function createRenderer(ctx) {
     if (!CL) drawAir(s, 0);
     if (!CL || CL.t < 30) drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
+    kekkaiFloor(ctx, s, frame);
     for (const z of s.zones) drawZone(z);
     for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!CL) furyBack(ctx, s, frame);
     for (const o of s.spikes || []) drawSpikes(o, s);
@@ -202,7 +204,7 @@ export function createRenderer(ctx) {
     for (const it of s.room.shop) list.push({ y: it.y + 6, f: () => drawShopItem(it, s) });
     if (s.room.kind === 'shop') list.push({ y: 126, f: () => drawShopKeeper(ctx, 86, 122, frame) });
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
-    for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o) });
+    for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o, s) });
     for (const e of s.enemies) list.push({ y: e.y, f: () => { drawEnemy(e, s); if (e.bindT > 0) drawBind(ctx, e, frame); } });
     list.push({ y: s.p.y, f: () => drawPlayer(s) }); if (s.fest) list.push(...festItems(ctx, s, frame));
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
@@ -224,6 +226,7 @@ export function createRenderer(ctx) {
     if (!CL) drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!CL) rage.stage(ctx, frame);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
+    if (!CL) kekkaiWrap(ctx, s, frame);
     if (s.wish && !CL) wishFront(ctx, s, frame);
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (CL) { clashFront(ctx, s, CL, frame, label); if (s.clash) nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
@@ -384,10 +387,10 @@ export function createRenderer(ctx) {
     if (warn) { rr(ctx, x0, y0, H * 2, H * 2, 1.6); ctx.fillStyle = `rgba(255,96,60,${0.2 + 0.18 * Math.sin(ph * 0.5)})`; ctx.fill(); stroke(ctx, '#ff7a50', 0.8); }
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const hx = x0 + 4.4 + c * 7.1, hy = y0 + 6 + r * 7; oval(ctx, hx, hy, 2, 1.2); ctx.fillStyle = '#120e18'; ctx.fill(); if (warn && ((r * 4 + c + (ph >> 2)) % 5 === 0)) glow(ctx, hx, hy, 4, '#fff0c0', 1); if (up) { const h = (8 + rise * 3) * k; poly(ctx, [hx - 1.7, hy, hx, hy - h, hx + 1.7, hy]); ctx.fillStyle = '#747c98'; ctx.fill(); poly(ctx, [hx - 1.7, hy, hx, hy - h, hx - 0.1, hy]); ctx.fillStyle = '#f4f8ff'; ctx.fill(); poly(ctx, [hx - 1.7, hy, hx, hy - h, hx + 1.7, hy]); stroke(ctx, '#1c1828', 0.35); } }
   }
-  function drawJar(o) {
+  function drawJar(o, s0) {
     const x = o.x, y = o.y, fl = Math.sin(frame * 0.25 + x) * 0.5 + 0.5; shadow(ctx, x, y + 6, 10, 3.4, 0.5);
     if (o.lamp !== undefined) { drawGuideLamp(ctx, x, y + 7, 0.86, o.lit ? 1 : 0, PLACE_KEYS[o.lamp], frame + o.lamp * 17); if (!o.lit && o.lamp !== undefined) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; oval(ctx, x, y + 6, 13 + 2 * Math.sin(frame * 0.12), 5); stroke(ctx, 'rgba(255,200,120,0.8)', 1); ctx.restore(); } return; }
-    if (o.shade) { drawShade(ctx, o, frame); return; } if (o.drum) { drawDrum(ctx, o, frame); return; }
+    if (o.kekkai) { drawKekkai(ctx, o, frame, s0.timeF); return; } if (o.shade) { drawShade(ctx, o, frame); return; } if (o.drum) { drawDrum(ctx, o, frame); return; }
     if (o.toro) { // 石灯籠: 火が入ると窓がともり、まわりがほのかに明るい
       const c = '#949aac'; poly(ctx, [x - 7.4, y + 7, x - 5.4, y + 2.4, x + 5.4, y + 2.4, x + 7.4, y + 7]); body(ctx, c, y + 2, y + 7, { lw: 0.6 }); rr(ctx, x - 2.4, y - 5, 4.8, 8, 0.8); body(ctx, c, y - 5, y + 3, { lw: 0.55 }); rr(ctx, x - 6, y - 7, 12, 2.6, 0.8); body(ctx, c, y - 7, y - 4, { lw: 0.5 }); rr(ctx, x - 4.8, y - 14, 9.6, 7.4, 0.8); body(ctx, dark(c, 0.12), y - 14, y - 7, { lw: 0.55 }); rr(ctx, x - 3, y - 12.8, 6, 5, 0.6); ctx.fillStyle = o.lit ? '#ffcf70' : '#1c1a28'; ctx.fill(); if (o.lit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y - 9, 38, '#ffa040', 0.6 + fl * 0.12); ctx.restore(); flame(ctx, x, y - 8, 4, 5.4, frame + x); }
       ctx.beginPath(); ctx.moveTo(x - 9.6, y - 13); ctx.quadraticCurveTo(x - 4, y - 15, x - 1.6, y - 19.6); ctx.lineTo(x + 1.6, y - 19.6); ctx.quadraticCurveTo(x + 4, y - 15, x + 9.6, y - 13); ctx.quadraticCurveTo(x, y - 11.2, x - 9.6, y - 13); ctx.closePath(); body(ctx, c, y - 20, y - 12, { hi: 0.4, lw: 0.65 }); ball(ctx, x, y - 20.4, 1.6, c, { lw: 0.4 }); ctx.fillStyle = 'rgba(100,146,90,0.6)'; oval(ctx, x - 5, y - 14, 2.6, 0.8, 0.25); ctx.fill(); return;

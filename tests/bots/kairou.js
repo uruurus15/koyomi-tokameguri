@@ -3,6 +3,7 @@ import { wishReady } from '../../src/games/kairou/wish.js';
 import { PLACE_KEYS } from '../../src/days.js';
 import { K, buy, canToss, sweepR } from '../../src/games/kairou/sim.js';
 import { B } from '../../src/core/input.js';
+import { inRing } from '../../src/games/kairou/kekkai.js';
 import { circleRect, angDiff, blocked } from '../../src/games/kairou/core.js';
 
 // 12px の格子で幅優先探索して、次に向かう点を返す
@@ -72,8 +73,8 @@ function native(rand) {
     if (W && !globalThis.process?.env?.NOWISH && !(s.boss && s.boss.stunT > 0)) { aim = Math.atan2(W.y - p.y, W.x - p.x); const d = Math.hypot(W.x - p.x, W.y - p.y); if (!flee && d > 16) { const w = nextWaypoint(s, W.x, W.y), a = Math.atan2(w.y - p.y, w.x - p.x); vx += Math.cos(a); vy += Math.sin(a); } if (d < 30) inp |= K.ATK; if (danger > 0 && p.dashN > 0) inp |= K.DASH; }
     else if (out) { aim = Math.atan2(out.y - p.y, out.x - p.x); const d = Math.hypot(out.x - p.x, out.y - p.y); if (!flee && d > 16) { const w = nextWaypoint(s, out.x, out.y); const a = Math.atan2(w.y - p.y, w.x - p.x); vx += Math.cos(a); vy += Math.sin(a); } if (d < 30) inp |= K.ATK; if ((danger > 0 || (flee && m.f % 4 === 0)) && p.dashN > 0) inp |= K.DASH; }
     else if (enemies.length) {
-      let e = null, bd = 1e9;
-      for (const o of enemies) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd) { bd = d; e = o; } }
+      let e = null, bd = 1e9; const kek = globalThis.process?.env?.NOKEK ? null : s.props.find(o => o.kekkai && !o.dead && enemies.some(q => inRing(s, q)) && Math.hypot(o.x - p.x, o.y - p.y) < 170);
+      for (const o of enemies) { const d = Math.hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd) { bd = d; e = o; } } if (kek && bd > 26) { e = kek; bd = Math.hypot(e.x - p.x, e.y - p.y) - e.r; }
       aim = Math.atan2(e.y - p.y, e.x - p.x);
       const want = e.id === 'bomber' && e.state === 'fuse' ? 60 : e.isBoss && e.id === 'gasha' ? 28 : 20;
       if (!flee) {
