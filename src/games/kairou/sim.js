@@ -1089,6 +1089,8 @@ function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; 
 export const DECOY_T = 360;
 // 構え: 予告の輪を出さない技は、放つ前に WIND コマ光を集める（e.wind 0→1、絵は render.js の gather）。ねらいは放つ LOCK コマ前に止める
 export const WIND = 20, PALE_T = 40;
+// 「怒り狂った」のあとの最初の一手は、かならず怒りの技。そのあとはくじで k の割合
+const fury = (e, r, k) => { if (e.furyN && r >= k) return false; e.furyN = (e.furyN || 0) + 1; return true; };
 const BOSS_AI = {
   kage(s, e, d, a, slow) { // 影法師: 消えて部屋の端から駆け抜ける・弾の輪（すき間あり）・影分身・怒ると足もとに影が落ちつづける
     const p = s.p;
@@ -1104,7 +1106,7 @@ const BOSS_AI = {
         if (e.t > (ph3 ? 24 : ph2 ? 32 : 44)) {
           const r = rnd(s); e.t = 0;
           const decoys = s.enemies.filter(o => !o.dead && o.id === 'kagebun').length;
-          if (ph3 && r < 0.25) { e.state = 'chase'; e.k = 0; }
+          if (ph3 && fury(e, r, 0.25)) { e.state = 'chase'; e.k = 0; }
           else if (ph2 && decoys < 2 && r < 0.45) e.state = 'clone';
           else if (r < 0.7) e.state = 'fade';
           else { e.state = 'ring'; e.k = 0; }
@@ -1172,7 +1174,7 @@ const BOSS_AI = {
         if (e.t > (ph3 ? 38 : ph2 ? 50 : 70)) {
           const r = rnd(s);
           e.t = 0;
-          if (ph3 && r < 0.3) { e.state = 'storm'; e.k = 0; e.ang = a; }
+          if (ph3 && fury(e, r, 0.3)) { e.state = 'storm'; e.k = 0; e.ang = a; }
           else if (r < 0.38) { e.state = 'fan'; e.k = 0; }
           else if (r < 0.7) { e.state = 'swoopAim'; e.ang = a; const L = 420; warn(s, { kind: 'line', x1: e.x, y1: e.y, x2: e.x + Math.cos(a) * L, y2: e.y + Math.sin(a) * L, w: 26, t: 40, dmg: 0 }); }
           else if (r < 0.88 || !ph2) { e.state = 'gust'; }
@@ -1225,7 +1227,7 @@ const BOSS_AI = {
         if (e.lickCd) e.lickCd--;
         if (e.t > (ph3 ? 26 : ph2 ? 36 : 48)) {
           const r = rnd(s); e.t = 0;
-          if (ph3 && r < 0.25) e.state = 'rain';
+          if (ph3 && fury(e, r, 0.25)) e.state = 'rain';
           else if (r < 0.42) e.state = 'hopAim';
           else if (r < 0.72) e.state = 'tongueAim';
           else { e.state = 'spit'; e.k = 0; }
@@ -1277,7 +1279,7 @@ const BOSS_AI = {
         if (e.t > (ph3 ? 36 : ph2 ? 45 : 65)) {
           e.t = 0;
           const r = rnd(s);
-          if (ph3 && r < 0.3) { // 怒り: 左右を順に薙ぎ払う（まん中を越えて逃げる）
+          if (ph3 && fury(e, r, 0.3)) { // 怒り: 左右を順に薙ぎ払う（まん中を越えて逃げる）
             e.state = 'act';
             const first = p.x < 240;
             warn(s, { kind: 'rect', x: first ? RX0 : 240, y: RY0, w: first ? 240 - RX0 : RX1 - 240, h: RY1 - RY0, t: 50, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } });
@@ -1314,7 +1316,7 @@ const BOSS_AI = {
         if (e.t > (ph3 ? 34 : ph2 ? 44 : 62)) {
           e.t = 0; e.k = 0;
           const r = rnd(s);
-          if (ph3 && r < 0.3) { e.state = 'nine'; e.ang = a; }
+          if (ph3 && fury(e, r, 0.3)) { e.state = 'nine'; e.ang = a; }
           else if (r < 0.3) { e.state = 'foxfire'; }
           else if (r < 0.58) { e.state = 'tails'; e.ang = a; }
           else if (r < 0.86 || !ph2) { e.state = 'pounce'; }
@@ -1366,7 +1368,7 @@ const BOSS_AI = {
         if (e.t > (ph3 ? 32 : ph2 ? 40 : 60)) {
           e.t = 0; e.k = 0;
           const r = rnd(s);
-          if (ph3 && r < 0.28) { e.state = 'eclipse'; e.ang = rnd(s) * 6.28; }
+          if (ph3 && fury(e, r, 0.28)) { e.state = 'eclipse'; e.ang = rnd(s) * 6.28; }
           else if (r < 0.32) { e.state = 'spiral'; e.ang = rnd(s) * 6.28; }
           else if (r < 0.58) { e.state = 'fade'; }
           else if (r < 0.82 || !ph2) {

@@ -147,12 +147,12 @@ export const BOSS = {
           b.face = sign(dx) || b.face;
           b.vx = Math.abs(dx) > 50 ? b.face * (ph2 ? 0.75 : 0.5) : 0;
           if (b.t <= 0 || (Math.abs(dx) < 60 && b.t < 30)) {
-            const r = rnd(s);
-            if (Math.abs(dx) < 80 && r < 0.6) { b.state = 'slamPrep'; b.t = 34; snd(s, 'growl'); }
-            else if (r < 0.55) { b.state = 'breathPrep'; b.t = 32; fx(s, 'charge', { x: cx(b) + b.face * 16, y: b.y + 12, big: true }); }
-            else if (ph2 && r < 0.8) { b.state = 'jets'; b.t = 60; }
-            else if (ph2) { b.state = 'jumpPrep'; b.t = 24; }
-            else { b.state = 'slamPrep'; b.t = 34; snd(s, 'growl'); }
+            // 続けて同じ技は出さない。火柱と跳びは体力が 3/4 を切ってから（近くで戦っても、叩きつけばかりにならないように）
+            const L = (b.hp <= b.maxHp * 0.75 ? ['slam', 'breath', 'jets', 'jump'] : ['slam', 'breath']).filter(q => q !== b.last), q = b.last ? L[Math.floor(rnd(s) * L.length)] : Math.abs(dx) < 80 ? 'slam' : 'breath'; b.last = q;
+            if (q === 'slam') { b.state = 'slamPrep'; b.t = 34; snd(s, 'growl'); }
+            else if (q === 'breath') { b.state = 'breathPrep'; b.t = 32; fx(s, 'charge', { x: cx(b) + b.face * 16, y: b.y + 12, big: true }); }
+            else if (q === 'jets') { b.state = 'jets'; b.t = 60; }
+            else { b.state = 'jumpPrep'; b.t = 24; }
           }
           break;
         case 'slamPrep':
