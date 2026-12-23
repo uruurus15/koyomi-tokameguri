@@ -1,5 +1,6 @@
 // landmark.js — 坑道の名所。奥の岩と手前の岩のあいだに立つ大きな景色（段ごとに三つ、場所は決まっている）
 import { mk, put, css, mix, lite, dark, glow, puff, poly, oval, blob, rr, stroke, flame, h2 } from '../../core/art.js';
+import { carve, drawTaki, drawPour } from './stone.js';
 import { ART as MOMIJI, LIT as MLIT } from './momiji.js';
 const W = 300, H = 230, S = 2, PAR = 0.32, BASE = 238, TAU = 6.2832; // 絵の土台は (W/2, H)
 const T = {
@@ -85,16 +86,16 @@ ART.dawn = [
 ART.momiji = MOMIJI.map(f => (g, P) => f(g, P, face));
 // ともる所: [絵の番号, x, y, 半径, 色]
 const LIT = { momiji: MLIT, moss: [[2, 36, 164, 34, '#ffd070'], [2, 264, 174, 30, '#ffd070'], [1, 152, 20, 60, '#d8ffb0'], [0, 150, 120, 90, '#d8ffb0']], forge: [[0, 150, 200, 90, '#ff8a30'], [0, 150, 16, 50, '#ff8a30'], [2, 104, 94, 34, '#ffb040'], [2, 196, 94, 34, '#ffb040'], [2, 158, 190, 62, '#ff8a30'], [1, 150, 214, 70, '#ff7a28']], abyss: [[0, 200, 150, 60, '#8affea'], [1, 40, 104, 18, '#8affea'], [1, 260, 104, 18, '#8affea'], [1, 150, 120, 66, '#6a8aff'], [2, 130, 84, 96, '#8ad8ff']], crystal: [[0, 152, 180, 90, '#7ac8ff'], [1, 152, 60, 100, '#a0c8ff'], [1, 72, 90, 40, '#8affea'], [1, 234, 90, 40, '#b0a0ff'], [2, 150, 166, 46, '#9ae0ff'], [2, 44, 190, 34, '#a0b0ff']], dawn: [[0, 87, 168, 34, '#ffb060'], [0, 213, 168, 34, '#ffb060'], [1, 194, 60, 70, '#ffc890'], [2, 150, 92, 110, '#ffc070']] };
-const memo = {};
-function get(name) { if (memo[name]) return memo[name]; const P = T[name]; return (memo[name] = ART[name].map(f => { const m = mk(W, H + 20, S), g = m.g; f(g, P); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(P.fog, 0.2); g.fillRect(0, 0, W, H + 20); const q = g.createLinearGradient(0, H * 0.35, 0, H); q.addColorStop(0, css(P.fog, 0)); q.addColorStop(1, css(P.fog, 0.62)); g.fillStyle = q; g.fillRect(0, 0, W, H + 20); g.globalCompositeOperation = 'source-over'; return m; })); }
+const memo = {}, GREEN = { moss: '#7cc050', dawn: '#a8b858', abyss: '#4aa8a0' };
+function get(name) { if (memo[name]) return memo[name]; const P = T[name]; return (memo[name] = ART[name].map((f, i) => { const m = mk(W, H + 20, S), g = m.g; f(g, P); carve(m, P, W, H + 20, i * 7 + name.length, i === 2 && (name === 'abyss' || name === 'dawn') ? null : GREEN[name], S, name === 'momiji'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(P.fog, 0.2); g.fillRect(0, 0, W, H + 20); const q = g.createLinearGradient(0, H * 0.35, 0, H); q.addColorStop(0, css(P.fog, 0)); q.addColorStop(1, css(P.fog, 0.62)); g.fillStyle = q; g.fillRect(0, 0, W, H + 20); g.globalCompositeOperation = 'source-over'; return m; })); }
 export function drawLandmarks(g, name, ox, dy, vw, f) {
   const P = T[name]; if (!P) return; const L = get(name);
   P.at.forEach((lx, i) => { const x = lx - ox * PAR - W / 2, y = BASE - H + dy; if (x > vw + 20 || x < -W - 20) return; g.save(); g.globalCompositeOperation = 'lighter'; for (const [k, a, b, r, c] of LIT[name]) if (k === i) glow(g, x + a, y + b, r * 1.3, c, 0.3 + 0.06 * Math.sin(f * 0.05 + a)); g.restore(); put(g, L[i], x, y);
     g.save(); g.globalCompositeOperation = 'lighter'; for (const [k, a, b, r, c] of LIT[name]) if (k === i) glow(g, x + a, y + b, r, c, 0.34 + 0.12 * Math.sin(f * 0.11 + a * 0.3) + 0.05 * Math.sin(f * 0.37 + b));
-    if (name === 'moss' && i === 2) for (let k = 0; k < 22; k++) { const q = (f * 0.012 * (1 + h2(k, 3) * 0.5) + h2(k, 1)) % 1; g.fillStyle = `rgba(255,255,255,${0.4 * (1 - q)})`; g.fillRect(x + 118 + h2(k, 2) * 62, y + 24 + q * 205, 1.3, 12); }
     if (name === 'abyss' && i === 2) { const q = (f * 0.004) % 1; g.beginPath(); g.ellipse(x + 150, y + 104, 76 + q * 40, 76 + q * 40, 0, 0, TAU); g.strokeStyle = `rgba(150,220,255,${0.35 * (1 - q)})`; g.lineWidth = 1.4; g.stroke(); } g.restore();
     if (name === 'forge' && i === 0) for (let k = 0; k < 4; k++) flame(g, x + 124 + k * 17, y + 232, 17, 34 + Math.sin(f * 0.2 + k * 2) * 7, f + k * 23);
-    if (name === 'moss' && i === 2) for (let k = 0; k < 4; k++) puff(g, x + 118 + k * 21 + Math.sin(f * 0.03 + k) * 4, y + 230, 20, '#e8fff4', 0.4, k % 3, 10);
+    if (name === 'moss' && i === 2) drawTaki(g, x, y, f);
+    if (name === 'forge' && i === 2) drawPour(g, x + 158, y + 177, y + 234, 15, f);
   });
 }
 void lite; void dark;

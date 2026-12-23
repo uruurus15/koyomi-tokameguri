@@ -11,6 +11,7 @@ import { crescent, drawFoe, drawBossArt, drawShot, drawItemArt, drawBeaconArt, d
 
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
+import { drawWater, drawShine, drawHeat } from './stone.js';
 import { drawShards, shardParts } from './props.js';
 import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
@@ -423,9 +424,9 @@ export function createRenderer(ctx) {
     const gr = ctx.createLinearGradient(0, Y, 0, Math.max(B, Y + 20)); if (lava) { gr.addColorStop(0, '#ffe27a'); gr.addColorStop(0.16, '#ff9a2c'); gr.addColorStop(0.6, '#e2440e'); gr.addColorStop(1, '#8a1c08'); } else { gr.addColorStop(0, lite(c, 0.32)); gr.addColorStop(0.25, c); gr.addColorStop(1, dark(c, 0.62)); }
     ctx.globalAlpha = lava ? 1 : 0.84; ctx.fillStyle = gr; ctx.fill(); ctx.globalAlpha = 1; ctx.save(); ctx.clip();
     if (lava) { for (let i = 0; i < n * 1.6; i++) { const x = X + ((h2(i, tx, 31) * W2 + frame * 0.05 * (1 + h2(i, tx, 32))) % W2), y = Y + 2.5 + h2(i, tx, 33) * (B - Y), q = 3 + h2(i, tx, 34) * 6; oval(ctx, x, y, q, q * 0.28); ctx.fillStyle = 'rgba(110,22,6,0.45)'; ctx.fill(); } for (let i = 0; i < n; i++) { const t2 = (frame * 0.012 + h2(i, tx, 35)) % 1, x = X + h2(i, Math.floor(frame * 0.012 + h2(i, tx, 35)), 36) * W2; if (t2 > 0.6) { oval(ctx, x, Y + 1, (t2 - 0.6) * 7, (t2 - 0.6) * 4.6); ctx.fillStyle = '#fff2a8'; ctx.fill(); } } }
-    else for (let i = 0; i < n * 1.4; i++) { const x = X + h2(i, tx, 31) * W2 + Math.sin(frame * 0.02 + i) * 4, y = Y + 4 + h2(i, tx, 33) * (B - Y); ctx.strokeStyle = css(top, 0.2 + 0.12 * Math.sin(frame * 0.04 + i * 2)); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.quadraticCurveTo(x, y - 1.6, x + 5, y); ctx.stroke(); }
-    ctx.restore(); ctx.beginPath(); for (let x = X; x <= X + W2; x += 4) ctx[x === X ? 'moveTo' : 'lineTo'](x, Y + wy(x)); stroke(ctx, css(top, 0.95), lava ? 1.2 : 0.8, 'butt'); ctx.beginPath(); for (let x = X; x <= X + W2; x += 4) ctx[x === X ? 'moveTo' : 'lineTo'](x, Y + 1.8 + wy(x + 9)); stroke(ctx, css(top, 0.32), 0.7, 'butt');
-    if (lava) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g3 = ctx.createLinearGradient(0, Y - 30, 0, Y); g3.addColorStop(0, 'rgba(255,110,30,0)'); g3.addColorStop(1, 'rgba(255,130,40,0.34)'); ctx.fillStyle = g3; ctx.fillRect(X, Y - 30, W2, 30); ctx.restore(); }
+    else drawWater(ctx, X, Y, W2, B, frame, c, top, wy, ty);
+    ctx.restore(); ctx.beginPath(); for (let x = X; x <= X + W2; x += 4) ctx[x === X ? 'moveTo' : 'lineTo'](x, Y + wy(x)); stroke(ctx, css(top, 0.95), lava ? 1.2 : 0.8, 'butt'); ctx.beginPath(); for (let x = X; x <= X + W2; x += 4) ctx[x === X ? 'moveTo' : 'lineTo'](x, Y + 1.8 + wy(x + 9)); stroke(ctx, css(top, 0.32), 0.7, 'butt'); if (!lava) drawShine(ctx, X, Y, W2, frame, top, wy, ty);
+    if (lava) drawHeat(ctx, X, Y, W2);
   }
   function drawDynTiles(s, ox, oy) {
     const x0 = Math.max(0, Math.floor(ox / T) - 1), x1 = Math.min(s.w - 1, Math.ceil((ox + VW) / T)), y0 = Math.max(0, Math.floor(oy / T)), y1 = Math.min(s.h - 1, Math.ceil((oy + VH) / T));
