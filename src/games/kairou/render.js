@@ -6,18 +6,19 @@ import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
 import { layText } from '../../core/seat.js';
-import { drawFruit, drawFrog, drawGuideLamp, drawFood } from '../../things.js';
+import { drawFruit, drawFrog, drawGuideLamp, drawFood, LAMP_COL } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
 import { festShadows, festItems, festFront, LAN } from './festview.js';
 import { getGround, groundLive, dressOf, wetAt, lordDress } from './ground.js';
 import { season } from '../../season.js';
-import { nightSky, wishBack, wishFront, wishEvent } from './wishview.js';
+import { wishBack, wishFront, wishEvent } from './wishview.js';
 import { drawShade, drawDrum, drawBind } from './workview.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShopKeeper } from './scene.js';
-import { clashBack, clashFront, LAMPS5 } from './clashview.js';
+import { clashBack, clashFront, clashHero, LAMPS5 } from './clashview.js';
+import { yokoLive, lampPool } from './okunoin.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
-import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
+import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin, mirrorYoko } from './actors.js';
 import { BODY, canToss, sweepR, KAMAE, TOSS_T } from './sim.js';
 import { furyBack, furyFront, furyHit } from './furyview.js';
 
@@ -26,7 +27,7 @@ const TH = {
   nagisa: { dark: 0.24, tint: '8,14,40', glow: [255, 232, 196], beam: '#ffecc8', fog: '#a0c4f0' },
   bamboo: { dark: 0.16, tint: '10,26,20', glow: [255, 220, 150], beam: '#e4ffb0', fog: '#a8d8a0' },
   grave: { dark: 0.3, tint: '8,8,28', glow: [170, 200, 255], beam: '#a8c0ff', fog: '#8c9cd8' },
-  moon: { dark: 0.24, tint: '8,12,40', glow: [190, 210, 255], beam: '#dce8ff', fog: '#b8ccff' },
+  moon: { dark: 0.2, tint: '16,6,40', glow: [255, 214, 220], beam: '#ffc8c8', fog: '#c8a0d8' },
   shrine: { dark: 0.24, tint: '26,6,10', glow: [255, 190, 120], beam: '#ffd890', fog: '#ff9860' },
 };
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
@@ -47,7 +48,7 @@ export function createRenderer(ctx) {
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
   let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
-  let th = TH.bamboo;
+  let th = TH.bamboo, wonF = -1;
 
   function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
 
@@ -71,7 +72,7 @@ export function createRenderer(ctx) {
     if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
     wishEvent(e); if (e.t === 'eclipse') { eclF = 60; return; }
-    if (e.t === 'lampAll') { eclF = 0; finFlash = 16; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
+    if (e.t === 'lampAll') { eclF = 0; finFlash = 8; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
     feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
     switch (e.t) {
       case 'after': if (ghostN++ % 3 === 0) P({ x: e.x, y: e.y, life: 13, kind: 'ghost', face: p.face }); break;
@@ -158,14 +159,14 @@ export function createRenderer(ctx) {
     if (mikiriF > 0) mikiriF--;
     for (const q of parts) { q.t++; q.x += q.vx; q.y += q.vy; q.vx *= q.drag; q.vy *= q.drag; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
-    if (frame % 7 === 0 && s.room && (typeof dv === 'number' || dv === 'gama')) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
+    if (frame % 7 === 0 && s.room && (typeof dv === 'number' || dv === 'gama' || dv === 'yoko')) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
     // 環境の粒
     if (frame % 8 === 0 && parts.length < 200 && s.room) {
       const x = RX0 + Math.random() * (RX1 - RX0), y = RY0 + Math.random() * (RY1 - RY0);
       const se = season(), out = s.room.theme !== 'shrine' && s.room.theme !== 'moon'; if (s.room.theme === 'fuji' && se !== 2) P({ x, y: RY0, vx: 0.24, vy: 0.42, life: 300, color: ['rgba(168,138,232,0.75)', 'rgba(216,196,255,0.75)'][(frame >> 3) & 1], size: 2, drag: 1, leaf: true }); else if (s.room.theme === 'nagisa' && !se) P({ x, y, vx: 0.05, vy: -0.12, life: 170, color: 'rgba(255,236,190,0.55)', size: 1, add: true, drag: 1 }); else if (out && se === 2) P({ x, y: RY0, vx: 0.18, vy: 0.4, life: 320, color: 'rgba(240,246,255,0.75)', size: 1, drag: 1 }); else if (out && se === 1) P({ x, y: RY0, vx: 0.3, vy: 0.4, life: 300, color: ['rgba(224,90,50,0.7)', 'rgba(240,150,60,0.7)', 'rgba(244,196,80,0.7)'][(frame >> 3) % 3], size: 2.2, drag: 1, leaf: true });
       else if (s.room.theme === 'bamboo') P({ x, y: RY0, vx: 0.3, vy: 0.4, life: 300, color: '#a4cc60', size: 2, drag: 1, leaf: true });
       else if (s.room.theme === 'grave') P({ x, y, vx: 0, vy: -0.1, life: 160, color: 'rgba(150,200,255,0.5)', size: 1, add: true, drag: 1 });
-      else if (s.room.theme === 'moon') P({ x, y: RY0, vx: 0.15, vy: 0.35, life: 320, color: 'rgba(235,242,255,0.8)', size: 1, drag: 1 });
+      else if (s.room.theme === 'moon') P({ x, y: RY0, vx: 0.15, vy: 0.35, life: 320, color: frame % 4 ? 'rgba(255,240,248,0.8)' : 'rgba(232,60,70,0.85)', size: frame % 4 ? 1 : 1.7, drag: 1, leaf: frame % 4 === 0 });
       else P({ x, y: RY1, vx: (Math.random() - 0.5) * 0.2, vy: -0.4, life: 220, color: 'rgba(255,170,90,0.7)', size: 1, add: true, drag: 1 });
     }
   }
@@ -173,24 +174,25 @@ export function createRenderer(ctx) {
   // ---------- 描画 ----------
   function draw(s, hud = true) {
     if (!s.room) return;
-    if (floorFor !== s.room) resetRoom(s);
+    if (floorFor !== s.room) resetRoom(s); if (!s.clashWon || !s.boss || !s.boss.dead) wonF = -1; else if (wonF < 0) wonF = frame;
+    const CL = s.clash || (wonF >= 0 ? { t: 99, x: 1, lit: 5, tap: 0, won: frame - wonF + 1 } : null); // 押し合いのあいだと、押しきってから
     let ox = 0, oy = 0;
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
     ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame);
-    if (s.room.bossId === 'yoko') nightSky(ctx, s, frame);
+    if (s.room.bossId === 'yoko' && !CL) { yokoLive(ctx, s, frame); for (const o of s.props) if (o.lit && o.lamp !== undefined) lampPool(ctx, o.x, o.y, LAMP_COL[PLACE_KEYS[o.lamp]][1], 0.8 + 0.2 * Math.sin(frame * 0.05 + o.x)); mirrorYoko(ctx, s.boss, frame); }
     drawAir(s, 0);
     drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
     for (const z of s.zones) drawZone(z);
-    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!s.clash) furyBack(ctx, s, frame);
+    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!CL) furyBack(ctx, s, frame);
     for (const o of s.spikes || []) drawSpikes(o, s);
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
     if (s.p.nine > 0) { ctx.fillStyle = `rgba(8,12,44,${0.5 * Math.min(1, nineV / 12, s.p.nine / 14)})`; ctx.fillRect(0, 0, VW, VH); }
     // 影
     for (const e of s.enemies) if (!e.dead && e.spawnT <= 0) shadow(ctx, e.x, e.y + e.r * 0.85, (e.r + 3) * (e.z ? Math.max(0.6, 1 - e.z / 160) : 1), (e.r + 3) * 0.42, 0.5);
-    shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
+    if (!CL) shadow(ctx, s.p.x, s.p.y + 6, 8, 3.2, 0.5);
     if (s.wish) wishBack(ctx, s, frame); if (s.fest) festShadows(ctx, s);
     // 奥から順に
     const list = [];
@@ -205,27 +207,27 @@ export function createRenderer(ctx) {
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
-    list.sort((a, b) => a.y - b.y); if (s.clash) { clashBack(ctx, s, frame); list.length = 0; list.push({ y: 0, f: () => drawEnemy(s.boss, s) }, { y: 1, f: () => drawPlayer(s) }); }
+    list.sort((a, b) => a.y - b.y); if (CL) { clashBack(ctx, s, CL, frame); list.length = 0; list.push({ y: 1, f: () => clashHero(ctx, s, CL, frame, () => drawPlayer(s)) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
-    for (const it of list) it.f(); if (!s.clash) foefall.draw(ctx, frame);
-    if (!s.clash) furyFront(ctx, s, frame); if (s.boss && !s.clash) bodyRing(s, s.boss);
+    for (const it of list) it.f(); if (!CL) foefall.draw(ctx, frame);
+    if (!CL) furyFront(ctx, s, frame); if (s.boss && !CL) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
     ctx.restore();
-    if (!s.clash) drawLight(s); if (s.fest) festFront(ctx, s, frame);
+    if (!CL) drawLight(s); if (s.fest) festFront(ctx, s, frame);
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
     ctx.restore();
-    drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!s.clash) rage.stage(ctx, frame);
+    if (!CL) drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!CL) rage.stage(ctx, frame);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
-    if (s.wish && !s.clash) wishFront(ctx, s, frame);
-    if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (s.clash) { clashFront(ctx, s, frame, label); nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
+    if (s.wish && !CL) wishFront(ctx, s, frame);
+    if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (CL) { clashFront(ctx, s, CL, frame, label); if (s.clash) nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(s.boss && !s.boss.dead ? 62 : 16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: s.boss && !s.boss.dead ? 60 : 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
+    if (!CL) for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(s.boss && !s.boss.dead ? 62 : 16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: s.boss && !s.boss.dead ? 60 : 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
     ctx.globalAlpha = 1;
     if (mikiriF > 0) {
       if (mikiriF > 34) { ctx.fillStyle = 'rgba(160,215,255,' + ((mikiriF - 34) / 6 * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, 480, 270); }
@@ -252,7 +254,7 @@ export function createRenderer(ctx) {
     if (finT > 0) {
       // 白い光（はじめの数フレーム）と、倒した所からの光の筋。字は「鎮」の印（intro.js）にまかせる
       if (finT < 14) { ctx.fillStyle = `rgba(255,250,235,${(1 - finT / 14) * 0.7})`; ctx.fillRect(0, 0, 480, 270); }
-      if (finT < 60) {
+      if (finT < 60 && !CL) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(finX, finY); ctx.rotate(finT * 0.01);
         const al = (1 - finT / 60) * 0.35;
         for (let i = 0; i < 10; i++) { ctx.rotate(6.28 / 10); ctx.fillStyle = `rgba(255,220,150,${al})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(300, -10); ctx.lineTo(300, 10); ctx.closePath(); ctx.fill(); }
@@ -340,6 +342,7 @@ export function createRenderer(ctx) {
     const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha, low: p.hp <= p.maxHp * 0.3 };
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
+    if (s.clashWon && s.boss && s.boss.dead) { o.pose = 'up'; o.happy = true; o.mood = undefined; o.cx = 0.3; o.sy = 0.95; o.run = false; o.low = false; }
     if (s.clash) { o.pose = s.clash.t < 58 ? 'up' : 'cast'; o.aim = -Math.PI / 2; o.cx = 0.3; o.sy = s.clash.t < 58 ? 0.9 : -0.6; o.mood = 'fierce'; o.run = false; o.low = false; }
     if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
     drawHero(ctx, H, o);
@@ -427,7 +430,7 @@ export function createRenderer(ctx) {
     ctx.save();
     if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);
     if (e.isBoss && e.dead) { ctx.globalAlpha = Math.max(0, 1 - (s.room.deadT || 0) / 80); }
-    if (e.elite || e.id === 'yoko') { const z = e.elite ? 1.14 : 1.32, fy = e.elite ? 0 : 12; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
+    if (e.elite) { const z = 1.14, fy = 0; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
     else if (e.toss > 0) { const q = Math.sign(e.tvx) || 1, a = Math.atan2(e.tvy, e.tvx); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i < 5; i++) glow(ctx, X - Math.cos(a) * i * 6, Y - Math.sin(a) * i * 6, e.r + 5 - i, e.id === 'bomber' ? '#ff8a40' : '#ffe0a0', 0.34 - i * 0.06); ctx.restore(); ctx.save(); ctx.translate(X, Y - 2); ctx.rotate((TOSS_T - e.toss) * 0.42 * q); ctx.translate(-X, -Y + 2); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
     else drawFoe(ctx, e, s, frame, P);
     if (e.daze > 0 && !(e.toss > 0)) for (let i = 0; i < 3; i++) { const a = frame * 0.12 + i * 2.094, x = X + Math.cos(a) * (e.r + 2), y = Y - e.r - 7 + Math.sin(a) * 2.6; ctx.beginPath(); for (let j = 0; j < 10; j++) { const b = -1.571 + j * 0.628, r = j % 2 ? 1.2 : 2.8; ctx[j ? 'lineTo' : 'moveTo'](x + Math.cos(b) * r, y + Math.sin(b) * r); } ctx.closePath(); ctx.fillStyle = '#ffe070'; ctx.fill(); stroke(ctx, '#7a4a10', 0.45); }

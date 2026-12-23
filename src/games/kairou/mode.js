@@ -42,7 +42,7 @@ export function create(ctx, cfg, host) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
     if (e.t === 'toast') { host.toast(e.text); return; }
     if (e.t === 'fruit') { host.fruit(e.i); } if (e.t === 'food') host.food?.(e);
-    if (e.t === 'great') host.rage?.({ id: e.id }); if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
+    if (e.t === 'great') host.rage?.({ id: e.id }); if (e.t === 'saigo') host.rage?.({ id: e.id, name: e.name, v: 'ikari', c: '#ff6a88', d: '#4a0a28' }); if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
     R.onFx(s, e);
   }
   const drain = () => { const q = s.fx; s.fx = []; for (const e of q) fx(e); };
@@ -74,6 +74,7 @@ export function create(ctx, cfg, host) {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
       return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips: festOn(s) ? [] : chips, chipK: p.x < 44 + chips.length * 13 && p.y < 82 ? 0.3 : 1, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
     },
+    scene: () => !!(s.clash || (s.clashWon && s.boss && s.boss.dead)), // 押し合いのあいだは計器をしまう
     keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: dashName(s), off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
     area: () => (s.room && { fuji: '藤波の渡り', nagisa: '月の渚' }[s.room.theme]) || AREAS[s.area].name,
   };

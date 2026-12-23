@@ -331,7 +331,7 @@ export function step(s, input, aim) {
     r.bossT++;
     if (r.bossT === 50) spawnBoss(s);
     if (s.boss && s.boss.dead && !r.bossDead) { r.bossDead = true; r.deadT = 0; }
-    if (r.bossDead && ++r.deadT === 90) roomCleared(s);
+    if (r.bossDead && ++r.deadT === (r.bossId === 'yoko' ? 226 : 90)) roomCleared(s); // 妖狐のあとは、月が白くもどるまで見せる
   }
   for (const e of s.enemies) if (!e.dead && !(e.stunT > 0 && e.id === 'yoko') && !(e.isBoss && e.bindT > 0)) updateEnemy(s, e); else if (e.flash > 0) e.flash--;
   separate(s);
@@ -1327,7 +1327,7 @@ const BOSS_AI = {
   yoko(s, e, d, a, slow) {
     const p = s.p;
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; }
-    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'toast', { text: BOSSES[e.id].name + 'が怒り狂った！　大技「' + FURY[e.id] + '」がくる' }); fx(s, 'rage', { x: e.x, y: e.y }); }
+    if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'saigo', { id: e.id, name: FURY[e.id] }); fx(s, 'rage', { x: e.x, y: e.y }); }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
     if (d < e.r + p.r) bump(s, e);
     switch (e.state) {

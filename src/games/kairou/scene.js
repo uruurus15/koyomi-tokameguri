@@ -2,12 +2,13 @@
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SS, mk, put, noise, cells, relief, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame } from '../../core/art.js';
 
+import { wallOku } from './okunoin.js';
 import { wallFuji, wallNagisa, obFuji, obNagisa } from './urascene.js';
 const N = 768, RW = RX1 - RX0, RH = RY1 - RY0;
 const texMemo = {};
 function floorTex(name) {
   if (texMemo[name]) return texMemo[name];
-  const n1 = noise(N, 6, 3, 5), n2 = noise(N, 60, 9, 3), n3 = noise(N, 3, 15, 4), n4 = name === 'moon' ? noise(N, 5, 27, 2) : null, h = new Float32Array(N * N);
+  const n1 = noise(N, 6, 3, 5), n2 = noise(N, 60, 9, 3), n3 = noise(N, 3, 15, 4), h = new Float32Array(N * N);
   let px;
   if (name === 'bamboo') { // 苔の地面に、ひび割れた敷石の道
     const c = cells(N, 13, 17, 5, 0.85);
@@ -24,10 +25,13 @@ function floorTex(name) {
   } else if (name === 'nagisa') { // 風紋の残る、月夜の砂
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; h[i] = Math.sin(y * Math.PI * 2 / 32 + (n1[i] - 0.5) * 9 + Math.sin(x * Math.PI * 2 / N * 3) * 1.4) * 0.5 * smooth(0.3, 0.6, n3[i]) + n1[i] * 1.1 + n2[i] * 0.5; }
     px = relief(N, h, (i, v, l) => mix([50, 48, 74], [176, 164, 164], clamp01(l * 0.78 + (n3[i] - 0.5) * 0.45 + (n2[i] - 0.5) * 0.18)), { depth: 1.1 });
-  } else if (name === 'moon') { // 雪がまだらに積もった石畳
+  } else if (name === 'moon') { // 奥の院の石畳（藤をふくんだ夜の色）
     const c = cells(N, 10, 13, 12, 0.5);
-    for (let i = 0; i < h.length; i++) { const sn = smooth(0.46, 0.6, n4[i] + (n2[i] - 0.5) * 0.08); h[i] = (smooth(0.01, 0.13, c.gap[i]) * 1.5 + c.id[i] * 0.4) * (1 - sn) + sn * (2 + n1[i] * 2.4) + n2[i] * 0.3; }
-    px = relief(N, h, (i, v, l) => { const sn = smooth(0.47, 0.545, n4[i] + (n2[i] - 0.5) * 0.09) * 0.94, seam = smooth(0, 0.11, c.gap[i]); const st = mix([24, 32, 62], [106, 124, 172], clamp01(l * 0.75 + (c.id[i] - 0.5) * 0.25) * (0.45 + 0.55 * seam)), w = mix([70, 92, 158], [198, 212, 242], clamp01(l * 1.05 - 0.05)); return mix(st, w, sn); }, { depth: 1.2 });
+    for (let i = 0; i < h.length; i++) h[i] = smooth(0.01, 0.13, c.gap[i]) * 1.6 + c.id[i] * 0.4 + n1[i] * 0.6 + n2[i] * 0.3;
+    px = relief(N, h, (i, v, l) => { const seam = smooth(0, 0.11, c.gap[i]); return mix([20, 16, 46], [122, 112, 176], clamp01(l * 0.74 + (c.id[i] - 0.5) * 0.24 + (n3[i] - 0.5) * 0.2) * (0.4 + 0.6 * seam)); }, { depth: 1.25 });
+  } else if (name === 'yuki') { // 月明かりの雪
+    for (let i = 0; i < h.length; i++) h[i] = n1[i] * 2.6 + n3[i] * 1.6 + n2[i] * 0.16;
+    px = relief(N, h, (i, v, l) => mix([146, 124, 190], [255, 238, 244], clamp01(l * 1.05 - 0.02)), { depth: 1.1 });
   } else { // みがいた板の間
     const W = 72;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = Math.floor(x / W) , u = x - p * W, i = y * N + x, off = Math.floor(h2(p % (N / W | 0), 1, 3) * N), yy = (y + off) % N, j = Math.floor(yy / 384), v2 = yy - j * 384, e = Math.min(u, W - u, v2, 384 - v2), g = n2[((y >> 4) % N) * N + (x * 3 + p * 77) % N], k = n1[((y >> 2) % N) * N + (x * 2 + p * 131) % N]; h[i] = smooth(0, 3, e) * 1.4 + g * 0.55 + k * 0.5; }
@@ -35,21 +39,22 @@ function floorTex(name) {
   }
   return (texMemo[name] = px);
 }
-const LIT = { fuji: { hi: '#ecdcff', sh: '#120e24', src: [0.5, 0.35] }, nagisa: { hi: '#fff0d8', sh: '#0a1028', src: [0.66, 0.2] }, bamboo: { hi: '#e8ffc0', sh: '#0b1a12', src: [0.5, 0.35] }, grave: { hi: '#b8ccff', sh: '#0a0a1c', src: [0.5, 0.4] }, moon: { hi: '#e4eeff', sh: '#080e2a', src: [0.72, 0.1] }, shrine: { hi: '#ffdca0', sh: '#1a0408', src: [0.5, 0.2] } };
+const LIT = { fuji: { hi: '#ecdcff', sh: '#120e24', src: [0.5, 0.35] }, nagisa: { hi: '#fff0d8', sh: '#0a1028', src: [0.66, 0.2] }, bamboo: { hi: '#e8ffc0', sh: '#0b1a12', src: [0.5, 0.35] }, grave: { hi: '#b8ccff', sh: '#0a0a1c', src: [0.5, 0.4] }, moon: { hi: '#ffe0e4', sh: '#0c0828', src: [0.5, 0.2] }, shrine: { hi: '#ffdca0', sh: '#1a0408', src: [0.5, 0.2] } };
 
 const floorMemo = {};
 export function getFloor(name) {
   if (floorMemo[name]) return floorMemo[name];
-  const m = mk(VW, VH), g = m.g, tex = floorTex(name), w = m.c.width, hh = m.c.height, im = g.createImageData(w, hh), d = im.data, nz = noise(N, 5, 44, 4), L = LIT[name], hi = rgb(L.hi), sh = rgb(L.sh);
+  const m = mk(VW, VH), g = m.g, tex = floorTex(name), yk = name === 'moon' ? floorTex('yuki') : null, w = m.c.width, hh = m.c.height, im = g.createImageData(w, hh), d = im.data, nz = noise(N, 5, 44, 4), L = LIT[name], hi = rgb(L.hi), sh = rgb(L.sh);
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
     const lx = x / SS, ly = y / SS, ti = ((y % N) * N + x % N) * 3, o = (y * w + x) * 4;
     // まん中ほど明るく、壁ぎわは暗く。ところどころに光のたまり
     const ex = Math.min(lx - RX0, RX1 - lx), ey = Math.min(ly - RY0, RY1 - ly), wall = smooth(-6, 34, Math.min(ex, ey)), q = Math.hypot((lx / VW - L.src[0]) * 1.1, ly / VH - L.src[1] - 0.12), k = clamp01(1.05 - q * 0.95) * (0.42 + 0.58 * wall), pool = smooth(0.52, 0.72, nz[(((y * 0.9) | 0) % N) * N + (((x * 0.8) | 0) % N)]) * 0.16 * wall;
-    for (let c = 0; c < 3; c++) { let v = tex[ti + c] * (0.42 + 0.72 * k); v += (sh[c] - v) * (1 - k) * 0.42; v += (hi[c] - v) * (pool + Math.max(0, k - 0.7) * 0.22); d[o + c] = v; } d[o + 3] = 255;
+    const yn = yk ? nz[(((y * 1.1) | 0) % N) * N + (((x * 0.9) | 0) % N)] : 0, ys = yk ? smooth(30, 14, Math.min(ex, ey * 1.15) + (yn - 0.5) * 58) : 0;
+    for (let c = 0; c < 3; c++) { let v = tex[ti + c] * (0.42 + 0.72 * k); if (yk) v += (yk[ti + c] * (1 + 0.3 * k) - v) * ys; v += (sh[c] - v) * (1 - k) * (yk ? 0.42 - 0.38 * ys : 0.42); v += (hi[c] - v) * (pool + Math.max(0, k - 0.7) * 0.22); d[o + c] = v; } d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
   if (name === 'fuji' || name === 'nagisa') edgeShade(g, name === 'fuji' ? '#0c0a1e' : '#0a1230', 0.7);
-  ({ fuji: wallFuji, nagisa: wallNagisa, bamboo: wallBamboo, grave: wallGrave, moon: wallMoon, shrine: wallShrine })[name](g);
+  ({ fuji: wallFuji, nagisa: wallNagisa, bamboo: wallBamboo, grave: wallGrave, moon: wallOku, shrine: wallShrine })[name](g);
   return (floorMemo[name] = m);
 }
 function edgeShade(g, c, a = 0.75) { // 壁の足もとの影
@@ -85,15 +90,6 @@ function wallGrave(g) {
   for (let i = 0; i < 26; i++) { const x = (i + h2(i, 9, 31)) / 26 * VW; blob(g, [x - 11, VH + 4, x - 9, RY1 + 5, x - 2, RY1 + 1 + h2(i, 10, 31) * 3, x + 6, RY1 + 3, x + 12, VH + 4]); body(g, '#4a506c', RY1, VH + 4, { lw: 0.5 }); }
   for (let i = 0; i < 46; i++) { const s = i % 4; lily(g, s === 0 ? RX0 + 1 + h2(i, 11, 31) * 10 : s === 1 ? RX1 - 1 - h2(i, 11, 31) * 10 : RX0 + h2(i, 11, 31) * RW, s < 2 ? RY0 + 16 + h2(i, 12, 31) * (RH - 20) : s === 2 ? RY0 + 9 : RY1 + 3, 1 + h2(i, 13, 31) * 0.4); }
 }
-function wallMoon(g) {
-  edgeShade(g, '#0a1030', 0.6); const q = g.createLinearGradient(0, 0, 0, RY0); q.addColorStop(0, '#0c1238'); q.addColorStop(1, '#33488c'); g.fillStyle = q; g.fillRect(0, 0, VW, RY0 - 1); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(230,240,255,${0.3 + h2(i, 1, 41) * 0.7})`; oval(g, h2(i, 2, 41) * VW, h2(i, 3, 41) * 26, 0.35 + h2(i, 4, 41) * 0.4); g.fill(); }
-  glow(g, 392, 12, 130, '#b8d0ff', 0.75, 70); oval(g, 392, 14, 21); const mg = g.createRadialGradient(386, 8, 2, 392, 14, 22); mg.addColorStop(0, '#ffffff'); mg.addColorStop(1, '#cddcff'); g.fillStyle = mg; g.fill(); g.fillStyle = 'rgba(150,172,226,0.4)'; for (const [x, y, r] of [[384, 10, 4], [397, 18, 5], [399, 7, 2.6], [386, 22, 2.4]]) { oval(g, x, y, r, r * 0.8); g.fill(); }
-  for (const [amp, base, c, sn] of [[16, 33, '#2a3c78', 0.55], [11, 39, '#1a2856', 0.8]]) { const pt = i => base - Math.abs(h2(i, base, 42) - 0.2) * amp - (i % 2) * 5; g.beginPath(); g.moveTo(0, RY0); for (let i = 0; i <= 26; i++) g.lineTo(i / 26 * VW, pt(i)); g.lineTo(VW, RY0); g.closePath(); g.fillStyle = c; g.fill(); for (let i = 1; i < 26; i++) if (pt(i) < pt(i - 1) && pt(i) < pt(i + 1)) { const x = i / 26 * VW, y = pt(i); poly(g, [x, y, x + 9, y + 5.5, x + 4, y + 4, x + 1, y + 7, x - 3, y + 4, x - 8, y + 5.5]); g.fillStyle = `rgba(228,238,255,${sn})`; g.fill(); } }
-  for (let i = 0; i < 30; i++) { const x = (i + h2(i, 5, 41)) / 30 * VW, h = 11 + h2(i, 6, 41) * 12; if (Math.abs(x - 392) < 26) continue; pine(g, x, RY0 + 1, h, i); }
-  for (const sd of [0, 1]) for (let i = 0; i < 12; i++) pine(g, sd ? RX1 + 8 + h2(i, 7, sd) * 10 : RX0 - 8 - h2(i, 7, sd) * 10, RY0 + 22 + i * 20, 22 + h2(i, 8, sd) * 8, i + 60);
-  for (const [y, dir] of [[RY0 + 1, 1], [RY1 + 2, -1]]) { const p = [-10, y + dir * -8]; for (let i = 0; i <= 24; i++) p.push(i / 24 * VW, y + dir * (h2(i, y | 0, 43) * 5 - 1)); p.push(VW + 10, y + dir * -8); if (dir < 0) p.push(VW + 10, VH + 9, -10, VH + 9); blob(g, p); const s2 = g.createLinearGradient(0, y - 6, 0, y + 8); s2.addColorStop(0, '#ffffff'); s2.addColorStop(1, '#a4bae8'); g.fillStyle = s2; g.fill(); }
-}
-function pine(g, x, y, h, seed) { g.fillStyle = '#1c1c34'; g.fillRect(x - 0.8, y - h * 0.3, 1.6, h * 0.3); for (let k = 0; k < 4; k++) { const yy = y - h * (0.12 + k * 0.21), w = h * (0.32 - k * 0.062); poly(g, [x - w, yy, x, yy - h * 0.34, x + w, yy, x + w * 0.4, yy - 0.8, x, yy + 0.4, x - w * 0.5, yy - 0.8]); g.fillStyle = css(mix('#142448', '#2c4676', h2(seed, k, 3))); g.fill(); poly(g, [x - w * 0.86, yy - 0.8, x, yy - h * 0.34, x + w * 0.5, yy - h * 0.14, x + w * 0.15, yy - h * 0.13, x - w * 0.2, yy - h * 0.06]); g.fillStyle = 'rgba(232,241,255,0.9)'; g.fill(); } }
 export function paperLantern(g, x, y, s, c = '#ff9c48', on = 1) { glow(g, x, y, 24 * s, c, 0.75 * on); g.beginPath(); g.moveTo(x, y - 9 * s); g.lineTo(x, y - 5.6 * s); stroke(g, '#1a0c0a', 0.6); oval(g, x, y, 4.6 * s, 5.4 * s); const gr = g.createRadialGradient(x, y + 1, 0.5, x, y, 5.6 * s); gr.addColorStop(0, '#fff6d0'); gr.addColorStop(0.55, css(c)); gr.addColorStop(1, dark(c, 0.45)); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(110,30,14,0.5)'; g.lineWidth = 0.35; for (let k = -2; k <= 2; k++) { g.beginPath(); g.ellipse(x, y + k * 1.8 * s, 4.6 * s * Math.sqrt(1 - (k * 0.34) ** 2), 0.7 * s, 0, 0, Math.PI); g.stroke(); } for (const d of [-1, 1]) { rr(g, x - 2.2 * s, y + d * 5.2 * s - 0.7 * s, 4.4 * s, 1.5 * s, 0.4); g.fillStyle = '#1c0e10'; g.fill(); } }
 function wallShrine(g) {
   edgeShade(g, '#120206', 0.8); g.fillStyle = '#200a0c'; g.fillRect(0, 0, VW, RY0);

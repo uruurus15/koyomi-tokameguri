@@ -10,16 +10,6 @@ function folk(g, k, x, y, h, f, a) { // 里の者の立ち姿を小さく焼い�
 }
 const calls = [];
 export function wishEvent(e) { if (e.t === 'help') calls.push({ k: e.k, x: e.x, y: e.y, t: 0, by: 0 }); if (e.t === 'wish') calls.length = 0; }
-// 夜空と床の色: 半分を切るとオーロラ、怒ると紅い月
-let amb = 0;
-// オーロラの一すじは一度だけ焼いて、薄さを変えて並べる
-const veils = {}; function veil(col) { if (veils[col]) return veils[col]; const m = mk(2, 22, 3), q = m.g.createLinearGradient(0, 0, 0, 22); q.addColorStop(0, `rgba(${col},0)`); q.addColorStop(0.6, `rgba(${col},1)`); q.addColorStop(1, `rgba(${col},0)`); m.g.fillStyle = q; m.g.fillRect(0, 0, 2, 22); return (veils[col] = m.c); }
-export function nightSky(g, s, f) {
-  const b = s.boss, ph = b && b.id === 'yoko' ? b.phase : 1, want = b && !b.dead ? ph - 1 : 0; amb += (want - amb) * 0.03; if (amb < 0.02) return; const a2 = Math.min(1, amb), a3 = Math.max(0, amb - 1); g.save(); g.globalCompositeOperation = 'lighter'; g.save(); g.beginPath(); g.rect(0, 0, 480, 38); g.clip();
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 40; i++) { const x = i * 12.6, y = 8 + j * 5 + S(i * 0.3 + f * 0.012 + j * 2) * 5, k = 0.5 + 0.5 * S(i * 0.5 - f * 0.02 + j), col = a3 > 0.4 ? '255,70,90' : ['90,255,200', '120,150,255', '220,120,255'][j]; g.globalAlpha = 0.2 * k * a2; g.drawImage(veil(col), x, y - 8, 12.8, 22); } g.restore();
-  if (a3 > 0) { glow(g, 392, 14, 92, '#ff3848', 0.85 * a3); for (const [x, y, r] of [[240, 150, 150], [60, 230, 90], [430, 230, 90]]) glow(g, x, y, r, '#c02848', (0.34 + 0.07 * S(f * 0.05 + x)) * a3, r * 0.66); }
-  else glow(g, 240, 150, 150, '#4878ff', 0.14 * a2, 96); g.restore(); if (a3 > 0) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a3; ball(g, 392, 14, 21.4, '#ff6c68', { lo: 0.1, lw: 0 }); g.restore(); for (let i = 0; i < 9; i++) { const t = (f * 0.005 + i / 9) % 1; flame(g, 30 + h2(i, 4) * 420, 252 - t * 190, 4, 6 + S(f * 0.3 + i) * 1.4, f + i * 9, ['rgba(255,60,80,0.8)']); } }
-}
 export function wishBack(g, s, f, label, near) { // 灯のそばの里の者
   if (s.wish) for (const o of s.props) { const k = PLACE_KEYS[o.lamp]; if (!s.wish[k] || s.clash) continue; const d = o.x > 240 ? 1 : -1, x = o.x + d * 17, y = o.y + 9, on = wishReady(s, o), hop = Math.abs(S(f * 0.12 + o.lamp)) * (on ? 2.4 : 0); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y - 12, 24, LAMP_COL[k][1], on ? 0.5 : 0.2); if (on) { oval(g, o.x, o.y + 6, 14 + 2 * S(f * 0.12), 5.4); stroke(g, css(LAMP_COL[k][1], 0.9), 1.3); } g.restore(); shadow(g, x, y, 9, 2.8, 0.4); folk(g, k, x, y - hop, 37, f + o.lamp * 40, on ? 0.95 : 0.55); }
   void near; void label;

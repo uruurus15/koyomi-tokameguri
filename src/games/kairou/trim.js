@@ -3,6 +3,7 @@ import { RX0, RX1, RY0, RY1 } from './core.js';
 import { season } from '../../season.js';
 import { h2, css, mix, lite, dark, glow, puff, shadow, oval, blob, rr, body, stroke, poly } from '../../core/art.js';
 import { lily } from './scene.js';
+import { trimOku } from './okunoin.js';
 import { uraLay } from './urascene.js';
 const TAU = Math.PI * 2, C = Math.cos, S = Math.sin;
 let cur = null; const LIGHTS = {}; // 灯りの場所は焼くときに控え、ゆらぎだけ毎コマ描く
@@ -36,7 +37,7 @@ const LAY = {
   shrine(g, sd) { const T = []; for (const [x, y, q, i] of spots(sd, 58, 20)) if (q < 0.72) T.push([y, () => { for (let k = 0; k < 3; k++) maple(g, x + (h2(i, k, 5) - 0.5) * 18, y + (h2(i, k, 6) - 0.5) * 9, 1.7 + h2(i, k, 7) * 1.1, h2(i, k, 8) * TAU, ['#e0963a', '#c86a2c', '#e8b850'][(i + k) % 3]); }]);
     const o = h2(sd, 1, 9) > 0.5 ? 1 : 0; T.push([RY1 - 10, () => andon(g, RX0 + 12, RY1 - 10)], [RY1 - 10.1, () => andon(g, RX1 - 12, RY1 - 10)], [RY0 + 18, () => andon(g, RX0 + 12, RY0 + 18)], [RY0 + 18.1, () => andon(g, RX1 - 12, RY0 + 18)]);
     T.push([RY1 - 9, () => cushion(g, RX0 + 40, RY1 - 11, '#7a4a8a', 0.08)], [RY1 - 8.9, () => cushion(g, RX0 + 66, RY1 - 10, '#4a6a8a', -0.06)], [RY1 - 9, () => cushion(g, RX1 - 40, RY1 - 11, '#8a6a34', -0.08)], [RY0 + 13, () => sakeSet(g, o ? RX0 + 40 : RX1 - 40, RY0 + 15)], [RY0 + 14, () => cushion(g, o ? RX1 - 42 : RX0 + 42, RY0 + 14, '#4a7a5a', 0.05)]); return T; },
-  moon(g, sd) { const T = []; const a = h2(sd, 2, 9) > 0.5, bx = a ? RX0 + 42 : RX1 - 44; for (const [x, y, q, i] of spots(sd, 58, 15)) if (Math.abs(x - bx) > 26 || y < 200) T.push([y, () => { if (q < 0.46) drift(g, x, y, 6 + h2(sd, i, 4) * 9, sd + i); else if (q < 0.62) dry(g, x, y, 0.8 + h2(sd, i, 4) * 0.3, sd + i, '#a8bce8'); else if (q < 0.78) stone(g, x, y, 3 + h2(sd, i, 4) * 3, sd + i, '#6a78a4', '#e4ecff'); else if (q < 0.9) crystal(g, x, y, 0.7 + h2(sd, i, 4) * 0.4, sd + i); else drift(g, x, y, 10, sd + i); }]);
+  moon(g, sd) { const a = h2(sd, 2, 9) > 0.5, bx = a ? RX0 + 42 : RX1 - 44, T = trimOku(g, sd, spots, { drift, stone, crystal });
     T.push([RY1 - 12, () => { const d = a ? 1 : -1; bunny(g, bx, RY1 - 13, 1.2, d); bunny(g, bx + d * 15, RY1 - 9, 0.8, d); }]); return T; },
 };
 Object.assign(LAY, uraLay(spots, { fern, mossy, stone, dry }));
@@ -47,4 +48,5 @@ export function trim(g, theme, v) { cur = LIGHTS[theme + v] = []; const T = LAY[
   const se = season(), out = theme !== 'shrine' && theme !== 'moon'; if (se && out) { g.save(); if (se === 2) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(150,170,200,0.55)'; g.fillRect(RX0, RY0, RX1 - RX0, RY1 - RY0); g.globalCompositeOperation = 'source-over'; } g.fillStyle = ['', 'rgba(236,130,40,0.13)', 'rgba(206,224,255,0.2)', 'rgba(60,190,70,0.08)'][se]; g.fillRect(RX0, RY0, RX1 - RX0, RY1 - RY0); g.restore(); }
   if (se && out) for (const [x, y, q, i] of spots(SEED[theme] + 5, se === 2 ? 60 : 84, 24)) { if (se === 1) for (let k = 0; k < 2; k++) maple(g, x + (h2(i, k, 15) - 0.5) * 20, y + (h2(i, k, 16) - 0.5) * 11, 1.8 + h2(i, k, 17) * 1.3, h2(i, k, 18) * TAU, theme === 'grave' ? ['#a84a34', '#b87038', '#8a3a3a'][(i + k) % 3] : ['#d8482c', '#e88430', '#f0b840'][(i + k) % 3]); else if (se === 2) { if (q < 0.7) drift(g, x, y, 5 + h2(i, 4, 15) * 9, i); } else if (q < 0.45) daisy(g, x, y, 1.2 + q, ['#ffd030', '#7aa8ff', '#ffffff'][i % 3]); }
   // 縁の茂みに落ちる色。奥まるほど沈む
-  const c = { fuji: '#241c48', nagisa: '#14204a', bamboo: '#1a3414', grave: '#141830', shrine: '#30100a', moon: '#1c2c60' }[theme]; for (const [x, y] of [[RX0, RY0], [RX1, RY0], [RX0, RY1], [RX1, RY1]]) puff(g, x, y, 30, c, 0.35, 1, 24); }
+  if (theme === 'moon') return;
+  const c = { fuji: '#241c48', nagisa: '#14204a', bamboo: '#1a3414', grave: '#141830', shrine: '#30100a', moon: '#2a1a4c' }[theme]; for (const [x, y] of [[RX0, RY0], [RX1, RY0], [RX0, RY1], [RX1, RY1]]) puff(g, x, y, 30, c, 0.35, 1, 24); }

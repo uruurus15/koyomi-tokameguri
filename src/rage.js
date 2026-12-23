@@ -5,7 +5,7 @@ const S = Math.sin, C = Math.cos;
 // c 気の色 / e ふちの色 / m 舞うもの
 export const RAGE = {
   beetle: ['#ffc060', '#5a3408', 'chip'], moth: ['#a8dcff', '#123c70', 'dust'], golem: ['#ff8038', '#701c04', 'ember'], sansho: ['#8ae4ff', '#0a4668', 'bubble'], eater: ['#b070ff', '#38106c', 'soul'], shade: ['#ff6a90', '#641030', 'ember'],
-  tengu: ['#e0ecb0', '#3c5418', 'feather'], gama: ['#c4d850', '#3c4a08', 'dust'], gasha: ['#a8c8ff', '#1c2c68', 'soul'], priest: ['#ffcc68', '#5c3808', 'fuda'], kage: ['#9088ff', '#1c1860', 'soul'], yoko: ['#90c8ff', '#142c70', 'soul'],
+  tengu: ['#e0ecb0', '#3c5418', 'feather'], gama: ['#c4d850', '#3c4a08', 'dust'], gasha: ['#a8c8ff', '#1c2c68', 'soul'], priest: ['#ffcc68', '#5c3808', 'fuda'], kage: ['#9088ff', '#1c1860', 'soul'], yoko: ['#ff9ac0', '#4a1246', 'soul'],
   slug: ['#c8e080', '#38500c', 'bubble'], queen: ['#ffd050', '#6a4404', 'dust'], kama: ['#b0ec68', '#264c0c', 'leaf'], mino: ['#f0cc80', '#583c0c', 'leaf'],
   worm: ['#ffb060', '#5a2c0c', 'chip'], mukade: ['#ff7040', '#681408', 'ember'], yado: ['#ffd070', '#5c3c08', 'dust'], komori: ['#b8a0ff', '#2c1c64', 'feather'],
 };
