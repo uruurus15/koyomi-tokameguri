@@ -12,6 +12,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 知らせ */
 #toast { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -0.4em); padding: 0.42em 1.5em; background: linear-gradient(90deg, transparent, rgba(24,8,20,0.9) 14%, rgba(24,8,20,0.9) 86%, transparent); color: #fff3dc; font-size: 1.12em; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
+#wrap.lord #toast { top: 20.6%; } /* 主の体力の帯の下 */
 #hint { position: absolute; left: 50%; bottom: 3.6em; transform: translateX(-50%); padding: 0.42em 1.2em; background: rgba(24,10,22,0.86); border: 1px solid rgba(226,180,96,0.8); border-radius: 0.4em; color: #fff3dc; font-size: 1.02em; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #hint.on { opacity: 1; } #hint b { display: inline-block; min-width: 1.5em; text-align: center; padding: 0 0.35em; margin: 0 0.15em; border-radius: 0.25em; background: #f6ead2; color: #3a1c18; }
 #hint em { font-style: normal; color: #ffd070; }
