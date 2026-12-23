@@ -61,6 +61,7 @@ function placeCrops(s) {
   const f = s.st.deco.find(q => q[2] === 'flower'); s.uri = Object.assign({ got: false }, tileCenter(f[0], f[1])); s.nFly = 0; s.basket = {}; s.foods = [];
 }
 function takeFoods(s, all) {
+  if (all) { for (const q of s.fruits) fx(s, 'fruit', { i: q.i, x: q.x, y: q.y }); s.fruits = []; } // 拾い残した実も、勝ったら手もとへ
   const p = s.p; for (const q of s.foods) { q.t++; if (q.vx) { q.x += q.vx; q.y += q.vy; q.vx *= 0.9; q.vy *= 0.9; } const d = hyp(q.x - p.x, q.y - p.y) || 1; if (q.t > 30 && d < 46) { const v = Math.min(d, 1.4 + q.t * 0.01); q.x += (p.x - q.x) / d * v; q.y += (p.y - q.y) / d * v; } if (all || (q.t > 24 && d < 11)) { q.dead = true; bag(s, q.k, 1, q.x, q.y); snd(s, 'drop'); } }
   s.foods = s.foods.filter(q => !q.dead); for (const q of s.crops) { q.t++; if (q.ripe && (all || (q.t > 24 && hyp(q.x - p.x, q.y - p.y) < 13))) { q.dead = true; bag(s, q.k, 1, q.x, q.y); snd(s, 'drop'); } } s.crops = s.crops.filter(q => !q.dead);
 }
@@ -147,7 +148,7 @@ function kill(s, e, by) {
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id, e }); snd(s, E.boss ? 'bossdie' : 'squish');
   if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
-  if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ x: e.x, y: e.y, i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
+  if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ ...inside(e.x, e.y), i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
   if (E.fly && !E.boss && !E.bonusBug && s.nFly++ % 2 === 0 && s.nFly < MITSU_N * 2) s.foods.push({ k: 'mitsu', x: e.x, y: e.y, t: 0 });
   if (E.stink) { s.stinks.push({ x: e.x, y: e.y, t: 240 }); fx(s, 'stink', { x: e.x, y: e.y }); snd(s, 'spore'); }
   if (E.split) for (let i = 0; i < 2; i++) spawn(s, E.split, e.path, Math.max(0, e.d - 6 - i * 8), e.hm);
@@ -162,6 +163,8 @@ function hurtLamp(s, n, x, y) { s.lives = Math.max(0, s.lives - n); s.leaks += n
 function stunMe(s, t, x, y) { const p = s.p; if (p.inv > 0 || p.dash > 0 || p.dance > 0) return false; p.stun = t; p.inv = t + 50; p.atk = 0; const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 3.4; p.vy = Math.sin(a) * 3.4; snd(s, 'peb'); fx(s, 'stun', { x: p.x, y: p.y, n: t }); return true; }
 
 // ---------- こよみ ----------
+// 実の落ちる所は、生け垣の内側（こよみの手が届く所）
+const inside = (x, y) => ({ x: Math.max(OX + 10, Math.min(OX + COLS * T - 10, x)), y: Math.max(OY + 12, Math.min(OY + ROWS * T - 8, y)) });
 const solid = (s, x, y) => { const c = Math.floor((x - OX) / T), r = Math.floor((y - OY) / T); return x < OX + 3 || y < OY + 5 || x > OX + COLS * T - 3 || y > OY + ROWS * T - 1 || s.grid[r][c] === 2; };
 function walk(s, dx, dy) { // 池や木をよけて、縁に沿って滑る
   const p = s.p, R = 3; const free = (x, y) => !solid(s, x - R, y - 2) && !solid(s, x + R, y - 2) && !solid(s, x - R, y + 2) && !solid(s, x + R, y + 2);
