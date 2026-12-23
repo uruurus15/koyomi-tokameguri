@@ -50,7 +50,7 @@ export function create(ctx, cfg, host) {
     const pend = s.pend, sp = SPIRITS[pend.spirit]; shown = pend;
     host.choose({ title: `<span style="color:${sp.color}">${sp.name}</span>のお守り`, sub: pend.start ? '旅立ちのお守りを選ぶ' : sp.word, img: R.spiritImg(pend.spirit),
       cards: pend.opts.map(o => { const rar = RARITY[o.rar], duo = o.slot === 'duo' ? DUOS[o.duo] : null, cur = o.slot !== 'pas' && !duo && s.boons[o.slot];
-        return { color: sp.color, rare: rar.color, img: R.spiritImg(pend.spirit), head: slotName(o.slot), tag: duo ? duo.name : rar.name, duo: !!duo, text: (duo ? duo.text : boonText(o.spirit, o.slot, rar.k)).replace(/ダッシュ/g, '疾駆').replace(/ダメージ/g, '傷').replace(/術/g, '狐火'), foot: cur ? `今の${SPIRITS[cur.spirit].name}の${slotName(o.slot)}（${RARITY[cur.rar].name}）と入れ替え` : o.slot === 'pas' ? '加護は重ねがけできる' : '' }; }),
+        return { color: sp.color, rare: rar.color, img: R.spiritImg(pend.spirit), head: slotName(o.slot, s), tag: duo ? duo.name : rar.name, duo: !!duo, text: (duo ? duo.text : boonText(o.spirit, o.slot, rar.k)).replace(/ダッシュ/g, dashName(s)).replace(/ダメージ/g, '傷').replace(/術/g, '狐火'), foot: cur ? `今の${SPIRITS[cur.spirit].name}の${slotName(o.slot, s)}（${RARITY[cur.rar].name}）と入れ替え` : o.slot === 'pas' ? '加護は重ねがけできる' : '' }; }),
       pick: i => { chooseBoon(s, i); drain(); shown = null; } });
   }
   function step1(bits, aim) {
@@ -71,9 +71,10 @@ export function create(ctx, cfg, host) {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
       return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
     },
-    keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: s.opt.dashFull ? '疾駆' : '身かわし', off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
+    keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: dashName(s), off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],
     area: () => (s.room && { fuji: '藤波の渡り', nagisa: '月の渚' }[s.room.theme]) || AREAS[s.area].name,
   };
   return api;
 }
-const slotName = k => ({ atk: '斬り', sp: '薙ぎ', dash: '疾駆', cast: '狐火', pas: '加護', duo: '組み合わせ' })[k] || SLOT_NAME[k];
+const dashName = s => (s.opt.dashFull ? '疾駆' : '身かわし'); // 術をおぼえる前は、画面の操作の名前と同じ「身かわし」
+const slotName = (k, s) => ({ atk: '斬り', sp: '薙ぎ', dash: dashName(s), cast: '狐火', pas: '加護', duo: '組み合わせ' })[k] || SLOT_NAME[k];

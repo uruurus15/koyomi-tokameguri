@@ -13,7 +13,7 @@ export const EFF = {
 // 実を拾ったときに見せる一言（場所ごと）
 export const FRUIT_GAIN = {
   inochi: { kairou: '最大体力 +9', koudou: '2つでハート +1', horiba: '最大体力 +9', niwa: '里の守り +1', shokudo: '客が気長に' },
-  chikara: { kairou: '斬り +6%', koudou: '溜めが速く', horiba: '掘る力 +9%', niwa: '斬り +9%', shokudo: '包丁 +7%' },
+  chikara: { kairou: '斬り +6%', koudou: '溜めが速く、3つで大回り +1', horiba: '掘る力 +9%', niwa: '斬り +9%', shokudo: '包丁 +7%' },
   ashi: { kairou: '足 +3%', koudou: '足がすこし速く', horiba: '足 +3%', niwa: '足 +4%', shokudo: '足 +3%' },
-  ki: { kairou: '狐火の戻り +5%', koudou: '灯の溜まり +8%', horiba: '油 +6%', niwa: '初めの露 +8', shokudo: '火の通り +4%' },
+  ki: { kairou: '狐火の戻り +5%、4つで数 +1', koudou: '灯の溜まり +8%', horiba: '油 +6%', niwa: '初めの露 +8', shokudo: '火の通り +4%' },
 };

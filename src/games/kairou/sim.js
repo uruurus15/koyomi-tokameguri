@@ -806,7 +806,7 @@ function collect(s, k) {
   if (k.kind === 'boon') { s.pend = offerBoons(s, k.spirit, k.trial ? 1 : 0); s.room.rewardTaken = false; snd(s, 'orb'); }
   else if (k.kind === 'gold') { const g = 35 + s.area * 15; s.gold += g; snd(s, 'coin'); fx(s, 'toast', { text: `銭 +${g}` }); }
   else if (k.kind === 'heal') { const h = Math.round(p.maxHp * (k.big ? 0.5 : k.small ? 0.15 : 0.3)); p.hp = Math.min(p.maxHp, p.hp + h); snd(s, 'heal'); fx(s, 'toast', { text: `体力 +${h}` }); }
-  else if (k.kind === 'stone') { p.stones++; snd(s, 'buy'); fx(s, 'toast', { text: '力の石：与えるダメージ +10%' }); }
+  else if (k.kind === 'stone') { p.stones++; snd(s, 'buy'); fx(s, 'toast', { text: '力の石：与える傷 +10%' }); }
   else if (k.kind === 'tsuzura') { // 葛籠: 中身はくじ。妖が飛び出すと、倒せばお守りを落とす
     const r = rnd(s); s.tsuzura = (s.tsuzura || 0) + 1;
     fx(s, 'tsuzura', { x: k.x, y: k.y }); snd(s, 'door');
