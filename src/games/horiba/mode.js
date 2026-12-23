@@ -23,7 +23,7 @@ const mmss = f => { const t = Math.max(0, Math.ceil(f / 60)); return `${Math.flo
 export function create(ctx, cfg, host) {
   setShade(true); const st = STAGES[cfg.stage], s = newGame(cfg.stage, { eff: EFF.horiba(cfg.eff), seed: cfg.seed, fruits: cfg.fruits, have: cfg.have, lv: levelOf('horiba', cfg.stage, cfg.tier), alt: cfg.alt, ura: !!cfg.map }), R = createRenderer(ctx); let raged = false, shown = null, lastMsg = '';
   const NUM = '一二三四五';
-  s.noFest = !!cfg.rush; if (cfg.rush) { s.dial = null; const q = s.hall; for (const b of s.suzu) b.got = true; s.bells = 3; s.open = true; s.mobs.length = 0; s.rushPol = 3; s.p.x = (q.c0 + 4) * T; s.p.y = q.r1 * T + 8; s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; }
+  s.noFest = !!cfg.rush; if (cfg.rush) { s.dial = null; s.yoko = []; const q = s.hall; for (const b of s.suzu) b.got = true; s.bells = 3; s.open = true; s.mobs.length = 0; s.rushPol = 3; s.p.x = (q.c0 + 4) * T; s.p.y = q.r1 * T + 8; s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; }
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'msg') { if (e.text !== lastMsg || s.f > (fx.t || 0) + 120) { host.toast(e.text); lastMsg = e.text; fx.t = s.f; } return; }

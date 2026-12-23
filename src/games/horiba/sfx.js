@@ -32,5 +32,7 @@ export const SFX = {
   // 暴れトロッコ: 出るときの汽笛まじりの勢い、走る線路の音
   cartOn: () => norm(mix(env(bp(noise(mk(0.9), 71), 700, 0.7), 0.05, 0.8, 1.4), ring(mk(0.9), 587, BELL, 0.4, 0, 0.3), ring(mk(0.9), 880, BELL, 0.4, 0.1, 0.35), sine(mk(0.9), 82, 0.6, 0, 0.3)), 0.44),
   rattle: () => norm(mix(ring(mk(0.2), 310, METAL, 0.6, 0, 0.03), ring(mk(0.2), 350, METAL, 0.5, 0.06, 0.03), env(lp(noise(mk(0.2), 72), 700), 0.005, 0.12)), 0.26),
+  // 茸の横穴: 灯すたびに音がひとつずつ上がる
+  ...Object.fromEntries([523, 587, 659, 784, 880, 1047].map((q, i) => ['yoko' + (i + 1), () => norm(mix(ring(mk(0.6), q, WOOD, 0.6, 0, 0.09), ring(mk(0.6), q * 2, GLASS, 0.3, 0.01, 0.22)), 0.26)])),
   ring: () => norm(mix(ring(mk(2), 330, BELL, 0.8, 0, 0.8), ring(mk(2), 660, METAL, 0.2, 0, 0.12)), 0.5),
 };

@@ -6,6 +6,7 @@ import { T, W, H, SURF, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, H
 import { bag } from '../../foods.js';
 import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
+import { placeYoko, yokoStep } from './yokoana.js';
 import { placeDial, hitDial, dialDug, dialStep } from './hidokei.js';
 import { tobiStep, emberStep, slashEmber, hitsNow, hitK } from './tobi.js';
 import { placeCarts, cartNear, cartStep, cartHints, board } from './cart.js';
@@ -59,7 +60,7 @@ function genWorld(s) {
   if (st.hard) { room(cc - 5, 5, 11, 4, DIRT); s.camp = { c0: cc - 5, r: 5, w: 11 }; for (let c = cc - 5; c <= cc + 5; c++) keep.delete(6 * W + c); s.keep = keep; }
   for (let r = SURF + 12; r < q.r0 - 3; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (g[i] === ROCK && !keep.has(i) && geodeHash(s.seed, c, r) < GEODE_P) sub[i] = 1; if (g[i] === DIRT && sub[i] === 0 && geodeHash(s.seed + 7, c, r) < OIL_P) { sub[i] = OIL_K; for (const [a, b] of [[1, 0], [0, 1]]) { const j = i + a + b * W; if (g[j] === DIRT && geodeHash(s.seed + 11, c + a, r + b) < 0.45) sub[j] = OIL_K; } } }
   if (s.ura) windHoles(s, g, sub, q, keep, at);
-  buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep); placeDial(s, g, sub, q, keep);
+  buryFood(s, g, sub, q, keep); placeCarts(s, g, sub, q.r0 - 5, keep); placeDial(s, g, sub, q, keep); placeYoko(s, g, sub, q.r0 - 5, keep);
   s.g = g; s.sub = sub; s.mobs = spawnMobs(s); s.worms = spawnWorms(s);
 }
 // 風穴（裏の地層だけ）: 二ます幅の縦穴。中では油を使わずに昇れて、油もすこし戻る。くじは geodeHash で引き、rnd は使わない
@@ -96,6 +97,7 @@ export function newGame(stage, o) {
 }
 export function applyEff(s, eff) { const d = eff.hp - s.eff.hp, o = maxOil(s); s.eff = eff; s.p.maxHp += d; s.p.hp += Math.max(0, d); s.p.oil += Math.max(0, maxOil(s) - o); }
 const lvl = (s, k) => s.lv[k] || 0;
+const YOKO = { fx, snd, msg, maxOil: s => maxOil(s) };
 export const maxOil = s => 120 * s.eff.oil * (1 + 0.25 * lvl(s, 'oil'));
 export const drillPow = s => s.eff.drill * 1.28 ** lvl(s, 'nail');
 export const speed = s => s.eff.spd * (1 + 0.14 * lvl(s, 'wing'));
@@ -128,7 +130,7 @@ export function step(s, inp) {
   if (s.f >= s.limit) { s.over = 'dusk'; snd(s, 'rescue'); return; }
   for (const t of [90, 30]) if (s.limit - s.f === t * 60) { msg(s, t === 90 ? '日が傾いてきた。日暮れまで あと1分半' : 'まもなく日が暮れる。あと30秒'); snd(s, 'low'); }
   p.oil = Math.max(0, p.oil - 0.007); if (p.oil <= 0) { if (!s.dry) { s.dry = true; msg(s, '油切れ！ 体力が減る'); snd(s, 'low'); } if (s.f % 60 === 0) hurt(s, 1, '暗やみ', true); } else s.dry = false;
-  rooms(s); dialStep(s, ACT);
+  rooms(s); dialStep(s, ACT); yokoStep(s, YOKO);
   if (P & K.E && s.musubi > 0 && p.hp < p.maxHp) { s.musubi--; p.eat = 34; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.45); snd(s, 'repair'); fx(s, 'eat', { x: p.x, y: p.y }); }
   if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; s.zens = (s.zens || 0) + 1; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
   if (P & K.F && !p.cart) throwBomb(s, inp);
@@ -457,6 +459,7 @@ export function spawnMobs(s) {
     const n = dep(cv.r0) > 80 ? 2 : 1;
     for (let k = 0; k < n; k++) { const x = (cv.c0 + 1 + k * (cv.w - 3)) * T + 8, y = cv.r0 * T + 6; out.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, t: i * 37 + k * 11, cd: 0, dead: false, depth: dep(cv.r0), kind: i < 1 ? 'bat' : i < 2 ? 'cho' : i < 3 ? (k ? 'cho' : 'ishi') : 'ishi' }); }
   });
+  for (const q of s.yoko || []) { const { x, y, d } = q.mob; out.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, t: 53, cd: 0, dead: false, depth: d, kind: d < 45 ? 'bat' : d < 95 ? 'cho' : 'ishi' }); }
   return out;
 }
 function updateMobs(s) {

@@ -1,0 +1,8 @@
+// 掘り場の茸の横穴: 通りぬけられる・茸の足場はくずれない・ぜんぶ灯すと油が戻る: node tests/yokoana.mjs
+import { newGame, step, maxOil } from '../src/games/horiba/sim.js'; import { W, T, AIR, ROCK, GAS, LAVA } from '../src/games/horiba/data.js';
+let ng = 0; const ok = (c, m) => { if (!c) { ng++; if (ng < 12) console.log('NG', m); } }, mkG = (st, seed, ura) => newGame(st, { eff: { hp: 60, musubi: 2, hard: true, oil: 1 }, seed, fruits: ['a', 'b', 'c'], have: [], ura });
+for (const [st, ura] of [[0, false], [1, false], [0, true], [1, true]]) { let n = 0; for (let seed = 1; seed <= 120; seed++) { const s = mkG(st, seed, ura), id = `${st}${ura ? '裏' : ''} ${seed}`; n += s.yoko.length;
+  for (const q of s.yoko) { ok(q.caps.length >= 4, id + ' 茸の数'); q.R.forEach((r, i) => { const c = q.c0 + i; ok(s.g[r * W + c] === AIR && s.g[(r - 1) * W + c] === AIR, id + ' ふさがっている'); const b = s.g[(r + 1) * W + c]; ok(b !== GAS && b !== LAVA, id + ' 床が危ない'); if (i) ok(Math.abs(r - q.R[i - 1]) <= 1, id + ' 段差'); }); for (const a of q.caps) ok(s.g[(a.r + 1) * W + a.c] === ROCK && s.keep.has((a.r + 1) * W + a.c), id + ' 足場'); } }
+  ok(n / 120 >= 2, `${st} ${ura} 本数 ${n / 120}`); }
+{ const s = mkG(0, 5, false), q = s.yoko[0]; s.mobs.length = 0; s.worms.length = 0; s.p.oil = 10; for (const a of q.caps) { ok(!q.done, '早く終わる'); for (let k = 0; k < 4; k++) { s.p.x = a.x; s.p.y = a.y - 6.1; s.p.vx = s.p.vy = 0; s.p.hp = s.p.maxHp; step(s, 0); } } ok(q.done && q.n === q.caps.length, 'ぜんぶ灯る'); ok(s.p.oil > 10 + maxOil(s) * 0.4, '油 ' + s.p.oil); const o = s.p.oil; for (let k = 0; k < 30; k++) { s.p.x = q.caps[0].x; s.p.y = q.caps[0].y - 6.1; step(s, 0); } ok(s.p.oil <= o + 1, '二度もらえる'); }
+console.log(ng ? 'NG ' + ng : 'yokoana OK');
