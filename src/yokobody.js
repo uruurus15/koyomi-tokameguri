@@ -1,12 +1,13 @@
 // yokobody.js — 戦いのなかの月下の妖狐。胴・首・四つの脚・九つの尾に関節をもたせ、技ごとの構え（POSE）のあいだをなめらかに動く
 // 絵の単位は yokoart.js と同じ（足もと y = 98、右向き）。まわりのものさしは、盤面では Z 倍
 import { glow, poly, oval, stroke, flame, ball, puff } from './core/art.js';
-import { INK, SKIN, add, line, lock, fur, robe, tail, yokoHead } from './yokoart.js';
+import { INK, SKIN, add, line, lock, fur, robe, tail } from './yokoart.js';
 const S = Math.sin, C = Math.cos, PI = Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => clamp((t - a) / (b - a));
 // ---------- 構え ----------
 // h: 腰 / c: 胸 / k: 頭 / fn ff: 前あし（手前・奥）/ bn bf: 後ろあし / ta: 尾の向き ts: ひろがり tc: 巻き tl: 長さ tw: しなり / m: 口 e: 目をとじる er: 耳を伏せる / r: 全身の傾き x y: ずれ sx sy: のびちぢみ
-const BASE = { hx: -42, hy: 22, cx: 30, cy: 14, kx: 60, ky: -36, kr: 0, kt: 0.7, fnx: 46, fny: 98, ffx: 26, ffy: 95, bnx: -44, bny: 98, bfx: -64, bfy: 95, ta: -2.45, ts: 1.5, tc: 0.9, tl: 0.8, tw: 0, m: 0, e: 0, er: 0, r: 0, x: 0, y: 0, sx: 1, sy: 1, w: 0.3, g: 1 };
-const KEYS = Object.keys(BASE), P = o => ({ ...BASE, ...o }), mixP = (a, b, k) => { const o = {}; for (const q of KEYS) o[q] = a[q] + (b[q] - a[q]) * k; return o; };
+const BASE = { hx: -42, hy: 22, cx: 30, cy: 14, kx: 60, ky: -36, kr: 0, kt: 0.7, fnx: 46, fny: 98, ffx: 26, ffy: 95, bnx: -44, bny: 98, bfx: -64, bfy: 95, ta: -2.12, ts: 2.05, tc: 0.95, tl: 0.94, tw: 0, m: 0, e: 0, er: 0, r: 0, x: 0, y: 0, sx: 1, sy: 1, w: 0.3, g: 1 };
+const big = o => { const cx = o.cx * 1.2 + 2, cy = o.cy < 30 ? o.cy - 18 : 12 + (o.cy - 30) * 0.95; return { ...o, hx: o.hx * 1.34 - 4, hy: o.hy < 30 ? o.hy - 12 : 18 + (o.hy - 30) * 0.92, cx, cy, kx: cx + (o.kx - o.cx) * 1.5 + 4, ky: cy + (o.ky - o.cy) * 1.16 - 2, kr: o.kr + 0.12, fnx: o.fnx * 1.24 + 4, ffx: o.ffx * 1.2 - 2, bnx: o.bnx * 1.3 - 2, bfx: o.bfx * 1.3 - 4, tl: o.tl * 1.06 }; }; // 構えの表は細身のころの寸法なので、大妖の体つきに直す
+const KEYS = Object.keys(BASE), P0 = o => ({ ...BASE, ...o }), P = o => big(P0(o)), mixP = (a, b, k) => { const o = {}; for (const q of KEYS) o[q] = a[q] + (b[q] - a[q]) * k; return o; };
 const run = (t, L) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; if (i >= L.length - 1) return L[L.length - 1][1]; return mixP(L[i][1], L[i + 1][1], (L[i][2] || sm)(seg(t, L[i][0], L[i + 1][0]))); }; // [コマ, 構え, 進み方]
 const quick = x => 1 - Math.pow(1 - clamp(x), 3), late = x => { x = clamp(x); return x * x * x; };
 const Q = {
@@ -38,15 +39,15 @@ const Q = {
   flinch: P({ hx: -30, hy: 38, cx: 22, cy: 20, kx: 38, ky: -30, kr: -0.34, e: 1, m: 0.4, fnx: 50, fny: 84, ffx: 30, bnx: -40, bfx: -58, ta: -2.0, ts: 2.0, er: 1, x: -6 }),
 };
 function trot(ph, v) { // v: 0 立つ 〜 1 駆け足。足の運びは進んだ長さに合わせる（すべらない）
-  const o = P({ ta: -2.7 + 0.1 * S(ph), ts: 1.25 - 0.35 * v, tc: 0.8, tl: 0.84, kx: 60, ky: -35 + S(ph * 2 + 0.6) * 2.4 * v, hy: 23 + S(ph * 2) * 3 * v, cy: 15 + S(ph * 2 + 1.2) * 3 * v, r: S(ph * 2) * 0.02 * v, w: 0.3 + 0.5 * v });
-  for (const [k, bx, q] of [['fn', 42, 0], ['bf', -58, 0.35], ['ff', 34, PI], ['bn', -46, PI + 0.35]]) { const a = ph + q, by = o[k + 'y']; o[k + 'x'] = bx + C(a) * 28 * v; o[k + 'y'] = by - Math.max(0, S(a)) * 26 * v; } return o;
+  const o = P({ ta: -2.2 - 0.24 * v + 0.08 * S(ph), ts: 2.05 - 0.6 * v, tc: 0.95, tl: 0.94, kx: 60, ky: -35 + S(ph * 2 + 0.6) * 2.4 * v, hy: 23 + S(ph * 2) * 3 * v, cy: 15 + S(ph * 2 + 1.2) * 3 * v, r: S(ph * 2) * 0.02 * v, w: 0.3 + 0.5 * v });
+  for (const [k, bx, q] of [['fn', 54, 0], ['bf', -82, 0.35], ['ff', 32, PI], ['bn', -62, PI + 0.35]]) { const a = ph + q, by = o[k + 'y']; o[k + 'x'] = bx + C(a) * 28 * v; o[k + 'y'] = by - Math.max(0, S(a)) * 26 * v; } return o;
 }
 const T_ROAR = 44, T_WARP = 38;
 export const yokoTimes = { ROAR: T_ROAR, WARP: T_WARP };
 // 技のようす → いまの構え。[構え, なじむ速さ]
 function want(e, w) {
   const t = e.t, ph2 = e.phase >= 2;
-  if (e.stunT > 0) return [mixP(Q.down, P({ ...Q.down, hy: 71, cy: 73, ky: 55 }), 0.5 + 0.5 * S(w.f * 0.07)), 0.2];
+  if (e.stunT > 0) return [mixP(Q.down, { ...Q.down, hy: Q.down.hy - 3, cy: Q.down.cy - 3, ky: Q.down.ky - 3 }, 0.5 + 0.5 * S(w.f * 0.07)), 0.2];
   switch (e.state) {
     case 'foxfire': { const one = [[0, Q.stand], [9, Q.tuck, quick], [12, Q.burst], [30, Q.burst]]; return [run(t, ph2 ? [...one, [44, Q.tuck, quick], [51, Q.tuck, quick], [54, Q.burst], [70, Q.burst], [82, Q.stand]] : [...one, [52, Q.stand], [80, Q.stand]]), 0.62]; }
     case 'tails': return [run(t, ph2 ? [[0, Q.stand], [22, Q.draw], [41, Q.draw, late], [47, Q.whip], [58, Q.whip], [70, Q.spin, quick], [79, Q.spin], [90, Q.stand]] : [[0, Q.stand], [24, Q.draw], [41, Q.draw, late], [47, Q.whip], [64, Q.whip], [84, Q.stand]]), 0.7];
@@ -65,39 +66,77 @@ const tube = (g, pts) => { // [x, y, 太さ] をなめらかにつなぐ
   return () => { g.beginPath(); g.moveTo(A[0][0], A[0][1]); for (let i = 1; i <= n; i++) g.lineTo(A[i][0], A[i][1]); const [x, y, w] = L[n], [x0, y0, w0] = L[0], a = Math.atan2(y - L[n - 1][1], x - L[n - 1][0]), a0 = Math.atan2(L[1][1] - y0, L[1][0] - x0); g.arc(x, y, w, a - PI / 2, a + PI / 2); for (let i = n; i >= 0; i--) g.lineTo(B[i][0], B[i][1]); g.arc(x0, y0, w0, a0 + PI / 2, a0 + PI * 1.5); g.closePath(); };
 };
 const ik = (x, y, px, py, a, b, d) => { const L = clamp(Math.hypot(px - x, py - y), 6, a + b - 0.5), q = Math.atan2(py - y, px - x), k = Math.acos(clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1)) * d; return [x + C(q + k) * a, y + S(q + k) * a, x + C(q) * L, y + S(q) * L]; };
-const W = ['#ffffff', '#f8f7ff', '#dddcf8', '#b4b2e8'], FAR = ['#d4d2f2', '#bcbae8', '#a09ed8', '#8a88c8'];
-function leg(g, x, y, px, py, back, far) { // 前あしは肘が後ろへ、後ろあしは飛節が後ろへ折れる
-  const cols = far ? FAR : W, [jx, jy, ex, ey] = back ? ik(x, y, px, py - 5, 38, 44, -1) : ik(x, y, px, py - 5, 38, 42, 1), a = Math.atan2(ey - jy, ex - jx), low = clamp((a - 0.2) / 1.1), mid = back ? [[x, y, 19], [(x + jx) / 2 + 3, (y + jy) / 2, 14], [jx, jy, 8], [(jx + ex) / 2, (jy + ey) / 2, 6.6], [ex, ey, 6.6]] : [[x, y, 14], [(x + jx) / 2, (y + jy) / 2, 11.4], [jx, jy, 8.4], [(jx + ex) / 2, (jy + ey) / 2, 7], [ex, ey, 6.8]];
-  fur(g, tube(g, mid), [x, y, ex, ey], cols, { lw: 1.9, sh: far ? 0.1 : 0.14, sw: 6, hi: far ? 0.3 : 0.8 });
-  g.save(); g.translate(ex, ey); g.rotate((a - PI / 2) * (1 - 0.55 * low)); fur(g, () => { g.beginPath(); g.moveTo(-7, -4); g.bezierCurveTo(-10, 3, -7, 6.6, -2, 6.8); g.lineTo(10, 6.8); g.bezierCurveTo(17, 6.4, 16, -2, 8, -4.6); g.closePath(); }, [0, -5, 0, 7], [cols[0], cols[1], cols[2]], { lw: 1.7, sh: 0.08, hw: 1.6 }); for (const q of [5, 10]) line(g, '#6a62a8', 1, q, 2.4, q + 0.6, 6.4); g.restore();
-  g.save(); g.translate(ex - C(a) * 13, ey - S(a) * 13); g.rotate(a - PI / 2); poly(g, [-8.4, -3, 8.4, -3, 8.6, 3, -8.6, 3]); g.fillStyle = far ? '#b08a48' : '#f4c860'; g.fill(); stroke(g, '#5a3410', 1.2); if (!far) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(-5, -2, 4, 1.4); } g.restore();
+const W = ['#ffffff', '#f4f3ff', '#cfcdf4', '#9a97da'], FAR = ['#bab7e6', '#9f9cd6', '#7f7cc0', '#625fa6'];
+const mane = (g, x, y, a, l, w, b, soft) => fur(g, () => lock(g, x, y, a, l, w, b), [x, y, x + C(a) * l, y + S(a) * l], ['#ffffff', '#fbfaff', '#dcdaf7', '#a9a6e4'], { lw: soft ? 1.2 : 2, ink: soft ? '#9a95d2' : INK, sh: 0.1, sw: 6, hw: 2.4 });
+const tuft = (g, x, y, a, l, w, b, far) => fur(g, () => lock(g, x, y, a, l, w, b), [x, y, x + C(a) * l, y + S(a) * l], far ? ['#a9a6dc', '#8d8aca', '#6d6ab2'] : ['#ffffff', '#f1f0ff', '#bcb9ee'], { lw: 1.6, sh: 0.1, sw: 4, hw: 2, hi: far ? 0.2 : 0.8 });
+function leg(g, x, y, px, py, back, far, K, f) { // 太い腿と前腕、大きな足。肘とかかとに房毛
+  const cols = far ? FAR : W, [jx, jy, ex, ey] = back ? ik(x, y, px - 2, py - 12, 40, 38, -1) : ik(x, y, px - 2, py - 12, 36, 38, 1), a = Math.atan2(ey - jy, ex - jx), low = clamp((a - 0.2) / 1.1);
+  for (const [k, l, w] of back ? [[0.05, 19, 6], [0.4, 15, 5]] : [[0, 20, 6], [0.3, 17, 5.4], [0.6, 14, 5]]) tuft(g, jx + (ex - jx) * k + S(a) * 9, jy + (ey - jy) * k - C(a) * 9, a + (back ? 0.9 : 1.05) + S(f * 0.05 + k * 5) * 0.06, l, w, -2, far);
+  const mid = back ? [[x, y - 4, 29], [x + (jx - x) * 0.45 + 3, y + (jy - y) * 0.45, 26], [jx, jy, 14.5], [(jx + ex) / 2, (jy + ey) / 2, 11.4], [ex, ey, 12]] : [[x, y, 26], [(x + jx) / 2, (y + jy) / 2, 21], [jx, jy, 15.4], [(jx + ex) / 2, (jy + ey) / 2, 12.6], [ex, ey, 12.4]];
+  fur(g, tube(g, mid), [x + 6, y - 20, ex, ey], cols, { lw: 2.1, sh: far ? 0.1 : 0.17, sw: 11, hi: far ? 0.25 : 0.8 });
+  if (!far) for (const [u, v, l] of back ? [[0.1, -8, 17], [0.35, 4, 16], [0.6, -4, 13]] : [[0.2, -6, 15], [0.5, 4, 13]]) { const X = x + (jx - x) * u + v, Y = y + (jy - y) * u + 6; line(g, 'rgba(120,112,210,0.45)', 1.5, X, Y, X - 3, Y + l * 0.5, X - 9, Y + l); }
+  g.save(); g.translate(ex, ey); g.rotate((a - PI / 2) * (1 - 0.6 * low)); // 足: 三つに割れた指と、太い爪
+  fur(g, () => { g.beginPath(); g.moveTo(-13, -5); g.bezierCurveTo(-17, 6, -14, 13.4, -7, 13.6); g.lineTo(19, 13.6); g.bezierCurveTo(29, 13, 27, 0, 14, -6); g.closePath(); }, [0, -7, 0, 14], [cols[0], cols[1], cols[2]], { lw: 2, sh: 0.1, hw: 2 }); for (const [q, w] of [[8, 0], [16, 0]]) line(g, INK, 1.5, q, 5, q + 1.6, 9, q + 1, 13); for (const q of [6, 14, 22]) { g.beginPath(); g.moveTo(q - 3, 9.6); g.quadraticCurveTo(q + 5, 8.6, q + 8, 15.4); g.quadraticCurveTo(q + 1, 14.8, q - 3, 13.4); g.closePath(); g.fillStyle = far ? '#4a3a70' : K.claw; g.fill(); stroke(g, '#1c1438', 1.1); } g.restore();
+  g.save(); g.translate(ex - C(a) * 14, ey - S(a) * 14); g.rotate(a - PI / 2); g.beginPath(); g.moveTo(-14, -4.6); g.quadraticCurveTo(0, -1, 14, -4.6); g.lineTo(14, 4); g.quadraticCurveTo(0, 7.6, -14, 4); g.closePath(); const q = g.createLinearGradient(-14, 0, 14, 0); q.addColorStop(0, '#8a5414'); q.addColorStop(0.35, far ? '#b08a48' : '#ffe08a'); q.addColorStop(1, '#a06a1c'); g.fillStyle = q; g.fill(); stroke(g, '#4a2a0c', 1.4); if (!far) ball(g, 1, 1.4, 3, '#e8304c', { lw: 0.8 }); g.restore();
+}
+// 顔: 長い鼻づらの横顔。まん中 (0,0) が頭の骨、鼻先は x = 74
+function bigHead(g, f, v, K, o) {
+  const m = clamp(o.mouth), red = '#d42646', fw = S(f * 0.06) * 0.05, er = o.ear || 0;
+  const ear = far => { g.save(); g.translate(far ? 4 : -12, -20); g.rotate(-0.52 - er * 0.5 + (far ? 0.2 : 0) + S(f * 0.021 + (far ? 1 : 0)) * 0.03); const e = () => { g.beginPath(); g.moveTo(-15, 9); g.bezierCurveTo(-22, -14, -14, -38, 3, -58); g.bezierCurveTo(15, -36, 22, -14, 17, 6); g.closePath(); }; fur(g, e, [0, 6, 3, -58], far ? ['#a9a6dc', '#7d7abf', '#2c2670'] : ['#ffffff', '#e2e0fa', '#8a87d2', '#2a2468'], { lw: 2.2, sh: 0.14 }); if (!far) { fur(g, () => { g.beginPath(); g.moveTo(-5, 5); g.bezierCurveTo(-9, -12, -4, -28, 4, -43); g.bezierCurveTo(11, -26, 14, -10, 11, 3); g.closePath(); }, [0, 4, 4, -43], ['#e88aa4', '#a8386c', '#4a1850'], { lw: 1.2, sh: 0.2, hi: 0.2, ink: '#5a2050' }); for (const [x, a, l] of [[-7, -1.75, 28], [-1, -1.6, 23], [6, -1.4, 17]]) tuft(g, x, 7, a, l, 4.6, 1); } g.restore(); };
+  ear(true);
+  // 頬のたてがみ（顔のうしろ）
+  for (const [x, y, a, l, w] of [[-20, -10, -2.7, 40, 12], [-20, 4, -3.05, 52, 14], [-14, 14, 2.8, 52, 14], [-4, 22, 2.35, 44, 13]]) mane(g, x + 8, y, a + fw, l, w, 5);
+  // 下あご
+  g.save(); g.translate(-2, 12); g.rotate(0.62 * m); if (m > 0.1) { g.beginPath(); g.moveTo(0, -8); g.lineTo(58, -8 - 20 * m); g.lineTo(56, 2); g.lineTo(4, 8); g.closePath(); g.fillStyle = '#5a0c28'; g.fill(); }
+  fur(g, () => { g.beginPath(); g.moveTo(-12, -4); g.quadraticCurveTo(24, 5, 54, -2); g.bezierCurveTo(63, -1, 60, 9, 50, 10); g.quadraticCurveTo(26, 19, -6, 17); g.closePath(); }, [20, -4, 20, 18], ['#ffffff', '#dcdaf6', '#a8a5e0'], { lw: 2, sh: 0.14, sw: 6 }); if (m > 0.1) { g.beginPath(); g.moveTo(8, -1); g.quadraticCurveTo(30, -9 - 5 * m, 50, -4); g.quadraticCurveTo(30, 4, 8, 3); g.closePath(); g.fillStyle = '#e8587c'; g.fill(); stroke(g, '#6a1434', 1.1); for (const [x, h] of [[51, 12], [40, 5], [32, 5], [24, 5]]) { poly(g, [x - 3, 0, x + 3, -0.6, x + 0.6, -h]); g.fillStyle = '#fffdf2'; g.fill(); stroke(g, '#4a2a50', 0.9); } } g.restore();
+  // 上あごから額、うなじ
+  const top = () => { g.beginPath(); g.moveTo(-30, 10); g.bezierCurveTo(-34, -14, -20, -32, 2, -31); g.bezierCurveTo(16, -30, 24, -23, 32, -16); g.bezierCurveTo(44, -10, 58, -9, 70, -5); g.bezierCurveTo(78, -2, 77, 7, 70, 10); g.bezierCurveTo(60, 14, 40, 10, 22, 13); g.bezierCurveTo(12, 15, 2, 19, -4, 27); g.bezierCurveTo(-18, 30, -28, 22, -30, 10); g.closePath(); };
+  if (m > 0.1) for (const [x, h] of [[64, 14], [53, 6], [45, 6], [37, 6], [29, 5]]) { poly(g, [x - 3.4, 8, x + 3.4, 8, x + 0.4, 9 + h]); g.fillStyle = '#fffdf2'; g.fill(); stroke(g, '#4a2a50', 0.9); }
+  fur(g, top, [4, -32, 12, 26], ['#ffffff', '#ffffff', '#eceafc', '#b9b6ea'], { lw: 2.2, sh: 0.17, sw: 9, tex: () => { line(g, 'rgba(120,112,210,0.35)', 1.6, 30, -10, 44, -3, 60, -2); line(g, 'rgba(120,112,210,0.3)', 1.5, -22, 4, -10, 10, -2, 20); for (const [x, y] of [[50, 4], [56, 5.4], [61, 3.6]]) { g.fillStyle = 'rgba(90,80,170,0.55)'; oval(g, x, y, 1); g.fill(); } } });
+  g.beginPath(); g.moveTo(62, -8); g.bezierCurveTo(72, -10, 80, -5, 77, 2); g.bezierCurveTo(72, 5, 66, 0, 62, -8); g.closePath(); g.fillStyle = '#1c1434'; g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; oval(g, 71, -5.4, 2.6, 1.1, 0.3); g.fill();
+  if (m <= 0.1) { line(g, '#2c2050', 2.2, 72, 9, 48, 14, 24, 13, 4, 8); poly(g, [58, 11, 63, 10.6, 61, 18]); g.fillStyle = '#fffdf2'; g.fill(); stroke(g, '#4a2a50', 0.9); } // 耳のほうまで裂けた口
+  for (const [x, y, a, l, w] of [[-18, 8, 2.95, 34, 10], [-8, 18, 2.5, 34, 10]]) mane(g, x, y, a + fw, l, w, 3, 1);
+  // 目: 細く長い切れこみ。瞳は針のよう、目じりの朱は耳もとまで
+  g.beginPath(); g.moveTo(2, -17); g.bezierCurveTo(-8, -21, -18, -25, -28, -36); g.bezierCurveTo(-24, -20, -14, -11, 4, -10); g.closePath(); g.fillStyle = red; g.fill(); line(g, red, 2.6, 34, -3, 28, 4, 16, 6); line(g, red, 2, 8, 0, 0, 4, -8, 3); line(g, red, 2, 4, 7, -3, 11, -11, 11);
+  if (o.shut) line(g, '#1c1438', 3.2, 31, -5, 18, -5, 2, -15); else { add(g, () => { glow(g, 16, -11, 30, K.lit, 1); for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(8, -20 + i * 3); g.bezierCurveTo(-14, -34 + i * 4, -34, -40 + S(f * 0.09 + i) * 5, -60 - i * 12, -34 + S(f * 0.07 + i) * 8); g.lineCap = 'round'; g.globalAlpha *= 0.55; stroke(g, K.lit, 3.4 - i * 1.4); } }); const eye = () => { g.beginPath(); g.moveTo(33, -4.6); g.bezierCurveTo(24, -15, 12, -19, 0, -18.4); g.bezierCurveTo(6, -8.6, 18, -4, 33, -4.6); g.closePath(); }; eye(); const q = g.createLinearGradient(0, -18, 30, -4); q.addColorStop(0, K.iris[1]); q.addColorStop(0.45, K.iris[0]); q.addColorStop(1, K.iris[1]); g.fillStyle = q; g.fill(); g.save(); eye(); g.clip(); oval(g, 16.6, -11, 1.7, 8, -0.3); g.fillStyle = '#0c0628'; g.fill(); g.restore(); eye(); stroke(g, '#170f34', 1.7); g.beginPath(); g.moveTo(37, -3); g.bezierCurveTo(26, -18, 12, -25, -6, -23.4); g.bezierCurveTo(8, -19, 22, -14, 37, -3); g.closePath(); g.fillStyle = '#170f34'; g.fill(); }
+  // 額の月のしるし
+  add(g, () => glow(g, 12, -25, 12, K.lit, 0.6)); g.save(); g.translate(13, -23); g.rotate(0.55); g.beginPath(); g.arc(0, 0, 6.4, -0.3, PI + 0.3); g.arc(0, -3, 5.8, PI + 0.06, -0.06, true); g.closePath(); g.fillStyle = red; g.fill(); g.restore();
+  ear(false);
+}
+function halo(g, x, y, r, K, v) { // 頭のうしろにかかる、大きな三日月
+  g.save(); g.translate(x, y); g.rotate(1.42); add(g, () => glow(g, 0, 0, r * 1.5, K.moon, 0.3)); g.beginPath(); g.arc(0, 0, r, -0.34, PI + 0.34); g.arc(0, -r * 0.24, r * 0.94, PI + 0.1, -0.1, true); g.closePath(); const q = g.createLinearGradient(0, -r * 0.3, 0, r); q.addColorStop(0, '#fffde8'); q.addColorStop(0.5, v === 'ikari' ? '#ffb08a' : '#ffe07a'); q.addColorStop(1, v === 'ikari' ? '#b82c24' : '#c07c18'); g.fillStyle = q; g.fill(); stroke(g, '#5a300a', 2); g.beginPath(); g.arc(0, -1.4, r * 0.93, 0.5, PI - 0.5); stroke(g, 'rgba(255,255,255,0.75)', 1.5); g.restore();
 }
 export function yokoBody(g, f, p, o = {}) { // p: 構え、o: { v, n: 火のともる尾, wheel: 尾の輪の角度（九尾の輪） }
-  const v = o.v || '', K = SKIN[v] || SKIN[''], n = o.n ?? 9, br = S(f * 0.05) * 1.2; g.save(); g.lineJoin = 'round'; g.translate(p.x, p.y + 40); g.scale(p.sx, p.sy); g.rotate(p.r); g.translate(0, -40);
-  const hx = p.hx, hy = p.hy + br * 0.4, cx = p.cx, cy = p.cy + br, kx = p.kx, ky = p.ky + br * 1.3, ba = Math.atan2(cy - hy, cx - hx), up = clamp(o.wheelK || 0);
-  add(g, () => glow(g, (hx + cx) / 2, (hy + cy) / 2 - 10, 130, K.lit, 0.4));
-  // 尾
-  const tx = (hx - C(ba) * 20) * (1 - up) + cx * up, ty = (hy - S(ba) * 20 - 5) * (1 - up) + (cy + 14) * up, tips = [], ord = [0, 8, 1, 7, 2, 6, 3, 5, 4]; for (const i of ord) { const u = (i - 4) / 4, a0 = p.ta + u * p.ts / 2, a = up > 0.02 ? a0 + (o.wheel - p.ta) * up : a0, side = i === 4 ? 0.12 : i < 4 ? -1 : 1, T = tail(g, a, (206 - Math.abs(i - 4) * 13 * (1 - up)) * p.tl, 22, side, f, i, K, tx, ty, p.tc, p.tw, p.g > 0.5 && !(o.air > 3) ? 101 - p.y : 1e9); tips.push([i, T]); }
-  const lit = [4, 3, 5, 2, 6, 1, 7, 0, 8]; for (const [i, T] of tips) if (lit.indexOf(i) < n) { const x = T[0] + C(T[2]) * 6, y = T[1] + S(T[2]) * 6; add(g, () => glow(g, x, y, 22, K.lit, 0.9)); g.save(); g.translate(x, y); g.rotate(-p.r); flame(g, 0, 7, 9.4, 20, f + i * 17, K.fire); g.restore(); }
+  const v = o.v || '', K = { ...(SKIN[v] || SKIN['']), claw: v === 'ikari' ? '#c02440' : '#3a3478' }, n = o.n ?? 9, br = S(f * 0.045) * 1.6; g.save(); g.lineJoin = 'round'; g.translate(p.x, p.y + 40); g.scale(p.sx, p.sy); g.rotate(p.r); g.translate(0, -40);
+  const hx = p.hx, hy = p.hy + br * 0.4, cx = p.cx, cy = p.cy + br, kx = p.kx, ky = p.ky + br * 1.2, ba = Math.atan2(cy - hy, cx - hx), up = clamp(o.wheelK || 0), bc = C(ba), bs = S(ba);
+  add(g, () => glow(g, (hx + cx) / 2 - 20, (hy + cy) / 2 - 30, 190, K.lit, 0.42));
+  // 尾: 体より大きく、背のうしろに立つ
+  const tx = (hx - bc * 30) * (1 - up) + cx * 0.6 * up, ty = (hy - bs * 30) * (1 - up) + (cy + 16) * up, tips = [], ord = [0, 8, 1, 7, 2, 6, 3, 5, 4]; for (const i of ord) { const u = (i - 4) / 4, a0 = p.ta + u * p.ts / 2, a = up > 0.02 ? a0 + (o.wheel - p.ta) * up : a0, side = i === 4 ? 0.12 : i < 4 ? -1 : 1, T = tail(g, a, (262 - Math.abs(i - 4) * 12 * (1 - up)) * p.tl, 31, side, f, i, K, tx, ty, p.tc, p.tw, p.g > 0.5 && !(o.air > 3) ? 101 - p.y : 1e9); tips.push([i, T]); }
+  const lit = [4, 3, 5, 2, 6, 1, 7, 0, 8]; for (const [i, T] of tips) if (lit.indexOf(i) < n) { const x = T[0] + C(T[2]) * 6, y = T[1] + S(T[2]) * 6; add(g, () => glow(g, x, y, 30, K.lit, 0.9)); g.save(); g.translate(x, y); g.rotate(-p.r); flame(g, 0, 9, 12, 27, f + i * 17, K.fire); g.restore(); }
+  for (let i = 0; i < 7; i++) { const u = i / 6, q = f * 0.02 + i * 1.9; puff(g, hx - 40 + (cx - hx + 90) * u + S(q) * 9, 84 - p.y * 0.6 + C(q * 0.8) * 6 - (i % 2) * 12, 26 + 7 * S(q * 1.3), v === 'ikari' ? '#4a0c30' : '#1c1250', p.g > 0.5 ? 0.5 : 0.24, i % 3); } // 妖気
   // 奥の脚
-  leg(g, hx + 4, hy + 8, p.bfx, p.bfy, true, true); leg(g, cx - 4, cy + 10, p.ffx, p.ffy, false, true);
-  // 羽衣（後ろへなびく）
-  { const w = p.w, wy = S(f * 0.07) * 6; robe(g, [[cx + 6, cy - 10], [cx - 26, cy - 34], [cx - 62 - w * 18, cy - 30 - w * 10 + wy], [cx - 92 - w * 34, cy - 4 - w * 30 - wy], [cx - 120 - w * 40, cy + 14 - w * 34 + wy], [cx - 142 - w * 40, cy + 2 - w * 34]], 8, f, 1.3); }
-  // 胴から首
-  const nx = cx + (kx - cx) * 0.55, ny = cy + (ky + 16 - cy) * 0.55, mx = (hx + cx) / 2, my = (hy + cy) / 2; fur(g, tube(g, [[hx - C(ba) * 13, hy - S(ba) * 13, 17], [hx, hy, 23.5], [mx, my - 1, 20.5], [cx, cy, 26], [nx, ny, 19], [kx - 2, ky + 12, 14]]), [mx + S(ba) * 26, my - C(ba) * 26, mx - S(ba) * 28, my + C(ba) * 28], ['#ffffff', '#ffffff', '#ecebfe', '#c6c4f0', '#a4a2de'], { lw: 2, sh: 0.18, sw: 11 });
-  for (const [u, l] of [[0.16, 13], [0.36, 12], [0.56, 12], [0.76, 11]]) { const x = hx + (cx - hx) * u - S(ba) * -19, y = hy + (cy - hy) * u - C(ba) * 19; line(g, 'rgba(120,112,210,0.4)', 1.4, x, y + 4, x - C(ba) * l, y + 1 - S(ba) * l); } // 背の毛すじ
+  leg(g, hx + 8, hy + 8, p.bfx, p.bfy, true, true, K, f); leg(g, cx - 6, cy + 12, p.ffx, p.ffy, false, true, K, f);
+  // 羽衣（肩から後ろへなびく）
+  { const w = p.w, wy = S(f * 0.07) * 7; robe(g, [[cx + 2, cy - 26], [cx - 40, cy - 56], [cx - 88 - w * 18, cy - 54 - w * 10 + wy], [cx - 128 - w * 34, cy - 24 - w * 30 - wy], [cx - 164 - w * 40, cy - 2 - w * 34 + wy], [cx - 192 - w * 40, cy - 18 - w * 34]], 11, f, 1.3); }
+  const na = Math.atan2(ky + 10 - cy, kx - 12 - cx), nc = C(na), ns = S(na), nl = Math.hypot(kx - 12 - cx, ky + 10 - cy), mx = (hx + cx) / 2, my = (hy + cy) / 2;
+  halo(g, kx - 20 + S(p.kr) * 16, ky - 20, 56, K, v);
+  // 腹の房毛 → 胴 → 首
+  for (let i = 0; i < 5; i++) { const u = 0.2 + i * 0.16, x = hx + (cx - hx) * u - bs * 27, y = hy + (cy - hy) * u + bc * 27; tuft(g, x, y - 4, ba + PI / 2 + 0.65 + S(f * 0.05 + i) * 0.05, 19, 7, 2); }
+  fur(g, tube(g, [[hx - bc * 40, hy - bs * 40 + 6, 13], [hx - bc * 18, hy - bs * 18 + 2, 27], [hx + bc * 6, hy + bs * 6, 34], [mx, my + 1, 32], [cx - bc * 8, cy - bs * 8, 41], [cx + bc * 6, cy + bs * 6, 39], [cx + nc * nl * 0.5, cy + ns * nl * 0.5, 31], [kx - 12, ky + 8, 23]]), [mx + bs * 40, my - bc * 40, mx - bs * 42, my + bc * 42], ['#ffffff', '#ffffff', '#e6e4fc', '#b3b0e8', '#8a87d0'], { lw: 2.3, sh: 0.2, sw: 16 });
+  for (let i = 0; i < 6; i++) { const u = 0.06 + i * 0.15, x = hx + (cx - hx) * u + bs * 33, y = hy + (cy - hy) * u - bc * 33; tuft(g, x + bc * 8, y + 5 + bs * 8, ba + PI + 0.2 + S(f * 0.05 + i) * 0.06 - p.w * 0.1, 30, 8, 3); } // 背の逆毛
   // 手前の脚
-  leg(g, hx, hy + 6, p.bnx, p.bny, true, false); leg(g, cx + 5, cy + 9, p.fnx, p.fny, false, false);
-  // 胸の毛
-  const na = Math.atan2(ky + 16 - cy, kx - cx), fa = na + PI / 2; for (const [q, m, l, w] of [[-4, 5, 27, 7.4], [10, 5, 25, 7], [22, 5, 21, 6.4]]) for (let i = 0; i < m; i++) { const u = (i - (m - 1) / 2) / ((m - 1) / 2), bx = cx + C(na) * q + C(fa) * (12 + 3 * u) - C(na) * u * 9, by = cy + S(na) * q + S(fa) * (12 + 3 * u) - S(na) * u * 9, a = fa + 0.55 + u * 0.5 + S(f * 0.05 + i) * 0.05 + p.w * 0.35; fur(g, () => lock(g, bx - C(fa) * 9, by - S(fa) * 9, a, l, w, 3), [bx, by, bx + C(a) * l, by + S(a) * l], ['#ffffff', '#ffffff', '#e2e1fb', '#bab8ee'], { lw: 1.4, sh: 0.08, sw: 4, hw: 2 }); }
-  // しめ縄と鈴
-  { const x = cx + C(na) * 27, y = cy + S(na) * 27, ax = -S(na), ay = C(na), R = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; R.push([x + ax * u * 20 - C(na) * (1 - u * u) * 8, y + ay * u * 20 - S(na) * (1 - u * u) * 8]); } const pa = () => { g.beginPath(); R.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineCap = 'round'; }; pa(); stroke(g, '#5a1020', 10); pa(); stroke(g, '#d8304c', 7.2); for (let i = 0; i < 8; i++) line(g, '#ffd98a', 1.8, R[i][0] + C(na) * 3, R[i][1] + S(na) * 3, R[i + 1][0] - C(na) * 3, R[i + 1][1] - S(na) * 3); const [bx, by] = R[8]; g.save(); g.translate(bx, by); g.rotate(-p.r + S(f * 0.13) * 0.16 + p.w * 0.4); ball(g, 0, 8, 8.4, '#ffc638', { hi: 0.8, lw: 1.7 }); line(g, '#7a4408', 1.6, -7, 9, 0, 10.6, 7, 9); g.fillStyle = '#4a2404'; oval(g, 0, 12, 1.8); g.fill(); g.restore(); }
-  // 頭
-  g.save(); g.translate(kx, ky); g.rotate(p.kr); g.scale(0.8, 0.8); g.translate(0, 45); yokoHead(g, f, v, K, 0, { turn: p.kt, mouth: p.m, shut: p.e > 0.6, ear: p.er }); g.restore();
+  leg(g, hx + 2, hy + 6, p.bnx, p.bny, true, false, K, f); leg(g, cx + 6, cy + 14, p.fnx, p.fny, false, false, K, f);
+  // たてがみ: 首のうしろ（背へ流れる）→ 胸（前へ垂れる）
+  const px = -ns, py = nc; // 首に直角（のど側が正）
+  const row = (u0, side, m, l, w, a0, soft) => { for (let i = 0; i < m; i++) { const u = u0 + i * (0.86 - u0) / (m - 1), d = side * (17 + 12 * (1 - u)), x = cx + nc * nl * u + px * d, y = cy + ns * nl * u + py * d, a = a0 + (i % 2 ? 0.14 : -0.1) + S(f * 0.045 + i * 1.3 + side) * 0.06 - p.w * 0.12 * side; mane(g, x, y, a, l * (1.08 - 0.26 * u), w, side * -7, soft); } };
+  row(-0.2, -1, 5, 66, 17, na + PI + 0.42); row(0, 1, 5, 44, 16, na + PI - 0.62); row(-0.12, -0.5, 5, 58, 17, na + PI + 0.16, 1); row(-0.02, 0.55, 5, 46, 16, na + PI - 0.4, 1); row(0.1, 0.02, 4, 48, 17, na + PI - 0.12, 1);
+  // しめ縄と大鈴
+  { const u = 0.4, x = cx + nc * nl * u, y = cy + ns * nl * u, R = []; for (let i = 0; i <= 10; i++) { const k = i / 5 - 1; R.push([x + px * k * 33 - nc * (1 - k * k) * 13, y + py * k * 33 - ns * (1 - k * k) * 13]); } const pa = () => { g.beginPath(); R.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineCap = 'round'; }; pa(); stroke(g, '#4a0c1a', 14); pa(); stroke(g, '#c8283f', 10.4); for (let i = 0; i < 10; i++) line(g, '#ffd98a', 2.4, R[i][0] + nc * 4.4, R[i][1] + ns * 4.4, R[i + 1][0] - nc * 4.4, R[i + 1][1] - ns * 4.4); const [bx, by] = R[9]; g.save(); g.translate(bx, by); g.rotate(-p.r + S(f * 0.13) * 0.16 + p.w * 0.4); ball(g, 0, 12, 12, '#ffc638', { hi: 0.8, lw: 2 }); line(g, '#7a4408', 2.2, -10.6, 13.6, 0, 16, 10.6, 13.6); g.fillStyle = '#4a2404'; oval(g, 0, 18, 2.5); g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; oval(g, -4, 7.6, 3, 2, -0.5); g.fill(); g.restore(); }
+  g.save(); g.translate(kx, ky); g.rotate(p.kr); g.scale(0.96, 1.04); bigHead(g, f, v, K, { mouth: p.m, shut: p.e > 0.6, ear: p.er }); g.restore();
   g.restore();
 }
 // ---------- 戦いのなかで ----------
-export const Z = 0.345, BW = 580, BH = 440, OX = 335, OY = 268; const SC = 1.15; let pad = null, wht = null; const mkc = () => { const c = document.createElement('canvas'); c.width = Math.ceil(BW * SC); c.height = Math.ceil(BH * SC); return c; };
+export const Z = 0.365, BW = 860, BH = 640, OX = 470, OY = 390; const SC = 1.1; let pad = null, wht = null; const mkc = () => { const c = document.createElement('canvas'); c.width = Math.ceil(BW * SC); c.height = Math.ceil(BH * SC); return c; };
 export function yokoStep(e, s, f) { // 目に見える体のようす（位置の動きから、足の運びと向きをきめる）
   let w = e.yk; if (!w || w.f > f + 2) w = e.yk = { f, x: e.x, y: e.y, ph: 0, v: 0, dir: 1, face: 1, p: { ...Q.stand }, wheel: e.ang || 0, wk: 0, ghosts: [], key: -1 }; if (w.f === f) return w; const n = Math.min(4, f - w.f); w.f = f;
   const dx = e.x - w.x, dy = e.y - w.y, d = Math.min(8, Math.hypot(dx, dy)); w.x = e.x; w.y = e.y; w.ph += d / Z / 112 * 2 * PI; w.v += (clamp(d / n / 0.7) - w.v) * 0.12;
