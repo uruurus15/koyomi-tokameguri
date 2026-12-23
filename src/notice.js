@@ -8,7 +8,7 @@ export function makeNotice(show, busy = () => false) { // busy = 拾いものの
   return {
     push(t) {
       if (!t || t === cur && age < 90 || q.some(e => e.t === t)) return; const s = len(t) <= SHORT;
-      if (!cur && !(q.length || !s && busy())) return put(t);
+      if (!cur && !(q.length || !s && busy() && !/！|日暮れ/.test(t))) return put(t);
       if (!cur) { if (s) return put(t); if (q.length >= MAX) q.shift(); q.push({ t, f }); return; }
       if (s && few && few < 3) { few++; cur += '　' + t; age = Math.min(age, 20); show(cur); return; } // 短いものどうしは並べる
       if (!q.length && age >= needOf(cur)) return put(t);

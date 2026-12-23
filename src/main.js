@@ -31,6 +31,7 @@ import { setWear } from './hero.js';
 import { NIGHTS, nightOf, likes, luckyOf } from './calendar.js';
 import { OMEN, wanted } from './omen.js';
 import { makeNotice } from './notice.js';
+import { makeGain } from './gain.js';
 import { drawHud, drawKeys, drawBasket, resetHud, KAN } from './hud.js';
 import { CHIBI } from './chibi.js';
 import { createVillage, SPOT, guideTo } from './village.js';
@@ -123,21 +124,18 @@ const hostOf = place => ({
   rage(o) { if (!bot && !introOn()) startCut(o); },
   hit() { cur.tally.hurts++; },
   bossDown(id) { const q = (sv.foes ||= {})[id] ||= { met: 1, won: 0 }, t = Math.round((playF - (cur.met?.[id] || playF)) / 60); if (cur.down?.[id]) return; (cur.down ||= {})[id] = t; q.won++; if (t > 0 && (!q.best || t < q.best)) q.best = t; const kin = calm(cur, q, id, cur.tally.hurts); store(sv); startSeal(id, kin); if (kin === 2) toast(`傷ひとつなくしずめた！ もののけ帖に金の印（${kinCount(sv)} / ${BOSS_KEYS.length}）`); if (q.won === 1 && CHIBI[id]) homed.push(id); },
-  food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる'); } },
+  food(e) { if (cur.lucky && !e.rare) { const m = (cur.extra[e.k] || 0) + e.n; cur.extra[e.k] = m % 2; e = { ...e, n: e.n + (m >> 1) }; } const F = FOODS[e.k], first = !sv.seen[e.k] && !cur.food[e.k]; cur.food[e.k] = (cur.food[e.k] || 0) + e.n; pops.push({ k: e.k, n: e.n, t: 0 }); if (pops.length > 4) pops.shift(); if (e.rare || first) { audio.ui('fruit', 0.8); popGain(iconURL('food', e.k), F.name, e.rare ? '幻の食材。夜の品書きに、幻の味が加わる' : '新しい食材。夜の店の品書きになる', !!e.rare); } },
   sight,
   fruit(i) { const id = fruitId(cur.place, cur.stage, i), k = FRUIT_AT[cur.place][cur.stage][i]; if (!gainFruit(sv, id)) return; store(sv); cur.got.push(k); audio.ui('fruit'); M && M.refresh && M.refresh(effOf(sv)); popGain(iconURL('fruit', k), FRUITS[k].name, `ここでは ${FRUIT_GAIN[k][place]}。どの場所でも効く`); },
 });
 // 名所帖: はじめて見た景色を書きとめる
 let lateSight = null;
-function sight(id) { const q = sightOf(id); if (!q || hasSight(sv, q)) return; const had = clearedWears(); (sv.sights ||= {})[id] = 1; store(sv); if (cur) (cur.sights ||= []).push(id); if (bot) return; const full = clearedWears().length > had.length, show = () => { audio.ui('fruit', 0.7); popGain(sightPic(q).toDataURL(), q.name, URA.includes(q) ? (full ? '裏の景色が八つそろった！ 翡翠の衣がひらいた' : `裏十六景を書きとめた（${uraCount(sv)} / ${URA.length}）`) : full ? '名所帖がすべて埋まった！ 旅路の衣がひらいた' : `名所帖に書きとめた（${sightCount(sv)} / ${SIGHT_N}）`); };
+function sight(id) { const q = sightOf(id); if (!q || hasSight(sv, q)) return; const had = clearedWears(); (sv.sights ||= {})[id] = 1; store(sv); if (cur) (cur.sights ||= []).push(id); if (bot) return; const full = clearedWears().length > had.length, show = () => { audio.ui('fruit', 0.7); popGain(sightPic(q).toDataURL(), q.name, URA.includes(q) ? (full ? '裏の景色が八つそろった！ 翡翠の衣がひらいた' : `裏十六景を書きとめた（${uraCount(sv)} / ${URA.length}）`) : full ? '名所帖がすべて埋まった！ 旅路の衣がひらいた' : `名所帖に書きとめた（${sightCount(sv)} / ${SIGHT_N}）`, full); };
   if (mode === 'play' && playF < 60 && sv.loop === 1 && sv.day <= 2) lateSight = show; else show(); // 入ってすぐは、動きかたの案内を先に読んでもらう
 }
-const notice = makeNotice(t => { const e = $('toast'); if (t) e.innerHTML = t; e.classList.toggle('on', !!t); }, () => mode === 'play' && sv && sv.loop === 1 && performance.now() - gainAt < 2100), toast = t => notice.push(t);
+const notice = makeNotice(t => { const e = $('toast'); if (t) e.innerHTML = t; e.classList.toggle('on', !!t); }, () => mode === 'play' && sv && sv.loop === 1 && !document.body.classList.contains('port') && gains.busy), toast = t => notice.push(t);
 function banner(a, b) { const e = $('banner'); e.innerHTML = `<small>${a}</small><b>${b}</b>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-let gainAt = -9e9, gainQ = [], gainT = 0; // 続けて拾っても、前の札を読む間（2.1秒）は待つ。三枚より多くたまったら古いものから飛ばす
-function popGain(...a) { gainQ.push(a); if (gainQ.length > 3) gainQ.shift(); if (!gainT) nextGain(); }
-function nextGain() { gainT = 0; if (!gainQ.length) return; const w = gainAt + 2100 - performance.now(); if (w > 0) { gainT = setTimeout(nextGain, w); return; } gainAt = performance.now(); showGain(...gainQ.shift()); if (gainQ.length) gainT = setTimeout(nextGain, 2100); }
-const clearGain = () => { clearTimeout(gainT); gainT = 0; gainQ = []; };
+const gains = makeGain((...a) => showGain(...a)), popGain = (img, a, b, keep) => gains.push([img, a, b], keep), clearGain = () => gains.clear();
 function showGain(img, a, b) { const e = $('gain'); e.innerHTML = `<img src="${img}" alt=""><div><b>${a}</b><span>${b}</span></div>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 let hintNow = ''; function hintSet(h) { if (h === hintNow) return; hintNow = h; const e = $('hint'); if (h) e.innerHTML = h.replace(/\{([ABJSFEQ])\}/g, (_, k) => `<b>${keyName(k)}</b>`).replace(/\{(.+?)\}/g, '<em>$1</em>'); e.classList.toggle('on', !!h); }
 
@@ -275,7 +273,7 @@ onKey((c, e) => {
 
 // ---------- ループ ----------
 function step() {
-  f++; const cut = mode === 'play' && introOn(); wrap.classList.toggle('cut', cut); if (!cut && mode !== 'place' && mode !== 'gain') notice.step();
+  f++; const cut = mode === 'play' && introOn(); wrap.classList.toggle('cut', cut); if (!cut && mode !== 'place' && mode !== 'gain') notice.step(); if (!cut && (mode === 'play' || mode === 'village')) gains.step();
   if (fadeDir > 0) { fade += 1 / 22; if (fade >= 1) { fade = 1; fadeDir = -1; const cb = fadeCb; fadeCb = null; cb && cb(); } } else if (fadeDir < 0) { fade -= 1 / 24; if (fade <= 0) { fade = 0; fadeDir = 0; } }
   if (mode === 'village') { const b = fadeDir > 0 ? 0 : read(true), tap = prevBits < 0 ? 0 : b & ~prevBits; prevBits = b; V.step(b, tap); }
   else if (mode === 'place') { read(); V.step(0, 0); }
