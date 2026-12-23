@@ -23,10 +23,11 @@ function plate(g, x, y, w, h, r = 3) { rr(g, x, y, w, h, r); const q = g.createL
 export function drawHud(g, h, f, day, placeName) {
   const k = Math.max(0, h.hp) / h.max, low = k <= 0.3 && k > 0; seen = seen < k ? k : seen + (k - seen) * 0.06;
   if (last !== null && h.hp < last) hurtT = 26; last = h.hp; if (hurtT > 0) hurtT--;
+  let gl = 30, gr = 474; // 上の段の空き（体力の右端から、目あて札の左端まで）。主の体力はここに入れる
   // 体力
-  if (h.hearts) { const n = Math.ceil(h.max); plate(g, 30, 7, 12 + n * 11, 14, 4); for (let i = 0; i < n; i++) { const b = low && i < h.hp ? 1 + 0.12 * Math.sin(f * 0.25) : 1; heart(g, 45 + i * 11, 14, 4.3 * b, i < h.hp ? 1 : 0); } }
+  if (h.hearts) { const n = Math.ceil(h.max); gl = 42 + n * 11; plate(g, 30, 7, 12 + n * 11, 14, 4); for (let i = 0; i < n; i++) { const b = low && i < h.hp ? 1 + 0.12 * Math.sin(f * 0.25) : 1; heart(g, 45 + i * 11, 14, 4.3 * b, i < h.hp ? 1 : 0); } }
   else {
-    const W = Math.min(150, 78 + h.max * 0.32); plate(g, 30, 7, W + 8, 12, 4); g.save(); rr(g, 36, 9, W, 8, 2.4); g.clip(); g.fillStyle = '#2c0e18'; g.fillRect(36, 9, W, 8); g.fillStyle = '#ffe0b8'; g.fillRect(36, 9, W * seen, 8);
+    const W = Math.min(150, 78 + h.max * 0.32); gl = 38 + W; plate(g, 30, 7, W + 8, 12, 4); g.save(); rr(g, 36, 9, W, 8, 2.4); g.clip(); g.fillStyle = '#2c0e18'; g.fillRect(36, 9, W, 8); g.fillStyle = '#ffe0b8'; g.fillRect(36, 9, W * seen, 8);
     const q = g.createLinearGradient(0, 9, 0, 17); if (low && f % 24 < 12) { q.addColorStop(0, '#ffb098'); q.addColorStop(1, '#d02828'); } else { q.addColorStop(0, '#ff9c5c'); q.addColorStop(0.5, '#f04c30'); q.addColorStop(1, '#a81a20'); } g.fillStyle = q; g.fillRect(36, 9, W * k, 8); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(36, 9.6, W * k, 1.5);
     g.strokeStyle = 'rgba(20,4,10,0.35)'; g.lineWidth = 0.5; g.beginPath(); for (let v = 20; v < h.max; v += 20) { const x = 36 + W * v / h.max; g.moveTo(x, 9); g.lineTo(x, 17); } g.stroke(); g.restore(); label(g, `${Math.max(0, Math.ceil(h.hp))}`, 34 + W, 16, 6.8, '#fff6e8', '#30080c', 'right', SANS);
   }
@@ -40,6 +41,7 @@ export function drawHud(g, h, f, day, placeName) {
   if (h.chipK < 1) { g.save(); g.globalAlpha = h.chipK; } // こよみが下をくぐるあいだは薄く
   for (const c of h.chips || []) { x += 4; oval(g, x, cy, 5); g.fillStyle = 'rgba(14,8,20,0.82)'; g.fill(); stroke(g, c.col, 0.9); label(g, c.t, x, cy + 2.5, 6.4, c.col, '#0c0410', 'center'); if (c.n) label(g, String(c.n), x + 4.4, cy + 5.4, 5, '#fff', '#0c0410', 'center', SANS); x += c.n ? 9 + Math.max(0, String(c.n).length * 2.6 - 3) : 9; }
   if (h.chipK < 1) g.restore();
+  if (cy === y) gl = Math.max(gl, x - 6);
   // 九つの尾（回廊）。ともった数だけ橙に、そろうと青い火がゆれる
   if (h.tails) { const [v, m] = h.tails, full = v >= m; for (let i = 0; i < m; i++) { const X = 41 + i * 7, Y = 39.4, k = Math.max(0, Math.min(1, v - i)), sw = Math.sin(f * 0.1 + i * 0.7) * (full ? 0.22 : 0.06); g.save(); g.translate(X, Y); g.rotate(sw + 0.16); if (full) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -2, 7, '#4aa4ff', 0.6 + 0.25 * Math.sin(f * 0.15 + i)); g.restore(); } g.beginPath(); g.moveTo(0, 3.4); g.bezierCurveTo(-3.6, 1, -3, -3.4, 0.6, -5.4); g.bezierCurveTo(3.4, -2.6, 3.2, 1.2, 0, 3.4); g.closePath(); g.fillStyle = k >= 1 ? '#ff9a3c' : 'rgba(20,12,24,0.78)'; g.fill(); if (k > 0 && k < 1) { g.save(); g.clip(); g.fillStyle = '#b86428'; g.fillRect(-4, 3.4 - 8.8 * k, 8, 9); g.restore(); } if (k >= 1) { g.beginPath(); g.moveTo(-1.7, -2.8); g.quadraticCurveTo(-0.8, -4.6, 0.6, -5.4); g.quadraticCurveTo(2, -4.2, 2.4, -2.4); g.lineTo(1, -3.1); g.lineTo(0.2, -2); g.closePath(); g.fillStyle = '#fff8ec'; g.fill(); } g.beginPath(); g.moveTo(0, 3.4); g.bezierCurveTo(-3.6, 1, -3, -3.4, 0.6, -5.4); g.bezierCurveTo(3.4, -2.6, 3.2, 1.2, 0, 3.4); g.closePath(); stroke(g, k >= 1 ? '#5a2410' : 'rgba(190,150,120,0.7)', 0.6); g.restore(); } }
   // こよみの顔
@@ -51,14 +53,14 @@ export function drawHud(g, h, f, day, placeName) {
   g.beginPath(); g.arc(20, 20, 14, -0.12, Math.PI + 0.12); ring();
   // 右上: 日づけと目あて
   if (h.goal || day) {
-    const t1 = day, t2 = h.goal || ''; g.font = `bold 7.4px ${SANS}`; const w = Math.max(g.measureText(t2).width, 70) + 14, X = 474 - w; plate(g, X, 6, w, t2 ? 24 : 13, 3.5); label(g, t1, X + 7, 15, 7, '#ffd98a'); label(g, placeName, X + w - 6, 15, 7, '#fff4e0', '#160810', 'right'); if (t2) label(g, t2, X + 7, 26, 7.4, '#ffffff', '#160810', 'left', SANS);
+    const t1 = day, t2 = h.goal || ''; g.font = `bold 7.4px ${SANS}`; const w = Math.max(g.measureText(t2).width, 70) + 14, X = 474 - w; gr = X; plate(g, X, 6, w, t2 ? 24 : 13, 3.5); label(g, t1, X + 7, 15, 7, '#ffd98a'); label(g, placeName, X + w - 6, 15, 7, '#fff4e0', '#160810', 'right'); if (t2) label(g, t2, X + 7, 26, 7.4, '#ffffff', '#160810', 'left', SANS);
     if (h.prog !== undefined) { rr(g, X + 5, 28.4, w - 10, 1.8, 0.9); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fill(); const q = Math.max(0, Math.min(1, h.prog)); if (q > 0.01) { rr(g, X + 5, 28.4, (w - 10) * q, 1.8, 0.9); g.fillStyle = h.progCol || '#ffcf60'; g.fill(); } }
   }
   if (h.side) { let yy = 40; for (const s of h.side) { label(g, s.t, 472, yy, s.px || 7, s.col || '#fff4e0', '#160810', 'right', SANS); yy += 10; } }
   // 主
   if (h.boss && h.boss.hp > 0) {
-    const b = h.boss, w = 176, X = 152, Y = 46, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
-    plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, '#e0342c'); lg.addColorStop(1, b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, 240, Y - 5, 8.4, '#ffe8bc', '#2a0a10', 'center');
+    const b = h.boss, w = Math.max(110, Math.min(190, gr - gl - 20)), X = (gl + gr - w) / 2, Y = 17, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
+    plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, '#e0342c'); lg.addColorStop(1, b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, X + w / 2, Y - 5.4, 8.4, '#ffe8bc', '#2a0a10', 'center');
   }
 }
 // きょう拾った食材のかご（右下）。拾ったばかりのものは、上から落ちてくる
