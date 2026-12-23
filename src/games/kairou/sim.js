@@ -10,24 +10,10 @@ import { startClash, clashStep } from './clash.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
 import { grantWish, wishReady, callWish, wishStep } from './wish.js';
 import { setBossRoom, workHit, workStep } from './bosswork.js';
+import { madori } from './madori.js';
 import { placeKekkai, kekkaiHit, kekkaiDone, inRing, KK } from './kekkai.js';
 export { K };
 
-const LAYOUTS = [
-  [],
-  [[120, 100, 24, 24], [336, 100, 24, 24], [120, 176, 24, 24], [336, 176, 24, 24]],
-  [[214, 118, 52, 40]],
-  [[96, 140, 92, 14], [292, 140, 92, 14]],
-  [[80, 90, 20, 20], [380, 90, 20, 20], [230, 140, 20, 20], [150, 190, 16, 16], [314, 190, 16, 16]],
-  [[112, 80, 16, 76], [352, 80, 16, 76]],
-  [[196, 96, 88, 12], [196, 180, 88, 12]],
-  [[60, 120, 40, 40], [380, 120, 40, 40], [224, 84, 32, 20]],
-  [[104, 92, 20, 20], [168, 124, 20, 20], [292, 124, 20, 20], [356, 92, 20, 20]],
-  [[172, 96, 16, 60], [292, 96, 16, 60], [224, 182, 32, 16]],
-  [[92, 96, 60, 14], [328, 96, 60, 14], [92, 184, 60, 14], [328, 184, 60, 14]],
-  [[232, 84, 16, 16], [184, 116, 16, 16], [280, 116, 16, 16], [184, 164, 16, 16], [280, 164, 16, 16]],
-  [[76, 104, 48, 20], [356, 176, 48, 20], [210, 134, 60, 20]],
-];
 const DOOR_X2 = [168, 312];
 
 // ---------------- 開始 ----------------
@@ -174,7 +160,7 @@ export const LAMPS = [[240, 66], [98, 122], [382, 122], [150, 218], [330, 218]];
 export const URA_TH = { bamboo: 'fuji', grave: 'nagisa' }; // 裏の参道（偶数の周）
 function enterRoom(s, door) {
   const A = AREAS[s.area];
-  const lay = door.kind === 'combat' ? pick(s, LAYOUTS) : [];
+  const lay = door.kind === 'combat' ? madori(s, rnd(s)) : [];
   s.room = {
     kind: door.kind, reward: door.reward, spirit: door.spirit, theme: (s.opt.ura && URA_TH[A.theme]) || A.theme, trial: !!door.trial, horde: !!door.horde,
     obs: lay.map(([x, y, w, h]) => ({ x, y, w, h, kind: pick(s, [0, 1, 2]) })),

@@ -1,0 +1,8 @@
+// 回廊の間取り: 出入口と立ち位置があいていて、どの床にも歩いて行ける: node tests/madori.mjs
+import { COMMON, PLACE, madori } from '../src/games/kairou/madori.js';
+let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } }, R = 8, free = (L, x, y) => x > 24 + R && x < 456 - R && y > 40 + R && y < 254 - R && !L.some(([a, b, w, h]) => { const dx = x - Math.max(a, Math.min(a + w, x)), dy = y - Math.max(b, Math.min(b + h, y)); return dx * dx + dy * dy < R * R; });
+[['共通', COMMON], ...PLACE.map((p, i) => ['場所' + i, p])].forEach(([n, S]) => S.forEach((L, k) => {
+  const id = n + ' ' + k; ok(free(L, 240, 232), id + ' 立ち位置'); for (const x of [168, 240, 312]) for (const y of [52, 66]) ok(free(L, x, y), id + ' 出入口 ' + x); if (n !== '共通') for (const [a, b, w, h] of L) ok(Math.hypot(Math.max(a - 240, 0, 240 - a - w), Math.max(b - 232, 0, 232 - b - h)) > 24, id + ' 立ち位置に近い');
+  const seen = new Set(), q = [[240, 232]]; while (q.length) { const [x, y] = q.pop(), key = x + ',' + y; if (seen.has(key) || !free(L, x, y)) continue; seen.add(key); q.push([x + 4, y], [x - 4, y], [x, y + 4], [x, y - 4]); } let miss = 0; for (let x = 36; x < 448; x += 4) for (let y = 52; y < 244; y += 4) if (free(L, x, y) && !seen.has(x + ',' + y)) miss++; ok(miss === 0, id + ' 行けない床 ' + miss); }));
+for (const area of [0, 1, 2, 3]) { const s = { area }; let same = 0, own = 0, last = null; for (let i = 0; i < 4000; i++) { const L = madori(s, (i * 0.6180339) % 1); if (L === last) same++; last = L; if ((PLACE[area] || []).includes(L)) own++; } ok(!same, '続けて同じ ' + area); if (area < 3) ok(own > 1500 && own < 2400, '場所の割合 ' + own); else ok(!own, '奥の院は共通だけ'); }
+console.log(ng ? 'NG ' + ng : 'madori OK');
