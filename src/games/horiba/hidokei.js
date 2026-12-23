@@ -10,7 +10,7 @@ export const dialCost = s => COST[Math.min(s.dial.n, COST.length - 1)];
 export const canDial = s => { const d = s.dial; return !!d && !!s.open && !d.t && d.n < COST.length && !s.boss && !s.fest && !s.over && s.limit - s.f > (dialCost(s) + SPARE[s.stage]) * 60; };
 // ひと振りめは構えるだけ。すこしおいて、もう一度斬ると回る（れんだや、敵を斬った余りの一振りでは回らない）
 export function hitDial(s, A) {
-  const d = s.dial; if (!d || d.t || s.boss) return; if (!canDial(s)) { if (d.n < COST.length) { A.msg(s, s.open ? 'もう日が残っていない。日時計は動かない' : '日時計は動かない。三つの鈴がそろえば回せる'); A.snd(s, 'no'); } return; }
+  const d = s.dial; if (!d || d.t || s.boss) return; if (!canDial(s)) { if (d.n < COST.length) { A.msg(s, s.open ? 'もう日が残っていない。日時計は動かない' : '鈴を三つそろえろ'); A.snd(s, 'no'); } return; }
   if (d.arm > 0) { if (d.arm <= ARM - HOLD) { d.arm = 0; turnDial(s, A); } return; } d.arm = ARM; A.snd(s, 'creak'); A.fx(s, 'dialArm', { x: d.x, y: d.y - 30 });
 }
 export function turnDial(s, { fx, snd, msg }) {

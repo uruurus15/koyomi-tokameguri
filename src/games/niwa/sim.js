@@ -234,7 +234,7 @@ function rain(s) { s.rainT = 300; const d = (26 + s.wave * 7) * (1 + 0.4 * (s.lv
 export function step(s, b = 0, aim = null, digit = 0) {
   if (s.pend) return; if (s.over) { pick(s); s.prev = b; return; }
   if (s.fest) { s.f++; hero(s, b & (K.L | K.R | K.U | K.D | K.A | K.S), aim); s.prev = b; if (festStep(s, reach(s) + 4, { ...IO(s), msg: t => msg(s, t) })) { takeFoods(s, true); s.over = 'win'; snd(s, 'win'); } return; }
-  s.f++; if (s.map && s.f === 100) msg(s, '虫の来る道が変わっている。右の地図をたしかめよう'); if (digit) select(s, digit - 1);
+  s.f++; if (s.map && s.f === 100) msg(s, '虫の道が変わった。地図を見ろ'); if (digit) select(s, digit - 1);
   if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;
   if (s.saso) s.saso.t++;

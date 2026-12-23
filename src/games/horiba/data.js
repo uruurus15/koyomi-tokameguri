@@ -19,7 +19,7 @@ export const STAGES = [
 ];
 let ST = STAGES[0];
 export let ERA = 0; // 裏の地層（偶数の周）: 0 なし 1 氷室の底 2 珊瑚の古海
-export const WIND_TEXT = ['', '風穴だ。風に乗れば、油を使わずに昇れる', '泡の立つ縦穴だ。泡に乗れば、油を使わずに昇れる'];
+export const WIND_TEXT = ['', '風に乗れば油いらず', '泡に乗れば油いらず'];
 export function setWorld(i, ura) { ERA = ura ? i + 1 : 0; ST = STAGES[i]; H = ST.h; SURF = ST.surf; return ST; }
 // 行 → 深さの目盛り。土の色・鉱石・かたさ・危ないものは、すべてこの目盛りで決める
 export const dep = row => Math.max(0, ST.d0 + (row - SURF) * ST.dk);

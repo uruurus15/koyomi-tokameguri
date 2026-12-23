@@ -403,7 +403,7 @@ function updatePlayer(s) {
   for (const bc of s.beacons) if (overlap(p, bc)) {
     if (!bc.lit) {
       bc.lit = true; s.lit++; snd(s, 'beacon'); fx(s, 'beacon', { x: cx(bc), y: bc.y + 4 });
-      s.msg = s.lit > 1 ? { text: '道の灯籠をともした', t: 90 } : { text: '道の灯籠をともした。倒れてもここからやり直せる', t: 150 };
+      s.msg = s.lit > 1 ? { text: '道の灯籠をともした', t: 90 } : { text: '灯籠をともした！ ここから再開', t: 150 };
     }
     if (s.checkpoint.bx !== bc.x) { s.checkpoint = { x: bc.x + 1, y: bc.y + bc.h - 14, bx: bc.x }; }
     if (p.hp < p.maxHp && s.f % 20 === 0) { p.hp++; snd(s, 'heal'); }
@@ -419,7 +419,7 @@ export function hurt(s, dmg, srcX, haz, by) {
   if (p.inv > 0 && !haz) return;
   s.why = haz ? 'haz' : by || '';
   p.plunge = false; if (!haz && s.arena && !s.bossDone) dmg *= s.lv.hit;
-  if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; s.msg = { text: 'しるべ灯が受けとめてくれた。もう一度つづくと、ハートがへる', t: 130 }; } }
+  if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; s.msg = { text: '灯が受けとめた。次はハートが減る', t: 130 }; } }
   if (!(p.inv > 0 && haz) && !s.god) p.hp -= dmg;
   s.hitstop = 7; s.shake = 12; snd(s, 'hurt'); fx(s, 'hurt', { x: cx(p), y: cy(p) });
   if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain, broken: true });

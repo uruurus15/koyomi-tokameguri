@@ -186,9 +186,9 @@ function enterRoom(s, door) {
   p.x = 240; p.y = 232; p.dashT = 0; p.atkT = 0; p.spT = 0; p.kx = p.ky = 0; p.inv = Math.max(p.inv, 30);
   if (door.kind === 'combat') {
     const budget = A.budget[s.roomNo] * (s.opt.numK || 1) * (1 + 0.04 * s.roomNo) * (door.trial ? 1.45 : 1);
-    if (door.trial) fx(s, 'toast', { text: '試しの鳥居: 妖が多い。祓えば上等のお守り' });
+    if (door.trial) fx(s, 'toast', { text: '試しの鳥居：勝てば上等のお守り' });
     s.room.waves = door.horde ? planHorde(s) : planWaves(s, budget);
-    if (door.horde) { s.hordes = (s.hordes || 0) + 1; fx(s, 'toast', { text: '百鬼夜行: 妖の群れが押し寄せる。祓うほど銭が落ちる' }); }
+    if (door.horde) { s.hordes = (s.hordes || 0) + 1; fx(s, 'toast', { text: '百鬼夜行：祓って銭を稼げ' }); }
   } else if (door.kind === 'shop') {
     s.room.shop = [
       { x: 150, y: 132, item: 'heal', price: 40, sold: false },
@@ -367,8 +367,8 @@ function frogStep(s) {
 export const ECL_K = 0.22, ECL_STUN = 150;
 function lampStep(s) {
   const b = s.boss; if (!b || b.dead) return;
-  if (b.phase > (s.lampPh || 1)) { s.lampPh = b.phase; s.eclipse = 1; for (const o of s.props) { o.lit = false; fx(s, 'lampOut', { x: o.x, y: o.y }); } snd(s, 'fade'); fx(s, 'eclipse', {}); fx(s, 'toast', { text: 'しるべ灯が消された！ 五つともともし直せ' }); }
-  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; b.z = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '里のみんなの願いが灯に宿った！ 灯を斬ると、助太刀が来る' }); } }
+  if (b.phase > (s.lampPh || 1)) { s.lampPh = b.phase; s.eclipse = 1; for (const o of s.props) { o.lit = false; fx(s, 'lampOut', { x: o.x, y: o.y }); } snd(s, 'fade'); fx(s, 'eclipse', {}); fx(s, 'toast', { text: '灯をともし直せ！' }); }
+  if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; b.z = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '灯を斬れ！ 助太刀が来る' }); } }
   if (!s.eclipse) toroStep(s); wishStep(s, hit);
   if (b.stunT > 0) b.stunT--;
 }

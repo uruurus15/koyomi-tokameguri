@@ -16,13 +16,14 @@ export function heart(g, x, y, r, k) { // k: 0 空 / 1 満ちている
   if (k) { const q = g.createLinearGradient(0, y - r, 0, y + r); q.addColorStop(0, '#ffa07a'); q.addColorStop(0.5, '#f0483c'); q.addColorStop(1, '#a01426'); g.fillStyle = q; } else g.fillStyle = 'rgba(30,10,18,0.75)'; g.fill(); stroke(g, k ? '#4a0a14' : '#8a5a4a', 0.7);
   if (k) { g.fillStyle = 'rgba(255,255,255,0.75)'; oval(g, x - r * 0.45, y - r * 0.4, r * 0.24, r * 0.16, -0.6); g.fill(); }
 }
-export function resetHud() { seen = 1; bossSeen = 1; bossName = ''; hurtT = 0; last = null; gl = null; }
+let outT = 0; // 負けてからのコマ
+export function resetHud() { outT = 0; seen = 1; bossSeen = 1; bossName = ''; hurtT = 0; last = null; gl = null; }
 
 function plate(g, x, y, w, h, r = 3) { rr(g, x, y, w, h, r); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, 'rgba(30,14,26,0.86)'); q.addColorStop(1, 'rgba(12,6,16,0.86)'); g.fillStyle = q; g.fill(); stroke(g, 'rgba(226,180,96,0.85)', 0.6); }
 
 export const gap = [0, 0]; // 主の体力の帯の空き（試験で読む）
 export function drawHud(g, h, f, day, placeName) {
-  const k = Math.max(0, h.hp) / h.max, low = k <= 0.3 && k > 0; seen = seen < k ? k : seen + (k - seen) * 0.06;
+  const k = Math.max(0, h.hp) / h.max, low = k <= 0.3 && k > 0, out = k <= 0 || !!h.out; outT = out ? outT + 1 : 0; seen = seen < k ? k : seen + (k - seen) * 0.06;
   if (last !== null && h.hp < last) hurtT = 26; last = h.hp; if (hurtT > 0) hurtT--;
   let bl = 30, br = 474; // 上の段の空き（体力の右端から、目あて札の左端まで）。主の体力はここに入れる
   // 体力
@@ -47,11 +48,13 @@ export function drawHud(g, h, f, day, placeName) {
   if (h.tails) { const [v, m] = h.tails, full = v >= m; for (let i = 0; i < m; i++) { const X = 41 + i * 7, Y = 39.4, k = Math.max(0, Math.min(1, v - i)), sw = Math.sin(f * 0.1 + i * 0.7) * (full ? 0.22 : 0.06); g.save(); g.translate(X, Y); g.rotate(sw + 0.16); if (full) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -2, 7, '#4aa4ff', 0.6 + 0.25 * Math.sin(f * 0.15 + i)); g.restore(); } g.beginPath(); g.moveTo(0, 3.4); g.bezierCurveTo(-3.6, 1, -3, -3.4, 0.6, -5.4); g.bezierCurveTo(3.4, -2.6, 3.2, 1.2, 0, 3.4); g.closePath(); g.fillStyle = k >= 1 ? '#ff9a3c' : 'rgba(20,12,24,0.78)'; g.fill(); if (k > 0 && k < 1) { g.save(); g.clip(); g.fillStyle = '#b86428'; g.fillRect(-4, 3.4 - 8.8 * k, 8, 9); g.restore(); } if (k >= 1) { g.beginPath(); g.moveTo(-1.7, -2.8); g.quadraticCurveTo(-0.8, -4.6, 0.6, -5.4); g.quadraticCurveTo(2, -4.2, 2.4, -2.4); g.lineTo(1, -3.1); g.lineTo(0.2, -2); g.closePath(); g.fillStyle = '#fff8ec'; g.fill(); } g.beginPath(); g.moveTo(0, 3.4); g.bezierCurveTo(-3.6, 1, -3, -3.4, 0.6, -5.4); g.bezierCurveTo(3.4, -2.6, 3.2, 1.2, 0, 3.4); g.closePath(); stroke(g, k >= 1 ? '#5a2410' : 'rgba(190,150,120,0.7)', 0.6); g.restore(); } }
   // こよみの顔
   if (low) glow(g, 20, 20, 24, '#ff3020', 0.4 + 0.25 * Math.sin(f * 0.2));
-  oval(g, 20, 20, 14.6); g.fillStyle = '#160a18'; g.fill(); const bg = g.createLinearGradient(0, 6, 0, 34); if (low) { bg.addColorStop(0, '#c8605a'); bg.addColorStop(1, '#5a1e38'); } else { bg.addColorStop(0, '#8fc4e8'); bg.addColorStop(1, '#3c4a8c'); } oval(g, 20, 20, 13.4); g.fillStyle = bg; g.fill(); const ring = () => { stroke(g, '#5a2c14', 2.2); stroke(g, '#e8bc64', 1.1); }; oval(g, 20, 20, 14); ring();
+  oval(g, 20, 20, 14.6); g.fillStyle = '#160a18'; g.fill(); const bg = g.createLinearGradient(0, 6, 0, 34); if (out) { bg.addColorStop(0, '#8088a8'); bg.addColorStop(1, '#262a48'); } else if (low) { bg.addColorStop(0, '#c8605a'); bg.addColorStop(1, '#5a1e38'); } else { bg.addColorStop(0, '#8fc4e8'); bg.addColorStop(1, '#3c4a8c'); } oval(g, 20, 20, 13.4); g.fillStyle = bg; g.fill(); const ring = () => { stroke(g, '#5a2c14', 2.2); stroke(g, '#e8bc64', 1.1); }; oval(g, 20, 20, 14); ring();
   // 耳と髪は輪の上へはみ出し、肩は輪の中におさまる
   g.save(); g.beginPath(); g.arc(20, 20, 13.4, 0, Math.PI); g.bezierCurveTo(6, 15, 3, 10, 2, -4); g.lineTo(38, -4); g.bezierCurveTo(37, 10, 34, 15, 33.4, 20); g.closePath(); g.clip();
-  drawHero(g, H, { x: 20 + (hurtT ? Math.sin(f * 1.4) * 1.4 : 0), y: 52.8, scale: 1.8, f, cx: 0.3, sy: 0.9, staff: false, every: 3, low, mood: hurtT ? 'hurt' : h.happy ? 'happy' : '' }); g.restore();
+  if (out) { const q = Math.min(1, outT / 16); g.translate(20, 32); g.rotate(0.17 * q + Math.sin(f * 0.05) * 0.025 * q); g.translate(-20, -32 - 2.2 * q); }
+  drawHero(g, H, { x: 20 + (hurtT ? Math.sin(f * 1.4) * 1.4 : 0), y: 52.8, scale: 1.8, f, cx: 0.3, sy: 0.9, staff: false, every: 3, low, mood: out && outT > 10 ? 'down' : hurtT || out ? 'hurt' : h.happy ? 'happy' : '' }); g.restore();
   g.beginPath(); g.arc(20, 20, 14, -0.12, Math.PI + 0.12); ring();
+  if (outT > 10) for (let i = 0; i < 3; i++) { const a = f * 0.06 + i * 2.094, x = 21 + Math.cos(a) * 11, y = 7.6 + Math.sin(a) * 2.6, r = 2 + Math.sin(a) * 0.5; g.beginPath(); for (let j = 0; j < 10; j++) { const n = j * Math.PI / 5 - Math.PI / 2, q = j % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(n) * q, y + Math.sin(n) * q); } g.closePath(); g.lineJoin = 'round'; stroke(g, '#5a2c14', 1.1); g.fillStyle = '#ffe07a'; g.fill(); } // 目を回した星
   // 右上: 日づけと目あて
   if (h.goal || day) {
     const t1 = day, t2 = h.goal || ''; g.font = `bold 7.4px ${SANS}`; const w = Math.max(g.measureText(t2).width, 70) + 14, X = 474 - w; br = X; plate(g, X, 6, w, t2 ? 24 : 13, 3.5); label(g, t1, X + 7, 15, 7, '#ffd98a'); label(g, placeName, X + w - 6, 15, 7, '#fff4e0', '#160810', 'right'); if (t2) label(g, t2, X + 7, 26, 7.4, '#ffffff', '#160810', 'left', SANS);

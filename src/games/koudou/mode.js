@@ -28,7 +28,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'ring' && e.n === 1 && !api.ringSaid) { api.ringSaid = true; host.toast('狐火の輪くぐり！ 火のともった輪を、消える前に順にくぐろう'); } if (e.t === 'ringAll') host.toast(`輪を${e.n}つくぐりきった！ 体力と狐火が戻った`);
+    if (e.t === 'ring' && e.n === 1 && !api.ringSaid) { api.ringSaid = true; host.toast('輪をくぐれ！ 消える前に順に'); } if (e.t === 'ringAll') host.toast(`輪を${e.n}つくぐりきった！ 体力と狐火が戻った`);
     if (e.t === 'bigboom') host.slow(0.9); if (e.t === 'great') { if (e.first && host.rage) host.rage({ id: e.id, name: e.name }); else host.toast(`大技　${e.name}`); } if (e.t === 'broken') host.slow(0.5);
     R.onFx(s, e);
   }
@@ -45,7 +45,7 @@ export function create(ctx, cfg, host) {
   const api = {
     s, R, place: 'koudou', step: step1, draw: () => { setShade(false); R.draw(s); }, refresh: eff => { cfg.eff = eff; applyEff(s, EFF.koudou(eff)); }, fail: () => { if (!s.over) s.over = 'quit'; },
     get over() { return s.over; }, get fest() { return !!s.fest; },
-    get hint() { if (s.fest) return !s.over && s.fest.f > 80 && s.fest.f < 460 ? '{青い輪}をくぐると速くなる。{闇だまり}は {A} で斬る' : ''; const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を斬り落として、主に当てよう`; { if (s.nearSign && s.nearSign !== sign) { sign = s.nearSign; signF = s.f; } if (sign && !s.over && (s.nearSign === sign || s.f - signF < 60 + sign.text.length * 3.4)) return sign.text; } /* 走り抜けても、読みおわる長さは残す */ if (s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT) return '{E} で{おむすび}を食べる'; const kg = s.kage; return kg && kg.st === 'idle' && kg.near && !s.over ? (kg.arm ? 'もう一度 {A} で斬ると、{自分の影}が起きる。22秒 逃げきれば、金の蛍が心をゆるす' : '{A} で斬ると目をさます、{影踏みの石像}。斬らずに通ってもよい') : ''; },
+    get hint() { if (s.fest) return !s.over && s.fest.f > 80 && s.fest.f < 460 ? '{青い輪}で加速。{闇だまり}は {A}' : ''; const hg = s.arena && !s.bossDone && s.arenaT > 200 && !s.hangN && HANG[s.def.theme]; if (hg && s.p.hp > 1) return `{${hg.name}}を落として主に当てろ`; { if (s.nearSign && s.nearSign !== sign) { sign = s.nearSign; signF = s.f; } if (sign && !s.over && (s.nearSign === sign || s.f - signF < 60 + sign.text.length * 3.4)) return sign.text; } /* 走り抜けても、読みおわる長さは残す */ if (s.p.hp <= 1 && s.musubi > 0 && !s.p.deadT) return '{E} {おむすび}'; const kg = s.kage; return kg && kg.st === 'idle' && kg.near && !s.over ? (kg.arm ? 'もう一度 {A}。{自分の影}から22秒逃げろ' : '{影踏みの石像}。{A} で挑戦（任意）') : ''; },
     where: () => (s.boss && s.arena && !s.bossDone ? s.boss.name : `道の${Math.floor(cx(s.p) / (s.L.gateX * T) * 10)}割`),
     hud() {
       const p = s.p, e = s.eff, b = s.boss, chips = []; for (let i = 0; i < s.lives; i++) chips.push({ t: '狐', col: i < s.lives - s.deaths ? '#ffb45a' : '#4a4048' });

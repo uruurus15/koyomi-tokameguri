@@ -17,5 +17,5 @@ export function clashStep(s, input, P) {
   c.x -= PUSH * (1 + 0.45 * Math.sin(u * 0.045)) * (1 - 0.14 * c.lit); if (u % 6 === 0) s.shake = Math.max(s.shake, 3);
   while (c.lit < 5 && c.x >= LAMP_AT[c.lit]) { c.x += 0.02; s.fx.push({ t: 'snd', n: 'clashlamp', r: 2 ** ([0, 2, 4, 7, 12][c.lit] / 12) }); fx(s, 'clashLamp', { i: c.lit }); c.lit++; s.shake = 6; }
   if (c.x >= 1) { s.clash = null; s.clashWon = true; s.clashF = u; e.hp = 0; p.inv = 120; fx(s, 'clashWin', { x: e.x, y: e.y }); snd(s, 'clashwin'); killEnemy(s, e); s.shake = 30; s.hitstop = 24; }
-  else if (c.x <= 0.04) { s.clash = null; e.hp = Math.max(1, Math.round(e.maxHp * 0.05)); e.t = 90; p.hp = Math.max(1, p.hp - Math.round(p.maxHp * 0.12)); p.inv = 90; p.hurtT = 12; p.ky = 3; s.shake = 14; snd(s, 'hurt'); fx(s, 'hurt', { x: p.x, y: p.y }); fx(s, 'toast', { text: '押し負けた！ でも妖狐も息があがっている。もう一度' }); }
+  else if (c.x <= 0.04) { s.clash = null; e.hp = Math.max(1, Math.round(e.maxHp * 0.05)); e.t = 90; p.hp = Math.max(1, p.hp - Math.round(p.maxHp * 0.12)); p.inv = 90; p.hurtT = 12; p.ky = 3; s.shake = 14; snd(s, 'hurt'); fx(s, 'hurt', { x: p.x, y: p.y }); fx(s, 'toast', { text: '押し負けた！ もう一度' }); }
 }

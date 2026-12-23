@@ -126,7 +126,7 @@ export function step(s, inp) {
   // 日暮れと油
   if (s.f >= s.limit) { s.over = 'dusk'; snd(s, 'rescue'); return; }
   for (const t of [90, 30]) if (s.limit - s.f === t * 60) { msg(s, t === 90 ? '日が傾いてきた。日暮れまで あと1分半' : 'まもなく日が暮れる。あと30秒'); snd(s, 'low'); }
-  p.oil = Math.max(0, p.oil - 0.007); if (p.oil <= 0) { if (!s.dry) { s.dry = true; msg(s, '油が切れた。暗やみで体力が減っていく'); snd(s, 'low'); } if (s.f % 60 === 0) hurt(s, 1, '暗やみ', true); } else s.dry = false;
+  p.oil = Math.max(0, p.oil - 0.007); if (p.oil <= 0) { if (!s.dry) { s.dry = true; msg(s, '油切れ！ 体力が減る'); snd(s, 'low'); } if (s.f % 60 === 0) hurt(s, 1, '暗やみ', true); } else s.dry = false;
   rooms(s); dialStep(s, ACT);
   if (P & K.E && s.musubi > 0 && p.hp < p.maxHp) { s.musubi--; p.eat = 34; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.45); snd(s, 'repair'); fx(s, 'eat', { x: p.x, y: p.y }); }
   if (P & K.B) { if (p.heat >= ZEN_MAX && !p.zen) { p.heat = 0; p.zen = ZEN_T; s.zens = (s.zens || 0) + 1; fx(s, 'zen', { x: p.x, y: p.y }); snd(s, 'zen'); } else if (!p.zen) snd(s, 'no'); }
@@ -166,9 +166,9 @@ export function step(s, inp) {
   s.maxRow = Math.max(s.maxRow, playerRow(s));
 }
 function blocked(s, v) {
-  if (v === ROCK) { msg(s, s.nBomb ? '岩はかたくて掘れない。よけて進むか、花火玉で吹き飛ばす' : '岩はかたくて掘れない。よけて進もう'); snd(s, 'clank'); }
-  else if (v === HARD) { msg(s, 'かたい層だ。鉄の爪がないと掘れない'); snd(s, 'clank'); }
-  else if (v === SEAL) { msg(s, `封がかかっている。鈴があと${3 - s.bells}つ要る`); snd(s, 'clank'); }
+  if (v === ROCK) { msg(s, s.nBomb ? '岩はよけるか花火玉' : '岩はよけろ'); snd(s, 'clank'); }
+  else if (v === HARD) { msg(s, '鉄の爪がないと掘れない'); snd(s, 'clank'); }
+  else if (v === SEAL) { msg(s, `鈴があと${3 - s.bells}つ必要`); snd(s, 'clank'); }
 }
 function collide(s, p, axis) {
   const x0 = Math.floor((p.x - p.w / 2) / T), x1 = Math.floor((p.x + p.w / 2 - 0.01) / T);
@@ -237,7 +237,7 @@ export const QUAKE_F = 60 * 80, QUAKE_T = 150;
 function startQuake(s) {
   const pc = Math.floor(s.p.x / T), pr = playerRow(s);
   s.quakeT = QUAKE_T; s.quakes = (s.quakes || 0) + 1;
-  snd(s, 'rumble'); fx(s, 'quake', {}); msg(s, '地鳴りだ。岩が落ちてくるかもしれない');
+  snd(s, 'rumble'); fx(s, 'quake', {}); msg(s, '落石注意！');
   const cells = [];
   for (let r = Math.max(SURF + 3, pr - 8); r <= Math.min(H - 3, pr + 5); r++) for (let c = Math.max(1, pc - 11); c <= Math.min(W - 2, pc + 11); c++) cells.push([c, r]);
   const key = ([c, r]) => Math.imul((c * 2246822519) ^ (r * 3266489917) ^ (s.quakes * 668265263) ^ (s.seed | 0), 374761393) >>> 0;
@@ -339,7 +339,7 @@ function rooms(s) {
   p.soak = inn(s.spring, 1); if (p.soak) { if (!s.springSeen) { s.springSeen = true; msg(s, '地の底の湯だ。つかると体力が戻る'); snd(s, 'rare'); } if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.0016); if (s.f % 40 === 0) fx(s, 'soak', { x: p.x, y: p.y }); } }
   { const d = s.dial; if (d && !d.seen && Math.hypot(p.x - d.x, p.y - d.y) < 92 && !s.boss) { d.seen = true; msg(s, '石の日時計がある。鈴がそろえば回せる。日暮れを早めて、夕映えの食材を呼ぶ'); snd(s, 'rare'); } }
   if (inn(s.depot, 3) && !s.depotUsed) { s.depotUsed = true; p.oil = maxOil(s); fx(s, 'oil', { x: p.x, y: p.y, add: 100 }); snd(s, 'fuelup'); msg(s, '休み処のもぐらが、油をついで石を磨いてくれた'); offer(s, true); }
-  if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '土の中に、なにか大きなものが埋もれている。まわりを掘り広げてみよう'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
+  if (s.f % 10 === 0) { const pc = Math.floor(p.x / T), pr = playerRow(s); for (const cv of s.caves) if (!cv.found && pc >= cv.c0 - 1 && pc <= cv.c0 + cv.w && pr >= cv.r0 - 1 && pr <= cv.r0 + cv.h) { cv.found = true; if (!s.buriedSaid) { s.buriedSaid = true; msg(s, '何か埋まっている。掘れ！'); } fx(s, 'cave', { x: (cv.c0 + cv.w / 2) * T, y: (cv.r0 + 1) * T }); snd(s, 'rare'); } }
   if (s.f % 10 === 5) s.caves.forEach((v, i) => { if (!v.found || v.done) return; const B = v.box; let n = 0; for (let r = B.r0; r <= B.r1; r++) for (let c = B.c0; c <= B.c1; c++) if (buriedCell(s.g[r * W + c]) && !s.keep.has(r * W + c)) n++; v.got = Math.max(0, Math.min(1, (v.n - n) / (v.n * DIG_OUT))); if (v.got >= 1) { v.done = true; s.dugT = 120; s.dugOut = (s.dugOut || 0) + 1; const x = (v.c0 + v.w / 2) * T, y = (v.r0 + 1) * T; p.oil = maxOil(s); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); gain(s, 90, x, y); fx(s, 'dugout', { i: s.stage * 4 + i, k: i, x, y }); snd(s, 'suzu'); } });
   const q = s.hall; if (!s.boss && !s.fest && p.y > q.r0 * T + 12 && p.x > q.c0 * T && p.x < (q.c1 + 1) * T) { s.boss = s.st.lord === 'mukade' ? born(s) : s.st.lord === 'yado' ? bornYado(s) : s.st.lord === 'komori' ? bornKomori(s) : { lord: 'worm', st: 'wait', t: 100, x: -99, y: -99, segs: Array.from({ length: 10 }, () => ({ x: -99, y: -99 })), dir: [1, 0], n: 0 }; for (let r = q.r0 - 1; r < q.r0; r++) for (let c = s.coreAt.c - 1; c <= s.coreAt.c + 1; c++) s.g[r * W + c] = WALL; p.oil = Math.max(p.oil, maxOil(s) * 0.6); fx(s, 'boss', {}); snd(s, 'rumble'); }
 }
