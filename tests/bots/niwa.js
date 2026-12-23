@@ -2,6 +2,7 @@
 import { K, canGrow, posAt, spotCost, kaguraNeed, SLAM_R, nextWave } from '../../src/games/niwa/sim.js';
 import { TOWERS, TOWER_KEYS, T, COLS, ROWS, OX, OY, upCost } from '../../src/games/niwa/data.js';
 import { B } from '../../src/core/input.js';
+import { ready as gateReady, arrive } from '../../src/games/niwa/suimon.js';
 import { canLight } from '../../src/games/niwa/sasoi.js';
 const hyp = Math.hypot;
 // 岩に引っかかったら、横へよけて回りこむ（まっすぐしか歩けないと、岩ひとつで何十秒も止まる）
@@ -11,6 +12,7 @@ export function makeBot(rng, M) {
 }
 function brain(rng, M) {
   const s = M.s, ONLY = globalThis.process?.env.ONLY, PLAN = ['frog', 'scare', 'hive', 'frog', 'up', 'mush', 'up', 'lens', 'bloom', 'up', 'hive', 'up', 'bloom', 'up', 'lens', 'bloom', 'up', 'up', 'bloom', 'bloom'].filter(k => k !== 'bloom' || !globalThis.process?.env.NO_BLOOM).map(k => (ONLY && k !== 'up' && k !== 'bloom' ? ONLY : k)); const LOOK = globalThis.process?.env.LOOK, SEEK = !!globalThis.process?.env.SEEK && !s.have[2]; let seen = -1, pi = 0, slow = 0, spot = null, think = 0, tgt = null, prev = 0, lag = 0;
+  let gw = 0;
   // 道がよく見えるマス
   const BAD = +(globalThis.process?.env.BAD || 0); // 判断の下手な遊び手: 1 でたらめに置く、2 でたらめ＋育てるのが遅い、3 でたらめ＋育てない、4 番人を置かない、5 番人だけでこよみは斬らない
   function best(id) {
@@ -52,6 +54,8 @@ function brain(rng, M) {
     if (s.fruits.length) { const q = s.fruits[0]; b |= go(q.x, q.y, 2); prev = b; return { b }; }
     if (s.calm && s.bush && s.wave >= 1) { const q = s.bush; b |= go(q.x, q.y, 20); if (hyp(q.x - p.x, q.y - p.y) < 26) press(B.A); prev = b; return { b }; }
     { const w = s.boss && !danger && s.towers.filter(t => t.web > 0).sort((a, c) => hyp(a.x - p.x, a.y - p.y) - hyp(c.x - p.x, c.y - p.y))[0]; if (w && hyp(w.x - p.x, w.y - p.y) < 130) { b |= go(w.x, w.y, 18); if (hyp(w.x - p.x, w.y - p.y) < 26) press(B.A); prev = b; return { b }; } }
+    // 水門: 近くにいて、橋へ虫が三匹より多く向かっているときだけ斬りに行く（NO_GATE=1 で使わない）
+    if (gateReady(s.sui) && !s.boss && !globalThis.process?.env.NO_GATE && pressing < 2) { const g = s.sui, d = hyp(g.x - p.x, g.y - p.y); if (d < 120) { let n = 0; for (const e of s.enemies) if (!e.fly && !e.boss && !e.under) { const go2 = posAt(s.paths[e.path], e.d + e.spd * (arrive(g, s.bridges[0]) + d / 1.7)); if (s.bridges.some(b => Math.abs(b.x - go2.x) < 24 && Math.abs(b.y - go2.y) < 14)) n++; } if (n >= 2 || (gw > 0 && n)) { gw = 90; } if (gw > 0) { gw--; b |= go(g.x, g.y + 14, 8); if (d < 34) press(B.A); prev = b; return { b }; } } }
     // 斬る相手: 灯に近い虫。金のチョウは先に
     if (think <= 0 || !tgt || tgt.dead) { think = 24 + rng() * 24; tgt = null; let bv = -1e9; for (const e of s.enemies) { if (e.under) continue; const rest = s.paths[e.path].total - e.d, v = -hyp(e.x - p.x, e.y - p.y) - rest * 0.35 + (e.id === 'gold' ? 260 : 0) + (rush && e.fly ? 60 : 0) + (rush && rest < 200 ? 80 : 0) + (e.boss ? 60 : 0); if (v > bv) { bv = v; tgt = e; } } }
     if (tgt) {

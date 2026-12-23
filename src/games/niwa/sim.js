@@ -9,6 +9,7 @@ import { lordK } from '../../balance.js';
 import { startFest, festStep } from './fest.js';
 import { leads, makeLead, pace, leadDown, powder, doze } from './kumi.js';
 import { makeShi, shiStep, ring, SHI, riverLine, riverDist, bridgesOf, RIVER_W, canFall } from './works.js';
+import { makeSuimon, suimonStep, openGate, ready as gateReady, SUI } from './suimon.js';
 export { KAGURA };
 export const HOP_P = 100, HOP_L = 18;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, J: 64, S: 128, F: 256, E: 512, Q: 1024 };
@@ -44,6 +45,7 @@ export function newGame(stage, { endless = false, alt = false, map = 0, eff, see
   for (const [c, r, kind] of st.deco) { const n = kind === 'pond' || kind === 'well' ? 2 : 1; for (let y = r; y < r + n; y++) for (let x = c; x < c + n; x++) if (y < ROWS && x < COLS && s.grid[y][x] === 0) s.grid[y][x] = kind === 'flower' ? 4 : 2; }
   if (st.river) { const L = riverLine(st.river); s.bridges = bridgesOf(st, L); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (s.grid[r][c] === 0) { const q = tileCenter(c, r); if (riverDist(L, q.x, q.y) < RIVER_W + 4) s.grid[r][c] = 4; } } // 川の中は歩けるが、番人は置けない
   s.saso = makeSasoi(st.sasoi, !endless); s.shi = makeShi(st.shishi); if (s.shi) s.grid[st.shishi[1]][st.shishi[0]] = 2;
+  s.sui = makeSuimon(st); if (s.sui) for (const d of [-1, 0, 1]) { const c = Math.floor((s.sui.x + d * 12 - OX) / T), r = Math.floor((s.sui.y - OY) / T); if (s.grid[r][c] === 0) s.grid[r][c] = 4; } // 門の柱のまわりに番人は置けない
   s.bush = null; if (!s.have[0]) { const [c, r] = st.bush; s.grid[r][c] = 2; s.bush = Object.assign({ c, r, hp: 4, sh: 0 }, tileCenter(c, r)); }
   const p0 = tileCenter(...st.start);
   s.p = { x: p0.x, y: p0.y, vx: 0, vy: 0, face: 0, atk: 0, atkN: 0, atkA: 0, comboT: 0, buf: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, stun: 0, inv: 0, dance: 0, throwT: 0, eatT: 0, run: false, hits: null };
@@ -154,7 +156,7 @@ function kill(s, e, by) {
   if (s.kagura < kaguraNeed(s)) { s.kagura = Math.min(kaguraNeed(s), s.kagura + (by === 'me' ? 1.5 : 1)); if (s.kagura >= kaguraNeed(s)) { snd(s, 'buddy'); msg(s, '舞がたまった'); } }
   if (e.lead) leadDown(s, e, IO(s));
   fx(s, 'kill', { x: e.x, y: e.y, id: e.id, e }); snd(s, E.boss ? 'bossdie' : 'squish');
-  if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
+  if (e.wash) s.multiN = 0; else if (s.f - (s.lastKillF ?? -99) <= 14) s.multiN++; else s.multiN = 1; if (!e.wash) s.lastKillF = s.f; if (s.multiN > (s.bestMulti || 0)) s.bestMulti = s.multiN;
   if ([3, 5, 8, 12].includes(s.multiN)) { gain(s, s.multiN); fx(s, 'multi', { x: e.x, y: e.y, n: s.multiN }); snd(s, 'buddy'); }
   if (E.bonusBug) { if (!s.have[1]) { s.have[1] = true; s.fruits.push({ ...inside(e.x, e.y), i: 1, t: 0 }); } fx(s, 'goldGot', { x: e.x, y: e.y }); snd(s, 'buddy'); }
   if (E.fly && !E.boss && !E.bonusBug && s.nFly++ % 2 === 0 && s.nFly < MITSU_N * 2) s.foods.push({ k: 'mitsu', x: e.x, y: e.y, t: 0 });
@@ -203,6 +205,7 @@ function hero(s, b, aim) {
     if (t >= 3 && t <= 7) { const R = reach(s) * (big ? 1.2 : 1), arc = big ? 2.2 : 1.35; let n = 0; for (const e of s.enemies) if (!e.dead && !p.hits.has(e.uid) && hyp(e.x - p.x, e.y - p.y) < R + e.r && Math.abs(wrap(Math.atan2(e.y - p.y, e.x - p.x) - p.atkA)) < arc) { p.hits.add(e.uid); hit(s, e, (big ? 19 : 11) * s.eff.dmg * (1 + 0.3 * (s.lv.blade || 0)), (big ? 11 : 4) * (1 + 0.4 * (s.lv.reach || 0)), big); n++; } if (n) fx(s, 'cut', { n, big });
       const z = s.saso; if (z && ripe(s) && hyp(z.x - p.x, z.y - p.y) < R + 9) light(s, IO(s));
       const w = s.shi; if (w && w.w >= 1 && !w.tip && !p.hits.has('shi') && hyp(w.x - p.x, w.y - p.y) < R + 8) { p.hits.add('shi'); const k = ring(s, w, true, IO(s)); if (k && !s.calm) s.kagura = Math.min(kaguraNeed(s), s.kagura + SHI.kag); }
+      const g = s.sui; if (gateReady(g) && !p.hits.has('sui') && hyp(g.x - p.x, g.y - 6 - p.y) < R + SUI.reach) { p.hits.add('sui'); openGate(g, IO(s)); }
       for (const t of s.towers) if (t.web > 0 && hyp(t.x - p.x, t.y - p.y) < R + 12) { t.web = t.dizzy = 0; s.untied = (s.untied || 0) + 1; fx(s, 'untie', { x: t.x, y: t.y }); snd(s, 'ok'); }
       const q = s.bush; if (q && !p.hits.has('bush') && hyp(q.x - p.x, q.y - p.y) < R + 7) { p.hits.add('bush'); q.hp--; q.sh = 16; snd(s, 'peb'); fx(s, 'bush', { x: q.x, y: q.y }); if (q.hp <= 0) { s.grid[q.r][q.c] = 0; s.bush = null; s.have[0] = true; s.fruits.push({ x: q.x, y: q.y, i: 0, t: 0 }); snd(s, 'ok'); } } }
     if (!p.atk) p.comboT = 16;
@@ -240,6 +243,7 @@ export function step(s, b = 0, aim = null, digit = 0) {
   if (s.shi) shiStep(s, s.shi, IO(s)); s.spot = findSpot(s); hero(s, b, aim); s.prev = b; const p = s.p;
   if (s.fire < maxFire(s) && ++s.fireT >= 130) { s.fireT = 0; s.fire++; } if (s.rainT > 0) s.rainT--; if (s.bush && s.bush.sh > 0) s.bush.sh--;
   if (s.saso) s.saso.t++;
+  if (s.sui) suimonStep(s, s.sui, { ...IO(s), sweep: e => { e.wash = true; plunge(s, e); }, bump: (e, d) => { const n = damage(s, e, d, 'me', true); if (n) fx(s, 'hit', { x: e.x, y: e.y, n: Math.round(n), big: true, me: true }); } });
   beadStep(s, { ...IO(s), gain: v => gain(s, v) });
   // 波
   if (s.calm) { if (s.wave < s.st.waves.length && --s.cd <= 0) startWave(s); }

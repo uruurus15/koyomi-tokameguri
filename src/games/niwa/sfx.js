@@ -38,5 +38,7 @@ export const SFX = {
   dew: () => norm(mix(ring(mk(0.5), 1980, GLASS, 0.5, 0, 0.16), ring(mk(0.5), 2640, GLASS, 0.35, 0.05, 0.14)), 0.16),
   ok: () => norm(mix(ring(mk(0.5), 784, BELL, 0.6, 0, 0.2), ring(mk(0.5), 1175, BELL, 0.5, 0.06, 0.25)), 0.3),
   shishi: () => norm(mix(ring(mk(0.9), 392, WOOD, 1, 0, 0.09), ring(mk(0.9), 784, WOOD, 0.45, 0, 0.05), ring(mk(0.9), 392, WOOD, 0.25, 0.16, 0.12)), 0.34), // ししおどし
+  suimon: () => norm(mix(ring(mk(0.5), 196, WOOD, 0.8, 0, 0.1), ring(mk(0.5), 247, WOOD, 0.6, 0.1, 0.1), env(lp(noise(mk(1.6), 71), 1300), 0.3, 1.2, 1.2)), 0.34), // 水門が上がる
+  surge: () => norm(mix(env(lp(noise(mk(0.9), 72), 1500), 0.02, 0.6, 1.6), sine(mk(0.5), 90, 0.8, 0.01, 0.16)), 0.34), // 橋を抜ける鉄砲水
   plunge: () => norm(mix(env(lp(noise(mk(0.6), 61), 900), 0.006, 0.42, 2), sine(mk(0.3), 150, 0.6, 0.02, 0.08)), 0.3), // 川へ落ちる
 };
