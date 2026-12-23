@@ -293,12 +293,12 @@ function canAddToPlate(plate, it) {
   if (plate.parts.includes(id) || plate.parts.length >= 3) return false;
   return true;
 }
-function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); if (it.zep) plate.zep = (plate.zep || 0) + 1; if (it.furi) plate.furi = (plate.furi || 0) + FURI_PTS[it.furi]; snd(s, 'plate'); }
-// 絶品: 火が通ってから ZEP_T フレームのうちに火から下ろすと、その品は「絶品」。出すとひと品ごとに ZEP_PTS
+function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); if (it.zep) plate.zep = (plate.zep || 0) + +it.zep; if (it.furi) plate.furi = (plate.furi || 0) + FURI_PTS[it.furi]; snd(s, 'plate'); }
+// 絶品: 火が通ってから ZEP_T フレームのうちに火から下ろすと、その品は「絶品」。出すとひと品ごとに ZEP_PTS。強火のままなら（短い間を逃さず下ろすので）ふたつぶん
 export const ZEP_T = 100, ZEP_PTS = 10;
 function markZep(s, t) {
   const it = t.item;
-  if ((it.st === 'cook' || it.st === 'soup') && t.t < ZEP_T && !it.zep) { it.zep = true; s.zeps = (s.zeps || 0) + 1; fx(s, 'zep', { c: t.c, r: t.r }); snd(s, 'zep'); }
+  if ((it.st === 'cook' || it.st === 'soup') && t.t < ZEP_T && !it.zep) { it.zep = t.high ? 2 : 1; s.zeps = (s.zeps || 0) + 1; fx(s, 'zep', { c: t.c, r: t.r, hi: !!t.high }); snd(s, 'zep'); }
 }
 
 const FIRE_AFTER = 300, FIRE_HP = 4, FIRE_SPREAD = 600;
@@ -322,7 +322,7 @@ export function throwItem(s) {
   const p = s.p, h = p.hold;
   if (!h) { // 手ぶら: 向いているこんろの火加減を切りかえる（強火は火の通りも焦げるのも HIGH_K 倍はやい）
     const ft = facing(s);
-    if (ft && STOVE[ft.kind] && !ft.fire) { ft.high = !ft.high; s.highUsed = (s.highUsed || 0) + 1; snd(s, ft.high ? 'fireUp' : 'fireDown'); fx(s, 'heat', { c: ft.c, r: ft.r, high: ft.high }); fx(s, 'msg', { text: ft.high ? '強火！ 早く火が通るが、焦げるのも早い' : '火を弱めた' }); }
+    if (ft && STOVE[ft.kind] && !ft.fire) { ft.high = !ft.high; s.highUsed = (s.highUsed || 0) + 1; snd(s, ft.high ? 'fireUp' : 'fireDown'); fx(s, 'heat', { c: ft.c, r: ft.r, high: ft.high }); fx(s, 'msg', { text: ft.high ? '強火！ 早く火が通り、焦げるのも早い。絶品なら点がふたつぶん' : '火を弱めた' }); }
     return;
   }
   if (h.plate) { fx(s, 'msg', { text: 'お皿は投げられない' }); snd(s, 'no'); return; }

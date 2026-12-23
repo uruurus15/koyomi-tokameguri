@@ -15,7 +15,7 @@ export function furiStep(s, press, ft, mark) {
     if (press && q.t > 3) {
       if (!inWin(q)) { land(s, t, '早い'); continue; }
       fx(s, 'furi', { c: t.c, r: t.r, n: q.n }); snd(s, 'furi', 2 ** ([0, 4, 7][q.n - 1] / 12));
-      if (q.n === 3) { q.n = 4; land(s, t); s.furiAll = (s.furiAll || 0) + 1; if (!t.item.zep) { t.item.zep = true; s.zeps = (s.zeps || 0) + 1; } // 三度きまれば、かならず絶品。火柱で、ほかのこんろにも火が回る
+      if (q.n === 3) { q.n = 4; land(s, t); s.furiAll = (s.furiAll || 0) + 1; if (!t.item.zep) { t.item.zep = t.high ? 2 : 1; s.zeps = (s.zeps || 0) + 1; } // 三度きまれば、かならず絶品。火柱で、ほかのこんろにも火が回る
         for (const u of s.tiles) if (STOVE[u.kind] && u !== t && u.item && !u.item.plate && !u.fire && !cooked(u.item) && u.item.st !== 'burn') u.t += FURI_WARM;
         fx(s, 'furiAll', { c: t.c, r: t.r }); snd(s, 'furiall'); fx(s, 'shake', { n: 7 }); continue; }
       q.n++; q.t = 0; continue;

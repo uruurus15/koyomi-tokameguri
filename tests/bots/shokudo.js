@@ -21,7 +21,7 @@ export function native() {
   };
 }
 
-const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV("NOIRORI"), HI = ENV('HI'), DASH = ENV('DASH'); // HI=1 火にかけたら強火 / DASH=1 三ます以上は疾駆
+const ENV = k => typeof process !== 'undefined' && !!process.env[k], NOJUU = ENV('NOJUU'), NOIRORI = ENV("NOIRORI"), HI = ENV('HI'), DASH = ENV('DASH'), PAIR = ENV('PAIR'), SEP = ENV('SEP'); // HI=1 火にかけたら強火 / DASH=1 三ます以上は疾駆 / PAIR=1 二つの注文をいっしょに作る慣れた遊び手（SEP=1 なら一皿ずつ出す）
 const hiOn = tf => { let n = 0; return s => { const t = tf(); return !HI || !t || s.p.hold || facing(s) !== t || t.high || n++ ? 'done' : K.C; }; };
 let PILE = ENV('PILE') ? +process.env.PILE : 0, HOLD = false; export const setPile = (n, hold = false) => { PILE = n; HOLD = hold; }; // HOLD: 太鼓を待って台にためる
 void 0; // 何枚そろったら出しに行くか
@@ -73,6 +73,7 @@ function plan(s, reserved) {
   const board = () => near(s, tilesOf(s, 'board', t => !t.item)) || near(s, tilesOf(s, 'board'));
   const pick = kind => { const t = near(s, tilesOf(s, kind, t => !t.item && !reserved.has(t))); if (t) reserved.add(t); return t; };
   steps.push(...actAt(() => near(s, tilesOf(s, 'plates'))), ...actAt(() => asm));
+  if (PAIR && !o.juu) { const L = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(q => q !== o && !L2(s, q, o)); for (const o2 of L) { const st = pair(s, o, o2, reserved, { crate, board, tilesOf, md, serveT, score }); if (st) return st; } reserved.clear(); steps.length = 0; steps.push(...actAt(() => near(s, tilesOf(s, 'plates'))), ...actAt(() => asm)); }
   const cooking = [], cold = [];
   for (const id of parts) {
     const [k, st] = id.split(':');
@@ -113,6 +114,20 @@ function plan(s, reserved) {
   return steps;
 }
 
+// すでに台に出来ている皿の注文は、組にしない
+const L2 = (s, q) => q.ready;
+// 二つの注文をいっしょに作る。皿と切るものを先にすませ、火を続けてかけ、皿に集めて、二枚重ねて出す
+function pair(s, a, b, reserved, H) {
+  reserved.clear(); const free = H.tilesOf(s, 'counter', t => !t.item).sort((x, y) => H.score(x) - H.score(y)); if (free.length < 3) return null; const out = [], two = [];
+  for (const [i, o] of [a, b].entries()) { const parts = RECIPES[o.id].parts, asm = free[i], q = { o, asm, cook: [], chop: [], cooking: [] }; if (parts.some(x => /:(cold)$/.test(x))) return null;
+    for (const id of parts) { const [k, st] = id.split(':'); if (st === 'cook' || st === 'soup') { const kind = st === 'soup' ? 'pot' : ING[k].cook, pt = near(s, H.tilesOf(s, kind, t => !t.item && !reserved.has(t))); if (!pt) return null; reserved.add(pt); q.cooking.push(pt); if (st === 'soup') { let bd; q.cook.push(...actAt(H.crate(k)), ...actAt(() => (bd = H.board())), chop(() => bd), ...actAt(() => bd), ...actAt(() => pt), hiOn(() => pt)); } else q.cook.push(...actAt(H.crate(k)), ...actAt(() => pt), hiOn(() => pt)); } else if (st === 'chop') { let bd; q.chop.push(...actAt(H.crate(k)), ...actAt(() => (bd = H.board())), chop(() => bd), ...actAt(() => bd), ...actAt(() => asm)); } else if (st === 'raw') q.chop.push(...actAt(H.crate(k)), ...actAt(() => asm)); }
+    two.push(q); }
+  const plates = () => near(s, H.tilesOf(s, 'plates')); let wait = null;
+  out.push(...actAt(plates), ...actAt(() => two[0].asm), ...actAt(plates), ...actAt(() => two[1].asm), ...two[0].chop, ...two[1].chop, ...two[0].cook, ...two[1].cook);
+  out.push(...actAt(() => two[0].asm)); if (two[0].cooking.length) out.push(collectAll(two[0].cooking));
+  if (SEP) out.push(...actAt(() => H.serveT)); else out.push(...actAt(() => (wait = near(s, H.tilesOf(s, 'counter', t => !t.item && t !== two[1].asm)))));
+  out.push(...actAt(() => two[1].asm)); if (two[1].cooking.length) out.push(collectAll(two[1].cooking)); if (!SEP) out.push(...actAt(() => wait)); out.push(...actAt(() => H.serveT), q => q.tsura ? 0 : 'done'); return out;
+}
 function waitFor(fn) { return () => fn() ? 'done' : 0; }
 function chop(tf) { return s => { const t = tf(); if (!t || !t.item) return 'abort'; if (t.item.st !== 'raw') return 'done'; return facing(s) === t ? K.B : 'abort'; }; }
 function actAt(tf) {

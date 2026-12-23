@@ -1,8 +1,8 @@
 // meals.js — 昼の三膳の出しもの（DOM 非依存）。朝=朝市の下ごしらえ / 昼=出前のお重 / 宵=いろり
 import { DISHES, isStaple } from '../../foods.js';
 export const MEAL = ['asa', 'hiru', 'yoi'];
-export const ASA_AT = 0.1, JUU_AT = 0.14, JUU_END = 0.94, JUU_N = 3, JUU_PTS = 130, IRORI_T = 130;
-export const hotPtsOf = v => 10 + Math.round(v * 0.4); // あつあつの上乗せ。値の張る料理ほど多い
+export const ASA_AT = 0.1, JUU_AT = 0.14, JUU_END = 0.94, JUU_N = 3, JUU_PTS = 250, IRORI_T = 130;
+export const hotPtsOf = v => 20 + v; // あつあつの上乗せ。値の張る料理ほど多い
 const at = (s, c, r) => s.tiles[r * 16 + c];
 export const juuTiles = s => s.tiles.filter(t => t.kind === 'juu');
 export const dishOf = plate => { const key = plate.parts.slice().sort().join('|'); return Object.keys(DISHES).find(id => DISHES[id].parts.slice().sort().join('|') === key) || null; };
