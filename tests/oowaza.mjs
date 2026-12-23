@@ -14,7 +14,7 @@ if (JOB) {
     const close = w => { if (cur) { out.push({ id: cur.id, w, t: f - cur.f, r: cur.r ?? -1, k: [...cur.k] }); cur = null; } };
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, rage() { if (cur && cur.r === undefined) cur.r = f - cur.f; }, bossIn(o) { if (cur && cur.id === o.id) return; close(1); cur = { id: o.id, f, k: new Set() }; }, bossDown() { close(1); }, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; M?.refresh?.(eff); }, choose(o) { pend.push(o); } };
     M = mod.create(fakeCtx(), { stage, final, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: !!alt, map, stock: {}, menu: null, noFest: 1 }, host); const bot = makeBot(r, M);
-    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (cur) { const s = M.s, q = s.boss || (s.enemies || []).find(e => e.boss || e.isBoss); if (q) cur.k.add(q.great ? '大技' + q.great.k : q.act || q.state || q.mode || '-'); } }
+    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (cur) { const s = M.s, q = s.boss || (s.enemies || []).find(e => e.boss || e.isBoss); if (q) cur.k.add(q.great ? '大技' + q.great.k : q.lord || s.st?.lord ? (q.st === 'wait' ? 'wait' : q.kind || q.st || '-') : q.waza && q.state === 'act' ? q.waza : q.act || q.state || q.mode || '-'); } }
     close(M.over === 'win' ? 1 : 0);
   }
   console.log(JSON.stringify(out)); process.exit(0);

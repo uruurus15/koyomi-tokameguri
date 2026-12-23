@@ -1281,20 +1281,20 @@ const BOSS_AI = {
           e.t = 0;
           const r = rnd(s);
           if (ph3 && fury(e, r, 0.3)) { // 怒り: 左右を順に薙ぎ払う（まん中を越えて逃げる）
-            e.state = 'act';
+            e.state = 'act'; e.waza = '大なぎ';
             const first = p.x < 240;
             warn(s, { kind: 'rect', x: first ? RX0 : 240, y: RY0, w: first ? 240 - RX0 : RX1 - 240, h: RY1 - RY0, t: 50, fury: 'te', dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } });
             s.later.push({ t: 40, f: () => warn(s, { kind: 'rect', x: first ? 240 : RX0, y: RY0, w: first ? RX1 - 240 : 240 - RX0, h: RY1 - RY0, t: 50, fury: 'te', dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }) });
           }
-          else if (r < 0.35) { e.state = 'act'; warn(s, { kind: 'circle', x: p.x, y: p.y, r: 44, t: 52, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }); if (ph2) s.later.push({ t: 26, f: () => warn(s, { kind: 'circle', x: s.p.x, y: s.p.y, r: 40, t: 50, dmg: e.dmg, snd: 'slam' }) }); }
-          else if (r < 0.62) { const left = p.x < e.x; e.state = 'act'; warn(s, { kind: 'rect', x: left ? RX0 : e.x, y: RY0, w: left ? e.x - RX0 : RX1 - e.x, h: RY1 - RY0, t: 60, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 14; } }); }
+          else if (r < 0.35) { e.state = 'act'; e.waza = '踏み'; warn(s, { kind: 'circle', x: p.x, y: p.y, r: 44, t: 52, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 12; } }); if (ph2) s.later.push({ t: 26, f: () => warn(s, { kind: 'circle', x: s.p.x, y: s.p.y, r: 40, t: 50, dmg: e.dmg, snd: 'slam' }) }); }
+          else if (r < 0.62) { const left = p.x < e.x; e.state = 'act'; e.waza = '片なぎ'; warn(s, { kind: 'rect', x: left ? RX0 : e.x, y: RY0, w: left ? e.x - RX0 : RX1 - e.x, h: RY1 - RY0, t: 60, dmg: e.dmg, snd: 'slam', then: () => { s.shake = 14; } }); }
           else if (r < 0.85 || !ph2) {
-            e.state = 'act';
+            e.state = 'act'; e.waza = '骨の雨';
             const n = ph2 ? 10 : 7;
             warn(s, { kind: 'circle', x: p.x, y: p.y, r: 18, t: 48, dmg: 9, snd: 'bone' });
             for (let i = 0; i < n; i++) warn(s, { kind: 'circle', x: RX0 + 20 + rnd(s) * (RX1 - RX0 - 40), y: RY0 + 20 + rnd(s) * (RY1 - RY0 - 40), r: 18, t: 48 + i * 3, dmg: 9 });
           } else {
-            e.state = 'act';
+            e.state = 'act'; e.waza = '呼ぶ';
             const n = s.enemies.filter(o => !o.dead && o.id === 'samurai').length;
             if (n < 2) { spawnEnemy(s, 'samurai', null, 40); spawnEnemy(s, 'samurai', null, 40); snd(s, 'summon'); }
           }
