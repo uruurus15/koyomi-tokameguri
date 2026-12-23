@@ -12,6 +12,7 @@ import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFest } from './festview.js';
 import { drawFlyer } from './flyers.js';
 import { tobiBack, embers } from './tobiview.js';
+import { createKara } from './kara.js';
 import { drawFolk, drawWorm, drawHoleDeco, drawSpring, drawDepot, drawBell } from './crew.js';
 import { drawSky, drawTree, drawHouse, drawFlowerBed, drawBench, drawFlags, drawNobori, drawPine, kawara } from './village.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
@@ -33,7 +34,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const kara = createKara(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   // 字の下端がこれより上へ行くと、左上の体力・持ち物や右上の札に重なる
@@ -162,7 +163,7 @@ export function createRenderer(g) {
     for (const q of s.carts) { const x = q.c0 * T - ox, y = (q.r + 1) * T - oy; if (!vis(x + 32, y, 60)) continue; rails(g, x + 1, x + T * 4 - 1, y); if (!q.used) parked(g, q, q.c * T + 8 - ox, y, f); }
     fireRails(g, track, ox, oy, f);
     for (const v of s.caves) if (v.found && !v.done && v.got > 0.02 && !floats.some(q => q.text === '洞窟')) { const x = (v.c0 + v.w / 2) * T - ox, y0 = v.r0 * T + 5 - oy, y = Math.max(y0, ceil(s, x, 26) + 6); if (!vis(x, y0, 60)) continue; rr(g, x - 25, y - 3, 50, 6, 3); g.fillStyle = 'rgba(24,12,20,0.8)'; g.fill(); stroke(g, '#e0b060', 0.8); rr(g, x - 23.4, y - 1.5, Math.max(2, 46.8 * v.got), 3, 1.5); g.fillStyle = '#ffd45a'; g.fill(); label(`発掘 ${Math.floor(v.got * 100)}%`, x, y - 6, 7, '#ffe9b0'); }
-    bellRoom(s, ox, oy, f); if (s.fest) drawFest(g, s, ox, oy, f);
+    if (!s.fest) kara.warm(s.stage); bellRoom(s, ox, oy, f); if (s.fest) drawFest(g, s, ox, oy, f);
     // 掘っている先のくぼみ
     if (p.drill) { const d = p.drill, x = p.x - ox, y = p.y - oy, sc = soilAt(dep(d.r))[0], px = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = 8.8 + hash(i, d.c * 7 + d.r) * 2.2; px.push(x + Math.cos(a) * q, y + 0.5 + Math.sin(a) * q * 0.88); } g.save(); g.beginPath(); g.rect(-4, gy, VW + 8, VH + 60); g.clip(); blob(g, px); g.fillStyle = css([sc[0] * 0.42, sc[1] * 0.42, sc[2] * 0.5]); g.fill(); stroke(g, 'rgba(0,0,0,0.4)', 1); g.restore(); }
     if (foefall.n) { g.save(); g.translate(-ox, -oy); foefall.draw(g, f); g.restore(); }
@@ -274,15 +275,11 @@ export function createRenderer(g) {
     }
     // 鐘
     const j = s.p.scrape > 0 && !won ? Math.sin(f * 1.9) * 0.5 : 0, top = (s.coreAt.r - 1) * T - oy; g.save(); g.translate(xm + j, top - 1); g.scale(1.12, 1.05); if (won) g.rotate(Math.sin(f * 0.1) * 0.2);
-    drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); if (!won) shell(k); g.restore(); if (!won && s.weak && s.weak.age > 0) drawWeak(g, s.weak, xm, top, f, add);
+    drawBell(g, f, won ? 0.9 : 0.1 + 0.4 * (1 - k)); kara(g, s.stage, k, f, s.p.scrape > 0, won); g.restore(); if (!won && s.weak && s.weak.age > 0) drawWeak(g, s.weak, xm, top, f, add);
     if (won) add(() => { for (let i = 0; i < 4; i++) { const u = (f * 0.012 + i / 4) % 1; oval(g, xm, top + 16, 16 + u * 130); g.strokeStyle = `rgba(255,222,130,${(1 - u) * 0.6})`; g.lineWidth = 2; g.stroke(); } });
   }
   function tells(s, ox, oy, f) { // 予告。暗がりの層のあとに描いて、色を沈ませない
     const b = s.boss; if (b && b.lord === 'mukade') mukadeTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'yado') yadoTell(g, s, ox, oy, f, add, label); else if (b && b.lord === 'komori') komoriTell(g, s, ox, oy, f, add, label); else if (b && b.st === 'tell') { const x = b.tx - ox, y = b.ty - oy, a = beat(f); add(() => { glow(g, x, y, 24, '#ff5a30', a); if (b.kind === 'up') { const q2 = g.createLinearGradient(0, y - 90, 0, y); q2.addColorStop(0, 'rgba(255,80,40,0)'); q2.addColorStop(1, `rgba(255,80,40,${a * 0.5})`); g.fillStyle = q2; g.fillRect(x - 12, y - 90, 24, 90); } else { const q2 = g.createLinearGradient(x, 0, x + b.dir[0] * 150, 0); q2.addColorStop(0, `rgba(255,80,40,${a * 0.5})`); q2.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = q2; g.fillRect(Math.min(x, x + b.dir[0] * 150), y - 11, 150, 22); } }); if (b.kind !== 'up') arrows(g, x, y, b.dir[0], a, f); label('!', x + b.dir[0] * 12, y - 12 + (b.kind === 'up' ? -4 : 0), 12, '#ffd060'); }
-  }
-  function shell(k) { // 鐘をおおう岩の殻。割れるほど少なくなる
-    for (let i = 0; i < 17; i++) { if (i / 17 >= k) continue; const a = h2(i, 5, 2), y = -1 + (i * 11.9) % 31, x = (-17 + (i * 7.3) % 34) * (0.45 + 0.55 * (y + 1) / 31), r = 4.8 + a * 2.6; blob(g, [x - r, y + r * 0.3, x - r * 0.5, y - r * 0.8, x + r * 0.5, y - r, x + r, y, x + r * 0.5, y + r * 0.8, x - r * 0.4, y + r]); body(g, i % 3 ? '#7a6470' : '#94808a', y - r, y + r, { hi: 0.4, lo: 0.45, lw: 0.8 }); }
-    g.beginPath(); g.moveTo(-9, 2); g.lineTo(-3, 9); g.lineTo(-7, 16); g.moveTo(6, 0); g.lineTo(3, 12); g.lineTo(9, 21); stroke(g, `rgba(255,214,110,${0.25 + (1 - k) * 0.75})`, 0.9);
   }
   function bigWorm(s, ox, oy, f) {
     const b = s.boss, q = s.hall; g.save(); g.beginPath(); g.rect(q.c0 * T - ox - 3, q.r0 * T - oy - 3, (q.c1 - q.c0 + 1) * T + 6, (q.r1 - q.r0 + 1) * T + 5); g.clip(); const n = b.segs.length;
