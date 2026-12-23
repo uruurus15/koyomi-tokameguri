@@ -180,10 +180,10 @@ export function createRenderer(ctx) {
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
     ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(ox, oy);
-    ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame);
+    if (!CL || CL.t < 30) { ctx.drawImage(floor.c, 0, 0, VW, VH); groundLive(ctx, s.room.theme, dv, frame); trimLights(ctx, s.room.theme, dv, frame); } // 押し合いの絵がおおったら、下は描かない
     if (s.room.bossId === 'yoko' && !CL) { yokoLive(ctx, s, frame); for (const o of s.props) if (o.lit && o.lamp !== undefined) lampPool(ctx, o.x, o.y, LAMP_COL[PLACE_KEYS[o.lamp]][1], 0.8 + 0.2 * Math.sin(frame * 0.05 + o.x)); mirrorYoko(ctx, s.boss, frame); }
-    drawAir(s, 0);
-    drawDoors(s);
+    if (!CL) drawAir(s, 0);
+    if (!CL || CL.t < 30) drawDoors(s);
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
     for (const z of s.zones) drawZone(z);
     for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!CL) furyBack(ctx, s, frame);
