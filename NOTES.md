@@ -291,3 +291,4 @@
    - 2026.12.27d: 庭の四主（なめくじ親分・女王バチ・鎌入道・蓑かぶりの浪人虫）を関節のある体に。土台は rig.js の niwaRig（構えの名は e.how、返す刀は 'back'、跳ぶ前は 'leapPrep'）、体は slugbody/queenbody/kamabody/minobody.js。コマ送りは shots/nfilm.js の films(P, 名, 種, [[技, 荒ぶり, はじめ, おわり, 間]])
    - 2026.12.27e: 掘り場のやまびこ蝙蝠・鐘負いヤドカリを関節のある体に（komoribody/yadobody.js、makeRig の read で盤面の状態を構えの名にする）。鐘だけで転がるときは、ふちが床につく高さで回る。百足と大みみずは節ごとに動く元の描き方のまま。コマ送りは shots/hfilm.js
    - 2026.12.27f: 回廊の道中の敵3体に技の動き: 影武者は両手で刀をふり上げ・踏みこみ・ふり下ろし（foeart.js の lunge/swing）、猪は対角の歩き・前足で地をかく・跳ねる突進、鎌いたちは低くのびて斬り抜け、道に残像。技のあいだは、こよみを追い越してもねらった向きのまま（actors.js の held）。コマ送りは shots/zfilm.js・zlive.js
+   - 2026.12.27g: 食堂と里の客が歩く: guests.js の pose（walk/carry/mad/joy、8こまの足の運び）。guestSprite の state は wait/walk/come/happy/carry/angry/joy。コマ送りは shots/gwalk.js・glive.js

@@ -37,7 +37,7 @@ export function stalls(g, sv, cam, f, lit, x) {
   for (const k in STALLS) { if (!sv.lit[k]) continue; const q = STALLS[k], X = q.at - cam, Y = GY + 9; if (X < -50 || X > 530) continue; const near = Math.abs(q.at - x) < 30;
     shadow(g, X, Y, 32, 4, 0.5); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 24, 46, '#ffb050', 0.4 * lit + 0.1); g.restore();
     rr(g, X - 22, Y - 42, 44, 30, 1); body(g, '#5a3022', Y - 42, Y - 12, { lw: 0.7 }); glow(g, X, Y - 27, 24, '#ffc870', 0.55);
-    guestSprite(g, X, Y - 7 - (near ? Math.abs(sin(f * 0.12)) * 1.6 : 0), 0.17, q.n, '', 2, f, near ? 'happy' : 'wait');
+    guestSprite(g, X, Y - 7 - (near ? Math.abs(sin(f * 0.12)) * 1.6 : 0), 0.17, q.n, '', 2, f, near ? 'joy' : 'wait');
     for (const s of [-1, 1]) { rr(g, X + s * 23 - 1.2, Y - 46, 2.4, 46, 0.5); body(g, '#9a6238', Y - 46, Y, { hi: 0.3, lw: 0.6 }); }
     rr(g, X - 25, Y - 14, 50, 14, 1); body(g, q.col, Y - 14, Y, { hi: 0.25, lo: 0.3, lw: 0.8 }); rr(g, X - 26, Y - 16, 52, 3.4, 0.8); body(g, '#d8a468', Y - 16, Y - 12, { hi: 0.4, lw: 0.6 });
     g.font = `bold 6.6px ${SANS}`; label(g, q.name, X, Y - 4.4, 6.6, '#fff6dc', '#3a100c', 'center', SANS);

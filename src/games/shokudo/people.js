@@ -12,7 +12,7 @@ export const holdBehind = (g, x, y, hold) => { if (hold) drawItem(g, hold, x, y 
 
 export function drawGuest(g, q, f, mood) { // q: {x,y,n,kind,vip,state}
   shadow(g, q.x, q.y + 9.4, 8, 2.6, 0.5); if ((q.vip || q.kind === 'offer') && q.state === 'wait') glow(g, q.x, q.y - 1, 20, '#ffd050', 0.55 + 0.2 * Math.sin(f * 0.15));
-  if (q.kind === 'najimi') { const walk = q.state !== 'wait'; if (!walk) glow(g, q.x, q.y - 2, 22, '#ff9ab8', 0.45 + 0.15 * Math.sin(f * 0.12)); bossSprite(g, q.who, q.x, q.y + 9.8 - (walk ? Math.abs(Math.sin(f * 0.25)) * 1.6 : 0), 0.165, f, { k: { happy: mood === 2 && (walk || f % 200 > 150), key: mood === 2 && (walk || f % 200 > 150) } }); }
+  if (q.kind === 'najimi') { const walk = q.state !== 'wait', w = Math.sin(f * 0.25); if (!walk) glow(g, q.x, q.y - 2, 22, '#ff9ab8', 0.45 + 0.15 * Math.sin(f * 0.12)); bossSprite(g, q.who, q.x, q.y + 9.8 - (walk ? Math.abs(w) * 1.6 : 0), 0.165, f, { rot: walk ? w * 0.08 : 0, k: { happy: mood === 2 && (walk || f % 200 > 150), key: mood === 2 && (walk || f % 200 > 150) } }); }
   else guestSprite(g, q.x, q.y + 9.6, q.state === 'wait' ? 0.142 : 0.148, q.n, q.vip ? 'vip' : q.kind, mood, f, q.state);
   if (mood === 0 && q.state === 'wait') for (const a of [0, 1.57]) { g.save(); g.translate(q.x + 7, q.y - 11); g.scale(0.8, 0.8); g.rotate(0.78 + a); L(g, '#e83420', 1, -2, 0.7, 2, 0.7); L(g, '#e83420', 1, -2, -0.7, 2, -0.7); g.restore(); }
 }

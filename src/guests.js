@@ -53,21 +53,28 @@ function nose(g, sp, mood) {
   if (mood === 2) { B(g, '#b8323c', [-7, 6, 7, 6, 3, 19, -3, 19], { lw: 2.6 }); } B(g, '#f0a030', [0, -4, 9, 3, 0, mood === 2 ? 11 : 17, -9, 3], { lw: 3 });
 }
 
-export function guestArt(g, n, kind, mood, blink, sway) {
+// pose: null = 立って待つ。{ act: 'walk' 歩く | 'carry' 皿をかかえて歩く | 'mad' 肩をいからせて帰る | 'joy' 両手をあげて跳ねる, ph: 足の運び }
+const LIFT = 7;
+export function guestArt(g, n, kind, mood, blink, sway, pose = null) { if (!pose) return art(g, n, kind, mood, blink, sway, null); g.save(); g.translate(0, -LIFT); art(g, n, kind, mood, blink, sway + S(pose.ph) * 0.8, pose); g.restore(); }
+function art(g, n, kind, mood, blink, sway, pose) {
   const h = n * 2654435761 >>> 0, sp = speciesOf(n, kind), K = SP[sp], c = K.c[(h >>> 5) % 3], trav = kind === 'offer' || kind === 'vip', fest = kind === 'group', kid = kind === 'kid', old = kind === 'tsuu', robe = trav ? '#d8982c' : fest ? '#2c4a8c' : kid ? '#f0b83a' : old ? '#5a4470' : ROBE[(h >>> 8) % ROBE.length], obi = fest ? '#d8402c' : trav ? '#9c2c2c' : OBI[(h >>> 12) % OBI.length], white = '#fff8ea', [bw, bh, hk] = BUILD[sp], HW = HEAD[sp][1][4] / 54;
   // しっぽ・荷
   if (sp === 'risu') form(g, () => { g.beginPath(); g.moveTo(20, 92); g.bezierCurveTo(72, 96, 82, 40, 58, 18); g.bezierCurveTo(44, 8, 34, 22, 46, 34); g.bezierCurveTo(52, 60, 36, 72, 14, 74); g.closePath(); }, c, [14, 12, 78, 94], { lw: 4 }); if (sp === 'inu') form(g, () => { g.beginPath(); g.moveTo(34, 82); g.bezierCurveTo(74, 78, 74, 40, 52, 42); g.bezierCurveTo(40, 46, 56, 56, 34, 66); g.closePath(); }, c, [30, 40, 72, 84], { lw: 4 }); if (sp === 'neko') limb(g, c, [30, 86, 62, 82, 62 + sway * 5, 54, 72 + sway * 8, 38], 7, 5.4, { lw: 3.6 }); if (sp === 'saru') limb(g, c, [30, 88, 60, 92, 70, 72 + sway * 4, 58, 60], 5, 4, { lw: 3.4 });
   if (sp === 'tanuki') form(g, () => { g.beginPath(); g.moveTo(28, 92); g.bezierCurveTo(66, 100, 92, 76, 84, 50); g.bezierCurveTo(76, 34, 58, 44, 54, 58); g.bezierCurveTo(48, 70, 36, 72, 24, 74); g.closePath(); }, c, [24, 40, 88, 98], { lw: 4, tex: () => { for (const x of [50, 68, 84]) line(g, 'rgba(60,40,36,0.75)', 8, x - 6, 34 + (90 - x) * 0.4, x + 10, 98); } });
   if (trav) { form(g, () => { g.beginPath(); g.moveTo(-60, 62); g.quadraticCurveTo(-66, 20, -20, 18); g.quadraticCurveTo(20, 18, 20, 62); g.closePath(); }, '#4a9a58', [-64, 18, 20, 64], { lw: 4, tex: () => { for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(-52 + (i % 4) * 18, 30 + Math.floor(i / 4) * 16, 7, 0.4, 5); stroke(g, 'rgba(255,255,255,0.6)', 2.2); } } }); }
   g.save(); g.translate(0, 96); g.scale(bw, bh); g.translate(0, -96);
-  both(g, () => O(g, sp === 'usagi' || sp === 'yagi' ? '#e8ddd0' : dark(c, 0.2), 19, 96, 14, 7, 0, { lw: 3.6 }));
+  const sole = sp === 'usagi' || sp === 'yagi' ? '#e8ddd0' : dark(c, 0.2); if (!pose) both(g, () => O(g, sole, 19, 96, 14, 7, 0, { lw: 3.6 }));
+  else both(g, q => { const s = S(pose.ph + (q > 0 ? 0 : Math.PI)), up = pose.act === 'joy' ? 3 : Math.max(0, s) * (pose.act === 'mad' ? 19 : 14), y = 96 + LIFT / bh - up, x = 19 + (pose.act === 'joy' ? 3 : -Math.min(0, s) * 1.5); limb(g, sole, [18, 84, 19, 90, x, y - 2], 8, 7, { lw: 3 }); O(g, sole, x, y, 14 + up * 0.12, 7 + up * 0.16, 0, { lw: 3.6 }); }); // 左右の足をかわるがわる上げる
   // 着物
   form(g, () => { g.beginPath(); g.moveTo(-28, 24); g.bezierCurveTo(-52, 46, -54, 74, -47, 94); g.quadraticCurveTo(0, 102, 47, 94); g.bezierCurveTo(54, 74, 52, 46, 28, 24); g.closePath(); }, robe, [-52, 24, 52, 99], { hi: 0.38, lo: 0.42, lw: 4, rw: 5, tex: () => { const p = (h >>> 16) % 4; g.globalAlpha = 0.5; if (fest) { for (let i = 0; i < 12; i++) { poly(g, [-60 + i * 10, 90, -55 + i * 10, 80, -50 + i * 10, 90]); g.fillStyle = '#fff'; g.fill(); } } else if (p === 0) for (let i = 0; i < 9; i++) line(g, lite(robe, 0.6), 3, -52 + i * 13, 24, -56 + i * 14, 100); else if (p === 1) for (let i = 0; i < 12; i++) { g.fillStyle = lite(robe, 0.7); oval(g, S(i * 2.7) * 44, 58 + C(i * 4.1) * 34, 4.4); g.fill(); } else if (p === 2) for (let i = 0; i < 6; i++) line(g, lite(robe, 0.6), 3, -56, 36 + i * 12, 56, 36 + i * 12); else for (let i = 0; i < 9; i++) { const x = S(i * 3.1) * 42, y = 60 + C(i * 2.3) * 32; for (let j = 0; j < 5; j++) { g.fillStyle = lite(robe, 0.75); oval(g, x + C(j * 1.257) * 4, y + S(j * 1.257) * 4, 2.8); g.fill(); } } g.globalAlpha = 1; } });
   if (!fest) for (const q of [1, -1]) { line(g, dark(white, 0.6), 12, q * 20, 22, q * 6, 38, -q * 12, 52); line(g, white, 7, q * 20, 22, q * 6, 38, -q * 12, 52); } else { both(g, () => { line(g, '#f4f0e0', 9, 20, 24, 14, 50, 13, 96); }); B(g, lite(c, 0.4), [-13, 30, 0, 24, 13, 30, 12, 60, -12, 60], { lw: 0, rim: 0 }); }
   form(g, () => { g.beginPath(); g.moveTo(-51, 60); g.quadraticCurveTo(0, 68, 51, 60); g.lineTo(51, 74); g.quadraticCurveTo(0, 82, -51, 74); g.closePath(); }, obi, [-51, 58, 51, 82], { hi: 0.4, lw: 3.4, rw: 3 }); if (kid) B(g, '#e84c3c', [-30, 26, 0, 40, 30, 26, 36, 46, 0, 58, -36, 46], { lw: 3.4 });
   // 腕（卓に手をそえる）
   // 機嫌がよければ片手をあげ、待ちくたびれると卓に手をそえ、怒ると腕を組む
-  both(g, q => { const hand = sp === 'saru' ? K.in : c; if (mood === 2 && q > 0) { limb(g, robe, [36, 40, 60, 52, 64, 32 + sway * 2], 11, 8.6, { lw: 3.6 }); O(g, hand, 66, 24 + sway * 2, 8.6, 8, 0, { lw: 3.2 }); } else if (mood === 0) { limb(g, robe, [38, 38, 56, 58, 14, 62 + q * 4], 11, 9, { lw: 3.6 }); O(g, hand, 6, 60 + q * 4, 8, 7, 0, { lw: 3.2 }); } else { limb(g, robe, [36, 40, 54, 52, 42, 68], 11, 9.4, { lw: 3.6 }); O(g, hand, 38, 71, 8.4, 7.6, 0, { lw: 3.2 }); } });
+  both(g, q => { const hand = sp === 'saru' ? K.in : c, arm = (p, x, y) => { limb(g, robe, p, 11, 9, { lw: 3.6 }); O(g, hand, x, y, 8.6, 8, 0, { lw: 3.2 }); }; if (pose) {
+    const s = S(pose.ph + (q > 0 ? Math.PI : 0)); // 腕は足と逆に振る
+    if (pose.act === 'joy') arm([36, 40, 62, 34, 60, 8], 61, 0); else if (pose.act === 'carry') arm([36, 40, 60, 54, 46, 66], 41, 68); else if (pose.act === 'mad') arm([36, 40, 66, 50, 54 - s * 10, 62 - s * 13], 51 - s * 12, 65 - s * 15); else arm([36, 40, 56, 54, 50 - s * 7, 68 - s * 9], 48 - s * 9, 73 - s * 11);
+  } else if (mood === 2 && q > 0) { limb(g, robe, [36, 40, 60, 52, 64, 32 + sway * 2], 11, 8.6, { lw: 3.6 }); O(g, hand, 66, 24 + sway * 2, 8.6, 8, 0, { lw: 3.2 }); } else if (mood === 0) { limb(g, robe, [38, 38, 56, 58, 14, 62 + q * 4], 11, 9, { lw: 3.6 }); O(g, hand, 6, 60 + q * 4, 8, 7, 0, { lw: 3.2 }); } else { limb(g, robe, [36, 40, 54, 52, 42, 68], 11, 9.4, { lw: 3.6 }); O(g, hand, 38, 71, 8.4, 7.6, 0, { lw: 3.2 }); } });
   if (old) { limb(g, '#8a5a30', [-52, 96, -54, 60, -46, 40], 3, 3, { lw: 2.6 }); }
   g.restore(); // 胴の伸び縮みはここまで
   if (sp === 'hitsuji') for (const [x, r] of [[-34, 11], [34, 11], [-18, 13], [18, 13], [0, 13]]) { const y = 24 + 72 * (1 - bh) + (34 - Math.abs(x)) * 0.16; oval(g, x, y, r + 2); g.fillStyle = '#8a7468'; g.fill(); oval(g, x, y, r); g.fillStyle = '#fffaf0'; g.fill(); }
@@ -100,10 +107,13 @@ export function guestArt(g, n, kind, mood, blink, sway) {
 }
 // 盤面へ: 足もと (x, y)。高さはおよそ 200*s
 const cache = new Map(), BOX = 256, TOP = 140, Q = 0.62;
+// state: 'wait' 立つ | 'walk' 'come' 'happy' 歩く | 'carry' | 'angry' | 'joy'
+const ACT = { walk: 'walk', come: 'walk', happy: 'walk', carry: 'carry', angry: 'mad', joy: 'joy' };
 export function guestSprite(g, x, y, s, n, kind, mood, f, state) {
-  const blink = (f + n * 57) % 220 < 7, sw = Math.round(S(f * 0.06 + n) * 2) / 2, key = `${n % 997}|${kind || ''}|${mood}|${blink ? 1 : 0}|${sw}`; let c = cache.get(key);
-  if (!c) { if (cache.size > 90) cache.clear(); c = document.createElement('canvas'); c.width = c.height = Math.ceil(BOX * Q); const q = c.getContext('2d'); q.scale(Q, Q); q.translate(BOX / 2, TOP); guestArt(q, n, kind, mood, blink, sw); cache.set(key, c); }
-  const walk = state !== 'wait', hop = walk ? Math.abs(S(f * 0.25)) * 1.6 : 0, br = 1 + S(f * 0.06 + n) * 0.012, k = kind === 'kid' ? 0.8 : 1; g.save(); g.translate(x, y - hop); g.rotate(walk ? S(f * 0.25) * 0.05 : 0); g.scale(s * k * (2 - br), s * k * br); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, -BOX / 2, -TOP - 99, BOX, BOX); g.restore();
+  const act = ACT[state], step = f * (act === 'mad' ? 0.33 : 0.25) + n, beat = act ? Math.floor(step / 0.7854) & 7 : 0;
+  const blink = (f + n * 57) % 220 < 7, sw = Math.round(S(f * 0.06 + n) * 2) / 2, key = `${n % 997}|${kind || ''}|${mood}|${blink ? 1 : 0}|${sw}${act ? act + beat : ''}`; let c = cache.get(key);
+  if (!c) { if (cache.size > 150) cache.clear(); c = document.createElement('canvas'); c.width = c.height = Math.ceil(BOX * Q); const q = c.getContext('2d'); q.scale(Q, Q); q.translate(BOX / 2, TOP); guestArt(q, n, kind, mood, blink, sw, act ? { act, ph: beat * 0.7854 } : null); cache.set(key, c); }
+  const hop = act === 'joy' ? Math.abs(S(f * 0.25)) * 3 : act ? Math.abs(S(step)) * 1.1 : 0, br = 1 + S(f * 0.06 + n) * 0.012, k = kind === 'kid' ? 0.8 : 1; g.save(); g.translate(x, y - hop); g.rotate(act ? S(step) * (act === 'mad' ? 0.07 : 0.045) : 0); g.scale(s * k * (2 - br), s * k * br); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, -BOX / 2, -TOP - 99, BOX, BOX); g.restore();
 }
 void css; void glow; void rr; void blob; void Y;
 // 顔ぶれ帳の札。まだ来ていない種は影だけ
