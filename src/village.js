@@ -15,19 +15,20 @@ import { B } from './core/input.js';
 import { PLACES, PLACE_KEYS, ARTS, missing, nextStage, stageCount, isFinal } from './days.js';
 import { leftAt, feastLack, FOODS } from './foods.js';
 import { label, SERIF, SANS, KAN } from './hud.js';
-import { drawChibis, chibiNear, chibiSay, chibiX, CHIBI } from './chibi.js';
+import { cameHome, drawChibis, chibiNear, chibiSay, chibiX, CHIBI } from './chibi.js';
 import { luckyOf, nightOf } from './calendar.js';
 import { COURSE } from './balance.js';
 import { weatherBack, weatherFront, OWN } from './weather.js';
 import { SEASONS, seasonIx, leafCol, snowRoof, bareTree, hill, treeExtra, ground, drift } from './season.js';
 import { STALLS, stallNear, stalls, ropes, wearToy, fireworks } from './matsuri.js';
-const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
+export const FOLKX = { shokudo: 246, niwa: 492, kairou: 1036, horiba: 1248, koudou: 1452 }, FLIP = {}, STROLL = [[0, 300, 400, 0.004], [1, 560, 640, 0.0034], [2, 780, 880, 0.0038], [3, 1090, 1150, 0.005], [4, 1300, 1350, 0.0044]];
 let talkTo = null;
 // 里の者のひとこと（頭の上の紙）
 function bubble(g, x, y, t, name) { g.font = `bold 6.6px ${SANS}`; const L = []; let s = ''; for (const c of t) { if (g.measureText(s + c).width > 122 && !'、。！？」…ぁぃぅぇぉっゃゅょァィゥェォッャュョー'.includes(c)) { L.push(s); s = ''; } s += c; } if (s) L.push(s); const w = Math.max(...L.map(q => g.measureText(q).width), 44) + 14, h = L.length * 9.4 + 13, x0 = Math.max(6, Math.min(VW - 6 - w, x - w / 2)), y0 = y - h; g.save(); shadow(g, x, y + 2, w * 0.4, 2, 0.25); g.beginPath(); g.moveTo(x - 4, y - 1); g.lineTo(x, y + 6); g.lineTo(x + 4, y - 1); g.closePath(); g.fillStyle = '#fff6e0'; g.fill(); stroke(g, '#8a5a3a', 0.8); rr(g, x0, y0, w, h, 4.4); g.fillStyle = '#fff6e0'; g.fill(); stroke(g, '#8a5a3a', 0.8); g.fillStyle = '#fff6e0'; g.fillRect(x - 3.2, y - 1.6, 6.4, 2); g.textAlign = 'left'; g.font = `bold 5.8px ${SERIF}`; g.fillStyle = '#b04a34'; g.fillText(name, x0 + 7, y0 + 8.4); g.font = `bold 6.6px ${SANS}`; g.fillStyle = '#3c241c'; L.forEach((q, i) => g.fillText(q, x0 + 7, y0 + 17.6 + i * 9.4)); g.restore(); }
 const VW = 480, VH = 270, W = 1740, GY = 218, FY = 239, TOP = 60, sin = Math.sin, TAU = Math.PI * 2;
+const EAST = ['golem', 'sansho', 'eater', 'shade']; // 道の東のはしに居る主。ひとりでも帰っていれば、そこまで歩ける
 export const SPOT = { shokudo: 170, niwa: 425, okunoin: 700, kairou: 965, horiba: 1185, koudou: 1385 };
-const LAMPX = { shokudo: 104, niwa: 356, kairou: 900, horiba: 1122, koudou: 1308 };
+export const LAMPX = { shokudo: 104, niwa: 356, kairou: 900, horiba: 1122, koudou: 1308 };
 export const ORDER = ['shokudo', 'niwa', 'okunoin', 'kairou', 'horiba', 'koudou'];
 
 let sx = 0, baked = -1; // いま焼いている季節（season.js）
@@ -159,14 +160,14 @@ export const guideTo = sv => (sv.loop > 1 || sv.won || isFinal(sv) ? null : (COU
 const wisp = (g, x, y, s, f, a = 1) => { g.save(); g.globalAlpha *= a; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 4 * s, 20 * s, '#6ab8ff', 0.75); g.globalCompositeOperation = 'source-over'; flame(g, x, y, 4.6 * s, 10 * s, f, ['#3a90ff', '#a8e4ff', '#ffffff']); g.restore(); };
 export function createVillage(sv, host) {
   const guide = guideTo(sv);
-  sx = seasonIx(sv.loop); if (!strip || baked !== sx) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv), sora = host.sora || (final && !sv.won ? '' : nightOf(sv)); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null;
+  sx = seasonIx(sv.loop); if (!strip || baked !== sx) bake(); const final = isFinal(sv), day = final ? 11 : sv.day, lucky = luckyOf(sv), sora = host.sora || (final && !sv.won ? '' : nightOf(sv)); let x = host.x ?? 700, vx = 0, f = 0, H = newHero(), cam = Math.max(0, Math.min(W - VW, x - 240)), near = null, walkTo = null, facing = 1, greet = 0, toyT = 0, toyAt = null, toyN = 0, walkX = null, said = null;
   const frog = { x: x - 37, hop: 0, face: 1 };
   const T = {
     get x() { return x; }, get near() { return near; }, get cam() { return cam; }, day,
     go(p) { walkTo = p; }, setX(v) { x = v; },
     step(b, tap) { // tap: このコマに新しく押されたビット
       f++; let d = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0); const fast = b & (B.S | B.J) ? 1 : 0; if (d) walkTo = walkX = null; let grab = false; if (walkX !== null) { const q = walkX - x; if (Math.abs(q) < 5) { walkX = null; grab = true; } else d = Math.sign(q); } if (walkTo) { const q = SPOT[walkTo] - x; if (Math.abs(q) < 4) { const w = walkTo; walkTo = null; host.enter(w); } else d = Math.sign(q); }
-      const sp = walkTo || walkX !== null ? 4.4 : fast ? (sv.arts.dash ? 4.8 : 3.4) : 2.3; vx += (d * sp - vx) * 0.24; if (Math.abs(vx) < 0.04) vx = 0; x = Math.max(24, Math.min(sv.lit.koudou ? 1600 : 1500, x + vx)); if (d) facing = d; if (d && f % (fast ? 11 : 15) === 0) host.ui('step', 0.8);
+      const sp = walkTo || walkX !== null ? 4.4 : fast ? (sv.arts.dash ? 4.8 : 3.4) : 2.3; vx += (d * sp - vx) * 0.24; if (Math.abs(vx) < 0.04) vx = 0; x = Math.max(24, Math.min(EAST.some(id => cameHome(sv, id)) || sv.lit.koudou ? 1690 : 1500, x + vx)); if (d) facing = d; if (d && f % (fast ? 11 : 15) === 0) host.ui('step', 0.8);
       const tx = Math.max(0, Math.min(W - VW, T.focus ? SPOT[T.focus] - 134 : x - 240 + facing * 26)); cam += (tx - cam) * 0.09;
       near = null; for (const p of ORDER) if (Math.abs(SPOT[p] - x) < 46) near = p; if (greet > 0) greet--;
       if (near && !walkTo && tap & (B.A | B.U)) host.enter(near);
@@ -200,15 +201,19 @@ export function createVillage(sv, host) {
       // 花びら（後半は火の粉）
       weatherFront(g, sora, f, cam, n, GY, FY); if (!OWN[sora] || day > 6) for (let i = 0; i < 26; i++) { const t = (f * (0.0012 + h2(i, 1, 95) * 0.0012) + h2(i, 2, 95)) % 1, px = ((h2(i, 3, 95) * 620 + f * 0.24 - cam * 0.7 + sin(f * 0.02 + i) * 16) % 560 + 560) % 560 - 40, py = day > 6 ? 250 - t * 230 : t * 262; if (day > 6) { g.fillStyle = `rgba(255,${120 + i * 4},90,${sin(t * Math.PI) * 0.8})`; oval(g, px, py, 0.9); g.fill(); } else drift(g, sx, i, px, t, f); }
       const fo = ((cam * 1.35) % 960 + 960) % 960; g.save(); g.globalAlpha = 0.95; for (const q of [-fo, 960 - fo]) g.drawImage(front.c, q, VH - 40, 960, 46); g.restore();
-      if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) bubble(g, STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
-      else if (mini && greet <= 0) bubble(g, chibiX(mini, f) - cam, FY - 40 - (CHIBI[mini].fly || 0), chibiSay(mini, Math.floor(f / 300)), CHIBI[mini].name);
-      else if (talkTo && greet <= 0) bubble(g, FOLKX[talkTo] - cam, FY - 54, (Math.floor(f / 420) % 2 === 0 && omenOf(sora, talkTo)) || chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
+      said = null; const tell = (px, py, t, who) => { said = [who, t]; bubble(g, px, py, t, who); };
+      if (toyT > 0 && Math.abs(STALLS[toyAt].at - x) < 60) tell(STALLS[toyAt].at - cam, GY - 52, STALLS[toyAt].say[toyN], `${STALLS[toyAt].name}の屋台`);
+      else if (mini && greet <= 0) tell(chibiX(mini, f) - cam, FY - 40 - (CHIBI[mini].fly || 0), chibiSay(mini, Math.floor(f / 300)), CHIBI[mini].name);
+      else if (talkTo && greet <= 0) tell(FOLKX[talkTo] - cam, FY - 54, (Math.floor(f / 420) % 2 === 0 && omenOf(sora, talkTo)) || chatOf(sv, talkTo, Math.floor(f / 420)), FOLK[talkTo].name);
       // 名札
       for (const p of ORDER) if (vis(p, 80)) { const on = near === p, sx = X(p), sy = GY + { shokudo: -146, niwa: -96, okunoin: -152, kairou: -98, horiba: -140, koudou: -136 }[p] + (on ? sin(f * 0.1) * 1.5 : 0); T.plate(g, p, sx, Math.max(56, sy), on); }
       if (guide && !T.focus) { const gx = X(guide), d = Math.sign(SPOT[guide] - x); if (gx > 20 && gx < VW - 20) { const sy = Math.max(56, GY + { shokudo: -146, niwa: -96, kairou: -98, horiba: -140, koudou: -136 }[guide]); wisp(g, gx, sy - 13 + sin(f * 0.07) * 2, 1.25, f); } else for (let i = 0; i < 4; i++) { const t = (f * 0.007 + i / 4) % 1; wisp(g, hx + d * (34 + t * 150), FY - 20 - sin(t * Math.PI) * 10 + sin(f * 0.06 + i * 2) * 3, 1.3, f + i * 11, sin(t * Math.PI)); } }
       if (day > 6) { const q = g.createRadialGradient(240, 140, 120, 240, 140, 330); q.addColorStop(0, 'rgba(20,4,24,0)'); q.addColorStop(1, `rgba(20,4,24,${0.55 * n})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
     },
-    plate(g, p, sx, sy, on) { const name = p === 'okunoin' ? '奥の院' : PLACES[p].name; g.font = `bold 8px ${SERIF}`; let sub = '', col = '#f4e4c0'; if (p === 'okunoin') { sub = final ? (sv.won ? '月下の妖狐' : '最後の夜') : `灯 ${PLACE_KEYS.filter(q => sv.lit[q]).length}/5`; col = final && !sv.won ? '#ff9a80' : col; } else if (sv.lit[p]) { const L = final ? leftAt(sv, p) : null, K = final ? feastLack(sv).filter(k => FOODS[k].from === p) : []; sub = !L ? '灯がともった' : K.length ? `膳に入り用　${FOODS[K[0]].name}` : L.n ? 'のこり　' + [L.fruits && `実${L.fruits}`, L.dishes && `料理${L.dishes}`, L.secrets && `幻${L.secrets}`].filter(Boolean).join('・') : 'みなそろった'; col = L && (L.n || K.length) ? '#c4ecff' : '#ffe08a'; } else { const mi = missing(sv, p), st = nextStage(sv, p), n = stageCount(p); sub = mi.length ? `要：${mi.map(a => ARTS[a].name).join('・')}` : n > 1 ? `${KAN(st + 1)}の段／${KAN(n)}段` : '一日で踏破できる'; col = mi.length ? '#c8b8c8' : '#b8f0c0'; }
+    about(p) { const name = p === 'okunoin' ? '奥の院' : PLACES[p].name; let sub = '', col = '#f4e4c0'; if (p === 'okunoin') { sub = final ? (sv.won ? '月下の妖狐' : '最後の夜') : `灯 ${PLACE_KEYS.filter(q => sv.lit[q]).length}/5`; col = final && !sv.won ? '#ff9a80' : col; } else if (sv.lit[p]) { const L = final ? leftAt(sv, p) : null, K = final ? feastLack(sv).filter(k => FOODS[k].from === p) : []; sub = !L ? '灯がともった' : K.length ? `膳に入り用　${FOODS[K[0]].name}` : L.n ? 'のこり　' + [L.fruits && `実${L.fruits}`, L.dishes && `料理${L.dishes}`, L.secrets && `幻${L.secrets}`].filter(Boolean).join('・') : 'みなそろった'; col = L && (L.n || K.length) ? '#c4ecff' : '#ffe08a'; } else { const mi = missing(sv, p), st = nextStage(sv, p), n = stageCount(p); sub = mi.length ? `要：${mi.map(a => ARTS[a].name).join('・')}` : n > 1 ? `${KAN(st + 1)}の段／${KAN(n)}段` : '一日で踏破できる'; col = mi.length ? '#c8b8c8' : '#b8f0c0'; } return [name, sub, col]; },
+    // 縦画面で、絵の下に大きく出すもの: 選んでいる場所と、そばの相手のひとこと
+    port() { const [name, sub, col] = near ? T.about(near) : ['', '', '']; return { goal: name, side: sub ? [{ t: sub, col }] : [], say: said }; },
+    plate(g, p, sx, sy, on) { const [name, sub, col] = T.about(p); g.font = `bold 8px ${SERIF}`;
       const w = Math.max(g.measureText(name).width, (g.font = `bold 6px ${SANS}`, g.measureText(sub).width)) + 14; g.save(); g.globalAlpha = on ? 1 : 0.82; rr(g, sx - w / 2, sy - 9, w, 21, 3); const q = g.createLinearGradient(0, sy - 9, 0, sy + 12); q.addColorStop(0, 'rgba(48,18,26,0.92)'); q.addColorStop(1, 'rgba(22,8,18,0.92)'); g.fillStyle = q; g.fill(); stroke(g, on ? '#ffd880' : 'rgba(226,180,96,0.7)', on ? 1.1 : 0.6); label(g, name, sx, sy + 0.8, 8, '#fff4de', '#1c080c', 'center'); label(g, sub, sx, sy + 8.6, 6, col, '#1c080c', 'center', SANS); if (lucky === p) { const x = sx + w / 2 + 1, y = sy - 8 + sin(f * 0.07) * 0.8; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 13, '#ffb040', 0.5 + 0.2 * sin(f * 0.09)); g.restore(); g.beginPath(); g.arc(x, y, 6.4, 0, 6.2832); g.fillStyle = '#d23a22'; g.fill(); stroke(g, '#ffe6a0', 0.9); label(g, '吉', x, y + 2.7, 7.4, '#fff4d8', '#5a0c0c', 'center'); } g.restore(); },
     hello() { greet = 60; },
   };

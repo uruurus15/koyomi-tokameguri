@@ -7,6 +7,7 @@ const CYCLE = 420, WORK = 330; // 仕事して、ひと息
 function state(p, f, close) { const o = ease[p] ??= { k: 1 }; o.k += ((close ? 0 : 1) - o.k) * 0.12; const n = f + { shokudo: 0, niwa: 90, kairou: 200, horiba: 40, koudou: 270 }[p], t = n % CYCLE, rest = smooth(WORK - 14, WORK, t) * (1 - smooth(CYCLE - 14, CYCLE, t)); return { k: o.k * (1 - rest), t, n, rest }; }
 const seg = (a, b, v) => clamp01((v - a) / (b - a));
 
+export const TOOLX = { shokudo: 25, niwa: 27, kairou: 24, horiba: 26 }; // 守人の手もとの道具の横位置
 // 体の動き: { x, y, rot, sx, sy }。足もとを軸に傾ける
 export function pose(p, f, close) {
   const { k, n, rest } = state(p, f, close), br = 1 + S(f * 0.05) * 0.012; let x = 0, y = 0, rot = 0;

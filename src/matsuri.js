@@ -9,7 +9,7 @@ export const STALLS = {
   shokudo: { at: 316, name: 'りんごあめ', toy: 'ringo', col: '#e8442c', n: 7, say: ['火の番の灯がともったお祝いだよ。ひとつどうぞ。', 'よく似合うよ。かじらないで持って歩くのが通なのさ。'] },
   niwa: { at: 572, name: '風車', toy: 'kaza', col: '#3f9a5a', n: 12, say: ['庭の風で、よく回るんだ。持っておいき。', '走ると、もっとよく回るよ。'] },
   kairou: { at: 836, name: 'お面', toy: 'men', col: '#8a4ac8', n: 21, say: ['狐の子に、狐のお面。これはゆかいだ。', '妖もびっくりして道をあけるかもね。'] },
-  horiba: { at: 1084, name: '飴細工', toy: 'ame', col: '#e89a2a', n: 33, say: ['鐘の形の飴だよ。鳴らしても音はしないけどね。', 'もぐらの親方も、毎年これを買うんだ。'] },
+  horiba: { at: 1092, name: '飴細工', toy: 'ame', col: '#e89a2a', n: 33, say: ['鐘の形の飴だよ。鳴らしても音はしないけどね。', 'もぐらの親方も、毎年これを買うんだ。'] },
   koudou: { at: 1548, name: '金魚すくい', toy: 'kingyo', col: '#2a9ac0', n: 44, say: ['上手だねえ！ はい、いちばん元気な子。', '坑道の青い灯みたいに、水が光るだろう？'] },
 };
 export const TOYS = Object.fromEntries(Object.entries(STALLS).map(([k, q]) => [q.toy, { place: k, name: q.name }]));
