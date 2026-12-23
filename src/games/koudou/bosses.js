@@ -89,27 +89,25 @@ export const BOSS = {
           b.face = sign(cx(p) - cx(b)) || 1;
           if (b.t <= 0) {
             const r = rnd(s);
-            if (r < 0.4) { b.state = 'fanPrep'; b.t = 30; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
-            else if (r < 0.72) { b.state = 'swoopPrep'; b.t = 30; }
+            if (r < 0.4) { b.state = 'fanPrep'; b.t = FAN_T; b.fan = null; fx(s, 'charge', { x: cx(b), y: cy(b), big: true }); }
+            else if (r < 0.72) { b.state = 'swoopPrep'; b.t = FAN_T; b.dive = null; }
             else { b.state = 'rain'; b.t = 46; b.k = 0; }
           }
           break;
         }
-        case 'fanPrep':
+        case 'fanPrep': // 銀粉の扇: 灯守の影と同じく、先に道を見せる
+          if (!b.fan && b.t <= FAN_T - 6) aimFan(b, p, ph2 ? 7 : 5, 0.2);
           if (b.t <= 0) {
-            const n = ph2 ? 7 : 5, base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b));
-            for (let i = 0; i < n; i++) {
-              const a = base + (i - (n - 1) / 2) * 0.2;
+            for (const a of b.fan) {
               shoot(s, { x: cx(b), y: cy(b), w: 8, h: 8, vx: Math.cos(a) * 2.3, vy: Math.sin(a) * 2.3, kind: 'shard', life: 220 });
             }
-            snd(s, 'shards'); b.state = 'move'; b.t = 50; newSpot(s, b);
+            snd(s, 'shards'); b.fan = null; b.state = 'move'; b.t = 50; newSpot(s, b);
           }
           break;
         case 'swoopPrep':
-          b.y -= 0.5;
+          if (!b.dive) { b.y -= 0.8; if (b.t <= FAN_T - 10) { const tx = cx(p) - b.w / 2, ty = p.y - 8, d = Math.hypot(tx - b.x, ty - b.y) || 1; b.dive = [(tx - b.x) / d, (ty - b.y) / d]; } } // ねらいを決めたら、その道のまま飛びこむ
           if (b.t <= 0) {
-            const tx = cx(p) - b.w / 2, ty = p.y - 8, d = Math.hypot(tx - b.x, ty - b.y) || 1;
-            b.vx = (tx - b.x) / d * (ph2 ? 4.4 : 3.8); b.vy = (ty - b.y) / d * (ph2 ? 4.4 : 3.8);
+            b.vx = b.dive[0] * (ph2 ? 4.4 : 3.8); b.vy = b.dive[1] * (ph2 ? 4.4 : 3.8); b.dive = null;
             b.state = 'swoop'; b.t = 46; snd(s, 'whoosh');
           }
           break;
@@ -259,18 +257,17 @@ export const BOSS = {
     init(s, b) { b.state = 'hover'; b.t = 60; b.alpha = 1; b.spot = 0; },
     update(s, b) {
       const A = s.arena, p = s.p, ph2 = b.hp <= b.maxHp / 2;
-      b.t--; b.harm = b.alpha > 0.6; b.hittable = b.alpha > 0.6; b.bob = (b.bob || 0) + 1;
+      b.t--; b.harm = b.alpha > 0.6 && b.state !== 'fadeIn'; b.hittable = b.alpha > 0.6; b.bob = (b.bob || 0) + 1;
       s.darkBoost = ph2 ? 0.12 : 0;
       switch (b.state) {
         case 'hover':
           b.y += Math.sin(b.bob * 0.07) * 0.5;
-          if (b.t <= 0) { b.state = 'fadeOut'; b.t = 22; snd(s, 'fade'); }
+          if (b.t <= 0) { b.state = 'fadeOut'; b.t = 22; snd(s, 'fade'); const n = eaterSpots(A).length; do { b.next = Math.floor(rnd(s) * n); } while (b.next === b.spot); } // 次に出る所を先に決め、目だけ光らせておく（actors.js）。体にさわって傷むのは出おわってから
           break;
         case 'fadeOut':
           b.alpha = b.t / 22;
           if (b.t <= 0) {
-            const spots = eaterSpots(A);
-            let i; do { i = Math.floor(rnd(s) * spots.length); } while (i === b.spot);
+            const spots = eaterSpots(A), i = b.next ?? 0;
             b.spot = i; b.x = spots[i].x - b.w / 2; b.y = spots[i].y - b.h / 2;
             b.state = 'fadeIn'; b.t = 22;
           }
@@ -321,7 +318,8 @@ export const BOSS = {
 };
 
 // ステージ5の主: 灯守の影（灯守の動きをまねる。横一文字の突進・灯弾の扇・二段目は火の雨）
-export const FAN_T = 44;
+export const FAN_T = 44; // 扇と飛びこみの予告の長さ
+function aimFan(b, p, n, gap) { const base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b)); b.fan = Array.from({ length: n }, (_, i) => base + (i - (n - 1) / 2) * gap); }
 BOSS.shade = {
   name: '灯守の影', sub: '灯台に立ちつづけるもの', hp: 34, w: 20, h: 30, fly: true,
   init(s, b) { b.state = 'move'; b.t = 50; b.tx = b.x; b.ty = b.y - 30; },
@@ -351,7 +349,7 @@ BOSS.shade = {
         if (b.x < A.x0 + 4 || b.x + b.w > A.x1 - 4 || b.t <= 0) { b.vx = 0; b.state = 'move'; b.t = 46; newSpot(s, b); }
         break;
       case 'fanPrep': // 火の扇: はじめにねらいを決めて火の道を見せ、そのままの向きへ放つ。道と道のあいだへ動けば当たらない
-        if (!b.fan && b.t <= FAN_T - 6) { const n = ph2 ? 7 : 5, base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b)); b.fan = Array.from({ length: n }, (_, i) => base + (i - (n - 1) / 2) * 0.22); }
+        if (!b.fan && b.t <= FAN_T - 6) aimFan(b, p, ph2 ? 7 : 5, 0.22);
         if (b.t <= 0) {
           for (const a of b.fan) { shoot(s, { x: cx(b) - 5, y: cy(b) - 5, w: 10, h: 10, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4, kind: 'fire', life: 200 }); }
           snd(s, 'shards'); b.fan = null; b.state = 'move'; b.t = 48; newSpot(s, b);
@@ -373,7 +371,7 @@ function newSpot(s, b) {
   b.tx = A.x0 + 40 + rnd(s) * (A.x1 - A.x0 - 80 - b.w);
   b.ty = A.top + 56 + rnd(s) * 70;
 }
-function eaterSpots(A) {
+export function eaterSpots(A) {
   const w = A.x1 - A.x0;
   return [
     { x: A.x0 + w * 0.2, y: A.top + 92 }, { x: A.x0 + w * 0.8, y: A.top + 92 },

@@ -1,5 +1,5 @@
 // actors.js — 灯守・敵・ボス・弾・拾い物の絵（すべて手続き描画。大きさと位置は当たり判定に合わせる）
-import { FAN_T } from './bosses.js';
+import { FAN_T, eaterSpots } from './bosses.js';
 import { T, cx, cy, clamp } from './core.js';
 import { snap, css, lite, dark, mix, glow, shadow, puff, blob, poly, rr, oval, body, ball, eye, stroke, flame, h2 } from '../../core/art.js';
 import { foeArt } from './foeart.js';
@@ -72,6 +72,8 @@ export function drawFoe(g, e, s, f, th) {
 }
 
 // ---------- ボス ----------
+// 飛んでくる道の予告。k とともに伸びる。w は道の太さ、len は届く長さ
+function rays(g, b, L, c0, c1, w = 7, len = 260) { const k = 1 - b.t / FAN_T, x = b.x + b.w / 2, y = b.y + b.h / 2, r = 40 + k * (len - 40); g.save(); g.lineCap = 'round'; for (const a of L) { const c = Math.cos(a), q = Math.sin(a); for (const [lw, col] of [[w, `rgba(${c0},${0.1 + k * 0.14})`], [1.6, `rgba(${c1},${0.35 + k * 0.5})`]]) { g.beginPath(); g.moveTo(x + c * 16, y + q * 16); g.lineTo(x + c * r, y + q * r); stroke(g, col, lw); } } g.restore(); }
 export function drawBossArt(g, b, s, f, th) {
   const X = snap(b.x), Y = snap(b.y), dir = b.face || 1, white = b.flash > 0 && b.flash % 4 < 2, C = c => (white ? '#ffffff' : c), L = white ? { line: 0.1 } : {};
   if (b.broken && !b.flipDraw) for (let i = 0; i < 5; i++) { const a = f * 0.11 + i * TAU / 5; star(g, X + b.w / 2 + Math.cos(a) * 19, Y - 7 + Math.sin(a) * 4.4, 2.7, '#ffe070'); }
@@ -96,7 +98,7 @@ export function drawBossArt(g, b, s, f, th) {
       g.restore(); if (dz) for (let i = 0; i < 4; i++) { const a = f * 0.12 + i * 1.57; star(g, X + 20 + dir * 14 + Math.cos(a) * 12, Y - 4 + Math.sin(a) * 3.4, 2.2, '#ffe070'); } break;
     }
     case 'moth': {
-      const x = X + b.w / 2, y = Y + b.h / 2, sw = b.state === 'swoop', pr = b.state === 'fanPrep' || b.state === 'swoopPrep'; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 50, '#58b8ff', pr ? 0.7 : 0.4); g.globalCompositeOperation = 'source-over';
+      const x = X + b.w / 2, y = Y + b.h / 2, sw = b.state === 'swoop', pr = b.state === 'fanPrep' || b.state === 'swoopPrep'; if (b.fan && b.state === 'fanPrep') rays(g, b, b.fan, '80,170,255', '220,244,255'); if (b.dive && b.state === 'swoopPrep') rays(g, b, [Math.atan2(b.dive[1], b.dive[0])], '255,120,90', '255,224,190', 22, 190); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 50, '#58b8ff', pr ? 0.7 : 0.4); g.globalCompositeOperation = 'source-over';
       bossSprite(g, 'moth', x, y + (b.broken ? 14 : 27), 0.27, b.broken ? 0 : (b.flap || 0) * 1.6, { white, flip: dir < 0, rot: sw ? clamp(b.vx * 0.09, -0.4, 0.4) : b.broken ? 0.12 : 0, sx: pr ? 1.08 : 1, sy: pr ? 0.94 : b.broken ? 0.86 : 1 }); break;
     }
     case 'golem': {
@@ -112,10 +114,13 @@ export function drawBossArt(g, b, s, f, th) {
     }
     case 'shade': {
       const dash = b.state === 'dash', bob = b.broken ? 3 : Math.sin(f * 0.08) * 1.6, ga = g.globalAlpha, rage = b.hp <= b.maxHp / 2, x = X + b.w / 2, y = Y + b.h + 2 + bob, o = { flip: dir < 0, rot: dash ? dir * 0.42 : b.broken ? dir * 0.16 : 0, sy: b.broken ? 0.9 : 1 };
-      if (b.fan && b.state === 'fanPrep') { const k = 1 - b.t / FAN_T, cx0 = X + b.w / 2, cy0 = Y + b.h / 2; g.save(); g.lineCap = 'round'; for (const a of b.fan) { const c = Math.cos(a), q = Math.sin(a); for (const [w, col] of [[7, `rgba(255,90,60,${0.1 + k * 0.14})`], [1.6, `rgba(255,214,150,${0.35 + k * 0.5})`]]) { g.beginPath(); g.moveTo(cx0 + c * 16, cy0 + q * 16); g.lineTo(cx0 + c * (40 + k * 220), cy0 + q * (40 + k * 220)); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } } g.restore(); }
+      if (b.fan && b.state === 'fanPrep') rays(g, b, b.fan, '255,90,60', '255,214,150');
       if (dash) for (let i = 4; i >= 1; i--) { g.globalAlpha = ga * 0.09 * (5 - i); bossSprite(g, 'shade', x - b.vx * i * 1.7, y, 0.22, f, o); } g.globalAlpha = ga; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 20, 44, rage ? '#ff5a50' : '#e06ab0', 0.62); glow(g, x, y - 22, 34, '#ffd8e8', 0.62); glow(g, x + dir * 13, y - 14, 26, rage ? '#ff4030' : '#ff5a98', 0.9); g.globalCompositeOperation = 'source-over'; withRim(g, x, y - 20, 48, g => bossSprite(g, 'shade', x, y, 0.22, f, { ...o, white }), { color: '#ffd8ec', a: 0.85, d: 0.6 }); break;
     }
     case 'eater': {
+      if (b.state === 'fadeOut' && s.arena && b.next !== undefined) { const q = eaterSpots(s.arena)[b.next], k = 1 - b.t / 22; if (q) { g.save(); g.translate(q.x, q.y); g.globalAlpha = Math.min(1, k * 1.8); glow(g, 0, 0, 40, '#a060ff', 0.85); // つぎに出る所: 闇の中で一つ目が開く
+        for (let r = 0; r < 2; r++) { const a = f * 0.09 + r * 3.14; g.beginPath(); g.arc(0, 0, 24 - k * 5, a, a + 2); stroke(g, 'rgba(226,190,255,0.85)', 1.3); }
+        const h = 1 + k * 8; g.beginPath(); g.moveTo(-15, 0); g.quadraticCurveTo(0, -h * 1.5, 15, 0); g.quadraticCurveTo(0, h * 1.5, -15, 0); g.closePath(); g.fillStyle = '#f4e8ff'; g.fill(); g.save(); g.clip(); ball(g, 0, 0, 7, '#8a4af0', { hi: 0.7, lw: 0.5 }); g.fillStyle = '#1c0838'; oval(g, 0, 0, 1.7, 6); g.fill(); g.restore(); stroke(g, '#3a1c70', 1.4); g.restore(); } }
       const x = X + 18, y = Y + 18; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 54, '#7a48ff', 0.6); g.globalCompositeOperation = 'source-over';
       const ex = Math.round(clamp((cx(s.p) - x) / 30, -1, 1) * 4) * 2.4 * (dir < 0 ? 1 : 1), ey = Math.round(clamp((cy(s.p) - y) / 30, -1, 1) * 4) * 1.8, bm = b.state === 'beamPrep'; if (bm) glow(g, x, y, 40, '#ff4a8a', 0.6 + 0.3 * Math.sin(f * 0.5)); bossSprite(g, 'eater', x, y + 31.4, 0.315, f, { white, sx: bm ? 0.94 : 1 + Math.sin(f * 0.06) * 0.02, sy: bm ? 0.94 : 1 - Math.sin(f * 0.06) * 0.02, k: { lx: ex, ly: ey, hot: bm, key: `${ex}|${ey}|${bm}` } }); break;
     }

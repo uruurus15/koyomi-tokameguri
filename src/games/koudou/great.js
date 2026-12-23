@@ -7,7 +7,7 @@ const REST = { beetle: 'idle', golem: 'walk', eater: 'hover', moth: 'move', shad
 const warn = (s, x, y, w, h, t, kind) => s.warns.push({ x, y, w, h, t, t0: t, kind });
 
 function fall(s, b) { // 崩れる
-  b.great = { k: 'broken', t: BREAK_T }; b.broken = true; b.tired = b.type === 'golem'; b.state = b.type === 'beetle' ? 'dizzy' : 'rest'; b.sink = 0; b.harm = false; b.hittable = true; b.vx = b.vy = 0; b.arm = 0; b.alpha = 1; s.shake = Math.max(s.shake, 12); snd(s, 'thud'); fx(s, 'broken', { x: cx(b), y: b.y });
+  b.great = { k: 'broken', t: BREAK_T }; b.broken = true; b.tired = b.type === 'golem'; b.state = b.type === 'beetle' ? 'dizzy' : 'rest'; b.sink = 0; b.fan = b.dive = null; b.harm = false; b.hittable = true; b.vx = b.vy = 0; b.arm = 0; b.alpha = 1; s.shake = Math.max(s.shake, 12); snd(s, 'thud'); fx(s, 'broken', { x: cx(b), y: b.y });
 }
 // 吊り物が当たったときの短い崩れ。次の大技までの間は変えない
 export function breakBoss(s, b, t, cd) { fall(s, b); b.great.t = t; b.great.cd = cd; b.boxes = null; b.squash = 0; b.wobble = 0; }
