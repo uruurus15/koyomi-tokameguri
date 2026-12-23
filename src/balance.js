@@ -9,13 +9,13 @@ export const LEVEL = {
   // boss 主の体力 / foe 敵の体力 / lives 倒れてよい回数 / heart ハートの落ちやすさ / hit 主の間で減るハートの数 / refill 倒れたとき主が取り戻す体力 / haz 穴やとげに落ちたとき減るハートの割合（0.5 なら二度に一度）/ altK 別の主の体力の割合
   koudou: [{ boss: 0.55, altK: 0.9, foe: 1, lives: 3, heart: 0.7, hit: 1, refill: 0.25, haz: 1 }, { boss: 1.1, altK: 1.2, foe: 1.5, lives: 3, heart: 0.3, hit: 2, refill: 0.1, haz: 1 }, { boss: 1.64, altK: 1, foe: 1.5, lives: 3, heart: 0.25, hit: 2, refill: 0.1, haz: 1 }],
   // hp 虫の体力 / boss 親玉の体力 / spd 虫の速さ / dew 落とす露
-  niwa: [{ hp: 1.35, boss: 1.2, spd: 1, dew: 1 }, { hp: 1.55, boss: 2.15, spd: 1, dew: 1, ura: 1 }],
+  niwa: [{ hp: 1.7, boss: 1.5, spd: 1.3, dew: 1 }, { hp: 1.7, boss: 2.3, spd: 1.05, dew: 1, ura: 1 }],
   // shell 鐘の殻 / hurt 受ける傷 / worm 大ミミズの速さ / limit 日暮れまでの長さ
-  horiba: [{ shell: 0.8, hurt: 0.7, worm: 0.88, limit: 1 }, { shell: 1.52, hurt: 1.4, worm: 1.1, limit: 1 }],
+  horiba: [{ shell: 1.1, hurt: 1.4, worm: 1.35, limit: 0.67 }, { shell: 1.52, hurt: 1.9, worm: 1.25, limit: 0.75 }],
   // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
   night: { wait: 1.15, gap: 1 },
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間
-  shokudo: [{ goal: 240, jou: 640, goku: 1000, wait: 1.1, gap: 1 }],
+  shokudo: [{ goal: 440, jou: 760, goku: 1000, wait: 0.9, gap: 0.88 }],
   // 奥の院（回廊の値と同じ読み方）
   final: { hp: 1, hurt: 1.35, num: 1, boss: 2.4 },
 };
@@ -26,15 +26,16 @@ export const LORD = {
 };
 export const lordK = (id, k) => (LORD[id] && LORD[id][k]) || 1;
 // 難しさの段。LEVEL に掛ける倍率（いつもの = 何もかけない。十日の釣り合いは「いつもの」で測る）
+// いつもの = ゲームに慣れた人向け（26f で締めた）。のどか・鬼は掛けたあとの強さが 26e と同じになる率
 // nodoka のどか: いつでも選べる / oni 鬼: 十一日目に、越えた段へもう一度挑むときだけ
 export const TIERS = {
-  nodoka: { kairou: { hurt: 0.6, boss: 0.85, alt: 0.85 }, koudou: { boss: 0.8, foe: 0.8, heart: 1.6, hit: 0.5, haz: 0.5 }, niwa: { hp: 0.82, boss: 0.8, spd: 0.94 }, horiba: { shell: 0.8, hurt: 0.6, worm: 0.92, limit: 1.25 }, shokudo: { goal: 0.8, wait: 1.25 }, night: { wait: 1.25 }, final: { hurt: 0.62, boss: 0.85 } },
+  nodoka: { kairou: { hurt: 0.6, boss: 0.85, alt: 0.85 }, koudou: { boss: 0.8, foe: 0.8, heart: 1.6, hit: 0.5, haz: 0.5 }, niwa: [{ hp: 0.65, boss: 0.64, spd: 0.72 }, { hp: 0.75, boss: 0.75, spd: 0.9 }], horiba: [{ shell: 0.58, hurt: 0.3, worm: 0.6, limit: 1.87 }, { shell: 0.8, hurt: 0.44, worm: 0.81, limit: 1.67 }], shokudo: { goal: 0.43, jou: 0.84, wait: 1.53, gap: 1.14 }, night: { wait: 1.25 }, final: { hurt: 0.62, boss: 0.85 } },
   oni: {
     kairou: [{ hp: 2.1, hurt: 3.2, num: 1.4, boss: 3.1, alt: 3.1 }, { hp: 1.5, hurt: 1.3, num: 1.2, boss: 1.9 }],
     koudou: [{ boss: 5, foe: 3, heart: 0.2, hit: 2, lives: 0.67 }, { boss: 2, foe: 2, heart: 0.5, hit: 1 }, { boss: 1.7, foe: 1.6, heart: 0.5, hit: 1.5 }],
-    niwa: [{ hp: 3.2, boss: 4.6, spd: 1.2 }, { hp: 1.55, boss: 1.6, spd: 1.08, ura: 0.82 }],
-    horiba: [{ shell: 4.2, hurt: 4.4, worm: 1.4, limit: 0.52 }, { shell: 1.6, hurt: 1.7, worm: 1.2, limit: 0.85 }],
-    shokudo: [{ goal: 3.1, wait: 0.75, gap: 0.85 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
+    niwa: [{ hp: 2.3, boss: 3.7, spd: 1 }, { hp: 1.41, boss: 1.5, spd: 1.03, ura: 0.82 }],
+    horiba: [{ shell: 3.05, hurt: 2.2, worm: 1, limit: 0.78 }, { shell: 1.6, hurt: 1.25, worm: 1.06, limit: 1.05 }],
+    shokudo: [{ goal: 1.69, wait: 0.92, gap: 0.97 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
   },
 };
-export function levelOf(key, st, tier) { const L = LEVEL[key], V = Array.isArray(L) ? L[st] : L, Q = TIERS[tier] && TIERS[tier][key], T = Array.isArray(Q) ? Q[st] : Q; if (!T) return V; const o = { ...V }; for (const k in T) if (o[k] !== undefined) o[k] *= T[k]; if (o.goal) o.goal = Math.round(o.goal / 10) * 10; if (key === 'koudou') { o.hit = Math.max(1, Math.round(o.hit)); o.lives = Math.round(o.lives); } return o; }
+export function levelOf(key, st, tier) { const L = LEVEL[key], V = Array.isArray(L) ? L[st] : L, Q = TIERS[tier] && TIERS[tier][key], T = Array.isArray(Q) ? Q[st] : Q; if (!T) return V; const o = { ...V }; for (const k in T) if (o[k] !== undefined) o[k] *= T[k]; for (const k of ['goal', 'jou', 'goku']) if (o[k]) o[k] = Math.round(o[k] / 10) * 10; if (key === 'koudou') { o.hit = Math.max(1, Math.round(o.hit)); o.lives = Math.round(o.lives); } return o; }
