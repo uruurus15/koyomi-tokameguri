@@ -11,7 +11,7 @@ export const LEVEL = {
   // hp 虫の体力 / boss 親玉の体力 / spd 虫の速さ / dew 落とす露
   niwa: [{ hp: 1.7, boss: 1.5, spd: 1.3, dew: 1 }, { hp: 1.7, boss: 2.3, spd: 1.05, dew: 1, ura: 1 }],
   // shell 鐘の殻 / hurt 受ける傷 / worm 大ミミズの速さ / limit 日暮れまでの長さ
-  horiba: [{ shell: 1.1, hurt: 1.4, worm: 1.35, limit: 0.67 }, { shell: 1.52, hurt: 1.9, worm: 1.25, limit: 0.75 }],
+  horiba: [{ shell: 2.4, hurt: 1.4, worm: 1.35, limit: 0.67 }, { shell: 4, hurt: 2.3, worm: 1.35, limit: 0.75 }],
   // 夜の店（里の一日のあと）。wait 客の気長さ / gap 注文の間
   night: { wait: 1.15, gap: 1 },
   // goal 評判の目あて / wait 客の気長さ / gap 注文の間
@@ -29,12 +29,12 @@ export const lordK = (id, k) => (LORD[id] && LORD[id][k]) || 1;
 // いつもの = ゲームに慣れた人向け（26f で締めた）。のどか・鬼は掛けたあとの強さが 26e と同じになる率
 // nodoka のどか: いつでも選べる / oni 鬼: 十一日目に、越えた段へもう一度挑むときだけ
 export const TIERS = {
-  nodoka: { kairou: { hurt: 0.6, boss: 0.85, alt: 0.85 }, koudou: { boss: 0.8, foe: 0.8, heart: 1.6, hit: 0.5, haz: 0.5 }, niwa: [{ hp: 0.65, boss: 0.64, spd: 0.72 }, { hp: 0.75, boss: 0.75, spd: 0.9 }], horiba: [{ shell: 0.58, hurt: 0.3, worm: 0.6, limit: 1.87 }, { shell: 0.8, hurt: 0.44, worm: 0.81, limit: 1.67 }], shokudo: { goal: 0.43, jou: 0.84, wait: 1.53, gap: 1.14 }, night: { wait: 1.25 }, final: { hurt: 0.62, boss: 0.85 } },
+  nodoka: { kairou: { hurt: 0.6, boss: 0.85, alt: 0.85 }, koudou: { boss: 0.8, foe: 0.8, heart: 1.6, hit: 0.5, haz: 0.5 }, niwa: [{ hp: 0.65, boss: 0.64, spd: 0.72 }, { hp: 0.75, boss: 0.75, spd: 0.9 }], horiba: [{ shell: 0.5, hurt: 0.3, worm: 0.6, limit: 1.87 }, { shell: 0.5, hurt: 0.36, worm: 0.75, limit: 1.67 }], shokudo: { goal: 0.43, jou: 0.84, wait: 1.53, gap: 1.14 }, night: { wait: 1.25 }, final: { hurt: 0.62, boss: 0.85 } },
   oni: {
     kairou: [{ hp: 2.1, hurt: 3.2, num: 1.4, boss: 3.1, alt: 3.1 }, { hp: 1.5, hurt: 1.3, num: 1.2, boss: 1.9 }],
     koudou: [{ boss: 5, foe: 3, heart: 0.2, hit: 2, lives: 0.67 }, { boss: 2, foe: 2, heart: 0.5, hit: 1 }, { boss: 1.7, foe: 1.6, heart: 0.5, hit: 1.5 }],
     niwa: [{ hp: 2.3, boss: 3.7, spd: 1 }, { hp: 1.41, boss: 1.5, spd: 1.03, ura: 0.82 }],
-    horiba: [{ shell: 3.05, hurt: 2.2, worm: 1, limit: 0.78 }, { shell: 1.6, hurt: 1.25, worm: 1.06, limit: 1.05 }],
+    horiba: [{ shell: 2.5, hurt: 3, worm: 1.12, limit: 0.78 }, { shell: 1.5, hurt: 1.15, worm: 1.04, limit: 1.05 }],
     shokudo: [{ goal: 1.69, wait: 0.92, gap: 0.97 }], final: { hp: 1.3, hurt: 1.3, boss: 1.3 },
   },
 };

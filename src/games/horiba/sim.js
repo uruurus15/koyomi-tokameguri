@@ -369,19 +369,21 @@ function updateBombs(s) {
       if (v === LAVA) { s.g[r * W + c] = AIR; fx(s, 'break', { c, r, v, k: 0 }); continue; } breakTile(s, c, r);
     }
     for (const m of s.mobs) if (!m.dead && Math.hypot(m.x - b.x, m.y - b.y) < 34) batDie(s, m);
-    if (s.boss && Math.hypot(b.x - s.coreAt.c * T - 8, b.y - s.coreAt.r * T) < 50) { s.bombHits = (s.bombHits || 0) + 1; shellHit(s, s.shellMax * 0.07, true); }
+    if (s.boss && Math.hypot(b.x - s.coreAt.c * T - 8, b.y - s.coreAt.r * T) < 50) { s.bombHits = (s.bombHits || 0) + 1; const w = s.weak; if (w && w.age > 0 && sideAt(s, b.x, b.y) === w.side) { s.weakBomb = (s.weakBomb || 0) + 1; msg(s, '光る割れ目に花火玉！　いっぺんに割れた'); breakWeak(s, w.hp); } else shellHit(s, s.shellMax * 0.05, true); }
   }
 }
 
 // ---------- 鐘と大ミミズ ----------
 // 光る割れ目: 左・右・上のどこかが光る。そこを掘ると速く割れ、割りきると大きく欠けて次へ移る
-export const WEAK_T = 60 * 11, WEAK_K = 2.8, WEAK_HP = 0.14, WEAK_BONUS = 0.07;
+export const WEAK_T = 60 * 11, WEAK_K = 2.8, WEAK_HP = 0.14, WEAK_BONUS = 0.1;
 function moveWeak(s, gap) { const o = s.weak ? s.weak.side : 0, L = [-1, 0, 1].filter(v => v !== o), side = L[Math.floor(rnd(s) * L.length)]; s.weak = { side, age: -gap, t: WEAK_T, hp: s.shellMax * WEAK_HP, max: s.shellMax * WEAK_HP }; }
 function stepWeak(s) { const w = s.weak; if (!w) { moveWeak(s, 60); return; } w.age++; if (w.age > 0 && --w.t <= 0) moveWeak(s, 20); }
+function breakWeak(s, left = 0) { const w = s.weak; s.weakN = (s.weakN || 0) + 1; fx(s, 'weakBreak', { x: s.coreAt.c * T + 8 + w.side * 22, y: (s.coreAt.r - (w.side ? 0 : 1)) * T, side: w.side }); snd(s, 'boom'); moveWeak(s, 36); if (s.boss.st === 'wait') s.boss.t = Math.max(s.boss.t, 110); shellHit(s, s.shellMax * WEAK_BONUS + left, true); } // left: 花火玉で割ったとき、まだ残っていた割れ目の分
+const sideAt = (s, x, y) => { const X = s.coreAt.c * T + 8; return y < (s.coreAt.r - 1) * T + 2 && Math.abs(x - X) < 26 ? 0 : Math.sign(x - X) || 1; };
 export const digSide = s => { const p = s.p, x = s.coreAt.c * T + 8; return p.y < (s.coreAt.r - 1) * T && Math.abs(p.x - x) < 26 ? 0 : Math.sign(p.x - x) || 1; };
 function scrape(s, c) { // 鐘の殻をけずる（押しつけているあいだ）
   const p = s.p; p.scrape = 3; if (!s.boss) return; const w = s.weak, on = w && w.age > 0 && digSide(s) === w.side, d = 0.62 * drillPow(s) * (p.zen > 0 ? 2 : 1) * (on ? WEAK_K : 1) * (coiled(s) ? 0.25 : 1); shellHit(s, d);
-  if (on && s.boss && !s.over) { w.hp -= d; if (s.f % 5 === 0) fx(s, 'weakChip', { x: p.x + (w.side ? p.face * 9 : 0), y: p.y + (w.side ? 0 : 8) }); if (w.hp <= 0) { s.weakN = (s.weakN || 0) + 1; fx(s, 'weakBreak', { x: s.coreAt.c * T + 8 + w.side * 22, y: (s.coreAt.r - (w.side ? 0 : 1)) * T, side: w.side }); snd(s, 'boom'); moveWeak(s, 36); if (s.boss.st === 'wait') s.boss.t = Math.max(s.boss.t, 110); shellHit(s, s.shellMax * WEAK_BONUS, true); } } if (s.f % 7 === 0) fx(s, 'chip', { x: p.x + p.face * 9, y: p.y }); if (s.f % 16 === 0) snd(s, 'clank'); void c;
+  if (on && s.boss && !s.over) { w.hp -= d; if (s.f % 5 === 0) fx(s, 'weakChip', { x: p.x + (w.side ? p.face * 9 : 0), y: p.y + (w.side ? 0 : 8) }); if (w.hp <= 0) breakWeak(s); } if (s.f % 7 === 0) fx(s, 'chip', { x: p.x + p.face * 9, y: p.y }); if (s.f % 16 === 0) snd(s, 'clank'); void c;
 }
 function shellHit(s, d, big) {
   if (s.shell <= 0) return; d /= lordK(s.st.lord, 'hp'); const a = Math.ceil(s.shell / s.shellMax * 4); s.shell = Math.max(0, s.shell - d); const b = Math.ceil(s.shell / s.shellMax * 4);

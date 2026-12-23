@@ -1,0 +1,17 @@
+// 掘り場の光る割れ目は得か: node tests/ware.mjs [回数] … 鐘の間の秒数と、割れ目ごとの 着くまで・掘る・次が光るまで（コマ）。NOWEAK=1 / BOMB=1 の遊び手と比べる
+import { installDom, fakeCtx } from './fakecanvas.mjs'; import { spawn } from 'child_process';
+installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const N = +process.argv[2] || 24, JOB = process.argv[3], rng = seed => { let x = seed; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; };
+if (JOB) {
+  const [st, a, b] = JOB.split(':').map(Number), mod = await import('../src/games/horiba/mode.js'), sim = await import('../src/games/horiba/sim.js'), { makeBot } = await import('./bots/horiba.js'), { FRUIT_AT, PLACES } = await import('../src/days.js'), { COURSE, LEVEL } = await import('../src/balance.js'), out = [];
+  if (process.env.LV) Object.assign(LEVEL.horiba[st], JSON.parse(process.env.LV));
+  for (let i = a; i < b; i++) { const r = rng(i * 7919 + st * 131 + 5); for (let k = 0; k < 5; k++) r(); const eff = { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: {} };
+    for (const [p, q] of COURSE.slice(0, st ? 8 : 4)) { const S = PLACES[p].stages[q]; if (S.give) eff.a[S.give] = 1; for (const k of FRUIT_AT[p][q]) if (r() < 0.75) eff[k]++; }
+    const pend = [], M = mod.create(fakeCtx(), { stage: st, eff, seed: Math.floor(r() * 1e9), have: [true, true, true], fruits: FRUIT_AT.horiba[st], goal: '', alt: i % 2 === 1 }, { snd() {}, toast() {}, slow() {}, banner() {}, fruit() {}, choose: o => pend.push(o) }), bot = makeBot(r, M), s = M.s; let f = 0, h0 = 0, on = 0, off = 0, go = 0, gap = 0, was = 1e9, end = 0;
+    while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); M.step(o.b, () => o.aim ?? null); f++; if (s.boss && !end) { h0++; const w = s.weak, dig = s.shell < was; was = s.shell; if (w && w.age > 0) { if (dig && sim.digSide(s) === w.side) on++; else if (dig) off++; else go++; } else gap++; if (s.shell <= 0) end = h0; } }
+    out.push([M.over === 'win' ? 1 : 0, end || h0, on, off, go, gap, s.weakN || 0, s.bombHits || 0, s.zens || 0, s.p.hp / s.p.maxHp]); }
+  console.log(JSON.stringify(out)); process.exit(0);
+}
+const res = {}, jobs = []; for (const st of [0, 1]) for (const v of ['', 'NOWEAK', 'BOMB']) for (let a = 0; a < N; a += 12) jobs.push([st, v, a]); let nx = 0;
+await Promise.all(Array.from({ length: +process.env.P || 12 }, async () => { while (nx < jobs.length) { const [st, v, a] = jobs[nx++]; await new Promise(q => { const p = spawn(process.execPath, [process.argv[1], N, [st, a, Math.min(N, a + 12)].join(':')], { env: { ...process.env, ...(v ? { [v]: 1 } : {}) } }); let t = '', e = ''; p.stdout.on('data', x => t += x); p.stderr.on('data', x => e += x); p.on('close', () => { try { (res[st + v] ||= []).push(...JSON.parse(t)); } catch { console.log(e.slice(0, 400)); } q(); }); }); } }));
+for (const k of Object.keys(res).sort()) { const A = res[k], W = A.filter(q => q[0]), m = i => (W.reduce((x, q) => x + q[i], 0) / W.length); console.log(`掘り場${+k[0] + 1} ${(k.slice(1) || 'ふつう').padEnd(7)} 勝 ${W.length}/${A.length}　鐘の間 ${(m(1) / 60).toFixed(1)}秒　光を掘る ${m(2).toFixed(0)}・ほかを掘る ${m(3).toFixed(0)}・掘っていない ${m(4).toFixed(0)}・光る前 ${m(5).toFixed(0)}　割れ目 ${m(6).toFixed(1)}　玉 ${m(7).toFixed(1)}　無心 ${m(8).toFixed(1)}　残り ${(100 * m(9)).toFixed(0)}%`); }
