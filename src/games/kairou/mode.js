@@ -1,5 +1,5 @@
 // mode.js — 狐火回廊を十日めぐりの一日に合わせる（段 → 部屋の並び、共通の入力・計器）
-import { newRun, step, chooseBoon, applyOpt, AREAS } from './sim.js';
+import { newRun, step, chooseBoon, applyOpt, AREAS, KAMAE, canToss } from './sim.js';
 import { festOn, GOALS } from './fest.js';
 import { K } from './core.js';
 import { SPIRITS, SLOT_NAME, RARITY, BOSSES, DUOS, boonText } from './data.js';
@@ -61,6 +61,7 @@ export function create(ctx, cfg, host) {
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => (s.boss ? [s.boss.x, s.boss.y - 6] : [240, 135]) }); else host.banner(q.sub, q.name); }
     hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} で提灯を斬る。{B} の薙ぎなら、まわりをまとめて' : ''; if (hint) return; const r = s.room; if (s.clash) { hint = '{A} を連打して、狐火で月の光を押し返す（押しつづけてもよい）'; return; }
     if (cfg.first && r.kind === 'combat' && !r.open && s.step < 2) { hint = s.step === 0 ? (r.t < 260 ? '{A} をつづけて押すと、三段に斬る' : '{B} は大きな薙ぎ。まわりをまとめて祓う') : r.t < 240 ? '飛んでくる弾は、{A} で斬れば妖へ返せる' : '{F} の狐火は、遠くの妖まで飛ぶ'; if (r.t < 520) return; hint = ''; }
+    if (!(s.tossN > 1) && s.step > 0 && r.kind === 'combat' && !r.open && s.p.spCd === 0 && s.enemies.some(e => KAMAE.has(e.state) && canToss(e) && Math.hypot(e.x - s.p.x, e.y - s.p.y) < 80)) { hint = '構えた妖を {B} で{薙ぐ}と、技ごとはじき返せる。壁やほかの妖にぶつけよう'; return; }
     if (r.kind === 'shop') { for (const it of r.shop) { if (it.sold || Math.hypot(s.p.x - it.x, s.p.y - it.y) > 20) continue; const nm = it.item === 'heal' ? '回復の団子（体力を半分）' : it.item === 'stone' ? '力の石（与える傷 +10%）' : it.item === 'hpUp' ? '長寿の札（最大体力 +12）' : it.item === 'kuji' ? `おみくじ（大吉ならお守り。あと ${3 - it.n} 回）` : `${SPIRITS[it.spirit].name}のお守り`; hint = `{A} で買う： ${nm}　${it.price}銭`; } if (!hint && r.t < 600) hint = '品の前に立つと買える。奥の鳥居の先が主の間'; }
     else if ((s.tails || 0) >= TAILS && s.enemies.some(e => !e.dead) && (s.nines || 0) < 3) hint = '{Q} 九尾の舞。九つの狐火が妖を追い、舞うあいだは傷を受けない'; else if (s.wish && !s.wishes && !s.eclipse && s.boss && !s.boss.dead) hint = '光る{灯}を斬ると、里のみんなが助けに来る（ひとつの灯につき一度）'; else if (s.eclipse) hint = '消えた{五つの灯}を斬るか {F} の狐火でともし直す'; else if (r.open && r.rewardTaken && s.step === 0 && !cfg.final) hint = '鳥居をくぐると次の間へ。上の印が、その先のほうび'; else if (r.kind === 'boss' && s.boss && !s.boss.dead && TIP[r.bossId] && r.bossT > 110 && r.bossT < 900 && !s.workN) hint = TIP[r.bossId];
   }

@@ -1,7 +1,7 @@
 // 検証用のボット（プレイヤーの代わりに入力を作る）
 import { wishReady } from '../../src/games/kairou/wish.js';
 import { PLACE_KEYS } from '../../src/days.js';
-import { K, buy } from '../../src/games/kairou/sim.js';
+import { K, buy, canToss, sweepR } from '../../src/games/kairou/sim.js';
 import { B } from '../../src/core/input.js';
 import { circleRect, angDiff, blocked } from '../../src/games/kairou/core.js';
 
@@ -82,7 +82,9 @@ function native(rand) {
       }
       if (bd < 30) inp |= K.ATK;
       const near = enemies.filter(o => Math.hypot(o.x - p.x, o.y - p.y) - o.r < 36).length;
-      if (near >= 2 && p.spCd === 0) inp |= K.SP;
+      // 薙ぎ返し: 構えを見てから13コマおくれて薙ぐ（NONAGI=1 で、構えを見ずに囲まれたら薙ぐだけの前の遊び手）
+      const soon = [], ripe = []; if (!globalThis.process?.env?.NONAGI) for (const o of enemies) { o.seenK = canToss(o) ? (o.seenK || 0) + 1 : 0; if (o.seenK && Math.hypot(o.x - p.x, o.y - p.y) - o.r < sweepR(s) - 3) (o.id === 'bomber' || o.seenK > 13 ? ripe : soon).push(o); }
+      if (p.spCd === 0 && (ripe.length || (near >= 2 && !soon.length))) inp |= K.SP;
       if ((s.tails || 0) >= 9 && !(globalThis.process && process.env.NO_NINE) && (enemies.length >= 4 || enemies.some(o => o.isBoss)) && bd < 150) inp |= K.NINE;
       if (p.castN > 0 && bd > 50 && m.f % 25 === 0) inp |= K.CAST;
       if (p.hp < p.maxHp * 0.55 && s.musubi > 0 && m.f % 30 === 0) inp |= K.EAT;

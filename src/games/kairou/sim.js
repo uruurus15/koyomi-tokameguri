@@ -566,9 +566,27 @@ function swingHits(s) {
   for (const q of s.bullets) if (q.cut !== false && Math.hypot(q.x - p.x, q.y - p.y) < range && Math.abs(angDiff(p.atkAng, Math.atan2(q.y - p.y, q.x - p.x))) < half) { q.dead = true; giveBack(s, q, p.combo === 3); }
 }
 
+// 薙ぎ返し: 構え・突進の最中の妖を薙ぐと、技がくずれて飛んでいく。ほかの妖や壁にぶつかると大きな傷。爆ぜ玉は、打ち返した先ではぜる。重い妖と金色の妖は飛ばず、その場で目をまわす
+export const KAMAE = new Set(['aim', 'wind', 'rush', 'rev', 'fuse', 'neck', 'lean']), TOSS_T = 24, TOSS_V = 7, DAZE_T = 50, TOSS_R = 48;
+export const sweepR = s => (s.boons.sp && SPIRITS[s.boons.sp.spirit].elem === 'wind' ? 54 : 38), canToss = e => !e.dead && !e.isBoss && !(e.spawnT > 0) && !(e.toss > 0) && (KAMAE.has(e.state) || e.id === 'bomber');
+const tossDmg = e => 22 + e.maxHp * 0.12, unwind = (s, e) => { s.warns = s.warns.filter(w => w.owner !== e.uid); e.state = 'idle'; e.t = 0; e.wind = 0; };
+function toss(s, e) {
+  const a = angTo(s.p, e), heavy = !!(e.heavy || e.elite); unwind(s, e); s.tossN = (s.tossN || 0) + 1; e.daze = DAZE_T;
+  if (!heavy) { e.toss = TOSS_T; e.kx = e.ky = 0; e.tvx = Math.cos(a) * TOSS_V; e.tvy = Math.sin(a) * TOSS_V; e.tossed = new Set([e.uid]); }
+  fx(s, 'toss', { x: e.x, y: e.y, a, heavy, n: s.tossN }); snd(s, 'nagi'); s.hitstop = Math.max(s.hitstop, 5);
+}
+function tossStep(s, e) {
+  e.toss--; e.x += e.tvx; e.y += e.tvy; e.tvx *= 0.94; e.tvy *= 0.94; const bomb = e.id === 'bomber', wall = collideRoom(s, e); let end = wall;
+  for (const o of [...s.enemies]) {
+    if (o === e || o.dead || o.spawnT > 0 || o.alpha < 0.5 || e.tossed.has(o.uid) || dist(e, o) > e.r + o.r + 4) continue; e.tossed.add(o.uid); if (bomb) { end = true; break; }
+    const d = tossDmg(e); s.crashN = (s.crashN || 0) + 1; fx(s, 'crash', { x: (e.x + o.x) / 2, y: (e.y + o.y) / 2 }); snd(s, 'obs'); hit(s, o, d, 'blast', 0); if (!o.dead && !o.isBoss) { unwind(s, o); o.daze = Math.max(o.daze || 0, 34); if (!o.heavy && !o.elite) { o.kx += e.tvx * 0.6; o.ky += e.tvy * 0.6; } } hit(s, e, d * 0.5, 'blast', 0); if (e.dead) return;
+  }
+  if (bomb && (end || !e.toss)) { const x = e.x, y = e.y; e.toss = 0; killEnemy(s, e); fx(s, 'blast', { x, y, el: 'bomb', r: TOSS_R }); snd(s, 'boom'); s.shake = Math.max(s.shake, 7); for (const o of [...s.enemies]) if (!o.dead && !(o.spawnT > 0) && Math.hypot(o.x - x, o.y - y) - o.r < TOSS_R) { s.crashN = (s.crashN || 0) + 1; hit(s, o, 30 + o.maxHp * (o.isBoss ? 0.01 : 0.15), 'blast', 2); } return; }
+  if (wall) { e.toss = 0; e.daze = DAZE_T + 20; fx(s, 'crash', { x: e.x, y: e.y, wall: true }); snd(s, 'obs'); s.shake = Math.max(s.shake, 4); hit(s, e, tossDmg(e) * 0.7, 'blast', 0); }
+}
 function specialHits(s) {
   const b = s.boons.sp, el = b && SPIRITS[b.spirit].elem;
-  const p = s.p, R = el === 'wind' ? 54 : 38;
+  const p = s.p, R = sweepR(s);
   let dmg = 22;
   if (el === 'fire') dmg *= 1.2;
   if (el === 'frost') dmg *= 1 + 0.15 * rk(b);
@@ -577,10 +595,10 @@ function specialHits(s) {
   if (el === 'wind') dmg *= 1 + 0.1 * rk(b);
   fx(s, 'spin', { x: p.x, y: p.y, el, big: el === 'wind' });
   let moonN = 0; swingObs(s, 0, R, 0, 2); if (s.fest) festSwing(s, 0, R, 0, FIO(s));
-  for (const e of s.enemies) {
+  for (const e of [...s.enemies]) {
     if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
-    if (dist(p, e) - e.r > R) continue;
-    hit(s, e, dmg, 'sp', el === 'wind' ? 7 : 3.4);
+    if (dist(p, e) - e.r > R) continue; const open = canToss(e); if (open && e.id === 'bomber') { toss(s, e); continue; }
+    hit(s, e, dmg, 'sp', el === 'wind' ? 7 : 3.4); if (open && !e.dead) toss(s, e);
     if (el === 'moon' && moonN < 5) { moonN++; moonHeal(s, e, rk(b)); }
     if (e.dead) continue;
     if (el === 'fire') burn(e, 6 * rk(b));
@@ -944,6 +962,7 @@ function updateEnemy(s, e) {
   e.t++;
   const d = dist(e, p), a = angTo(e, p);
   if (e.isBoss) { const w0 = e.wind; e.wind = 0; BOSS_AI[e.ai](s, e, d, a, slow); if (e.wind > 0 && !w0) snd(s, 'tame'); collideRoom(s, e); return; }
+  if (e.toss > 0) { tossStep(s, e); return; } if (e.daze > 0) { e.daze--; e.t = 0; collideRoom(s, e); return; }
   switch (e.ai) {
     case 'chase': {
       moveToward(s, e, p.x, p.y, e.spd * slow);

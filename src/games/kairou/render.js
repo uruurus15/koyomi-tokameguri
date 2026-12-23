@@ -18,7 +18,7 @@ import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat, drawShop
 import { clashBack, clashFront, LAMPS5 } from './clashview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin } from './actors.js';
-import { BODY } from './sim.js';
+import { BODY, canToss, sweepR, KAMAE, TOSS_T } from './sim.js';
 import { furyBack, furyFront, furyHit } from './furyview.js';
 
 const TH = {
@@ -130,6 +130,8 @@ export function createRenderer(ctx) {
       case 'moonHeal': { for (let i = 0; i < 5; i++) { const k = i / 5; P({ x: e.x + (e.x2 - e.x) * k, y: e.y + (e.y2 - e.y) * k, vx: 0, vy: -0.3, life: 18 + i * 3, color: '#b8ffc8', size: 1, add: true, drag: 1 }); } break; }
       case 'moonUp': P({ x: e.x, y: e.y, ring: true, life: 18, size: 6, color: '#d8c8ff', grow: 1.2 }); break;
       case 'blast': P({ x: e.x, y: e.y, ring: true, life: 16, size: (e.r || 30) * 0.5, color: e.el === 'frost' ? '#9fe8ff' : e.el === 'bomb' ? '#ffb070' : '#ff8a3a', grow: 1.6 }); burst(e.x, e.y, 16, e.el === 'frost' ? '#dff8ff' : '#ffb060', 3, 22, 3, true); break;
+      case 'toss': P({ x: e.x, y: e.y, ring: true, life: 14, size: 8, color: '#fff0c0', grow: 2.6, add: true }); burst(e.x, e.y, 14, '#ffe08a', 3.2, 20, 2.4, true); if (e.n <= 3 || e.n % 4 === 0) s.nums.push({ x: e.x, y: e.y - 18, v: e.heavy ? '崩し' : e.n > 3 ? `薙ぎ返し ×${e.n}` : '薙ぎ返し', t: 0, c: '#ffe08a' }); break;
+      case 'crash': P({ x: e.x, y: e.y, ring: true, life: 12, size: 6, color: '#ffffff', grow: 2.2, add: true }); burst(e.x, e.y, e.wall ? 8 : 12, e.wall ? '#d8c8b0' : '#ffd070', 2.8, 18, 2.2, !e.wall); break;
       case 'pop': burst(e.x, e.y, 4, '#ddd', 1.4, 10, 2); break;
       case 'revive': burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
       case 'lantern': { const c = e.v > 1 ? '#ffd45a' : LAN[e.hue]; for (let i = 0; i < (e.v > 1 ? 34 : 13); i++) { const a = Math.random() * 6.28, v = (e.v > 1 ? 1.2 : 0.6) + Math.random() * 2.2; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 20 + Math.random() * 16, size: 1.4 + Math.random() * 1.6, color: i % 3 ? c : '#fff6d8', add: true, drag: 0.92 }); } if (e.run % 10 === 0) s.nums.push({ x: s.p.x, y: s.p.y - 22, v: `${e.run} つづけて！`, t: 0, c: '#ffe28a' }); break; }
@@ -425,7 +427,11 @@ export function createRenderer(ctx) {
     ctx.save();
     if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);
     if (e.isBoss && e.dead) { ctx.globalAlpha = Math.max(0, 1 - (s.room.deadT || 0) / 80); }
-    if (e.elite || e.id === 'yoko') { const z = e.elite ? 1.14 : 1.32, fy = e.elite ? 0 : 12; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); } else drawFoe(ctx, e, s, frame, P);
+    if (e.elite || e.id === 'yoko') { const z = e.elite ? 1.14 : 1.32, fy = e.elite ? 0 : 12; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
+    else if (e.toss > 0) { const q = Math.sign(e.tvx) || 1, a = Math.atan2(e.tvy, e.tvx); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i < 5; i++) glow(ctx, X - Math.cos(a) * i * 6, Y - Math.sin(a) * i * 6, e.r + 5 - i, e.id === 'bomber' ? '#ff8a40' : '#ffe0a0', 0.34 - i * 0.06); ctx.restore(); ctx.save(); ctx.translate(X, Y - 2); ctx.rotate((TOSS_T - e.toss) * 0.42 * q); ctx.translate(-X, -Y + 2); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
+    else drawFoe(ctx, e, s, frame, P);
+    if (e.daze > 0 && !(e.toss > 0)) for (let i = 0; i < 3; i++) { const a = frame * 0.12 + i * 2.094, x = X + Math.cos(a) * (e.r + 2), y = Y - e.r - 7 + Math.sin(a) * 2.6; ctx.beginPath(); for (let j = 0; j < 10; j++) { const b = -1.571 + j * 0.628, r = j % 2 ? 1.2 : 2.8; ctx[j ? 'lineTo' : 'moveTo'](x + Math.cos(b) * r, y + Math.sin(b) * r); } ctx.closePath(); ctx.fillStyle = '#ffe070'; ctx.fill(); stroke(ctx, '#7a4a10', 0.45); }
+    if (KAMAE.has(e.state) && canToss(e) && s.p.spCd === 0 && Math.hypot(e.x - s.p.x, e.y - s.p.y) - e.r < sweepR(s)) { const q = 0.5 + 0.5 * Math.sin(frame * 0.5); ctx.save(); ctx.globalCompositeOperation = 'lighter'; oval(ctx, X, Y, e.r + 7 + q * 1.6); stroke(ctx, `rgba(255,214,120,${0.55 + 0.4 * q})`, 1.5); ctx.restore(); } // 薙げば返せる合図
     if (wild) rage.front(ctx, X, Y - (e.z || 0) - 4, e.r * 1.9, frame);
     // 状態の印
     if (e.burn > 0 && frame % 4 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y - e.r, vy: -0.6, life: 14, color: '#ff8a3a', size: 2, add: true, drag: 1 });

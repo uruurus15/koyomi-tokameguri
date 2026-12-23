@@ -20,6 +20,7 @@ export const SFX = {
   slash: () => norm(env(bp(noise(mk(0.16), 6), 2600, 0.7), 0.012, 0.13, 2), 0.4),
   slash3: () => norm(mix(env(bp(noise(mk(0.22), 40), 2000, 0.6), 0.015, 0.18, 2), env(bp(noise(mk(0.22), 41), 3600, 0.9), 0.02, 0.12, 2)), 0.46),
   spin: () => { const d = bp(noise(mk(0.3), 42), 1400, 0.5); for (let i = 0; i < d.length; i++) d[i] *= Math.sin(Math.PI * i / d.length) * (0.7 + 0.3 * Math.sin(i / SR * 2 * Math.PI * 28)); return norm(d, 0.42); },
+  nagi: () => norm(mix(ring(mk(0.5), 784, WOOD, 0.9, 0, 0.07), ring(mk(0.5), 1568, METAL, 0.5, 0.01, 0.13), sine(mk(0.3), 96, 0.9, 0, 0.07), env(bp(noise(mk(0.3), 65), 900, 0.6), 0.004, 0.2, 2)), 0.5), // 薙ぎ返し: かんっ、と打ち返す
   hit: () => norm(mix(sine(mk(0.14), 120, 1, 0, 0.05), env(bp(noise(mk(0.05), 7), 2000, 0.6), 0.001, 0.035), sine(mk(0.14), 70, 0.6, 0, 0.07)), 0.55),
   bosshit: () => norm(mix(sine(mk(0.25), 70, 1, 0, 0.09), env(lp(noise(mk(0.12), 8), 1800), 0.001, 0.08), ring(mk(0.25), 420, METAL, 0.18, 0, 0.12)), 0.6),
   mikiri: () => norm(mix(ring(mk(0.7), 2093, BELL, 0.6, 0, 0.25), ring(mk(0.7), 3136, GLASS, 0.35, 0.015, 0.18), env(hp(noise(mk(0.08), 81), 4000), 0.001, 0.04)), 0.3), // 見切り: 澄んだ鈴
