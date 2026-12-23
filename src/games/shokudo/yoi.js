@@ -1,4 +1,5 @@
 // yoi.js — 夜の店のしつらえ。客筋（s.ev）ごとに、台の幕・下の棚の品・右の通り・左の景色・床の光を描き分ける
+import { SHIKI } from './shikimono.js';
 import { T, OX, OY, VW, VH } from './data.js';
 import { css, mix, lite, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, h2 } from '../../core/art.js';
 import { guestSprite } from '../../guests.js';
@@ -23,6 +24,7 @@ export const SKY = {
 };
 // ---------- 台の幕 ----------
 const CLOTH = {
+  shizuka: ['#e9dfc6', (g, x, y, w, h, i) => { g.fillStyle = '#3c4c74'; g.fillRect(x, y + h - 2.4, w, 1); if (i % 2 === 0) { const a = x + 12, b = y + h * 0.42; poly(g, [a - 3.4, b - 3, a - 1.2, b - 1.6, a + 1.2, b - 1.6, a + 3.4, b - 3, a + 2.8, b + 0.8, a, b + 3.2, a - 2.8, b + 0.8]); fill(g, '#3c4c74'); } }],
   asa: ['#4c8450', (g, x, y, w, h, i) => { for (const a of [6, 18]) { const b = y + h * 0.5; if ((i + a) % 4 < 2) { blob(g, [x + a - 1.8, b - 1.6, x + a + 1.8, b - 1.6, x + a + 0.7, b + 3, x + a - 0.7, b + 3]); fill(g, '#f8f8ec'); for (const q of [-1.4, 0, 1.4]) L(g, '#c8ec98', 0.7, x + a, b - 1.6, x + a + q, b - 4); } else for (let k = 0; k < 5; k++) { oval(g, x + a + C(k * 1.257) * 1.7, b + S(k * 1.257) * 1.7, 1.2); fill(g, '#ffe48c'); } } }],
   hiru: ['#e4f2f8', (g, x, y, w, h) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) for (const r of [3.8, 2.4, 1]) { g.beginPath(); g.arc(x + i * 7.4 + (j % 2) * 3.7, y + h - 0.6 - j * 3.6, r, Math.PI, TAU); stroke(g, HIRU[season()].w, 0.6); } }],
   yoi: ['#7c2430', (g, x, y, w, h, i) => { g.fillStyle = '#e8b850'; g.fillRect(x, y + h - 2.6, w, 0.8); if (i % 2 === 0) { oval(g, x + 12, y + h * 0.42, 3.5, 3.1); fill(g, '#f8e8c8'); kanji(g, '宵', x + 12, y + h * 0.42 + 1.8, 4.8, '#7c2430'); } }],
@@ -99,6 +101,7 @@ function rug(g, x, y, w, h, c, edge, pat) { g.save(); rr(g, x - 1, y - 0.4, w + 
 const weave = c => (g, x, y, w, h) => { for (let j = 0; j < h / 2; j++) for (let i = 0; i < w / 6; i++) { g.fillStyle = (i + j) % 2 ? c : 'rgba(80,60,20,0.12)'; g.fillRect(x + i * 6, y + j * 2, 6, 1.5); } };
 const RY = OY + T * 4 + 11;
 const FLOOR = {
+  shizuka(g) { for (const x of [OX + T * 4.4, OX + T * 11]) glow(g, x, OY + T * 6.6, 54, '#ffb060', 0.2, 32); },
   asa(g) { rug(g, OX + T * 2, RY, T * 4.6, 34, '#cdbb78', '#5c8450', weave('rgba(255,250,200,0.28)')); rug(g, OX + T * 8.4, RY, T * 4.6, 34, '#cdbb78', '#5c8450', weave('rgba(255,250,200,0.28)')); for (let i = 0; i < 26; i++) { const x = OX + T + 8 + h2(i, 11) * 316, y = OY + T + 12 + h2(i, 12) * 154; g.save(); g.translate(x, y); g.rotate(h2(i, 13) * 6); blob(g, [-3.2, 0, 0, -1.5, 3.2, 0, 0, 1.5]); body(g, [['#6cac48', '#a8c850'], ['#e07030', '#f0b040'], ['#f6f9ff', '#ffb8cc'], ['#4c9c48', '#8cc84c']][season()][i % 3 ? 0 : 1], -2, 2, { lw: 0.35 }); L(g, 'rgba(240,255,200,0.6)', 0.35, -2.6, 0, 2.4, 0); g.restore(); } },
   hiru(g) { const H = HIRU[season()]; rug(g, OX + T * 2, RY, T * 11, 34, H.c, H.e, (g, x, y, w, h) => { for (let j = 0; j < 4; j++) for (let i = 0; i < w / 9; i++) if ((i + j) % 2) { g.fillStyle = H.k; g.fillRect(x + i * 9, y + j * 9, 9, 9); } }); g.save(); g.globalAlpha = 0.16; for (let i = 0; i < 26; i++) { g.fillStyle = '#2c1008'; g.beginPath(); g.moveTo(OX + T, OY + T + 10 + i * 6.4); g.lineTo(VW - OX - T, OY + T + 2 + i * 6.4); g.lineTo(VW - OX - T, OY + T + 4 + i * 6.4); g.lineTo(OX + T, OY + T + 12 + i * 6.4); g.fill(); } g.restore(); },
   yoi(g) { rug(g, OX + T * 2, RY, T * 11, 34, '#8c2430', '#e0b04c', (g, x, y, w, h) => { for (let i = 0; i < w / 22; i++) { const a = x + 11 + i * 22, b = y + h / 2; poly(g, [a, b - 11, a + 9.6, b, a, b + 11, a - 9.6, b]); stroke(g, 'rgba(232,184,80,0.7)', 0.9); for (let k = 0; k < 5; k++) { oval(g, a + C(k * 1.257 - 1.57) * 3, b + S(k * 1.257 - 1.57) * 3, 2.1); fill(g, i % 2 ? '#f0c878' : '#f4d8c8'); } oval(g, a, b, 1.3); fill(g, '#8c2430'); } }); for (const x of [OX + T * 4.4, OX + T * 11]) glow(g, x, OY + T * 6.6, 58, '#ff9040', 0.24, 34); },
@@ -110,9 +113,10 @@ const FLOOR = {
   matsuri(g) { for (let i = 0; i < 46; i++) { const x = OX + T + 6 + h2(i, 61) * 320, y = OY + T + 8 + h2(i, 62) * 158; g.save(); g.translate(x, y); g.rotate(h2(i, 63) * 6); g.globalAlpha = 0.9; g.fillStyle = ['#ffb8d0', '#fff0f4', '#ff90a8', '#ffe08c'][i % 4]; oval(g, 0, 0, 1.8, 1); g.fill(); g.restore(); } },
   tabi(g) { for (let i = 0; i < 12; i++) { const x = OX + 100 + i * 17, y = OY + T * 5 + 6 + S(i * 0.8) * 5; g.save(); g.translate(x, y); g.rotate(0.2 + C(i * 0.8) * 0.3); oval(g, 0, i % 2 ? 2.6 : -2.6, 3, 1.3); fill(g, 'rgba(48,22,18,0.34)'); g.restore(); } },
 };
-const TINT = { asa: ['#ffe8b0', 0.08], hiru: ['#c8f0ff', 0.1], yoi: ['#ff9860', 0.12], ame: ['#7ca4d0', 0.13], kodomo: ['#ffc890', 0.1], daiku: ['#ffb070', 0.13], tsukimi: ['#7c9cff', 0.17], yama: ['#80d0a0', 0.1], matsuri: ['#ff8070', 0.14], tabi: ['#ffd890', 0.09] };
-export function dressFloor(g, s) { if (!FLOOR[s.ev]) return; FLOOR[s.ev](g); const [c, a] = TINT[s.ev]; g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = a * 3; g.fillStyle = c; g.fillRect(OX, OY, VW - OX * 2, VH - OY); g.restore(); }
-export function dressFront(g, s) { cloth(g, s); }
+const TINT = { shizuka: ['#ffc080', 0.08], asa: ['#ffe8b0', 0.08], hiru: ['#c8f0ff', 0.1], yoi: ['#ff9860', 0.12], ame: ['#7ca4d0', 0.13], kodomo: ['#ffc890', 0.1], daiku: ['#ffb070', 0.13], tsukimi: ['#7c9cff', 0.17], yama: ['#80d0a0', 0.1], matsuri: ['#ff8070', 0.14], tabi: ['#ffd890', 0.09] };
+const evOf = s => s.ev || (!s.st || !s.st.night ? null : s.st.feast || s.st.bustle ? 'matsuri' : 'shizuka'); // 満願の膳と大繁盛の日は祭りのしつらえ
+export function dressFloor(g, s0) { const s = { ev: evOf(s0) }; if (!FLOOR[s.ev]) return; const M = SHIKI[s.ev]; if (M) for (const a of M[0] === 2 ? [2, 8.4] : [2]) rug(g, OX + T * a, RY, T * (M[0] === 2 ? 4.6 : 11), 34, M[1], M[2], M[3]); FLOOR[s.ev](g); const [c, a] = TINT[s.ev]; g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = a * 3; g.fillStyle = c; g.fillRect(OX, OY, VW - OX * 2, VH - OY); g.restore(); }
+export function dressFront(g, s) { const ev = evOf(s); cloth(g, ev === s.ev ? s : { ...s, ev }); }
 export function dressStreet(g, ev) { if (STREET[ev]) { g.save(); g.beginPath(); g.rect(X + 4, 0, OX, VH); g.clip(); STREET[ev](g); g.restore(); } }
 
 // ---------- 動くもの ----------
