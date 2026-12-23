@@ -3,3 +3,5 @@ shots/
 node_modules/
 ことば.txt
 tools/kotoba.json
+
+ことば*.txt
