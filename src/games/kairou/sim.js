@@ -587,7 +587,7 @@ function specialHits(s) {
   for (const e of [...s.enemies]) {
     if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
     if (dist(p, e) - e.r > R) continue; const open = canToss(e); if (open && e.id === 'bomber') { toss(s, e); continue; }
-    hit(s, e, dmg, 'sp', el === 'wind' ? 7 : 3.4); if (open && !e.dead) toss(s, e);
+    hit(s, e, dmg, 'sp', el === 'wind' ? 7 : 3.4, el === 'wind'); if (open && !e.dead) toss(s, e);
     if (el === 'moon' && moonN < 5) { moonN++; moonHeal(s, e, rk(b)); }
     if (e.dead) continue;
     if (el === 'fire') burn(e, 6 * rk(b));
@@ -654,17 +654,18 @@ export function dmgMul(s, e) {
   return m;
 }
 
-function hit(s, e, base, src, kb) {
+// kaze: 天狗の風の傷か（疾駆・風の刃のほか、薙ぎと術のお守りが天狗のときも）
+function hit(s, e, base, src, kb, kaze = src === 'wind') {
   if (e.dead || (e.id === 'yoko' && e.state === 'warp' && e.t > 12 && e.t < 28)) return; // 狐火になっているあいだは当たらない
   if (e.ai === 'wall' && NURI_WEAK.has(src)) { base *= NURI_CAST; if (s.timeF - (e.clangF ?? -99) > 10) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   if (s.eclipse && e.id === 'yoko') { base *= ECL_K; if (s.timeF - (e.clangF ?? -99) > 12) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   if (!e.isBoss && inRing(s, e)) base *= KK; // 結界柱の輪の中
   const mk = s.p.mikiri > 0 && (src === 'atk' || src === 'sp');
-  const d = Math.max(1, Math.round(base * (mk ? MIKIRI_K : 1) * dmgMul(s, e) * (e.ai === 'neck' && e.state === 'neck' ? NECK_K : 1) * (src === 'zap' && s.duo.itekaminari && e.frost > 0 ? 1.6 : 1) * (src === 'wind' && s.duo.kaenbo && e.burn > 0 ? 2 : 1)));
+  const d = Math.max(1, Math.round(base * (mk ? MIKIRI_K : 1) * dmgMul(s, e) * (e.ai === 'neck' && e.state === 'neck' ? NECK_K : 1) * (src === 'zap' && s.duo.itekaminari && e.frost > 0 ? 1.6 : 1) * (kaze && s.duo.kaenbo && e.burn > 0 ? 2 : 1)));
   e.hp -= d; e.flash = 6;
   if (mk) { s.mikiriHits = (s.mikiriHits || 0) + 1; fx(s, 'mikiriHit', { x: e.x, y: e.y }); }
   s.nums.push({ x: e.x + (rnd(s) - 0.5) * 8, y: e.y - e.r - 4, v: d, t: 0, c: src === 'burn' ? '#ff9a50' : src === 'zap' ? '#ffe066' : src === 'frost' ? '#9fe8ff' : '#fff' });
-  if (src === 'wind') { if (s.duo.fubuki) frost(e, 1); if (s.duo.fuurai && e.hp > 0) chain(s, e, 1, 10); }
+  if (kaze) { if (s.duo.fubuki) frost(e, 1); if (s.duo.fuurai && e.hp > 0) chain(s, e, 1, 10); }
   if (kb && !e.heavy) { const a = angTo(s.p, e); e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb; }
   if (src === 'atk' || src === 'sp') { s.hitstop = Math.max(s.hitstop, e.isBoss ? 2 : 3); snd(s, e.isBoss ? 'bosshit' : 'hit'); fx(s, 'hit', { x: e.x, y: e.y }); }
   if (e.isBoss && (src === 'atk' || src === 'sp')) gain(s, 'boss');
@@ -729,6 +730,11 @@ export function hurtPlayer(s, dmg, sx, sy, atk) {
 }
 
 // ---------------- お守り ----------------
+// その組み合わせが、いま持っているお守りで本当に働くか（加護だけでは、風も雷も凍えも出ない。付けかえて失くした精霊も数えない）
+export function duoLive(s, id) {
+  const cur = el => ['atk', 'sp', 'dash', 'cast'].some(k => s.boons[k] && SPIRITS[s.boons[k].spirit].elem === el), wind = cur('wind'), burns = cur('fire') || s.pas.fire > 0, cold = cur('frost') || (!!s.duo.fubuki && wind), zap = cur('thunder') || !!s.duo.raijin || (!!s.duo.fuurai && wind);
+  return ({ steam: burns && cold, itekaminari: cold && zap, kaenbo: wind && burns, fubuki: wind, fuurai: wind, kagari: burns }[id] ?? true);
+}
 export function offerBoons(s, spirit, minRar = 0) {
   const owned = Object.entries(s.boons).filter(([, b]) => b && b.spirit === spirit).map(([k]) => k);
   const slots = shuffle(s, ['atk', 'sp', 'dash', 'cast', 'pas']).sort((a, b) => (owned.includes(a) ? 1 : 0) - (owned.includes(b) ? 1 : 0));
@@ -738,7 +744,7 @@ export function offerBoons(s, spirit, minRar = 0) {
   });
   // 組み合わせのお守り
   const el = SPIRITS[spirit].elem, have = new Set(s.boonLog.map(b => SPIRITS[b.spirit].elem));
-  const duos = Object.entries(DUOS).filter(([id, d]) => !s.duo[id] && d.elems.includes(el) && d.elems.every(x => have.has(x)));
+  const duos = Object.entries(DUOS).filter(([id, d]) => !s.duo[id] && d.elems.includes(el) && d.elems.every(x => have.has(x)) && duoLive(s, id));
   if (duos.length && rnd(s) < DUO_P) { const [id] = duos[Math.floor(rnd(s) * duos.length)]; opts[2] = { spirit, slot: 'duo', duo: id, rar: 2 }; }
   return { kind: 'boon', spirit, opts };
 }
@@ -846,7 +852,7 @@ function updateShots(s) {
       if (e.dead || e.spawnT > 0 || e.alpha < 0.5) continue;
       if (q.blade) { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'wind', 1.4); fx(s, 'windCut', { x: e.x, y: e.y, ang: q.ang }); } continue; }
       if (q.el === 'moon') { if (!q.hitSet) q.hitSet = new Set(); if (q.hitSet.has(e)) continue; if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { q.hitSet.add(e); hit(s, e, q.dmg, 'cast', 2.5); foxBurn(s, e); q.target = e; fx(s, 'castPop', { x: e.x, y: e.y, el: 'moon' }); } continue; }
-      if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { hit(s, e, q.dmg, 'cast', 2.5); foxBurn(s, e); end = true; q.target = e; break; }
+      if (Math.hypot(q.x - e.x, q.y - e.y) < q.r + e.r) { hit(s, e, q.dmg, 'cast', 2.5, q.el === 'wind'); foxBurn(s, e); end = true; q.target = e; break; }
     }
     if (!end) for (const o of s.props || []) if (!o.dead && !(o.toro && o.lit) && Math.hypot(q.x - o.x, q.y - o.y) < q.r + o.r) { breakJar(s, o); if (!q.blade && q.el !== 'moon') { end = true; break; } }
     if (end) { q.dead = true; if (q.blade) fx(s, 'castPop', { x: q.x, y: q.y, el: 'wind' }); else castBurst(s, q); }
