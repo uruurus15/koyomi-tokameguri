@@ -1,4 +1,5 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
+import { createWaza } from '../../core/waza.js';
 import { drawNoeichi } from './noeichi.js';
 import { beat, arrows } from './tellview.js';
 import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
@@ -36,7 +37,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(); let parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(), waza = createWaza(); let wf = 0, lastOre = null, parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   // 字の下端がこれより上へ行くと、左上の体力・持ち物や右上の札に重なる
@@ -57,7 +58,7 @@ export function createRenderer(g) {
       case 'cartEnd': shake(6); ringAt(e.x, e.y, '#ffd080', 34, 2.6); P(e.x, e.y, 26, '#a8643a', 2.8, 44, 0.12); P(e.x, e.y, 14, '#ffe28a', 2.6, 40, 0, 'g'); say(e.x, e.y - 22, e.n ? `お宝 ×${e.n}` : '到着', '#ffe28a', true); break;
       case 'dust': { const col = dirt(e.r); P(e.c * T + 8 + (Math.random() - 0.5) * 8, e.r * T + 4 + Math.random() * 8, 2 + (p.combo >> 1), col, 1.2 + p.combo * 0.15, 20); if (p.zen > 0) P(e.x, e.y, 3, Math.random() < 0.5 ? '#ffd060' : '#ff8030', 2.4, 16, 0.02, 'g'); break; }
       case 'break': P(e.c * T + 8, e.r * T + 8, 9, e.v === ROCK || e.v === HARD ? '#9a98a8' : e.v === ORE ? ORES[e.k].color : e.v === LAVA ? '#ff8030' : dirt(e.r), 1.8, 28); if (e.v === HARD) { P(e.c * T + 8, e.r * T + 8, 6, '#ffd890', 2, 18, 0.05, 'g'); shake(1.5); } break;
-      case 'got': for (let i = 0; i < e.n + 2; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random(), life: 44, max: 44, col: e.col, grav: 0, k: 'gem', r: 1.5 + Math.random() * 0.7, a: Math.random() * 6 }); if (e.name) { say(e.x, e.y - 8, e.name, '#ffe9a0', true); ringAt(e.x, e.y, '#ffe080'); } break;
+      case 'got': if (e.k < 9) { const q = lastOre; if (q && q.k === e.k && wf - q.f < 24 && Math.hypot(q.x - e.x, q.y - e.y) < 40) waza.add('ito', q.x, q.y, { x2: e.x, y2: e.y, c: e.col }); lastOre = { x: e.x, y: e.y, k: e.k, f: wf }; } for (let i = 0; i < e.n + 2; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 2.4, vy: -1.4 - Math.random(), life: 44, max: 44, col: e.col, grav: 0, k: 'gem', r: 1.5 + Math.random() * 0.7, a: Math.random() * 6 }); if (e.name) { say(e.x, e.y - 8, e.name, '#ffe9a0', true); ringAt(e.x, e.y, '#ffe080'); } break;
       case 'oil': if (e.add) say(e.x, e.y - 8, `油 +${e.add}`, '#ffcf70'); P(e.x, e.y, 12, '#ffb648', 1.6, 34, 0.02, 'g'); break;
       case 'polish': say(p.x, p.y - 18, e.name, e.col, true); ringAt(p.x, p.y, e.col, 34, 2.4); ringAt(p.x, p.y, '#ffffff', 22, 1.6); P(p.x, p.y, 22, e.col, 2.4, 40, -0.02, 'g'); break;
       case 'dialArm': ringAt(e.x, e.y, '#ffcf80', 24, 1.2); P(e.x, e.y, 10, '#ffc060', 1.2, 30, 0, 'g'); break;
@@ -97,7 +98,7 @@ export function createRenderer(g) {
       case 'soak': for (let i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 2, vx: 0, vy: -0.5, life: 34, max: 34, col: '#a8ffb8', grav: 0, k: 'g', r: 0.7, a: 0 }); break;
       case 'dugout': say(e.x, e.y - 14, '発掘！', '#ffe080', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
       case 'cave': say(e.x, e.y - 34, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
-      case 'popEnd': ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
+      case 'popEnd': waza.add('ataru', e.x, e.y + 8, { c: e.col, k: 0.8 + Math.min(8, e.n) * 0.08 }); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;
       case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; say(e.x, e.y - 20, '狐掘り！', '#ffc060', true); ringAt(e.x, e.y, '#ffb040', 34, 2.8); P(e.x, e.y, 30, '#ffb040', 3, 40, -0.01, 'g'); break;
@@ -211,6 +212,7 @@ export function createRenderer(g) {
   }
   // ---------- 粒と輪 ----------
   function particles(ox, oy) {
+    wf++; g.save(); g.translate(-ox, -oy); waza.draw(g, wf); g.restore();
     for (const q of parts) {
       const k = q.life / q.max, x = q.x - ox, y = q.y - oy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
       if (q.k === 'p') puff(g, x, y, (1 - k) * 8 + 3, q.col, 0.55 * k, (q.a | 0) % 4); else if (q.k === 'gem') { gem(g, x, y, q.r, q.a + q.life * 0.1, q.col); } else if (q.k === 'g') add(() => { glow(g, x, y, q.r * 4.6, q.col, 0.7 * k); oval(g, x, y, q.r * (0.3 + k * 0.5)); g.fillStyle = '#fffbe8'; g.globalAlpha = k; g.fill(); });

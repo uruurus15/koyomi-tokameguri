@@ -35,9 +35,12 @@ export function createTemoto(g, { add, chips, steam, floats, chipCol }) {
     const x = cutX(t, cx), on = s.p.chopping, a = on ? strike(s) : 99, hit = a < 5 ? 1 - a / 5 : 0, W = 30;
     with_(cx, cy, 1 + 0.07 * hit, 1 - 0.13 * hit, () => { g.save(); g.beginPath(); g.rect(cx - W, cy - W, x - 0.5 - (cx - W), W * 2); g.clip(); drawItem(g, it, cx, cy, sc); g.restore(); g.save(); g.beginPath(); g.rect(x + 0.5, cy - W, W, W * 2); g.clip(); drawItem(g, { ...it, st: 'chop' }, cx + 0.8, cy + 0.4, sc); g.restore(); });
     if (hit > 0) add(() => { glow(g, x, cy, 9, '#fff2c0', 0.7 * hit); g.beginPath(); g.moveTo(x + 1, cy - 11 * hit - 3); g.lineTo(x, cy + 7); stroke(g, `rgba(255,255,255,${hit})`, 1.5); });
+    const p = s.p, ago = s.f - (p.tapF ?? -99), r = on ? Math.min(1, ((p.tapN || 0) - 2) / 6) * Math.max(0, 1 - ago / 22) : 0; if (r <= 0) return; // 拍子よく刻みつづけると、包丁の残像がふえて金色になる
+    const n = 1 + Math.round(r * 3), hot = r > 0.5; for (let i = n - 1; i >= 0; i--) { const X = x + 3 + i * 3.4, h = 15 - i * 1.5; g.beginPath(); g.moveTo(X - 1, cy + 7); g.quadraticCurveTo(X + 6.5, cy - h * 0.3, X + 1.5, cy - h); g.quadraticCurveTo(X + 2.4, cy - h * 0.25, X - 1, cy + 7); g.closePath(); g.fillStyle = hot ? `rgba(255,${170 + i * 22},${40 + i * 30},${(0.95 - i * 0.16) * r})` : `rgba(120,160,200,${(0.7 - i * 0.14) * r})`; g.fill(); }
+    for (let i = 0; i < n + 1; i++) { const k = ((ago + i * 5) % 16) / 16, X = x + 3 + i * 4.4 + k * 4, Y = cy - 1 - Math.sin(k * 3.14) * (8 + i * 1.5), v0 = 2.6 * (1 - k * 0.6); g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * 0.785, v = j % 2 ? v0 * 0.36 : v0; g.lineTo(X + Math.cos(a) * v, Y + Math.sin(a) * v); } g.closePath(); g.fillStyle = hot ? `rgba(240,120,20,${r * (1 - k)})` : `rgba(110,140,180,${r * (1 - k)})`; g.fill(); }
   }
   // 包丁の位置: [x, y, 傾き]
-  const blade = (s, t) => { const a = strike(s), up = a < 2 ? 0 : Math.min(1, (a - 2) / 6), [cx, cy] = mid(t); return [cutX(t, cx) + 1, cy - 4 - up * 8, 0.1 + up * 0.22]; };
+  const blade = (s, t) => { const a = strike(s), up = a < 2 ? 0 : Math.min(1, (a - 2) / 6), [cx, cy] = mid(t); const p = s.p, turn = p.fx ? 0.95 * Math.sign(p.fx) : p.fy > 0 ? 3.1416 : 0; return [cutX(t, cx) + 1, cy - 4 - up * 8, turn + 0.1 + up * 0.22]; }; // turn: 柄が、いつもこよみの手のほうを向く
   // 手に持ったもの: 台から弧を描いて手へ。盛ると、皿がはずむ
   function inHand(s, it, x, y, sc) {
     const a = s.f - hand.at, b = s.f - pop.at; if (a >= 0 && a < FLY && hand.from) { const k = 1 - (1 - a / FLY) ** 2, [fx, fy] = hand.from; drawItem(g, it, fx + (x - fx) * k, fy + (y - fy) * k - Math.sin(k * Math.PI) * 7, sc * (1.16 - 0.16 * k)); return; }
