@@ -1,0 +1,5 @@
+// 奥義の絵: 花・飛ぶ火・当たった花が必ず終わり、数でない値を出さない。満タンの奥義は狐火三発より主に効く
+import { fakeCtx, installDom } from './fakecanvas.mjs'; installDom(); const { createOugi, LEN, FLY, SAKU } = await import('../src/games/koudou/ougi.js'), { TOUKA_BOSS } = await import('../src/games/koudou/sim.js');
+let bad = 0; const g = new Proxy(fakeCtx(), { get: (o, k) => { const q = o[k]; return typeof q !== 'function' ? q : (...a) => { if (a.some(z => typeof z === 'number' && !Number.isFinite(z))) bad++; return q.apply(o, a); }; }, set: (o, k, z) => { o[k] = z; return true; } });
+const O = createOugi(); O.back(g, 0); O.front(g, 0); O.start(100, 90); O.hit(100, 90); for (let i = 0; i < 12; i++) O.hit(60 + i * 20, 40 + i * 9); let n = 0; while ((O.on || O.n) && n < 300) { O.back(g, n); O.front(g, n); O.tick(); n++; }
+if (bad || n > LEN + FLY + SAKU || n < LEN) throw Error('ougi NG ' + [bad, n]); O.start(1, 1); O.hit(5, 5); O.clear(); if (O.on || O.n) throw Error('ougi NG 消えない'); if (TOUKA_BOSS <= 6) throw Error('ougi NG 三発ぶんより弱い'); console.log('ougi OK', n);

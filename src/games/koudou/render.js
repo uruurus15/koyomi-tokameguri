@@ -22,6 +22,7 @@ import { drawKage, drawHotMark } from './kageview.js';
 import { createRise } from './festview.js';
 import { createTomoshi, drawKomushi } from './tomoshi.js';
 import { createModori } from './modori.js';
+import { createOugi } from './ougi.js';
 import { createOkuri, going, posOf, ratio } from './okuri.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
@@ -53,7 +54,7 @@ export function createRenderer(ctx) {
   const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
   let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
-  let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
+  let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0; const ougi = createOugi();
   const HOSHI = { moth: [0, -13], sansho: [27, 16] }; // 崩れたときの星の置き場所のずれ（顔に重ねない）
   const banners = [], mono = createTemono(), tomo = createTomoshi(), ARM = { beetle: ['#5a4a78', '#8a78b0'], golem: ['#6a4a40', '#ff8a3c', '#4a3430'], eater: ['#4c4468', '#8a80c0'], moth: ['#d8d0e8', '#a898c8'], shade: ['#3c2c60', '#8c6cd0'], sansho: ['#a0dcf4', '#7a9cd8', '#e4f6ff'] };
 
@@ -61,7 +62,7 @@ export function createRenderer(ctx) {
     theme = THEMES[s.def.theme];
     if (tileFor !== s.L) { tileLayer = makeTerrain(s, s.def.theme, theme); tileFor = s.L; }
     if (bgFor !== s.def.theme) { bg = getBackdrop(s.def.theme); bgFor = s.def.theme; }
-    cam.init = false; camWas = ''; modo.clear(); parts.length = 0; after.length = 0; quakes.length = 0; banners.length = 0; chainPop = 0; toukaF = 0;
+    cam.init = false; camWas = ''; modo.clear(); parts.length = 0; after.length = 0; quakes.length = 0; banners.length = 0; chainPop = 0; toukaF = 0; ougi.clear();
   }
 
   // ---------- 粒 ----------
@@ -124,15 +125,12 @@ export function createRenderer(ctx) {
       case 'hotaruGot': flashL.push({ x: e.x, y: e.y, t: 60 }); burst(e.x, e.y, 40, '#ffe070', 3.4, 64, 0.03, 2, true); burst(e.x, e.y, 16, '#ffffff', 2.2, 36, 0, 1.5, true); for (let i = 0; i < 16; i++) P({ x: e.x + (Math.random() - 0.5) * 40, y: e.y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.6, life: 70 + Math.random() * 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1.5, add: true }); P({ x: e.x, y: e.y, life: 40, ring: true, size: 16, color: 'rgba(255,224,112,0.7)', add: true }); P({ x: e.x, y: e.y, life: 22, ring: true, size: 6, color: 'rgba(255,224,112,0.9)', add: true }); P({ x: e.x, y: e.y, life: 30, ring: true, size: 10, color: 'rgba(255,255,255,0.6)', add: true }); break;
       case 'die': if (e.e && (e.e.type === 'jar' || e.e.type === 'rock')) shardParts(e.e, P, s.def.theme); if (e.e && !['jar', 'hotaru', 'rock', 'jet'].includes(e.type) && !s.flung.some(q => q.e === e.e)) { const q = { ...e.e, x: -e.e.w / 2, y: -e.e.h / 2, dead: false, onGround: false, shakeX: 0, anchorY: -e.e.h / 2, vx: 0, vy: 0, state: e.type === 'bat' ? 1 : e.type === 'drop' ? 2 : 0 }; foefall.add(e.x, e.y, e.x < cx(s.p) ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, theme), { soul: e.type !== 'wisp' }); } burst(e.x, e.y, 14, ENEMY_COL[e.type] || '#fff', 2.2, 30, 0.1, 2); burst(e.x, e.y, 6, '#fff', 1.4, 18, 0, 1, true); P({ x: e.x, y: e.y, life: 14, ring: true, size: 5, color: rgba(theme.glow, 0.9), add: true }); for (let i = 0; i < 5; i++) P({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.8, life: 40 + Math.random() * 20, color: rgba(theme.glow, 0.8), size: 1, add: true }); break;
       case 'touka': {
-        toukaF = 50; toukaAt = { x: e.x, y: e.y };
-        for (const [sz, c, l] of [[8, '#fff8e0', 18], [14, 'rgba(255,220,140,0.9)', 26], [22, rgba(theme.glow, 0.8), 34]]) P({ x: e.x, y: e.y, life: l, ring: true, size: sz, color: c });
-        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; for (let k = 0; k < 3; k++) P({ x: e.x + Math.cos(a) * (6 + k * 4), y: e.y + Math.sin(a) * (6 + k * 4), vx: Math.cos(a) * (3.2 - k * 0.7), vy: Math.sin(a) * (3.2 - k * 0.7), g: -0.01, life: 34 + k * 6, color: k ? '#ffd890' : '#fff4c8', size: 3 - k * 0.5, add: true }); }
-        for (let i = 0; i < 40; i++) P({ x: cam.x + Math.random() * VW, y: cam.y + VH + 4, vx: (Math.random() - 0.5) * 0.4, vy: -1 - Math.random() * 1.6, g: -0.005, life: 70 + Math.random() * 40, color: i % 3 ? 'rgba(255,214,140,0.9)' : '#fff4c8', size: 2, add: true });
+        toukaF = 50; ougi.start(e.x, e.y);
+        for (let i = 0; i < 18; i++) P({ x: cam.x + Math.random() * VW, y: cam.y + VH + 4, vx: (Math.random() - 0.5) * 0.4, vy: -1 - Math.random() * 1.6, g: -0.005, life: 70 + Math.random() * 40, color: i % 3 ? 'rgba(130,200,255,0.9)' : '#fff4c8', size: 2, add: true });
         break;
       }
       case 'toukaHit': {
-        const n = 8; for (let i = 1; i <= n; i++) { const k = i / n; P({ x: e.fx + (e.x - e.fx) * k, y: e.fy + (e.y - e.fy) * k, life: 6 + i * 2, color: '#ffe8b0', size: 2, add: true }); }
-        burst(e.x, e.y, 12, '#ffd890', 2.6, 22, 0.02, 2, true); P({ x: e.x, y: e.y, life: 16, ring: true, size: 8, color: '#fff4c8' });
+        ougi.hit(e.x, e.y);
         break;
       }
       case 'fling': burst(e.x, e.y + 6, 10, '#ffd070', 2.6, 20, 0.04, 2, true); P({ x: e.x, y: e.y + 6, life: 12, ring: true, size: 7, color: '#fff0b0', add: true }); break;
@@ -166,7 +164,7 @@ export function createRenderer(ctx) {
   }
 
   function tick(s) {
-    frame++; tomo.tick(); modo.tick(); oku.tick(); if (s.fest) { rise.tick(s); return; }
+    frame++; tomo.tick(); modo.tick(); oku.tick(); ougi.tick(); if (s.fest) { rise.tick(s); return; }
     foefall.tick(); for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const a of after) a.t--;
@@ -334,7 +332,7 @@ export function createRenderer(ctx) {
     ctx.globalAlpha = 1;
     if (s.p.onGround && !s.p.deadT) shadow(ctx, cx(s.p), s.p.y + s.p.h, 6, 1.6, 0.4);
     if (s.frog && !s.p.deadT) drawFrog(ctx, s.frog.x, s.frog.y, { face: s.frog.face, hop: s.frog.hop / 20, f: frame, scale: 0.72, tongue: s.frog.tg && { x: s.frog.tg.x, y: s.frog.tg.y, k: s.frog.tg.t / 12 } });
-    drawPlayer(s); drawRings(ctx, s, frame, true, inView); drawHotMark(ctx, s, frame);
+    ougi.back(ctx, frame); drawPlayer(s); drawRings(ctx, s, frame, true, inView); drawHotMark(ctx, s, frame);
     // 弾
     for (const q of s.projs) drawProj(q, s);
     // 粒（ふつう）
@@ -347,7 +345,7 @@ export function createRenderer(ctx) {
     // 光る粒（加算）
     ctx.save(); ctx.translate(-ox, -oy); ctx.globalCompositeOperation = 'lighter';
     for (const q of parts) if (q.add) drawPart(q);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ougi.front(ctx, frame);
     for (const w of quakes) { // 地を走る波（左右へ広がる光の弧と、地面のひび）
       const k = w.t / 24, d = w.r * (1 - Math.pow(1 - k, 2)), a = 1 - k;
       ctx.fillStyle = rgba(theme.glow, 0.35 * a); ctx.fillRect(w.x - d, w.y - 1, d * 2, 2);
@@ -363,16 +361,7 @@ export function createRenderer(ctx) {
     ctx.restore();
     drawAmbient(s, ox, oy);
     ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); rage.stage(ctx, frame);
-    // 灯華: 金色の光が画面に満ち、花びらのような光の筋が回る
-    if (toukaF > 0) {
-      const k = toukaF / 50;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(255,214,140,${0.2 * k * k})`; ctx.fillRect(0, 0, VW, VH);
-      if (toukaAt) { ctx.translate(toukaAt.x - cam.x, toukaAt.y - cam.y); ctx.rotate((50 - toukaF) * 0.02); const R = 60 + (50 - toukaF) * 9;
-        for (let i = 0; i < 8; i++) { ctx.rotate(6.28 / 8); ctx.fillStyle = `rgba(255,236,180,${0.2 * k})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(R * 0.5, -R * 0.16, R, 0); ctx.quadraticCurveTo(R * 0.5, R * 0.16, 0, 0); ctx.fill(); } }
-      ctx.restore();
-      toukaF--;
-    }
+    if (toukaF > 0) { const k = toukaF / 50; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(120,180,255,${0.12 * k * k})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); toukaF--; }
     // ボス退治後の白い光
     if (s.bossDone && s.bossDeadT > 78 && s.bossDeadT < 110) { ctx.fillStyle = `rgba(255,250,235,${(1 - (s.bossDeadT - 78) / 32) * 0.8})`; ctx.fillRect(0, 0, VW, VH); }
     // とどめの一瞬: 光の筋と「鎮めた」
@@ -527,6 +516,7 @@ export function createRenderer(ctx) {
     else if (p.atkT > 0) { o.mood = 'fierce'; if (p.atkDir === 'spin') { o.pose = 'spin'; o.k = 1 - p.atkT / SPIN_T; o.aim = d > 0 ? 0 : Math.PI; } else { o.pose = 'slash'; o.k = Math.min(1, (14 - p.atkT) / 9); o.aim = p.atkDir === 'u' ? -Math.PI / 2 : p.atkDir === 'd' ? Math.PI / 2 : d > 0 ? 0 : Math.PI; o.flip = p.atkId % 2 === 0; } }
     else if (p.dashT > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.fireCd > 8) { o.pose = 'cast'; o.aim = d > 0 ? 0 : Math.PI; } else if (p.plunge) { o.pose = 'slash'; o.k = 0.7; o.aim = Math.PI / 2; o.mood = 'fierce'; }
     else if (p.wall) { o.pose = 'climb'; o.cx = p.wall; o.air = false; }
+    if (ougi.up && !p.deadT && !p.hazT && p.hurtT <= 0 && !(p.atkT > 0) && !(p.dashT > 0)) { o.pose = 'up'; o.cx = d * 0.3; o.sy = 0.95; o.mood = 'fierce'; o.low = false; }
     if (modo.opening && !o.pose && !o.run && !o.air) { o.pose = 'up'; o.cx = d * 0.3; o.sy = 0.95; o.mood = 'fierce'; o.low = false; }
     if (s.eatT && s.f - s.eatT < 40) { o.pose = 'eat'; o.cx = d * 0.5; o.sy = 0.9; } if (s.over === 'win' || (s.bossDone && s.bossDeadT > 90 && p.onGround)) { o.pose = 'up'; o.happy = true; o.cx = d * 0.2; o.sy = 1; o.run = false; }
     drawHero(ctx, H, o);

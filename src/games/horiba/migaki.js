@@ -29,13 +29,13 @@ export function createMigaki() {
       if (t >= SHOW) { const u = (t - SHOW) / MON; g.save(); MONS[q.id](g, x, y, u, clamp01(u * 9) * clamp01((1 - u) * 2.6), s, ox, oy); g.restore(); return; }
       const Y = Math.max(20, y - 26), X = x;
       if (t < RUB) { // こする: 一往復ごとに石が光っていく
-        const e = clamp01(t / 5), w = S(t / RUB * TAU * 1.5), k = t / RUB; g.save(); g.translate(X, Y); g.scale(e * 1.15, e * 1.15); g.rotate(w * 0.16); lit(g, () => glow(g, 0, 0, 20, col, 0.3 + 0.5 * k)); g.drawImage(rock(q.id === 'sense' ? 6 : 1), -12, -12, 24, 24); g.restore();
+        const e = clamp01(t / 5), w = S(t / RUB * TAU * 1.5), k = t / RUB; g.save(); g.translate(X, Y); g.scale(e * 1.15, e * 1.15); g.rotate(w * 0.16); lit(g, () => glow(g, 0, -3, 17, col, 0.3 + 0.4 * k)); g.drawImage(rock(q.id === 'sense' ? 6 : 1), -12, -12, 24, 24); g.restore();
         g.save(); g.translate(X + w * 8, Y - 5.4 + Math.abs(w) * 1.6); g.rotate(w * 0.3); blob(g, [-5, -1.8, 0, -3.4, 5, -1.8, 5.6, 1.8, 0, 1, -5.6, 2]); body(g, '#fff4dc', -4, 2, { lo: 0.2, lw: 0.6 }); g.restore();
         lit(g, () => { for (let i = 0; i < 10; i++) { const v = (t * 0.09 + h2(i, 77)) % 1, d = Math.sign(C(t / RUB * TAU * 1.5)) || 1, A = -0.5 - h2(i, 78) * 1.2; glow(g, X + d * (4 + v * 22 * S(-A + 0.4)), Y - 5 + S(A) * v * 15 + v * v * 14, 2.6 * (1 - v), i % 2 ? '#fff0b0' : col, 1.2 * (1 - v)); } });
-      } else { // 割れて、品が現れる。最後は体へ
-        const k = (t - RUB) / (SHOW - RUB), pop = 1 + 0.35 * S(clamp01(k * 2.6) * 3.14), v = clamp01((k - 0.62) / 0.38), z = 0.82 * pop * (1 - v * 0.8), Yy = Y + (y - Y) * v * v; lit(g, () => { glow(g, X, Yy, 32 * (1 - v * 0.5), col, 0.7); const b = clamp01(k * 1.7); if (b < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, r = 9 + 17 * b; g.beginPath(); g.moveTo(X + C(a) * r, Y + S(a) * r); g.lineTo(X + C(a) * (r + 7 * (1 - b)), Y + S(a) * (r + 7 * (1 - b))); g.strokeStyle = css('#fff6d8', 1 - b); g.lineWidth = 1.5; g.stroke(); } });
+      } else { // 割れて、品が現れる。最後は顔の横を回って胸もとへ
+        const k = (t - RUB) / (SHOW - RUB), pop = 1 + 0.35 * S(clamp01(k * 2.6) * 3.14), v = clamp01((k - 0.62) / 0.38), z = 0.82 * pop * (1 - v * 0.8), Xx = X - (p.face || 1) * 19 * S(Math.min(1, v * 1.15) * 3.14), Yy = Y + (y + 9 - Y) * v ** 1.4; lit(g, () => { glow(g, Xx, Yy - 5 * (1 - v), 22 * (1 - v * 0.7), col, 0.55 * (1 - v * 0.85)); const b = clamp01(k * 1.7); if (b < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, r = 9 + 17 * b; g.beginPath(); g.moveTo(X + C(a) * r, Y + S(a) * r); g.lineTo(X + C(a) * (r + 7 * (1 - b)), Y + S(a) * (r + 7 * (1 - b))); g.strokeStyle = css('#fff6d8', 1 - b); g.lineWidth = 1.5; g.stroke(); } });
         const b = clamp01(k * 1.5); if (b < 1) for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5; g.save(); g.globalAlpha = 1 - b; g.translate(X + C(a) * 22 * b, Y + S(a) * 15 * b + b * b * 12); g.rotate(b * 6 + i); poly(g, [-2.6, -1.6, 1.8, -2.4, 2.6, 1.4, -1, 2.4]); body(g, '#8c7f86', -2.4, 2.4, { lw: 0.5 }); g.restore(); }
-        g.save(); g.translate(X, Yy); g.scale(z, z); g.drawImage(pic(q.id), -18, -18, 36, 36); g.restore();
+        g.save(); g.translate(Xx, Yy); g.scale(z, z); g.drawImage(pic(q.id), -18, -18, 36, 36); g.restore();
       }
     },
   };

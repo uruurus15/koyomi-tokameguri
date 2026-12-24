@@ -711,7 +711,7 @@ function quake(s) {
 }
 
 // 灯華: ゲージ 99 をぜんぶ使い、プレイヤーから画面の広さ（TOUKA_W×TOUKA_H の半分）にいる敵に TOUKA_DMG（ボス TOUKA_BOSS）、敵の弾を消す。少しのあいだ無敵
-export const TOUKA_COST = 99, TOUKA_DMG = 3, TOUKA_BOSS = 4, TOUKA_W = 520, TOUKA_H = 300, TOUKA_INV = 45;
+export const TOUKA_COST = 99, TOUKA_DMG = 4, TOUKA_BOSS = 8, TOUKA_W = 520, TOUKA_H = 300, TOUKA_INV = 45;
 function touka(s) {
   const p = s.p, x = cx(p), y = cy(p);
   p.meter = 0; p.fireCd = 30; p.inv = Math.max(p.inv, TOUKA_INV); p.chg = 0;
