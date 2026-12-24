@@ -45,6 +45,7 @@ const ENEMY_COL = { wari: '#b89aff', wisp: '#7ad0ff', boar: '#7a5a8a', kasa: '#d
 const SERIF = '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif';
 
 // できごと → こよみの気持ち（顔と、その長さ）
+const TAU9 = Math.PI * 2 / 9;
 const FEELS = { help: ['joy', 70], wish: ['joy', 90], toroLit: ['joy', 55], tsuzura: ['joy', 55], roomFin: ['happy', 80], eliteDie: ['happy', 50], bossdie: ['joy', 150], mikiriHit: ['wink', 40], moonUp: ['happy', 30], revive: ['fierce', 70], fruit: ['joy', 90], eclipse: ['wow', 60], lampOut: ['wow', 40], lampAll: ['joy', 70] };
 export function createRenderer(ctx) {
   let H = newHero(), wasDash = 0;
@@ -81,6 +82,7 @@ export function createRenderer(ctx) {
     if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
     wishEvent(e); kekkaiEvent(e); if (e.t === 'kekkaiHit') { burst(e.x, e.y - 12, e.hp ? 8 : 16, '#d8a0ff', 2, 20, 2, true); return; } if (e.t === 'kekkaiBreak') { burst(e.x, e.y - 12, 26, '#f0d0ff', 3, 30, 2.4, true); return; } if (e.t === 'eclipse') { eclF = 60; return; }
+    if (e.t === 'nineBreak') { for (let i = 0; i < 9; i++) { const a = i * TAU9 - 1.571; for (let k = 1; k < 5; k++) P({ x: e.x + Math.cos(a) * k * 5, y: e.y - 14 + Math.sin(a) * k * 4, vx: Math.cos(a) * (1.1 + k * 0.5), vy: Math.sin(a) * (0.9 + k * 0.4), life: 26 + k * 5, size: 5.4 - k * 0.8, color: k < 3 ? '#8ed8ff' : '#ffd27a', add: true }); } P({ x: e.x, y: e.y - 8, life: 28, ring: true, size: 14, color: '#bfe8ff', add: true }); return; } // 九つの火が、九本の尾をほどくように散る
     if (e.t === 'lampAll') { eclF = 0; finFlash = 8; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
     feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
     switch (e.t) {
