@@ -1,0 +1,3 @@
+// 波を守りきったときの光: どの番人も一度だけ跳ね、光は庭の端まで届いて、かならず終わる
+import { fakeCtx, installDom } from './fakecanvas.mjs'; installDom(); const { createAkari, LAST } = await import('../src/games/niwa/akari.js'), { WW, WH } = await import('../src/games/niwa/data.js');
+for (const [x, y] of [[0, 0], [WW, WH], [WW / 2, 20]]) { const a = createAkari(), T = [[2, 2], [WW - 2, 2], [2, WH - 2], [WW - 2, WH - 2], [x, y]].map(([x, y], uid) => ({ uid, x, y })), n = {}, g = fakeCtx(); a.start(x, y); let f = 0; while (a.on && f < 999) { a.step(T, t => { n[t.uid] = (n[t.uid] || 0) + 1; }); a.draw(g, () => true); f++; } if (f > LAST + 2 || T.some(t => n[t.uid] !== 1)) throw Error('akari NG ' + f + JSON.stringify(n)); } console.log('akari OK', LAST);

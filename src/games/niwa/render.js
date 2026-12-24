@@ -12,6 +12,7 @@ import { bugBack, bugFront, sleepy } from './kumiview.js';
 import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
 import { drawSasoi, glowSasoi, LIT } from './sasoiview.js';
+import { createAkari } from './akari.js';
 import { canLight } from './sasoi.js';
 import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.js';
 import { riverLine } from './works.js';
@@ -33,7 +34,7 @@ export function createRenderer(ctx, kinds = []) {
   const reaps = [], itos = [];
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
-  const waza = createWaza(), mono = createTemono(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
+  const waza = createWaza(), mono = createTemono(), akari = createAkari(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
   const cloudM = mk(160, 75, 1), rayM = mk(170, 30, 1);
   { const g = rayM.g, q = g.createLinearGradient(12, 0, 168, 0); q.addColorStop(0, 'rgba(255,248,206,0)'); q.addColorStop(0.2, 'rgba(255,248,206,1)'); q.addColorStop(1, 'rgba(255,248,206,0)'); for (let i = 0; i < 6; i++) { const k = 1 - i / 6; poly(g, [12, 15 - 4 * k, 168, 15 - 13 * k, 168, 15 + 13 * k, 12, 15 + 4 * k]); g.globalAlpha = 0.26; g.fillStyle = q; g.fill(); } for (const [a, b, r] of [[75, 35, 50], [105, 40, 36], [50, 38, 32], [88, 30, 30]]) glow(cloudM.g, a, b, r, '#0c2c30', 0.34, r * 0.6); }
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 150 - 60, y: 30 + (i * 67) % 260, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
@@ -107,7 +108,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'burst': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.6, life: 14, color: '#a8e0ff' }); burst(e.x, e.y, 14, ['#7ac8ff', '#e8fbff'], 2.4, 22, { add: true }); break;
       case 'bush': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 6, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random(), g: 0.05, life: 40, color: i % 2 ? '#5ca848' : '#8ed060', size: 2, leaf: true }); break;
       case 'say': say(e.x, e.y, e.s, e.c, false, 50); break;
-      case 'waveEnd': if (!e.horde) { const q = s.goalP; for (let i = 0; i < 2; i++) P({ ring: true, x: q.x, y: q.y - 6, size: 8 + i * 9, grow: 2.2, life: 28 + i * 8, color: i ? '#fff0a0' : LIT }); burst(q.x, q.y - 10, 16, ['#fff0a0', '#ffd0dc', '#ffffff'], 1.8, 46, { add: true }); } break; // 波を越えると、守った灯がひときわ明るむ
+      case 'waveEnd': akari.start(s.goalP.x, s.goalP.y); burst(s.goalP.x, s.goalP.y - 10, 14, ['#fff0a0', '#ffd0dc', '#ffffff'], 1.8, 46, { add: true }); break; // 守った灯の光が、庭ぜんぶへ広がる
       case 'sasoi': say(s.p.x, s.p.y - 30, 'つぎは大群れ！', '#ecc8ff', true, 90); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y - 8, size: 6 + i * 10, grow: 2, life: 26 + i * 6, color: i ? '#f0d8ff' : LIT }); burst(e.x, e.y - 12, 18, ['#c070ff', '#f0d8ff', '#ffffff'], 2, 34, { add: true }); shake = Math.max(shake, 4); break;
       case 'horde': if (e.ok) { say(e.x, e.y - 22, `${e.v ? `露 +${Math.round(e.v)}　` : ''}食材 +${e.k}`, '#bff0ff', false, 100); for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 10, grow: 2.4, life: 28 + i * 6, color: i % 2 ? '#ffe9a0' : '#e0b0ff' }); burst(e.x, e.y - 8, 26, ['#ffe9a0', '#e0b0ff', '#ffffff'], 2.6, 44, { add: true }); } else say(e.x, e.y - 46, '何匹か通してしまった', '#e8d0e0', false, 80); break;
       case 'call': say(s.p.x, s.p.y - 34, `露 +${e.n}`, '#b8f0ff', true, 60); P({ ring: true, x: s.p.x, y: s.p.y, size: 6, grow: 3, life: 24, color: '#fff0b0' }); break;
@@ -150,7 +151,7 @@ export function createRenderer(ctx, kinds = []) {
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const l of lines) l.t++; for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t >= lines[i].life) lines.splice(i, 1);
     for (const x of texts) x.t++; for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].life) texts.splice(i, 1);
-    for (const [k, v] of pops) if (++v.t > 24) pops.delete(k); if (winT) { winT++; for (const b of blooms) b.t++; }
+    for (const [k, v] of pops) if (++v.t > 24) pops.delete(k); akari.step(s.towers, t => { pops.set(t.uid, { t: 0, kind: 'yay' }); burst(t.x, t.y - 4, 5, ['#fff2b0', '#ffd0dc'], 1.2, 26, { add: true }); }); if (winT) { winT++; for (const b of blooms) b.t++; }
     if (goalShake > 0) goalShake--; if (shake > 0) shake--; if (flash > 0) flash--; if (selSeen !== s.sel) { selT = selSeen < 0 ? 0 : 110; selSeen = s.sel; } else if (selT > 0) selT--;
     for (const c of clouds) { c.x += c.v; if (c.x > WW + 60) { c.x = -c.w * 2; c.y = 20 + Math.random() * 260; } }
     // カメラ: こよみを追い、向いている先を少し広く見せる
@@ -182,7 +183,7 @@ export function createRenderer(ctx, kinds = []) {
     if (!s.over && !s.fest && s.towers.length) { const R = cheerR(s), n = s.towers.filter(t => t.cheer > 0.5).length; ctx.save(); ctx.setLineDash([4, 5]); ctx.lineDashOffset = -frame * 0.15; oval(ctx, p.x, p.y, R, R); ctx.strokeStyle = n ? 'rgba(255,200,220,0.55)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); if (n) glow(ctx, p.x, p.y, R, '#ffb0cc', 0.16); }
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const R = stats(t, s).range, a = t.cd / TOWERS.mush.rate; for (let i = 0; i < 7; i++) { const q = i * 0.9 + frame * 0.008 * (i % 2 ? 1 : -1), d = R * (0.3 + (i % 3) * 0.24); puff(ctx, t.x + cos(q) * d, t.y + sin(q) * d, R * 0.42, '#c070f0', 0.3 * a, i % 4); } }
     for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { ctx.save(); ctx.setLineDash([2, 4]); oval(ctx, t.x, t.y, stats(t, s).range); ctx.strokeStyle = 'rgba(255,230,170,0.22)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
-    tell(s);
+    akari.draw(ctx, vis); tell(s);
     foefall.draw(ctx, frame); for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
     for (const q of s.rolls) if (vis(q.x, q.y)) shell(q);
     for (const d of s.drops) { if (!vis(d.x, d.y, 10) || (d.t > 440 && (d.t >> 3) % 2)) continue; const hop = d.t < 20 ? Math.abs(sin(d.t / 20 * 3.14)) * 10 : sin(frame * 0.08 + d.x) * 1.2, y = d.y - 3 - hop; shadow(ctx, d.x, d.y + 2, 3.6, 1.6, 0.35); glow(ctx, d.x, y, 9, '#9ae4ff', 0.6); drawDew(ctx, d.x, y, 3.2, false); }
@@ -245,7 +246,7 @@ export function createRenderer(ctx, kinds = []) {
   function tower(s, t) {
     if (!vis(t.x, t.y, 30)) return; const pp = pops.get(t.uid); let sx = 1, sy = 1, dy = 0;
     if (winT) { const ph = winT - (t.uid % 7) * 4; if (ph > 0) dy = -Math.abs(sin(ph * 0.16)) * 4; }
-    else if (pp) { const k = pp.t / 24; if (pp.kind === 'place') { if (pp.t < 6) { dy = -(1 - pp.t / 6) * 14; sy = 1.15; sx = 0.88; } else { const q = (pp.t - 6) / 18, w = sin(q * 6.9) * (1 - q); sx = 1 + w * 0.28; sy = 1 - w * 0.28; } } else { const w = sin(k * 6.28) * (1 - k); sx = 1 - w * 0.18; sy = 1 + w * 0.22; } }
+    else if (pp) { const k = pp.t / 24; if (pp.kind === 'place') { if (pp.t < 6) { dy = -(1 - pp.t / 6) * 14; sy = 1.15; sx = 0.88; } else { const q = (pp.t - 6) / 18, w = sin(q * 6.9) * (1 - q); sx = 1 + w * 0.28; sy = 1 - w * 0.28; } } else if (pp.kind === 'yay') { const w = Math.abs(sin(k * 6.283)) * (1 - k * 0.45); dy = -9 * w; sy = 0.9 + 0.2 * w; sx = 1.1 - 0.2 * w; } else { const w = sin(k * 6.28) * (1 - k); sx = 1 - w * 0.18; sy = 1 + w * 0.22; } }
     else if (t.nem > 0) { const w = sin(frame * 0.05 + t.uid) * 0.03; sx = 1.09 + w; sy = 0.86 - w; }
     else if (t.cheer > 0.5 && t.dizzy <= 0) { const w = sin(frame * 0.3 + t.uid) * 0.05; sx = 1 - w; sy = 1 + w; }
     ctx.save(); ctx.translate(t.x, t.y + 8 + dy); ctx.scale(sx, sy); ctx.translate(-t.x, -(t.y + 8)); { const m = act(s, t); drawTower(ctx, { ...t, ...(t.nem > 0 ? { dizzy: 0 } : {}), pre: m.pre, since: m.since, on: m.on }, frame, false); } ctx.restore(); sleepy(ctx, t, frame);
