@@ -9,14 +9,18 @@ export const YAMI_DEF = 0.5, YAMI_ATK = 2, FORM_DMG = 0.8, BLOW_GAP = 60 * 13, F
 export const isForm2 = e => !!e && e.id === 'yoko' && e.form === 2;
 export const yami = s => !!s.eclipse && isForm2(s.boss) && !s.boss.dead; // 灯が消えた第二形態
 
+const away = (e, p) => { // まゆの外で、いまのこよみにいちばん近い立ち位置（部屋の中だけ）
+  if (Math.hypot(p.x - e.x, p.y - e.y) >= 74) return [p.x, p.y]; let best = [p.x, p.y], bd = 1e9; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, x = e.x + Math.cos(a) * 76, y = e.y + Math.sin(a) * 76, d = Math.hypot(x - p.x, y - p.y) + (Math.sin(a) < -0.3 ? 20 : 0); if (x > RX0 + 12 && x < RX1 - 12 && y > RY0 + 12 && y < RY1 - 12 && d < bd) { bd = d; best = [x, y]; } } return best;
+};
 export function startHen(s, e) {
-  const p = s.p; s.hen = { t: 0, from: [e.x, e.y], ph: e.phase }; e.hp = 1; e.dead = e.gone = false; e.state = 'hen'; e.t = 0; e.z = 0; e.alpha = 1; e.stunT = 0; e.kx = e.ky = 0; e.burn = e.frost = 0; e.bindT = 0; e.flash = 8;
+  const p = s.p; s.hen = { t: 0, z: e.z || 0, to: away(e, p) }; e.hp = 1; e.dead = e.gone = false; e.state = 'hen'; e.t = 0; e.air = false; e.alpha = 1; e.stunT = 0; e.kx = e.ky = 0; e.burn = e.frost = 0; e.bindT = 0; e.flash = 8;
   s.bullets = []; s.warns = []; s.later = []; s.shots = []; s.zones = []; s.nums = []; for (const o of s.enemies) if (o !== e && !o.dead) { o.dead = o.gone = true; fx(s, 'pop', { x: o.x, y: o.y }); }
   p.nine = p.atkT = p.spT = p.dashT = 0; p.combo = 0; p.queued = false; s.shake = 16; s.hitstop = 14; fx(s, 'henFall', { x: e.x, y: e.y }); snd(s, 'bosshit');
 }
 export function henStep(s) { // 変身のあいだは時がとまる（こよみは傷つかない）
-  const h = s.hen, e = s.boss, p = s.p, t = ++h.t, k = Math.min(1, Math.max(0, (t - 20) / 60)), q = k * k * (3 - 2 * k); e.t = t; p.inv = Math.max(p.inv, 40); p.moving = false; if (e.flash > 0) e.flash--;
-  e.x = h.from[0] + (240 - h.from[0]) * q; e.y = h.from[1] + (126 - h.from[1]) * q; const d = Math.hypot(p.x - 240, p.y - 126); if (d < 74) { const a = d > 2 ? Math.atan2(p.y - 126, p.x - 240) : Math.PI / 2, y = Math.sin(a) < 0.3 ? 0.9 : Math.sin(a); p.x = clamp(p.x + Math.cos(a) * 1.2, RX0 + 12, RX1 - 12); p.y = clamp(p.y + y * 1.6, RY0 + 12, RY1 - 12); p.moving = true; }
+  const h = s.hen, e = s.boss, p = s.p, t = ++h.t; e.t = t; p.inv = Math.max(p.inv, 40); p.moving = false; if (e.flash > 0) e.flash--;
+  e.z = h.z * Math.max(0, 1 - (t / 14) ** 2); // たおれたその場で変身する（宙にいたら、まっすぐ落ちる）
+  { const dx = h.to[0] - p.x, dy = h.to[1] - p.y, d = Math.hypot(dx, dy); if (t > 14 && d > 0.5) { const v = Math.min(1.7, d); p.x += dx / d * v; p.y += dy / d * v; p.moving = true; } } // こよみは、まゆの外へ後ずさる
   p.face = Math.atan2(e.y - p.y, e.x - p.x);
   for (let i = 0; i < s.props.length; i++) if (t === HEN.out + i * 9 && s.props[i].toro) { s.props[i].lit = false; fx(s, 'lampOut', { x: s.props[i].x, y: s.props[i].y }); snd(s, 'fade'); }
   if (t === HEN.out + 40) { s.eclipse = 1; fx(s, 'eclipse', {}); }
@@ -41,7 +45,7 @@ export function oyokoAI(s, e, d, a, slow, bump) {
   if (e.state === 'kakeru' && d < e.r + 3 + p.r) bump(s, e); // 体に触れて傷つくのは、駆けぬける爪だけ（ほかの技は予告のとおり）
   switch (e.state) {
     case 'idle': {
-      e.hide = 0; e.alpha = 1; e.t0 = 0; const q = Math.atan2(p.y - e.y, p.x - e.x), far = d > 92 ? 1 : d < 58 ? -0.8 : 0; e.x += (Math.cos(q) * far + Math.cos(q + 1.571) * (e.uid % 2 ? 0.8 : -0.8)) * 1.15 * slow; e.y += (Math.sin(q) * far + Math.sin(q + 1.571) * (e.uid % 2 ? 0.8 : -0.8)) * 0.95 * slow; if (e.x < RX0 + 34 || e.x > RX1 - 34 || e.y < RY0 + 62 || e.y > RY1 - 22) e.uid ^= 1; [e.x, e.y] = wall(e.x, e.y);
+      e.hide = 0; e.alpha = 1; e.t0 = 0; const q = Math.atan2(p.y - e.y, p.x - e.x), far = d > 92 ? 1 : d < 58 ? -0.8 : 0; e.x += (Math.cos(q) * far + Math.cos(q + 1.571) * (e.uid % 2 ? 0.8 : -0.8)) * 1.15 * slow; e.y += (Math.sin(q) * far + Math.sin(q + 1.571) * (e.uid % 2 ? 0.8 : -0.8)) * 0.95 * slow; if (e.x < RX0 + 34 || e.x > RX1 - 34 || e.y < RY0 + 62 || e.y > RY1 - 22) e.uid ^= 1; { const [x, y] = wall(e.x, e.y); e.x += clamp(x - e.x, -1.8, 1.8); e.y += clamp(y - e.y, -1.8, 1.8); } // 端で変身したあとは、歩いて間合いへもどる
       if (t < (ph3 ? 14 : 22) - (hot ? 5 : 0)) break; e.t = 0; e.k = 0; e.ang = a;
       if (!s.eclipse && s.blowT <= 0) { e.state = 'fuki'; snd(s, 'tame'); break; }
       e.calls = (e.calls || 0) + 1; if (e.calls % 5 === 2 && s.enemies.filter(o => !o.dead && o !== e).length < 2) { e.state = 'yobu'; break; }
