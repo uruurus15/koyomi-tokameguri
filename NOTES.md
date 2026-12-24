@@ -342,3 +342,4 @@
    - 2026.12.29c: 鉱脈くずしは、はじけた石どうしを光の糸でつなぐ（waza.js の ito、horiba/render.js の lastOre）。包丁は拍子が続くと残像がふえて金色に（temoto.js の cut）。包丁の柄が、立つ側に関係なくこよみの手を向く（blade の turn）。絵 shots/hocho.js、拡大 shots/yose.js
    - 2026.12.29d: 掘り場の土のかけらと鉱石は、こよみに重なるあいだ後ろに描く（horiba/render.js の kakera）。食堂の鍋ふりのしくじりの字は、こよみと反対の側へ。回数の掛け声の残り（ひと振り・ふた振り・重ね持ちの◯枚）を消した。こよみの周りを切りぬいた一覧 shots/cap_yori.mjs、字の置き場所 cap_osoi.mjs
    - 2026.12.29e: 浮かぶ数字は、こよみの顔にかかるなら頭の上へよける（core/seat.js の layText の F、tests/seat.mjs に顔の検査）。回廊のまわりを回る狐火は、体の奥を回るあいだ後ろに描く（kairou/render.js の drawWisps の back）
+   - 2026.12.29f: 回廊の妖は、現れる前の陣から影がせり上がる（kairou/arawareru.js の drawRising。当たりや時間は変えない）。右下の食材の知らせは一行だけ（hud.js の drawBasket）。お供の蛙の舌は、回廊ではこよみの後ろ（things.js の drawTongue）。敵の拡大の一覧 shots/cap_teki.mjs・cap_arawa.mjs

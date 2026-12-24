@@ -7,7 +7,8 @@ import { newHero, drawHero, ghostHero, feel, feelBy } from '../../hero.js';
 import { createFalls } from '../../foefall.js';
 import { createRage } from '../../rage.js';
 import { layText } from '../../core/seat.js';
-import { drawFruit, drawFrog, drawGuideLamp, drawFood, LAMP_COL } from '../../things.js';
+import { drawRising } from './arawareru.js';
+import { drawFruit, drawFrog, drawTongue, drawGuideLamp, drawFood, LAMP_COL } from '../../things.js';
 import { PLACE_KEYS } from '../../days.js';
 import { trimLights } from './trim.js';
 import { festShadows, festItems, festFront, LAN } from './festview.js';
@@ -211,7 +212,7 @@ export function createRenderer(ctx) {
     list.push({ y: s.p.y - 0.01, f: () => drawWisps(s, true) }); list.push({ y: s.p.y, f: () => drawPlayer(s) }); if (s.fest) list.push(...festItems(ctx, s, frame));
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
-      frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
+      frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8 }) }); if (q.tg) list.push({ y: Math.min(y, q.y) - 0.02, f: () => drawTongue(ctx, x, y, q.face, { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) }) }); }
     list.sort((a, b) => a.y - b.y); if (CL) { clashBack(ctx, s, CL, frame); list.length = 0; list.push({ y: 1, f: () => clashHero(ctx, s, CL, frame, () => drawPlayer(s)) }); }
     for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f(); if (!CL) foefall.draw(ctx, frame);
@@ -420,7 +421,7 @@ export function createRenderer(ctx) {
   function drawEnemy(e, s) {
     const X = snap(e.x), Y = snap(e.y);
     if (e.spawnT > 0) { // 現れる前: 紫の陣と、渦を巻いて集まる光
-      const k = 1 - e.spawnT / 50, r = e.r + 8; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X, Y, r * 1.7, '#8a40ff', 0.35 + 0.5 * k); ctx.translate(X, Y + 2); ctx.scale(1, 0.62); ctx.rotate(frame * 0.05); oval(ctx, 0, 0, r); stroke(ctx, `rgba(216,150,255,${0.4 + 0.6 * k})`, 1.1); oval(ctx, 0, 0, r * 0.72); stroke(ctx, `rgba(216,150,255,${0.3 + 0.4 * k})`, 0.6); for (let i = 0; i < 5; i++) { const a = i * 1.2566; ctx[i ? 'lineTo' : 'moveTo'](0, 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + 2.513) * r, Math.sin(a + 2.513) * r); stroke(ctx, `rgba(236,190,255,${0.25 + 0.5 * k})`, 0.7); } ctx.restore(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 5, q = (1 - k) * 26 + 3; ctx.fillStyle = `rgba(236,200,255,${k})`; oval(ctx, X + Math.cos(a) * q, Y - k * 6 + Math.sin(a) * q * 0.6, 0.9); ctx.fill(); } return;
+      const k = 1 - e.spawnT / 50, r = e.r + 8; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X, Y, r * 1.7, '#8a40ff', 0.35 + 0.5 * k); ctx.translate(X, Y + 2); ctx.scale(1, 0.62); ctx.rotate(frame * 0.05); oval(ctx, 0, 0, r); stroke(ctx, `rgba(216,150,255,${0.4 + 0.6 * k})`, 1.1); oval(ctx, 0, 0, r * 0.72); stroke(ctx, `rgba(216,150,255,${0.3 + 0.4 * k})`, 0.6); for (let i = 0; i < 5; i++) { const a = i * 1.2566; ctx[i ? 'lineTo' : 'moveTo'](0, 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + 2.513) * r, Math.sin(a + 2.513) * r); stroke(ctx, `rgba(236,190,255,${0.25 + 0.5 * k})`, 0.7); } ctx.restore(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 5, q = (1 - k) * 26 + 3; ctx.fillStyle = `rgba(236,200,255,${k})`; oval(ctx, X + Math.cos(a) * q, Y - k * 6 + Math.sin(a) * q * 0.6, 0.9); ctx.fill(); } drawRising(ctx, e, s, frame); return;
     }
     if (e.dead && !e.isBoss) return;
     if (e.elite) { // 金色の気

@@ -21,10 +21,11 @@ export function drawFood(g, x, y, r, k, f = 0, { aura = true, bob = true } = {})
   drawItem(g, { k, st: 'raw' }, x, y1, r / 8.4);
 }
 
+export function drawTongue(g, x, y, face, t) { const k = sin(t.k * Math.PI), tx = x + face * 3 + (t.x - x - face * 3) * k, ty = y - 5 + (t.y - y + 5) * k; for (const [w, c] of [[2.6, '#6a1424'], [1.5, '#ff7a90']]) { g.beginPath(); g.moveTo(x + face * 3, y - 5); g.quadraticCurveTo((x + tx) / 2, (y + ty) / 2 - 6, tx, ty); stroke(g, c, w); } ball(g, tx, ty, 1.7, '#ff7a90', { lw: 0.5 }); }
 // お供の蛙: 赤い前かけと笹の葉の傘
 export function drawFrog(g, x, y, { face = 1, hop = 0, f = 0, scale = 1, tongue = null, mood = '' } = {}) {
   const z = hop > 0 ? Math.max(0, sin(hop * Math.PI)) * 5 : 0, sq = z > 0 ? 1.08 : 1 + sin(f * 0.08) * 0.03;
-  if (tongue) { const k = sin(tongue.k * Math.PI), tx = x + face * 3 + (tongue.x - x - face * 3) * k, ty = y - 5 + (tongue.y - y + 5) * k; for (const [w, c] of [[2.6, '#6a1424'], [1.5, '#ff7a90']]) { g.beginPath(); g.moveTo(x + face * 3, y - 5); g.quadraticCurveTo((x + tx) / 2, (y + ty) / 2 - 6, tx, ty); stroke(g, c, w); } ball(g, tx, ty, 1.7, '#ff7a90', { lw: 0.5 }); }
+  if (tongue) drawTongue(g, x, y, face, tongue);
   g.save(); g.translate(x, y - z); g.scale(face * scale, scale * sq); g.globalAlpha *= 1;
   for (const q of [-1, 1]) { oval(g, q * 3.8, -1.3 + (z ? 1.4 : 0), 2.2, 1.4); body(g, '#5aa83c', -3, 0.5, { lw: 0.5 }); }
   blob(g, [-5, -0.4, -5.6, -4.4, -3.6, -8, 0, -9, 3.6, -8, 5.6, -4.4, 5, -0.4, 0, 0.6]); body(g, '#78c850', -9, 0.5, { hi: 0.4, lo: 0.3, lw: 0.65 }); blob(g, [-3.4, -0.4, -3.6, -4, 0, -5, 4.2, -4, 4, -0.4, 0.4, 0.2]); g.fillStyle = '#f4f8d0'; g.fill();

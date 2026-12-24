@@ -71,7 +71,8 @@ export function drawHud(g, h, f, day, placeName) {
 export function drawBasket(g, food, pops, f, touch) {
   const ks = Object.keys(food); if (!ks.length) return; const w = ks.length * 23 + 5, X = (touch ? 300 : 452) - w, y = touch ? 262 : 258; plate(g, X, y - 9, w, 17, 4);
   ks.forEach((k, i) => { const x = X + 9 + i * 23, p = pops.find(q => q.k === k && q.t < 26), z = p ? 1 + 0.45 * Math.sin(p.t / 26 * 3.14) : 1; if (FOODS[k].rare) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x + 1, y - 1, 11, '#ffe28a', 0.55 + 0.15 * Math.sin(f * 0.1)); g.restore(); } drawItem(g, { k, st: 'raw' }, x + 1, y - 1, 0.68 * z); label(g, String(food[k]), x + 13.4, y + 5, 7.2, p ? '#fff2a0' : '#fff4e0', '#160810', 'right', SANS); });
-  for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i], k = ++q.t / 70; if (k >= 1) { pops.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, (1 - k) * 3); label(g, `${FOODS[q.k].name} +${q.n}`, X + w - 2, y - 14 - k * 10 - (pops.length - 1 - i) * 9, 7.4, FOODS[q.k].rare ? '#ffe28a' : '#f0ffd8', '#160810', 'right', SANS); g.restore(); }
+  for (let i = pops.length - 1; i >= 0; i--) if (++pops[i].t >= 70) pops.splice(i, 1); if (!pops.length) return; // 名前はいちばん新しいもの（めずらしい品が先）を一行だけ。積み重ねると、走っていく先の敵が隠れる
+  const q = pops.filter(p => FOODS[p.k].rare).pop() || pops[pops.length - 1], n = pops.reduce((a, p) => a + (p.k === q.k ? p.n : 0), 0), k = Math.min(...pops.filter(p => p.k === q.k).map(p => p.t)) / 70; g.save(); g.globalAlpha = Math.min(1, (1 - k) * 3); label(g, `${FOODS[q.k].name} +${n}`, X + w - 2, y - 13 - Math.min(1, k * 6) * 2, 6.6, FOODS[q.k].rare ? '#ffe28a' : '#f0ffd8', '#160810', 'right', SANS); g.restore();
 }
 // 使える技の札（画面の下の左）。使えないあいだは暗くなる
 export function drawKeys(g, keys, f, a = 1) {
