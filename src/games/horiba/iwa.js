@@ -1,0 +1,32 @@
+// iwa.js — となり合う岩を、二升・四升ぶんの大岩にまとめて描く。ひとつ掘ると、残りが小さな岩に割れて見える
+import { mix, glow, blob, poly, oval, body, stroke, h2 } from '../../core/art.js';
+const ln = (g, c, w, p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.lineCap = 'round'; g.lineJoin = 'round'; stroke(g, c, w); };
+// 升 (c, r) が入る岩 [左上の列, 左上の段, 幅, 高さ]。二升ごとの区切りの中だけでまとめるので、二升先まで見れば決まる
+export function katamari(ok, c, r) {
+  const a = c & ~1, b = r & ~1, h = h2(a, b, 31), q = [ok(a, b), ok(a + 1, b), ok(a, b + 1), ok(a + 1, b + 1)], R = r - b, L = c - a, one = [c, r, 1, 1];
+  if (q[0] && q[1] && q[2] && q[3]) { if (h < 0.44) return [a, b, 2, 2]; if (h < 0.62) return [a, r, 2, 1]; if (h < 0.78) return [c, b, 1, 2]; if (h < 0.89) return R ? one : [a, b, 2, 1]; return R ? [a, b + 1, 2, 1] : one; }
+  const yoko = q[R * 2] && q[R * 2 + 1], tate = q[L] && q[L + 2]; if (yoko && tate) return h < 0.5 ? [a, r, 2, 1] : [c, b, 1, 2]; // 三つ残りの角
+  if (h < 0.5) { const o = 1 - R, corner = q[o * 2] && q[o * 2 + 1]; if (yoko) return [a, r, 2, 1]; if (tate && !corner) return [c, b, 1, 2]; } else { const o = 1 - L, corner = q[o] && q[o + 2]; if (tate) return [c, b, 1, 2]; if (yoko && !corner) return [a, r, 2, 1]; } return one;
+}
+export function drawIwa(g, v, w, h, base, tint, d, dress) {
+  const R = i => h2(i, v * 7 + w * 3 + h, 43), A = 8 * w, B = 8 * h, n = 8 + 4 * Math.max(w, h), p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + 0.2, x = Math.cos(a), y = Math.sin(a), e = 0.46, q = 0.97 + R(i) * 0.1; p.push(Math.sign(x) * Math.abs(x) ** e * (A - 0.4) * q, Math.sign(y) * Math.abs(y) ** e * (B - 0.4) * q); }
+  g.save(); blob(g, p); body(g, mix(mix('#8c8c98', '#6c6a7c', R(20)), tint, base), -B, B, { hi: 0.42, lo: 0.58, line: 0.82, lw: 1.15 }); g.clip();
+  // 面: 上の明るい面・右下の暗い面と、割れ目
+  const mx = (R(21) - 0.5) * A * 0.8, k1 = [mx - A * 0.16, -B * (0.3 + R(22) * 0.16)], k2 = [mx + A * (0.3 + R(23) * 0.2), B * (0.02 + R(24) * 0.2)], k3 = [-A * (0.42 + R(25) * 0.2), B * (0.0 + R(26) * 0.16)], k4 = [k1[0] * 0.4 + A * 0.06, B * 0.56], f = (q, c) => { poly(g, q); g.fillStyle = c; g.fill(); };
+  f([-A, -B, mx, -B, ...k1, ...k3, -A, B * 0.1], 'rgba(255,255,255,0.26)'); f([mx, -B, A, -B, A, -B * 0.24, ...k2, ...k1], 'rgba(255,255,255,0.11)'); f([A, -B * 0.24, A, B, A * 0.1, B, ...k4, ...k2], 'rgba(10,6,24,0.32)'); f([-A, B * 0.1, ...k3, ...k4, A * 0.1, B, -A, B], 'rgba(10,6,24,0.15)'); f([...k1, ...k2, ...k4, ...k3], 'rgba(255,255,255,0.05)');
+  ln(g, 'rgba(14,8,26,0.6)', 0.65, [mx * 0.9, -B * 0.8, ...k1, ...k2, A * 0.8, -B * 0.12]); ln(g, 'rgba(14,8,26,0.5)', 0.55, [...k2, ...k4, A * 0.14, B * 0.86]); ln(g, 'rgba(14,8,26,0.42)', 0.5, [...k1, ...k3, -A * 0.82, B * 0.3]); ln(g, 'rgba(255,255,255,0.32)', 0.5, [k1[0] - 0.5, k1[1] + 0.8, k2[0] - 0.5, k2[1] + 0.9]);
+  for (let i = 0; i < 8 * w * h; i++) { oval(g, (R(i + 30) - 0.5) * A * 1.8, (R(i + 80) - 0.5) * B * 1.8, 0.45 + R(i + 130) * 0.6); g.fillStyle = i % 2 ? 'rgba(10,6,20,0.33)' : 'rgba(255,255,255,0.28)'; g.fill(); }
+  if (dress) dress(g, v, w, h, d); g.restore();
+}
+// 深さごとの化粧（ふつうの掘り場）。一升の岩の dressRock と同じ色
+export function dressIwa(g, v, w, h, d) {
+  const A = 8 * w, B = 8 * h, R = i => h2(i, v + w * 5 + h * 9, 79), s = R(0) > 0.5 ? 1 : -1;
+  if (d < 40) { for (let i = 0; i < 6 * w; i++) { const x = -A + 1.4 + i * (2 * A - 2.8) / (6 * w - 1); oval(g, x, -B + 1.2 + (Math.abs(x) / A) ** 4 * 1.8 + R(i), 2.4, 1.8 + R(i + 20) * 2); g.fillStyle = i % 2 ? '#6c9a3a' : '#87b84a'; g.fill(); } for (let i = 0; i < 4 * w; i++) { oval(g, -A * 0.8 + i * A * 0.42, -B + 1 + R(i + 40), 1.1, 0.6); g.fillStyle = 'rgba(220,250,140,0.7)'; g.fill(); } for (let i = 0; i < w + 1; i++) { const x = (R(i + 50) - 0.5) * A * 1.5; ln(g, 'rgba(110,150,60,0.9)', 1, [x, -B + 2, x + 0.6, -B + 5 + R(i + 55) * 4 * h]); } if (h > 1 && R(60) > 0.4) { const x = s * A * 0.4, y = B * 0.35; for (let i = 0; i < 4; i++) { oval(g, x + (R(i + 61) - 0.5) * 6, y + (R(i + 66) - 0.5) * 3, 1.8, 1.1); g.fillStyle = i % 2 ? '#6c9a3a' : '#7fae44'; g.fill(); } } }
+  else if (d < 85) { for (let i = 0; i < 3 * h; i++) { const y = -B * 0.62 + i * B * 1.5 / (3 * h) + R(i) * 1.4, q = []; for (let j = 0; j <= 4 * w; j++) q.push(-A + j * A / (2 * w), y + Math.sin(j * 1.5 + i) * 0.9); ln(g, i % 2 ? 'rgba(70,40,44,0.45)' : 'rgba(255,220,190,0.42)', 1.3, q); } if (R(21) > 0.74) { const z = h > 1 && w > 1 ? 1.7 : 1.1, x = s * A * 0.3, y = B * 0.24; g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i * 0.42, r = (3.2 - i * 0.1) * z; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } stroke(g, 'rgba(60,34,30,0.75)', 1.6 * z); stroke(g, '#f0dcb4', 0.8 * z); } }
+  else if (d < 125) { const q = [-A * s, -B * 0.4, -A * 0.36 * s, -B * 0.1, 0, B * 0.34, A * 0.42 * s, B * 0.24, A * s, B * 0.7], e = [-A * 0.36 * s, -B * 0.1, -A * 0.06 * s, -B * 0.5, A * 0.3 * s, -B * 0.95]; for (const [c, k] of [['rgba(20,40,90,0.7)', 2.6], ['#7ad8ff', 1.4], ['#e8fbff', 0.5]]) { ln(g, c, k, q); ln(g, c, k * 0.7, e); } if (w * h > 2) { const x = 0, y = B * 0.34; glow(g, x, y, 8, '#7ad8ff', 0.5); for (const [a, L] of [[-0.6, 4.6], [0.1, 6], [0.7, 4.2]]) { g.save(); g.translate(x, y + 1); g.rotate(a); poly(g, [-1.1, 0, -1.1, -L * 0.7, 0, -L, 1.1, -L * 0.7, 1.1, 0]); body(g, '#8adcff', -L, 0, { hi: 0.7, lw: 0.45 }); g.restore(); } } }
+  else if (d < 160) { for (let i = 0; i < 4 * w * h; i++) { const x = (R(i) - 0.5) * A * 1.7, y = (R(i + 31) - 0.5) * B * 1.7, r = 0.9 + R(i + 61) * 1.4; glow(g, x, y, r * 3.2, '#6affc8', 0.45); oval(g, x, y, r, r * 0.8); g.fillStyle = '#4fd8a8'; g.fill(); oval(g, x - r * 0.2, y - r * 0.2, r * 0.45, r * 0.36); g.fillStyle = '#d8ffe8'; g.fill(); } }
+  else { const q = [-A * 0.9 * s, -B * 0.66, -A * 0.4 * s, -B * 0.24, -A * 0.46 * s, B * 0.2, A * 0.06 * s, B * 0.42, 0, B], e = [-A * 0.4 * s, -B * 0.24, A * 0.24 * s, -B * 0.06, A * 0.56 * s, -B * 0.4, A * s, -B * 0.3], u = [A * 0.24 * s, -B * 0.06, A * 0.5 * s, B * 0.4, A * 0.9 * s, B * 0.6]; for (const [c, k] of [['rgba(30,4,4,0.8)', 2.2], ['rgba(224,92,40,0.8)', 0.95]]) { ln(g, c, k, q); ln(g, c, k * 0.8, e); if (w * h > 2) ln(g, c, k * 0.7, u); } if (w * h > 2) glow(g, -A * 0.4 * s, -B * 0.24, 6, '#ff7030', 0.35); }
+}
+// 裏の地層: 一升の飾りを、上のふち・下のふちへ
+export function dressIwaUra(g, v, w, h, d, era, one) { for (let i = 0; i < w; i++) { g.save(); g.translate(w > 1 ? (i ? 7 : -7) : 0, era === 1 ? -(h - 1) * 8 : (h - 1) * (i ? 6 : -4)); one(g, v + i * 5, d, era); g.restore(); } }
+

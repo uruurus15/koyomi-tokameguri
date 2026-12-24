@@ -1,6 +1,7 @@
 // soil.js — 地層。土と奥の壁を画素ごとに焼き、4×4マスのかたまり（チャンク）に重ねて使う。
 // 掘られたマスは周りの署名が変わるので、そのかたまりだけ作り直す（sim からの合図はいらない）
 import { T, W, H, SURF, VW, VH, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep, ERA } from './data.js';
+import { katamari, drawIwa, dressIwa, dressIwaUra } from './iwa.js';
 import { URA_BANDS, dressUra } from './urasoil.js';
 import { SS, mk, noise, cells, h2, smooth, clamp01, rgb, css, mix, lite, dark, glow, blob, poly, rr, oval, body, ball, stroke } from '../../core/art.js';
 
@@ -79,6 +80,10 @@ const solid = v => v !== AIR && v !== LAVA && v !== CORE;
 const spriteMemo = new Map();
 function sprite(key, f) { key += '|' + ERA; let m = spriteMemo.get(key); if (!m) { m = mk(24, 24); m.g.translate(12, 12); f(m.g); spriteMemo.set(key, m); } return m; }
 export function rockSprite(v, d, geo) { return sprite('r' + v + (geo ? 'g' : '') + (d / 12 | 0), g => drawRock(g, v, soilAt(d)[1], geo, d)); }
+// 大岩（iwa.js）。v は絵の種類、dim は坑の外の壁
+const iwaSprite = (v, w, h, d, wall) => { const key = 'I' + v + w + h + (wall ? 'w' : d / 12 | 0) + '|' + ERA; let m = spriteMemo.get(key); if (!m) { m = mk(16 * w + 8, 16 * h + 8); m.g.translate(8 * w + 4, 8 * h + 4); if (wall) { drawIwa(m.g, v, w, h, 0.34, rgb('#1c1430'), 0, null); m.g.globalAlpha = 0.5; drawIwa(m.g, v, w, h, 0.34, rgb('#000000'), 0, null); } else drawIwa(m.g, v, w, h, 0.34, soilAt(d)[1], d, ERA ? (g, v, w, h, d) => dressIwaUra(g, v, w, h, d, ERA, dressUra) : dressIwa); spriteMemo.set(key, m); } return m; };
+// まとめてよい岩: 晶洞でなく、落ちかけて揺れてもいない
+const joins = (s, c, r, v) => c >= 0 && c < W && r >= SURF && r < H && s.g[r * W + c] === v && (v === WALL || (s.sub[r * W + c] !== 1 && !(s.falls && s.falls.length && s.falls.some(q => q.c === c && q.r === r && !q.free))));
 // store: そのかたまりの前の絵。まわり二升が変わらない升は、前の色をそのまま使う（掘るたびに全部を塗り直さない）
 function bake(s, cx, cy, out, store = {}) {
   const G = (c, r) => (c < 0 || c >= W || r >= H ? WALL : r < SURF ? AIR : s.g[r * W + c]), g = out.getContext('2d'), X0 = cx * CP, Y0 = cy * CP, im = store.im || (store.im = g.createImageData(P, P)), old = store.cs || [], cs = (store.cs = []), D = im.data, F = strip(cy, false).px, B = strip(cy, true).px, off = (cx * P) % N, mid = nz.mid, fin = nz.fine;
@@ -101,11 +106,12 @@ function bake(s, cx, cy, out, store = {}) {
   // となり合う岩は、間をがれきで埋めてひとつづきに見せる
   set(g); each((c, r, v, x, y) => { const oily = (a, b) => G(a, b) === DIRT && b >= SURF && a >= 0 && a < W && b < H && s.sub[b * W + a] === 7; if (oily(c, r)) for (const [a, b] of [[1, 0], [0, 1]]) if (oily(c + a, r + b)) { blob(g, a ? [x + 7, y + 3.4, x + 16, y + 3, x + 25, y + 3.4, x + 25, y + 13, x + 16, y + 13.6, x + 7, y + 13] : [x + 2.4, y + 7, x + 13.6, y + 7, x + 13, y + 16, x + 13.6, y + 25, x + 2.4, y + 25, x + 3, y + 16]); g.fillStyle = '#120c14'; g.fill(); } if (v !== ROCK || r < SURF) return; for (const [a, b] of [[1, 0], [0, 1]]) if (G(c + a, r + b) === ROCK && s.sub[r * W + c] !== 1) { blob(g, a ? [x + 11, y + 3, x + 21, y + 3, x + 22, y + 8, x + 21, y + 13, x + 11, y + 13, x + 10, y + 8] : [x + 3, y + 11, x + 13, y + 11, x + 14, y + 16, x + 13, y + 21, x + 3, y + 21, x + 2, y + 16]); g.fillStyle = 'rgba(22,16,30,0.86)'; g.fill(); for (let i = 0; i < 3; i++) ball(g, a ? x + 16 + (h2(c, r, i) - 0.5) * 3 : x + 4 + i * 4, a ? y + 4 + i * 4 : y + 16 + (h2(c, r, i) - 0.5) * 3, 1.4 + h2(r, c, i) * 0.9, i % 2 ? '#6e6a7e' : '#85828f', { lw: 0.5 }); } });
   // 埋まっているもの
+  const done = new Set(), big = (c, r, v, d, x, y) => { const [a, b, w, h] = joins(s, c, r, v) ? katamari((p, q) => joins(s, p, q, v), c, r) : [c, r, 1, 1]; if (w * h < 2) return false; const k = b * W + a; if (!done.has(k)) { done.add(k); g.drawImage(iwaSprite(Math.floor(h2(a, b, 1) * 5), w, h, dep(b), v === WALL).c, a * T - 4, b * T - 4, 16 * w + 8, 16 * h + 8); } return true; };
   set(g); each((c, r, v, x, y) => {
     if (r < SURF) return; const k = s.sub[r * W + c], vr = Math.floor(h2(c, r, 1) * 6), d = dep(r), at = m => g.drawImage(m.c, x + 8 - 12, y + 8 - 12, 24, 24); if (c < 0 || c >= W || r >= H) { g.fillStyle = 'rgba(10,6,16,0.7)'; g.fillRect(x, y, T, T); return; }
-    if (v === ORE) at(sprite('o' + k + vr, q => drawOre(q, k, vr))); else if (v === ROCK) at(rockSprite(vr, d, k === 1)); else if (v === TREASURE) at(sprite('t' + k, q => drawTreasure(q, k)));
+    if (v === ORE) at(sprite('o' + k + vr, q => drawOre(q, k, vr))); else if (v === ROCK) { if (!big(c, r, v, d, x, y)) at(rockSprite(vr, d, k === 1)); } else if (v === TREASURE) at(sprite('t' + k, q => drawTreasure(q, k)));
     else if (v === GAS) at(sprite('g' + vr, q => { glow(q, 0, 0, 12, '#b8f060', 0.62); for (let i = 0; i < 7; i++) { const a = i * 2.4 + vr, z = Math.sqrt(i / 7) * 6.4, rr2 = 1 + h2(i, vr, 9) * 1.5; oval(q, Math.cos(a) * z, Math.sin(a) * z, rr2); const p = q.createRadialGradient(Math.cos(a) * z - rr2 * 0.3, Math.sin(a) * z - rr2 * 0.4, 0, Math.cos(a) * z, Math.sin(a) * z, rr2); p.addColorStop(0, '#f4ffc8'); p.addColorStop(0.5, 'rgba(180,226,80,0.75)'); p.addColorStop(1, 'rgba(70,110,20,0.85)'); q.fillStyle = p; q.fill(); stroke(q, 'rgba(40,64,10,0.8)', 0.4); } }));
-    else if (v === WALL) { g.fillStyle = 'rgba(14,10,24,0.72)'; g.fillRect(x, y, T, T); at(sprite('w' + vr, q => { q.globalAlpha = 0.95; drawRock(q, vr + 9, rgb('#1c1430'), false); q.globalAlpha = 0.5; drawRock(q, vr + 9, rgb('#000000'), false); })); }
+    else if (v === WALL) { g.fillStyle = 'rgba(14,10,24,0.72)'; g.fillRect(x, y, T, T); if (!big(c, r, v, d, x, y)) at(sprite('w' + vr, q => { q.globalAlpha = 0.95; drawRock(q, vr + 9, rgb('#1c1430'), false); q.globalAlpha = 0.5; drawRock(q, vr + 9, rgb('#000000'), false); })); }
     else if (v === HARD) at(sprite('h' + vr, q => drawHard(q, vr))); else if (v === SEAL) at(sprite('s' + ((c + r) & 1), q => drawSeal(q, (c + r) & 1)));
     else if (v === DIRT && k === 7) at(sprite('oil' + vr, q => oil(q, vr))); else if (v === DIRT && d > 25 && h2(c * 7 + 3, r * 11 + 1) < 0.018) { const q = h2(c + 9, r + 4); at(sprite('f' + (q < 0.5 ? 0 : (q * 8 | 0)), z => fossil(z, q))); }
   });
@@ -114,7 +120,7 @@ function bake(s, cx, cy, out, store = {}) {
 }
 export function createSoil() {
   const map = new Map(); let tick = 0;
-  const sig = (s, cx, cy) => { let h = 17; for (let r = cy * CH - 1; r <= cy * CH + CH; r++) for (let c = cx * CH - 1; c <= cx * CH + CH; c++) h = (Math.imul(h, 31) + (r < 0 || r >= H || c < 0 || c >= W ? 99 : s.g[r * W + c] * 16 + s.sub[r * W + c])) | 0; return h; };
+  const sig = (s, cx, cy) => { let h = 17; for (let r = cy * CH - 1; r <= cy * CH + CH; r++) for (let c = cx * CH - 1; c <= cx * CH + CH; c++) h = (Math.imul(h, 31) + (r < 0 || r >= H || c < 0 || c >= W ? 99 : s.g[r * W + c] * 16 + s.sub[r * W + c])) | 0; for (let i = -2; i < CH + 2; i++) for (const [c, r] of [[cx * CH + i, cy * CH - 2], [cx * CH + i, cy * CH + CH + 1], [cx * CH - 2, cy * CH + i], [cx * CH + CH + 1, cy * CH + i]]) h = (Math.imul(h, 31) + (joins(s, c, r, ROCK) ? 1 : 0)) | 0; if (s.falls) for (const q of s.falls) if (!q.free && q.c >= cx * CH - 1 && q.c <= cx * CH + CH && q.r >= cy * CH - 1 && q.r <= cy * CH + CH) h = (Math.imul(h, 31) + q.r * W + q.c) | 0; return h; };
   const kept = []; // 前の絵を持っておくのは、さいきん焼いた 40 個だけ
   const bakeAt = (m, s, cx, cy) => { bake(s, cx, cy, m.c, m.q); const i = kept.indexOf(m); if (i >= 0) kept.splice(i, 1); kept.push(m); if (kept.length > 40) kept.shift().q = {}; };
   const fresh = key => { const m = { c: null, h: null, q: {}, t: tick }; if (map.size > 110) { let old = null; for (const [k, v] of map) if (!old || v.t < old[1].t) old = [k, v]; map.delete(old[0]); m.c = old[1].c; } else { m.c = document.createElement('canvas'); m.c.width = m.c.height = CP * SS; } map.set(key, m); return m; };
