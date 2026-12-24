@@ -1,0 +1,5 @@
+// 身代わり人形: 倒れる傷で一度だけ働き、弾の場所が渡り、場面が描けて終わる
+import { fakeCtx, installDom } from './fakecanvas.mjs'; installDom(); const { createMigawari, LAST } = await import('../src/games/kairou/migawari.js');
+let bad = 0; const g = new Proxy(fakeCtx(), { get: (o, k) => { const q = o[k]; return typeof q !== 'function' ? q : (...a) => { if (a.some(z => typeof z === 'number' && !Number.isFinite(z))) bad++; return q.apply(o, a); }; }, set: (o, k, z) => { o[k] = z; return true; } });
+for (const x of [20, 240, 460]) { const v = createMigawari(); v.start({ x, y: 100, shots: [[50, 60], [200, 130]] }); let n = 0, kneel = 0, rise = 0; while (v.on && n < 999) { v.tick(); v.floor(g, { x, y: 100 }); v.front(g, { x, y: 100 }, n); if (v.kneel) kneel++; if (v.rise) rise++; n++; } if (n !== LAST + 1 || !kneel || !rise) throw Error('migawari NG ' + [n, kneel, rise]); } if (bad) throw Error('migawari NG 数でない値 ' + bad);
+const src = (await import('fs')).readFileSync('src/games/kairou/sim.js', 'utf8'); if (!/fx\(s, 'revive', \{[^}]*shots:.*s\.bullets = \[\];/.test(src)) throw Error('migawari NG 弾を消す前に場所を渡していない'); console.log('migawari OK');

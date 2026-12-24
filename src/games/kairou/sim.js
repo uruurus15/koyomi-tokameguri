@@ -726,7 +726,7 @@ export function hurtPlayer(s, dmg, sx, sy, atk) {
   s.nums.push({ x: p.x, y: p.y - 12, v: d, t: 0, c: '#ff6070' });
   snd(s, 'hurt'); fx(s, 'hurt', { x: p.x, y: p.y });
   if (p.hp <= 0) {
-    if (p.revive > 0) { p.revive--; p.hp = Math.round(p.maxHp * 0.5); p.inv = 150; fx(s, 'revive', { x: p.x, y: p.y }); snd(s, 'revive'); s.bullets = []; }
+    if (p.revive > 0) { p.revive--; p.hp = Math.round(p.maxHp * 0.5); p.inv = 150; fx(s, 'revive', { x: p.x, y: p.y, shots: s.bullets.slice(0, 40).map(b => [b.x, b.y]) }); snd(s, 'revive'); s.bullets = []; }
     else { p.hp = 0; s.over = 'dead'; snd(s, 'die'); }
   }
   return true;

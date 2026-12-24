@@ -1,6 +1,7 @@
 // render.js — 見下ろしの手続き描画
 import { createWaza } from '../../core/waza.js';
 import { createSazuke } from './sazuke.js';
+import { createMigawari } from './migawari.js';
 import { createTemono, faceK } from '../../core/temono.js';
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
@@ -49,14 +50,14 @@ export function createRenderer(ctx) {
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
   let floor = null, floorFor = null, dv = 0;
-  const parts = [], waza = createWaza(), sazu = createSazuke(), mono = createTemono(), kami = createTemono();
+  const parts = [], waza = createWaza(), sazu = createSazuke(), miga = createMigawari(), mono = createTemono(), kami = createTemono();
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
   let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo, wonF = -1;
 
-  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; waza.clear(); sazu.clear(); H = newHero(); }
+  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; waza.clear(); sazu.clear(); miga.clear(); H = newHero(); }
 
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
@@ -142,7 +143,7 @@ export function createRenderer(ctx) {
       case 'crash': waza.add('ataru', e.x, e.y - 3, { c: e.wall ? '#e8d8b8' : '#ffd45a', k: e.wall ? 0.85 : 1 }); burst(e.x, e.y, e.wall ? 8 : 12, e.wall ? '#d8c8b0' : '#ffd070', 2.8, 18, 2.2, !e.wall); break;
       case 'pop': burst(e.x, e.y, 4, '#ddd', 1.4, 10, 2); break;
       case 'land': burst(e.x, e.y + 8, 22, '#bfe0ff', 2.6, 24, 1.6, true); for (const r of [2.6, 4]) P({ x: e.x, y: e.y + 10, ring: true, life: 26, size: 10, color: '#d8ecff', grow: r, add: true }); break; // 妖狐が水面へ降りる
-      case 'revive': burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
+      case 'revive': if (e.shots) miga.start(e); else burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
       case 'lantern': { const c = e.v > 1 ? '#ffd45a' : LAN[e.hue]; for (let i = 0; i < (e.v > 1 ? 34 : 13); i++) { const a = Math.random() * 6.28, v = (e.v > 1 ? 1.2 : 0.6) + Math.random() * 2.2; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 20 + Math.random() * 16, size: 1.4 + Math.random() * 1.6, color: i % 3 ? c : '#fff6d8', add: true, drag: 0.92 }); } break; }
       case 'festGoal': for (let i = 0; i < 36; i++) { const a = i / 36 * 6.28; P({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 40, size: 2.2, color: i % 2 ? '#ffe28a' : '#ffffff', add: true, drag: 0.93 }); } break;
       case 'clear': for (let i = 0; i < 30; i++) P({ x: RX0 + Math.random() * (RX1 - RX0), y: RY1, vx: 0, vy: -0.5 - Math.random(), life: 80, color: rgba(th.glow, 0.8), size: 1, add: true, drag: 1 }); break;
@@ -160,7 +161,7 @@ export function createRenderer(ctx) {
     }
   }
   function tick(s) {
-    if (s.p.nine > 0) nineV++; sazu.tick();
+    if (s.p.nine > 0) nineV++; sazu.tick(); miga.tick();
     frame++; if (fallRoom !== s.roomNo) { fallRoom = s.roomNo; foefall.clear(); } foefall.tick();
     if (finT > 0 && ++finT > 150) finT = 0;
     if (rfT > 0 && ++rfT > 70) rfT = 0;
@@ -217,7 +218,7 @@ export function createRenderer(ctx) {
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8 }) }); if (q.tg) list.push({ y: Math.min(y, q.y) - 0.02, f: () => drawTongue(ctx, x, y, q.face, { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) }) }); }
     list.sort((a, b) => a.y - b.y); if (CL) { clashBack(ctx, s, CL, frame); list.length = 0; list.push({ y: 1, f: () => clashHero(ctx, s, CL, frame, () => drawPlayer(s)) }); }
-    if (!CL) sazu.floor(ctx, s.p, frame); for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
+    if (!CL) { sazu.floor(ctx, s.p, frame); miga.floor(ctx, s.p); } for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f(); if (!CL) foefall.draw(ctx, frame);
     if (!CL) furyFront(ctx, s, frame); if (s.boss && !CL) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
@@ -225,7 +226,7 @@ export function createRenderer(ctx) {
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s); mono.draw(ctx, x => x, y => y, s.p);
     ctx.restore();
     if (!CL) drawLight(s); if (s.fest) festFront(ctx, s, frame);
-    ctx.save(); ctx.translate(ox, oy); if (!CL) sazu.front(ctx, s.p, frame); ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(ox, oy); if (!CL) { sazu.front(ctx, s.p, frame); miga.front(ctx, s.p, frame); } ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
     ctx.globalCompositeOperation = 'source-over'; kami.draw(ctx, x => x, y => y, null); waza.draw(ctx, frame); ctx.restore();
@@ -354,6 +355,7 @@ export function createRenderer(ctx) {
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
     if (sazu.up && !o.pose && !o.run) { o.pose = 'up'; o.happy = true; o.cx = 0.35; o.sy = 0.95; o.low = false; }
+    if (miga.on && !o.run && (!o.pose || o.pose === 'hurt')) { if (miga.kneel) { o.pose = 'sit'; o.mood = 'down'; o.cx = 0.35; o.sy = 0.95; o.low = false; } else if (miga.rise) { o.pose = 'up'; o.mood = 'fierce'; o.cx = 0.35; o.sy = 0.95; o.low = false; } }
     if (s.clashWon && s.boss && s.boss.dead) { o.pose = 'up'; o.happy = true; o.mood = undefined; o.cx = 0.3; o.sy = 0.95; o.run = false; o.low = false; }
     if (s.clash) { o.pose = s.clash.t < 58 ? 'up' : 'cast'; o.aim = -Math.PI / 2; o.cx = 0.3; o.sy = s.clash.t < 58 ? 0.9 : -0.6; o.mood = 'fierce'; o.run = false; o.low = false; }
     if (p.nine > 0) { o.pose = 'up'; o.hop = false; o.happy = true; o.mood = undefined; o.cx = 0.35; o.sy = 0.95; o.run = false; o.y -= 5 * Math.min(1, nineV / 20, p.nine / 12) + Math.sin(frame * 0.12) * 1.2; } if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.over === 'dead') { o.pose = 'hurt'; o.mood = 'down'; o.cx = 0.3; o.sy = 0.95; o.run = false; o.low = false; } if (s.eatT && s.timeF - s.eatT < 40) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
