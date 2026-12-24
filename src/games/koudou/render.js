@@ -15,7 +15,7 @@ import { drawWater, drawShine, drawHeat } from './stone.js';
 import { drawShards, shardParts } from './props.js';
 import { createRage } from '../../rage.js';
 import { drawFruit, drawFrog, drawFood } from '../../things.js';
-import { drawRings } from './ringview.js';
+import { drawRings, backFires } from './ringview.js';
 import { drawKage, drawHotMark } from './kageview.js';
 import { createRise } from './festview.js';
 export const THEMES = {
@@ -568,7 +568,7 @@ export function createRenderer(ctx) {
     if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
     if (s.kage) { L(s.kage.x, s.kage.y - 14, 44, 0.85); if (s.kage.st === 'run') L(s.kage.sx, s.kage.sy, 34, 0.8); }
-    for (const r of s.rings) if (r.st !== 'done') for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
+    for (const r of s.rings) if (r.st === 'done') for (const [x, y, k] of backFires(r, s)) { if (k >= 0) L(x, y, 40, 0.85); } else for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
     for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4);
     for (const e of s.enemies) {
       if (e.dead) continue;

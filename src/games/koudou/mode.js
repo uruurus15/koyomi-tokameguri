@@ -28,7 +28,7 @@ export function create(ctx, cfg, host) {
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); return; }
     if (e.t === 'fruit') host.fruit(e.i); if (e.t === 'food') host.food?.(e);
-    if (e.t === 'ring' && e.n === 1 && !api.ringSaid) { api.ringSaid = true; host.toast('輪をくぐれ！ 消える前に順に'); } if (e.t === 'ringAll') host.toast(`輪を${e.n}つくぐりきった！ 体力と狐火が戻った`);
+    if (e.t === 'ring' && e.n === 1 && !api.ringSaid) { api.ringSaid = true; host.toast('輪をくぐれ！ 消える前に順に'); } if (e.t === 'ringAll') host.toast('体力と狐火が戻った');
     if (e.t === 'bigboom') host.slow(0.9); if (e.t === 'great') { if (e.first && host.rage) host.rage({ id: e.id, name: e.name }); else host.toast(`大技　${e.name}`); } if (e.t === 'broken') host.slow(0.5);
     R.onFx(s, e);
   }
