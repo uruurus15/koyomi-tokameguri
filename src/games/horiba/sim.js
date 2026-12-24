@@ -113,7 +113,7 @@ export function offer(s, free) {
   if (!free) { s.xp -= need(s.nPol); s.nPol++; } s.pend = { cards: out, free: !!free };
 }
 export function choosePol(s, i) {
-  const k = s.pend.cards[i], p = s.p; s.pend = null; s.lv[k] = lvl(s, k) + 1; snd(s, 'upgrade'); fx(s, 'polish', { x: p.x, y: p.y, col: POL[k].col, name: POL[k].name });
+  const k = s.pend.cards[i], p = s.p; s.pend = null; s.lv[k] = lvl(s, k) + 1; snd(s, 'upgrade'); fx(s, 'polish', { x: p.x, y: p.y, id: k });
   if (k === 'oil') p.oil = maxOil(s); else if (k === 'charm') { p.maxHp += 15; p.hp = Math.min(p.maxHp, p.hp + 15 + p.maxHp * 0.3); } else if (k === 'bomb') s.nBomb += 2; else if (k === 'hat') s.soft = 0.65 ** lvl(s, 'hat');
   if (s.xp >= need(s.nPol)) offer(s);
 }

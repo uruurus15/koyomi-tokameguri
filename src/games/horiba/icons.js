@@ -11,5 +11,6 @@ const DRAW = {
   sense(g) { g.save(); g.scale(1.25, 1.25); drawOre(g, 6, 1); g.restore(); glow(g, 0, 0, 10, '#b0a0ff', 0.4); g.beginPath(); g.arc(0, -0.5, 8.4, 0, 6.3); stroke(g, '#5a3414', 3); g.beginPath(); g.arc(0, -0.5, 8.4, 0, 6.3); stroke(g, '#ffce5a', 1.6); g.beginPath(); g.moveTo(6, 5.4); g.lineTo(10, 10); stroke(g, '#5a3414', 3.4); g.beginPath(); g.moveTo(6.4, 5.8); g.lineTo(9.8, 9.8); stroke(g, '#c88444', 1.9); },
   hat(g) { shadow(g, 0, 7, 11, 2.4, 0.4); g.beginPath(); g.moveTo(-11.4, 5); g.quadraticCurveTo(-3, -9, 0, -9.4); g.quadraticCurveTo(3, -9, 11.4, 5); g.quadraticCurveTo(0, 9, -11.4, 5); g.closePath(); body(g, '#dcb468', -9, 7, { hi: 0.5, lo: 0.4, lw: 1 }); for (const x of [-8, -4, 0, 4, 8]) { g.beginPath(); g.moveTo(0, -8.6); g.quadraticCurveTo(x * 0.6, -2, x, 6.6 - Math.abs(x) * 0.12); stroke(g, 'rgba(110,70,20,0.5)', 0.55); } for (const y of [-2, 2.6]) { g.beginPath(); g.moveTo(-5 - y, y); g.quadraticCurveTo(0, y + 3, 5 + y, y); stroke(g, 'rgba(110,70,20,0.4)', 0.5); } g.beginPath(); g.moveTo(-7, 6); g.quadraticCurveTo(0, 14, 7, 6); stroke(g, '#d8362e', 1); },
 };
+export const drawPol = (g, id) => DRAW[id](g);
 const memo = {};
 export const polImg = id => memo[id] || (memo[id] = (() => { const m = mk(34, 34, 8), g = m.g; g.save(); g.translate(17, 17); DRAW[id](g); g.restore(); return m.c.toDataURL(); })());

@@ -419,9 +419,9 @@ export function hurt(s, dmg, srcX, haz, by) {
   if (p.inv > 0 && !haz) return;
   s.why = haz ? 'haz' : by || '';
   p.plunge = false; if (!haz && s.arena && !s.bossDone) dmg *= s.lv.hit;
-  if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; s.msg = { text: '灯が受けとめた。次はハートが減る', t: 130 }; } }
+  let uke = false; if (haz && s.lv.haz < 1 && !s.god && !(p.inv > 0)) { s.hazK = (s.hazK || 0) + s.lv.haz; if (s.hazK >= 1) s.hazK -= 1; else { dmg = 0; uke = true; s.msg = { text: '灯が受けとめた。次はハートが減る', t: 130 }; } }
   if (!(p.inv > 0 && haz) && !s.god) p.hp -= dmg;
-  s.hitstop = 7; s.shake = 12; snd(s, 'hurt'); fx(s, 'hurt', { x: cx(p), y: cy(p) });
+  p.uke = uke; s.hitstop = 7; s.shake = uke ? 6 : 12; snd(s, uke ? 'ok' : 'hurt'); fx(s, 'hurt', { x: cx(p), y: cy(p), uke });
   if (s.chain >= 3) fx(s, 'chainEnd', { n: s.chain, broken: true });
   s.chain = 0; s.chainT = 0;
   p.dashT = 0; p.atkT = 0; p.chg = 0;
