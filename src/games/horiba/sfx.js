@@ -7,6 +7,7 @@ export const SFX = {
   ore: () => norm(mix(ring(mk(0.5), 1568, GLASS, 0.6, 0, 0.18), ring(mk(0.5), 2093, GLASS, 0.4, 0.05, 0.16)), 0.26),
   treasure: () => norm(mix(ring(mk(1.2), 659, BELL, 0.5, 0, 0.5), ring(mk(1.2), 880, BELL, 0.45, 0.1, 0.5), ring(mk(1.2), 1319, BELL, 0.4, 0.2, 0.6)), 0.36),
   boom: () => norm(mix(env(lp(noise(mk(1), 23), 500), 0.003, 0.8, 1.6), sine(mk(1), 52, 1, 0, 0.25), env(lp(noise(mk(0.4), 24), 2500), 0.001, 0.15)), 0.62),
+  boo: () => norm(mix(env(bp(noise(mk(0.32), 71), 620, 0.8), 0.02, 0.24, 2), env(hp(noise(mk(0.2), 72), 2600), 0.05, 0.12, 2), sine(mk(0.32), 92, 0.7, 0, 0.08)), 0.36), // 百足が液を吐く
   creak: () => norm(env(bp(noise(mk(0.5), 31), 420, 1.2), 0.08, 0.4, 2), 0.22), // 岩がぐらつく
   rumble: () => norm(mix(env(lp(noise(mk(0.6), 32), 300), 0.02, 0.5, 2), sine(mk(0.6), 60, 0.6, 0, 0.3)), 0.4), // 岩が落ちはじめる
   pop: () => { const d = mk(0.14); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(2 * Math.PI * (420 * t + 2600 * t * t)) * Math.exp(-t * 34); } return norm(d, 0.34); }, // 泡

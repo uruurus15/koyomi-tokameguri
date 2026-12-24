@@ -1,5 +1,6 @@
 // padset.js — コントローラの操作の画面: 絵で見せて、押すと光り、役目を選んで押し直すと変わる
 import { KINDS, SETS, PADACT, ACTS, assign, labelOf, nameOf, okOf } from './core/pad.js';
+import { LEVELS, canShake } from './core/furue.js';
 import { curKind, padMap, padList, padDown, grabPad } from './core/input.js';
 const SHORT = { act: { A: '斬', B: '技', J: '跳', S: '駆', F: '火', E: '飯', Q: '替' }, shokudo: { A: '持', B: '切', S: '駆', F: '投' } };
 const FACE = [[0, 188, 66], [1, 204, 50], [2, 172, 50], [3, 188, 34]], SH = [[4, 52, 15, 40], [5, 188, 15, 40], [6, 52, 4, 34], [7, 188, 4, 34]], SM = [[8, 100, 38], [9, 140, 38]], ST = [[10, 52, 46], [11, 148, 74]];
@@ -26,4 +27,6 @@ export function startWait(set, act, opt, done) { wait = { set, act }; grabPad(i 
 export const kindText = o => '種類：' + (o.kind ? KINDS[o.kind] : `おまかせ（${KINDS[curKind()]}）`);
 export const nextKind = o => { const K = [undefined, 'nin', 'xbox', 'ps']; return { ...o, kind: K[(K.indexOf(o.kind || undefined) + 1) % 4] }; };
 export const okText = o => { const k = curKind(), i = okOf(k, o.swap); return `決定：${labelOf(k, i)}（${i ? '右' : '下'}）`; };
+export const nextShake = o => ({ ...o, shake: LEVELS[(LEVELS.indexOf(o.shake || undefined) + 1) % LEVELS.length] });
+export const shakeText = (o, pad) => '振動：' + (pad && !canShake(pad) ? 'この組み合わせでは使えない' : o.shake === 'low' ? '弱い' : o.shake === 'off' ? 'なし' : 'ふつう');
 let shown = ''; export function padLive(box) { const D = padDown(), id = [...D].join(); if (id === shown) return; shown = id; for (const g of box.querySelectorAll('.padpic g[data-n]')) g.classList.toggle('dn', D.has(+g.dataset.n)); }

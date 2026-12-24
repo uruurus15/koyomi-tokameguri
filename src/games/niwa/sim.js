@@ -170,7 +170,7 @@ function kill(s, e, by) {
 function win(s) { takeFoods(s, true); if (s.endless || s.noFest) s.over = 'win'; else startFest(s); s.rest = s.lives / s.maxLives; snd(s, 'win'); fx(s, 'win', { x: s.goalP.x, y: s.goalP.y }); }
 function gain(s, v) { v *= 1 + 0.25 * (s.lv.dew || 0); s.dew += v; s.gotDew += v; return v; }
 function hurtLamp(s, n, x, y) { s.lives = Math.max(0, s.lives - n); s.leaks += n; snd(s, 'leak'); fx(s, 'leak', { x, y, n }); if (s.lives <= 0 && !s.over) { s.over = 'lose'; snd(s, 'lose'); } }
-function stunMe(s, t, x, y) { const p = s.p; if (p.inv > 0 || p.dash > 0 || p.dance > 0) return false; p.stun = t; p.inv = t + 50; p.atk = 0; const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 3.4; p.vy = Math.sin(a) * 3.4; snd(s, 'peb'); fx(s, 'stun', { x: p.x, y: p.y, n: t }); return true; }
+function stunMe(s, t, x, y) { const p = s.p; if (p.inv > 0 || p.dash > 0 || p.dance > 0) return false; p.stun = t; p.inv = t + 50; p.atk = 0; const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 3.4; p.vy = Math.sin(a) * 3.4; snd(s, 'itai'); fx(s, 'stun', { x: p.x, y: p.y, n: t }); return true; }
 
 // ---------- こよみ ----------
 // 実の落ちる所は、生け垣の内側（こよみの手が届く所）

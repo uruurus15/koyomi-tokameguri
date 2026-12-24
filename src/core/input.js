@@ -66,10 +66,11 @@ export function readAim(px, py) { if (padAim !== null) return padAim; return mou
 export const mouseActive = () => mouseOn;
 
 // コントローラ: 場面（sato 里と札 / act 冒険 / shokudo 食堂）ごとに、割り当てを読みかえる
-const armed = new Set(); let padOpt = {}, padKind = 'xbox', padScene = () => 'sato', nameScene = () => 'sato', grabFn = null, grabWait = false;
+const armed = new Set(); let padOpt = {}, padKind = 'xbox', padScene = () => 'sato', nameScene = () => 'sato', grabFn = null, grabWait = false, lastPad = -1;
 export const setPad = o => { padOpt = o || {}; }; export const setPadScene = (fn, name = fn) => { padScene = fn; nameScene = name; }; // 押したときの読みかえと、画面の字の読みかえ（札を選ぶあいだも、下の技の札は遊びの字のまま）
 export const curKind = () => padOpt.kind || (armed.size ? padKind : kindOf(padList()[0])); export const padMap = set => mapOf(set, curKind(), padOpt);
 export const padOkName = () => labelOf(curKind(), okOf(curKind(), padOpt.swap)), padBackName = () => labelOf(curKind(), backOf(curKind(), padOpt.swap));
+export const livePad = () => { let r = null; if (usePad) for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.connected !== false && armed.has(p.index) && (!r || p.index === lastPad)) r = p; return r; }; // いま使っているコントローラ
 export function padList() { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected !== false && p.buttons.length >= 8).map(p => p.id); }
 export const grabPad = fn => { grabFn = fn; grabWait = true; }; export const padDown = () => { const D = new Set(); for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p) p.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.4) D.add(i); }); return D; }; // 次に押されたボタンの番号をもらう（割り当てを変えるとき）
 const satoMap = () => ({ A: [okOf(curKind(), padOpt.swap)], S: [backOf(curKind(), padOpt.swap), ...padMap('act').S] });
@@ -82,7 +83,7 @@ function pollPad() {
   if (grabFn) { let any = -1; for (const p of pads) if (p && any < 0) any = anyOf(p); padPrev = -1; if (any < 0) grabWait = false; else if (!grabWait) { const fn = grabFn; grabFn = null; fn(any); } return 0; }
   for (const p of pads) {
     if (!p || p.buttons.length < 8) continue; const std = p.mapping === 'standard', t = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4)), ax = p.axes || [], h = std ? [t(15) - t(14), t(13) - t(12)] : hat(ax[9]);
-    if (anyOf(p) >= 0) { padKind = kindOf(p.id); armed.add(p.index); } if (!std && !armed.has(p.index)) continue; // 並びの分からない機械は、ボタンを一度押すまで棒の傾きを信じない
+    if (anyOf(p) >= 0) { padKind = kindOf(p.id); armed.add(p.index); lastPad = p.index; } if (!std && !armed.has(p.index)) continue; // 並びの分からない機械は、ボタンを一度押すまで棒の傾きを信じない
     if (h[0] < 0 || ax[0] < -0.38) b |= B.L; if (h[0] > 0 || ax[0] > 0.38) b |= B.R; if (h[1] < 0 || ax[1] < -0.45) b |= B.U; if (h[1] > 0 || ax[1] > 0.45) b |= B.D;
     const sc = padScene(), m = sc === 'sato' ? satoMap() : padMap(sc); for (const k in m) if (m[k].some(t)) b |= B[k];
     const rx = ax[2] || 0, ry = ax[std ? 3 : 5] || 0; if (Math.hypot(rx, ry) > 0.45 && Math.hypot(rx, ry) < 1.5) padAim = Math.atan2(ry, rx);

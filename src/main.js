@@ -5,11 +5,12 @@ import { drawHanashi, paintHanashi } from './hanashi.js';
 import { drawKekka, resetKekka } from './kekka.js';
 import { drawBoonPic, drawIconPic, picHero, PW, PH, PS } from './fudae.js';
 import { SS } from './core/art.js';
-import { B, read, readAim, onKey, bindPointer, bindTouch, clearInput, mouse, keyName, setTouchNames, usingPad, KEYNAME, setPad, setPadScene, padMap, curKind, padOkName, padBackName, padList } from './core/input.js';
+import { B, read, readAim, onKey, bindPointer, bindTouch, clearInput, mouse, keyName, setTouchNames, usingPad, KEYNAME, setPad, setPadScene, padMap, curKind, padOkName, padBackName, padList, livePad } from './core/input.js';
+import { INTRO, pulseOf, scaled, shake } from './core/furue.js';
 import { nameOf, labelOf } from './core/pad.js';
 import { slider, recText } from './hold.js';
 import { songFor, CUE } from './music/scene.js';
-import { padHTML, padLive, padWaiting, cancelWait, startWait, kindText, nextKind, okText } from './padset.js';
+import { padHTML, padLive, padWaiting, cancelWait, startWait, kindText, nextKind, okText, shakeText, nextShake } from './padset.js';
 import * as audio from './core/audio.js';
 import { load, store, wipe, prevSave, restore, loadOpt, storeOpt } from './core/save.js';
 import { startLoop } from './core/loop.js';
@@ -135,7 +136,7 @@ function enter(p, o = {}) {
 // 山の衆の差し入れ: 今夜の品書きに使う、見たことのある食材を先に
 const giftsOf = (s, menu) => { const L = GATHER.filter(k => s.seen[k]), H = L.filter(k => menu.some(id => DISHES[id].foods.includes(k))); return H.length ? H : L; };
 const hostOf = place => ({
-  snd: (n, v, r) => { if (n === 'hurt' && cur) cur.tally.hurts++; audio.play(n, v, undefined, r); if (music && cur && CUE[cur.place || 'kairou'].includes(n)) music.duck(); }, toast, slow: s => loop.slow(s), banner, choose,
+  snd: (n, v, r) => { if (n === 'hurt' && cur) cur.tally.hurts++; audio.play(n, v, undefined, r); if (cur) furueru(pulseOf(cur.place || 'kairou', n, v, furi())); if (music && cur && CUE[cur.place || 'kairou'].includes(n)) music.duck(); }, toast, slow: s => loop.slow(s), banner, choose,
   bossIn(o) { cur.lord = o.id; const q = (sv.foes ||= {})[o.id] ||= { met: 0, won: 0 }, retry = !!cur.met?.[o.id]; meet(cur, o.id, cur.tally.hurts); if (!retry) { (cur.met ||= {})[o.id] = playF; q.met++; store(sv); } if (bot) return; const oni = cur.tier === 'oni', kind = cur.rush ? '' : wordFor(q, { won: foeOf(sv, o.id).won, oni, retry }); if (kind && kind !== 'first') { (q.heard ||= {})[kind] = 1; store(sv); } startIntro(o, kind, oni); },
   rage(o) { if (!bot && !introOn()) startCut(o); },
   hit() { cur.tally.hurts++; },
@@ -210,10 +211,12 @@ async function renderTune() {
 const onPort = () => document.body.classList.contains('port');
 const TABS = ['十日めぐり', '術と実', 'お品書き', '満願帳', 'もののけ帖', '里の人', '腕だめし', '名所帖', '操作'];
 setPad(opt.pad); { const at = () => (cur && cur.place === 'shokudo' ? 'shokudo' : 'act'); setPadScene(() => (mode !== 'play' || hold || ch || !cur ? 'sato' : at()), () => (mode !== 'play' || !cur ? 'sato' : at())); }
+// 振動: 遊んでいるコントローラだけをふるわせる
+const furueru = q => { if (q && !bot) { const p = livePad(); if (p) shake(p, q, performance.now()); } }, furi = () => (opt.pad || {}).shake;
 function renderPad(sel) {
   const box = $('pad-body'), o = opt.pad || {}, y = box.scrollTop, set = p => { opt.pad = p; setPad(p); storeOpt(opt); renderPad(sel); }; box.innerHTML = padHTML();
   for (const b of box.querySelectorAll('[data-bind]')) b.addEventListener('click', () => { if (performance.now() - shownAt < 260) return; cancelWait(); audio.ui('click'); const id = b.dataset.bind, [s, a] = id.split('.'); startWait(s, a, opt, ok => { setPad(opt.pad); storeOpt(opt); audio.ui(ok ? 'ok' : 'back'); renderPad(id); }); renderPad(id); });
-  const tap = (id, fn) => () => { cancelWait(); sel = id; fn(); }, d = menu(box, [{ t: kindText(o), fn: tap('0', () => set(nextKind(o))) }, { t: okText(o), fn: tap('1', () => set({ ...o, swap: !o.swap })) }, { t: 'はじめの割り当てにもどす', fn: tap('2', () => set({ kind: o.kind, swap: o.swap })) }, { t: 'もどる', back: 1, fn: holdBack }], 1);
+  const tap = (id, fn) => () => { cancelWait(); sel = id; fn(); }, d = menu(box, [{ t: kindText(o), fn: tap('0', () => set(nextKind(o))) }, { t: okText(o), fn: tap('1', () => set({ ...o, swap: !o.swap })) }, { t: shakeText(o, livePad()), fn: tap('2', () => { set(nextShake(o)); furueru(scaled(INTRO.slam, furi())); }) }, { t: 'はじめの割り当てにもどす', fn: tap('3', () => set({ kind: o.kind, swap: o.swap, shake: o.shake })) }, { t: 'もどる', back: 1, fn: holdBack }], 1);
   const b = sel === undefined ? d.lastChild : box.querySelector(`[data-bind="${sel}"]`) || d.children[+sel]; shownAt = performance.now() - 300; b.focus({ preventScroll: true }); box.scrollTop = y;
 }
 let tab = 0;
@@ -349,7 +352,7 @@ function step() {
   else if (mode === 'place') { read(); V.step(0, 0); }
   else if (mode === 'play') {
     if (ch) { read(); return; } const b0 = read(), b = prevBits < 0 ? (prevBits = b0, 0) : (prevBits = prevBits & b0, b0 & ~prevBits); if (fade > 0.6 && fadeDir < 0) return;
-    if (introOn()) { if (b & ~introB) skipIntro(); introB = b; const n = stepIntro(); if (n === 'calmed') { clearInput(); prevBits = -1; if (!cur.rush) jingle('shizume'); } else if (n === 'end') { clearInput(); prevBits = -1; audio.ui('roar', 0.8); } else if (n) { audio.ui(n); if (n === 'slam' && !bot) stepMusic(true); } return; } introB = b; { const n = stepSeal(); if (n) audio.ui(n); } if (++playF >= 360 && lateSight) { lateSight(); lateSight = null; }
+    if (introOn()) { if (b & ~introB) skipIntro(); introB = b; const n = stepIntro(); if (n === 'calmed') { clearInput(); prevBits = -1; if (!cur.rush) jingle('shizume'); } else if (n === 'end') { clearInput(); prevBits = -1; audio.ui('roar', 0.8); furueru(scaled(INTRO.roar, furi())); } else if (n) { audio.ui(n); furueru(scaled(INTRO[n], furi())); if (n === 'slam' && !bot) stepMusic(true); } return; } introB = b; { const n = stepSeal(); if (n) audio.ui(n); } if (++playF >= 360 && lateSight) { lateSight(); lateSight = null; }
     if (bot) { const o = bot(M); M.step(o.b, () => o.aim ?? null); } else M.step(b, readAim); if (!M.over) { if (!M.fest) cur.tally.f++; } else if (!overT) stampMarks(); hintSet(M.hint || ''); keyA += ((playF < 1500 || (M.keysOn && M.keysOn()) ? 1 : 0.42) - keyA) * 0.03; if (M.over && ++overT === (M.over === 'win' ? 132 : 84)) finish();
   } else { read(); if (mode === 'card') { if (card.t < 1) { card.t += card.back ? 1 / 90 : 1 / 62; if (card.t >= 1) audio.ui('bell', 0.5); } else if (++card.wait > (card.skip ? 6 : 80) && !fadeDir) { const to = card.to; wipeTo(() => { if (to > 10) talkScene('final', FINALE, () => wipeTo(village)); else { village(); if (to > 1 || sv.loop > 1) { // 一日目の歩き方は、下の案内に出しつづける（topbar）
   const q = luckyOf(sv); if (q) toast(`今日の吉方は <b>${PLACES[q].short}</b>。食材がおまけで採れる`); } } }); card.wait = -999; } if (card && card.skip && card.t < 1) card.t = Math.min(1, card.t + 0.05); } }
