@@ -83,7 +83,7 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; padding: 0 0.
 
 #wrap.touch.play #hint { bottom: 13em; }
 #wrap.village #hint, #wrap.touch.play.village #hint { bottom: 0.7em; }
-#wrap[data-place="shokudo"] #toast { top: 34%; } body.port #wrap.play[data-place="shokudo"] #toast { top: auto; bottom: 0.2em; }
+#wrap[data-place="shokudo"] #toast { top: 86.4%; } #wrap[data-place="shokudo"]:has(#hint.on) #toast { top: 79%; } body.port #wrap.play[data-place="shokudo"] #toast { top: auto; bottom: 0.2em; }
 h2 small { white-space: nowrap; }
 
 /* 夕方の品書き・満願帳 */

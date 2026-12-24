@@ -107,9 +107,9 @@ export function createRenderer(ctx, kinds = []) {
       case 'burst': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.6, life: 14, color: '#a8e0ff' }); burst(e.x, e.y, 14, ['#7ac8ff', '#e8fbff'], 2.4, 22, { add: true }); break;
       case 'bush': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 6, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random(), g: 0.05, life: 40, color: i % 2 ? '#5ca848' : '#8ed060', size: 2, leaf: true }); break;
       case 'say': say(e.x, e.y, e.s, e.c, false, 50); break;
-      case 'waveEnd': if (!e.horde) say(s.p.x, s.p.y - 34, '追い払った！', '#fff0a0', true, 80); break;
+      case 'waveEnd': if (!e.horde) { const q = s.goalP; for (let i = 0; i < 2; i++) P({ ring: true, x: q.x, y: q.y - 6, size: 8 + i * 9, grow: 2.2, life: 28 + i * 8, color: i ? '#fff0a0' : LIT }); burst(q.x, q.y - 10, 16, ['#fff0a0', '#ffd0dc', '#ffffff'], 1.8, 46, { add: true }); } break; // 波を越えると、守った灯がひときわ明るむ
       case 'sasoi': say(s.p.x, s.p.y - 30, 'つぎは大群れ！', '#ecc8ff', true, 90); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y - 8, size: 6 + i * 10, grow: 2, life: 26 + i * 6, color: i ? '#f0d8ff' : LIT }); burst(e.x, e.y - 12, 18, ['#c070ff', '#f0d8ff', '#ffffff'], 2, 34, { add: true }); shake = Math.max(shake, 4); break;
-      case 'horde': if (e.ok) { say(e.x, e.y - 34, '大群れをしのいだ！', '#ffe9a0', true, 110); say(e.x, e.y - 22, `${e.v ? `露 +${Math.round(e.v)}　` : ''}食材 +${e.k}`, '#bff0ff', false, 100); for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 10, grow: 2.4, life: 28 + i * 6, color: i % 2 ? '#ffe9a0' : '#e0b0ff' }); burst(e.x, e.y - 8, 26, ['#ffe9a0', '#e0b0ff', '#ffffff'], 2.6, 44, { add: true }); } else say(e.x, e.y - 46, '何匹か通してしまった', '#e8d0e0', false, 80); break;
+      case 'horde': if (e.ok) { say(e.x, e.y - 22, `${e.v ? `露 +${Math.round(e.v)}　` : ''}食材 +${e.k}`, '#bff0ff', false, 100); for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 10, grow: 2.4, life: 28 + i * 6, color: i % 2 ? '#ffe9a0' : '#e0b0ff' }); burst(e.x, e.y - 8, 26, ['#ffe9a0', '#e0b0ff', '#ffffff'], 2.6, 44, { add: true }); } else say(e.x, e.y - 46, '何匹か通してしまった', '#e8d0e0', false, 80); break;
       case 'call': say(s.p.x, s.p.y - 34, `露 +${e.n}`, '#b8f0ff', true, 60); P({ ring: true, x: s.p.x, y: s.p.y, size: 6, grow: 3, life: 24, color: '#fff0b0' }); break;
       case 'stun': burst(e.x, e.y - 8, 10, ['#ffe070', '#ffffff'], 2.2, 24); shake = Math.max(shake, 8); break;
       case 'reap': shake = 9; reaps.push({ ...e, k: 0 }); for (let i = 0; i < 16; i++) { const a = e.a + (Math.random() - 0.5) * 1.8, r = e.r * (0.5 + Math.random() * 0.5); P({ x: e.x + cos(a) * r, y: e.y + sin(a) * r, vx: cos(a) * 1.2, vy: sin(a) * 1.2 - 0.6, g: 0.05, life: 26, color: i % 2 ? '#a8d860' : '#fff4c0' }); } break;
@@ -118,16 +118,16 @@ export function createRenderer(ctx, kinds = []) {
       case 'untie': for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; P({ x: e.x, y: e.y - 5, vx: cos(a) * 1.5, vy: sin(a) * 1.3 - 0.4, g: 0.04, life: 24, color: i % 2 ? '#ffffff' : '#cfe8ff', size: 1.6 }); } break;
       case 'ito': itos.push({ ...e, k: 0 }); break;
       case 'slam': shake = 14; for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y + 3, size: 8 + i * 8, grow: (e.r - 10) / 18, life: 18 + i * 4, color: i ? '#e8d0a0' : '#fff4d0' }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; P({ x: e.x + cos(a) * 14, y: e.y + sin(a) * 10, vx: cos(a) * 2.6, vy: sin(a) * 2 - 1, g: 0.08, life: 30, color: i % 2 ? '#a07848' : '#d8b888', size: 2.4 }); } break;
-      case 'rage': say(e.x, e.y - 22, `${e.name}が怒った！`, '#ff8060', true, 90); P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.6, life: 26, color: '#ff6040' }); burst(e.x, e.y, 16, ['#ff6040', '#ffd040'], 2.2, 26); break;
+      case 'rage': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 2.6, life: 26, color: '#ff6040' }); burst(e.x, e.y, 16, ['#ff6040', '#ffd040'], 2.2, 26); break;
       case 'bossIn': shake = 10; break;
       case 'curlIn': say(e.x, e.y + 34, '灯へすべりこむ気だ！', '#ffb070', true, 80); break;
       case 'slideCut': burst(e.x, e.y - 4, 12, ['#d8f0c0', '#ffffff', '#ffe070'], 2.4, 22); shake = Math.max(shake, 6); if (e.n > 0) say(e.x, e.y - 50, `あと ${e.n}`, '#ffe070', true, 40); break;
-      case 'topple': shake = 13; say(e.x, e.y - 44, 'ひっくり返った！', '#ffe070', true, 80); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y, size: 10 + i * 8, grow: 1.8, life: 22, color: '#fff0b0' }); burst(e.x, e.y, 20, ['#d8f0c0', '#fff6c0'], 2.6, 30); break;
-      case 'goldGot': say(e.x, e.y - 14, '金のチョウ！', '#ffe070', true, 80); burst(e.x, e.y, 18, ['#ffd040', '#fff6c0'], 2.4, 40, { add: true }); break;
-      case 'goldAway': say(e.x - 20, e.y - 10, 'チョウが逃げた', '#e8d8a0', false, 60); break;
+      case 'topple': shake = 13; for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y, size: 10 + i * 8, grow: 1.8, life: 22, color: '#fff0b0' }); burst(e.x, e.y, 20, ['#d8f0c0', '#fff6c0'], 2.6, 30); break;
+      case 'goldGot': burst(e.x, e.y, 18, ['#ffd040', '#fff6c0'], 2.4, 40, { add: true }); break;
+      case 'goldAway': burst(e.x - 6, e.y, 7, ['#ffe9a0', '#e8d8a0'], 1, 40, { add: true }); break;
       case 'bead': burst(e.x, e.y - 3, 5, ['#a8e8ff', '#ffffff', '#ffe9a0'], 1.4, 20, { add: true }); P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.9, life: 12, color: '#c8f4ff' }); break;
       case 'beadGone': burst(e.x, e.y - 2, 3, ['#a8e8ff', '#d8f0ff'], 0.7, 22); break;
-      case 'neck': say(e.x, e.y - 30, `露の首飾り！ +${Math.round(e.v)}`, '#bff0ff', true, 80); for (const q of e.L) burst(q.x, q.y - 3, 4, ['#a8e8ff', '#ffe9a0', '#ffffff'], 1.7, 34, { add: true }); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 9, grow: 2.2, life: 26 + i * 6, color: i ? '#ffe9a0' : '#bff0ff' }); break;
+      case 'neck': say(e.x, e.y - 30, `露 +${Math.round(e.v)}`, '#bff0ff', true, 80); for (const q of e.L) burst(q.x, q.y - 3, 4, ['#a8e8ff', '#ffe9a0', '#ffffff'], 1.7, 34, { add: true }); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 9, grow: 2.2, life: 26 + i * 6, color: i ? '#ffe9a0' : '#bff0ff' }); break;
       case 'dropGot': burst(e.x, e.y + 8, 3, ['#a8e8ff', '#ffffff'], 1.2, 16); break;
       case 'leak': goalShake = 24; flash = 12; flashC = '#ff3020'; say(e.x, e.y - 12, `守り -${e.n}`, '#ff8070', true, 60); burst(s.goalP.x, s.goalP.y - 12, 12, ['#ffb060', '#8ad060'], 2, 26); break;
       case 'place': pops.set(e.uid, { t: 0, kind: 'place' }); P({ ring: true, x: e.x, y: e.y + 4, size: 3, grow: 1.2, life: 14, color: 'rgba(255,255,255,0.8)' }); burst(e.x, e.y + 6, 10, '#c8b088', 1.3, 20); break;

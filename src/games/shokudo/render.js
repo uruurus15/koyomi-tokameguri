@@ -47,16 +47,19 @@ export function createRenderer(g) {
 
   let fxq = null; // 1コマに何回か進んでも、間の効果を落とさないようにためておく（push を使わないときは s.fx をそのまま）
   const push = fx => { (fxq || (fxq = [])).push(...fx); };
+  // こんろの向こう側に、こよみが立っているか（顔が鍋のすぐ上にくる）。そのときは、品もかけらも字も顔をよけて通す
+  const oku = (s, x, y) => { const hx = OX + s.p.x, hy = OY + s.p.y; return hy < y && y - hy < 46 && Math.abs(x - hx) < 24; };
+  const yokeA = (a, on) => (on ? a + (Math.cos(a) < 0 ? -0.75 : 0.75) : a); // 上へ散る向きを、左右へ開く
   function events(s) {
     for (const e of fxq ? fxq.splice(0) : s.fx) {
       feelBy(FEELS, e.t); yoiEvent(s, e); if (e.t === 'served') piyo.joy(); if (s.fest) fest.onFx(e);
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'furi' || e.t === 'furiAll') for (const p of floats) if (p.fu) p.life = Math.min(p.life, 5); if (e.t === 'served') for (const p of floats) if (p.sv) p.life = Math.min(p.life, 6);
-      if (e.t === 'furi' && e.n) { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 22, w: 18, h: 26 + e.n * 8 }); for (let i = 0; i < 6 + e.n * 4; i++) { const a = -1.57 + (Math.random() - 0.5) * 1.8, v = 1.4 + Math.random() * 1.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26, col: i % 2 ? '#ffd45a' : '#ff8a3a' }); } }
+      if (e.t === 'furi' && e.n) { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 22, w: 18, h: 26 + e.n * 8 }); for (let i = 0; i < 6 + e.n * 4; i++) { const a = yokeA(-1.57 + (Math.random() - 0.5) * 1.8, oku(s, x, y)), v = 1.4 + Math.random() * 1.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26, col: i % 2 ? '#ffd45a' : '#ff8a3a' }); } }
       if (e.t === 'furiEnd' && !e.n && e.why) floats.push({ x: OX + e.c * T + 26, y: s.p.y < e.r * T + 7 ? OY + e.r * T + 40 : OY + e.r * T - 6, text: e.why, col: '#d8c8d8', life: 36, big: 0 });
-      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
-      if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品', col: e.hi ? '#ffb040' : '#ffe070', life: 60, big: 1, fu: 1 });
+      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - (oku(s, x, y) ? 60 : 44), text: '絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = yokeA(-1.57 + (Math.random() - 0.5) * 2.4, oku(s, x, y)), v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
+      if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - (oku(s, OX + e.c * T + 12, OY + e.r * T + 8) ? 50 : 2), text: '絶品', col: e.hi ? '#ffb040' : '#ffe070', life: 60, big: 1, fu: 1 });
       if (e.t === 'juuPut' || e.t === 'juuDone' || e.t === 'hot') { const x = OX + (e.t === 'hot' ? e.c * T + 12 : (e.c + 1) * T), y = OY + 6 * T + 6, big = e.t === 'juuDone'; for (let i = 0; i < (big ? 36 : 9); i++) { const a = i / (big ? 36 : 9) * 6.28, v = big ? 1.4 + Math.random() * 2 : 1.2; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: big ? 46 : 20, col: i % 2 ? '#fff0a0' : '#ff9a50' }); } floats.push({ x, y: y - 18, text: big ? `お重ができた！ +${e.pts}` : e.t === 'hot' ? (e.id === 'yakko' ? '湯どうふ' : 'あつあつ') : `${'〇一二三'[e.n]}の品 +${e.pts}`, col: big ? '#ffe070' : '#ffd0a0', life: big ? 90 : 44, big: big ? 1 : 0 }); }
       if (e.t === 'catShoo') { const x = OX + e.x, y = OY + e.y; mono.ke(x, y - 4, 7, ['#f0a04c', '#ffd8a8', '#e08838']); for (let i = 0; i < 5; i++) chips.push({ x: x + (i - 2) * 3, y: y + 5, vx: (i - 2) * 0.4, vy: -0.4 - Math.random() * 0.4, life: 18, col: 'rgba(240,230,210,0.8)' }); }
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
@@ -124,7 +127,7 @@ export function createRenderer(g) {
     if (s.teach && !s.over) { const t = s.teach.t, x = OX + t.c * T + T / 2, y = OY + t.r * T - 5 + Math.sin(f * 0.14) * 2.4, wt = s.teach.wait; add(() => glow(g, x, OY + t.r * T + 9, 22, '#ffd860', 0.4 + 0.15 * Math.sin(f * 0.14))); g.beginPath(); g.moveTo(x - 6.5, y - 8); g.lineTo(x - 2.6, y - 8); g.lineTo(x - 2.6, y - 14); g.lineTo(x + 2.6, y - 14); g.lineTo(x + 2.6, y - 8); g.lineTo(x + 6.5, y - 8); g.lineTo(x, y); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = '#4a1c10'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = wt ? '#c8d8e8' : '#ffd23c'; g.fill(); } // 手引きの矢じるし
     if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
     if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
-    if (s.fest) fest.floor(s); yoiMid(g, s, add); piyo.update(s); piyo.draw(s, false); chef(s); piyo.draw(s, true); mealFront(g, s, add);
+    if (s.fest) fest.floor(s); yoiMid(g, s, add); piyo.update(s); piyo.draw(s, false); drawPillars(s, true); chef(s); piyo.draw(s, true); mealFront(g, s, add);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
     drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); if (s.fest) fest.front(s); kurai.front(g, s); g.restore();
@@ -152,14 +155,19 @@ export function createRenderer(g) {
   // 鍋ふり: 宙を舞う品と、ちぢむ輪（金になったら振る）。火柱は決まったあとのひととき
   const pillars = [];
   function drawFuri(s, f) {
-    for (const t of s.tiles) { const q = t.toss; if (!q) continue; const cx = OX + t.c * T + 12, cy = OY + t.r * T + 7, h = furiH(q), d = FURI_DUR[q.n - 1], on = inWin(q), k = Math.max(0, (d - q.t) / d);
-      add(() => { glow(g, cx, cy - h, 17, '#ffb040', 0.7); for (let i = 1; i < 5; i++) glow(g, cx, cy - h + i * 5 * (q.t < d / 2 ? 1 : -0.6), 7 - i, '#ff8a30', 0.4 - i * 0.07); });
-      g.save(); g.translate(cx, cy - h); g.rotate(q.t / d * 6.283 * (q.n % 2 ? 1 : -1)); drawItem(g, t.item, 0, 0, 1.15); g.restore();
+    for (const t of s.tiles) { const q = t.toss; if (!q) continue; const cx = OX + t.c * T + 12, cy = OY + t.r * T + 7, h = furiH(q), d = FURI_DUR[q.n - 1], on = inWin(q), k = Math.max(0, (d - q.t) / d), ix = cx + (oku(s, cx, cy) ? (q.n % 2 ? 1 : -1) * Math.sin(Math.min(1, q.t / d) * Math.PI) * 27 : 0); // 顔の横を、右・左・右と弧で通す
+      add(() => { glow(g, ix, cy - h, 17, '#ffb040', 0.7); for (let i = 1; i < 5; i++) glow(g, ix + (cx - ix) * i * 0.12, cy - h + i * 5 * (q.t < d / 2 ? 1 : -0.6), 7 - i, '#ff8a30', 0.4 - i * 0.07); });
+      g.save(); g.translate(ix, cy - h); g.rotate(q.t / d * 6.283 * (q.n % 2 ? 1 : -1)); drawItem(g, t.item, 0, 0, 1.15); g.restore();
       g.beginPath(); g.ellipse(cx, cy + 1, 13, 9.4, 0, 0, 6.283); stroke(g, on ? '#fff2a0' : 'rgba(255,255,255,0.55)', on ? 2.6 : 1.2);
       const z = 1 + k * 1.5; g.beginPath(); g.ellipse(cx, cy + 1, 13 * z, 9.4 * z, 0, 0, 6.283); stroke(g, on ? '#ffc83a' : 'rgba(255,190,110,0.85)', 1.6);
       if (on) label('今！', cx + 25, cy + 3, 10, '#ffe45a'); }
-    for (let i = pillars.length - 1; i >= 0; i--) { const p = pillars[i]; p.t++; if (p.t > p.n) { pillars.splice(i, 1); continue; } const k = p.t / p.n, up = Math.min(1, p.t / 6) * (1 - k * k); g.save(); g.globalAlpha = Math.min(1, (1 - k) * 2);
-      add(() => { glow(g, p.x, p.y - p.h * 0.4, p.h * 0.9, '#ff8a30', 0.6 * (1 - k)); }); drawHibashira(g, p.x, p.y + 4, p.w, p.h * up, p.t + 40); g.restore(); }
+    for (let i = pillars.length - 1; i >= 0; i--) if (++pillars[i].t > pillars[i].n) pillars.splice(i, 1); drawPillars(s, false);
+  }
+  // 火柱: こんろの向こうに立つこよみは隠さない。後ろに炎をまるごと立て、手前には鍋からこぼれる低い火だけを重ねる
+  function drawPillars(s, back) {
+    const hx = OX + s.p.x, hy = OY + s.p.y; for (const p of pillars) { const near = Math.abs(p.x - hx) < p.w * 0.5 + 16 && hy < p.y && p.y - hy < 46; if (back && !near) continue; const k = p.t / p.n, up = Math.min(1, p.t / 6) * (1 - k * k); g.save(); g.globalAlpha = Math.min(1, (1 - k) * 2);
+      if (back || !near) add(() => { glow(g, p.x, p.y - p.h * 0.4, p.h * 0.9, '#ff8a30', 0.6 * (1 - k)); });
+      if (back) drawHibashira(g, p.x, p.y + 1, p.w * 1.3, p.h * 1.14 * up, p.t + 40); else drawHibashira(g, p.x, p.y + 4, near ? p.w * 0.62 : p.w, (near ? Math.min(15, p.h * 0.3) : p.h) * up, p.t + 40); g.restore(); }
   }
   function flames(cx, cy, f, high, r) { add(() => { glow(g, cx, cy, high ? 19 : 14, high ? '#ff8030' : '#4c90ff', high ? 0.75 : 0.5, high ? 11 : 8); for (let i = 0; i < 9; i++) { const a = (i / 8) * 2 - 1, h = (high ? 7.4 : 4.4) * (0.75 + 0.35 * Math.sin(f * 0.5 + i * 2.1)), x = cx + a * r, y = cy + Math.sqrt(1 - a * a) * 2.4; for (const [w, k, c] of high ? [[1.8, 1, 'rgba(255,100,30,0.95)'], [1, 0.65, 'rgba(255,226,120,1)']] : [[1.5, 1, 'rgba(60,130,255,0.95)'], [0.8, 0.6, 'rgba(210,240,255,1)']]) { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.7, y - h * k * 0.5, x + a * 1.4, y - h * k); g.quadraticCurveTo(x + w * 0.7, y - h * k * 0.5, x + w, y); g.closePath(); g.fillStyle = c; g.fill(); } } }); }
   function potFill(x, y, it, f, t) { potBack(g, x, y); const c = it.st === 'burn' ? '#2c1c18' : it.k === 'rice' ? '#f8f4e6' : it.k === 'tofu' ? (it.st === 'soup' ? '#c07c38' : '#e4cfa0') : it.k === 'daikon' ? (it.st === 'cook' ? '#c88c44' : '#e0d0a4') : '#e8d8a0', cx = x + 12, cy = y + 5.4; g.save(); oval(g, cx, cy, 6.6, 3.6); g.clip(); g.fillStyle = c; g.fillRect(x, y, T, T); const q = g.createLinearGradient(0, cy - 4, 0, cy + 4); q.addColorStop(0, 'rgba(60,20,10,0.42)'); q.addColorStop(1, 'rgba(255,255,255,0.22)'); g.fillStyle = q; g.fillRect(x, y, T, T);
