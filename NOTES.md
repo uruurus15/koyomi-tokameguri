@@ -330,3 +330,4 @@
    - 2026.12.28q: 帳面の一枚目に「十日めぐりの絵図」（src/ezu.js）: 五つの場所と奥の院の丸窓（sazuke.js の roomPic を CUT で切り取り）、段の印・しるべ灯・覚える術、下に十日の玉と、今日の上に立つこよみ。縦画面は三つずつ二列。「これまで」の札の列はこの絵図に置きかえた。絵 node shots/cap.mjs ezu、帳面ぜんぶ node shots/cap.mjs chomen
    - 2026.12.28r: 絵図の松が術の印に重ならないように
    - 2026.12.28s: 弁当を詰める場面（src/bento.js）: 選んでいる料理が弁当箱の仕切りへ飛びこみ、決めるとふた→風呂敷→結び目（TSUTSUMU=74こま、もう一度押すと飛ばせる）。main.js の bento 変数が入っている間だけ mode eve で描く。弁当は決めた時点で記録する。絵 LK=料理 node shots/cap.mjs bento
+   - 2026.12.28t: なじみの客の話の場面（src/hanashi.js）: 夜の食堂の台で向かい合い、まん中の丸窓に話ごとの動く絵（E、五人×三話=15）。帳面「里の人」の読み返しにも同じ絵（paintHanashi、#tale-pic）。najimiview.js の drawTale は消した。絵の一覧 shots/hanasi.js、場面 WHAT=najimi P=場所 N=話 node shots/cap.mjs hanasi、帳面 node shots/cap.mjs yomu
