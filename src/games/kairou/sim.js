@@ -760,7 +760,7 @@ export function chooseBoon(s, i) {
     s.pas[el] += k;
     if (el === 'guard') { const add = Math.round(15 * k); s.p.maxHp += add; s.p.hp += add; }
   } else s.boons[b.slot] = { spirit: b.spirit, rar: b.rar };
-  s.boonLog.push(b);
+  s.boonLog.push(b); fx(s, 'sazuke', { spirit: b.spirit, rar: b.rar, duo: b.slot === 'duo' ? b.duo : '' });
   s.pend = null;
   if (start) { if (s.picksLeft > 0) { s.picksLeft--; s.pend = offerBoons(s, pickSpirit(s)); s.pend.start = true; } snd(s, 'boon'); return; }
   s.room.rewardTaken = true;
