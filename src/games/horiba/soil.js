@@ -14,14 +14,15 @@ const N = 512, CH = 4, CP = CH * T; let nz = null;
 const bandLut = [];
 function lut(d) { d = Math.max(0, Math.min(200, Math.round(d))); const key = d + ERA * 1000; if (!bandLut[key]) { const s = soilAt(d), t = new Float32Array(192); for (let i = 0; i < 64; i++) { const k = i / 63, c = k < 0.5 ? mix(s[0], s[1], k * 2) : mix(s[1], s[2], k * 2 - 1); t[i * 3] = c[0]; t[i * 3 + 1] = c[1]; t[i * 3 + 2] = c[2]; } bandLut[key] = t; } return bandLut[key]; }
 // かたまり1段ぶんの土の帯（横 512 画素でつながる）。front=土、back=掘ったあとの奥の壁
-const strips = new Map();
-export function strip(cy, back) {
+const strips = new Map(), jobs = new Map(); // jobs: 作りかけの帯
+export function strip(cy, back, rows = 1e9) { // rows: 今回進める行の数。省くと最後まで作る（途中なら null を返す）
   const key = cy * 2 + (back ? 1 : 0); let m = strips.get(key); if (m) return m;
   if (!nz) nz = { big: noise(N, 3, 5, 4), mid: noise(N, 12, 9, 4), fine: noise(N, 72, 3, 3), peb: cells(N, 26, 32, 11, 1), peb2: cells(N, 12, 15, 23, 1) };
-  const h = CP * SS, c = document.createElement('canvas'); c.width = N; c.height = h; const g = c.getContext('2d'), im = g.createImageData(N, h), D = im.data, H0 = new Float32Array(N * (h + 3)), S = new Float32Array(N * (h + 3));
-  for (let y = 0; y < h + 3; y++) for (let x = 0; x < N; x++) { const gy = cy * h + y + (back ? 211 : 0), Y = ((gy % N) + N) % N, X = back ? (x + 170) % N : x, i = Y * N + X, w = (nz.big[i] - 0.5) * 84 + (nz.mid[i] - 0.5) * 22, lay = Math.sin((gy + w) * 0.052) * 0.5 + Math.sin((gy + w) * 0.127 + 2) * 0.3, crack = smooth(0.94, 1, Math.sin((gy + w * 1.15) * 0.043 + 1)); let v = 0.5 + lay * 0.1 + (nz.mid[i] - 0.5) * 0.45 + (nz.fine[i] - 0.5) * 0.34 - crack * 0.22, s = 0; const p = nz.peb, q = nz.peb2; if (p.id[i] > 0.86) { const k = smooth(0.16, 0.44, p.gap[i]); v += k * 0.3; s = k * 0.5; } if (q.id[i] > 0.92) { const k = smooth(0.12, 0.34, q.gap[i]); v += k * 0.34; s = Math.max(s, k * 0.7); } const o = y * N + x; H0[o] = v; S[o] = s; }
-  for (let y = 0; y < h; y++) { const row = (cy * h + y) / (T * SS); const dd = dep(row); for (let x = 0; x < N; x++) { const o = (y + 1) * N + x, r = (y + 1) * N + (x + 1) % N, l = (y + 1) * N + (x + N - 1) % N, i = (y * N + x) * 4, sh = ((H0[o] - H0[o - N]) + (H0[o] - H0[l]) * 0.8 + (H0[o + N] - H0[o]) * 0.5 + (H0[r] - H0[o]) * 0.3); const k = clamp01(0.42 + (H0[o] - 0.5) * 0.62 + sh * (back ? 1.5 : 1.9)), t = lut(dd + (H0[o] - 0.5) * 6), a = ((k * 63) | 0) * 3, gr = S[o]; let R = t[a], G = t[a + 1], B = t[a + 2]; const gray = 40 + k * 150; R += (gray - R) * gr * 0.55; G += (gray - G) * gr * 0.55; B += (gray * 1.02 - B) * gr * 0.55; const m2 = back ? 0.3 : 1; D[i] = R * m2 + (back ? 5 : 0); D[i + 1] = G * m2 + (back ? 3 : 0); D[i + 2] = B * m2 + (back ? 11 : 0); D[i + 3] = 255; } }
-  g.putImageData(im, 0, 0); c.px = D; strips.set(key, c); return c;
+  const h = CP * SS; let J = jobs.get(key); if (!J) { const c = document.createElement('canvas'); c.width = N; c.height = h; const g = c.getContext('2d'); J = { c, g, im: g.createImageData(N, h), H0: new Float32Array(N * (h + 3)), S: new Float32Array(N * (h + 3)), y: 0 }; jobs.set(key, J); }
+  const { c, g, im, H0, S } = J, D = im.data, from = J.y, to = Math.min(2 * h + 3, from + rows); J.y = to;
+  for (let y = from; y < Math.min(to, h + 3); y++) for (let x = 0; x < N; x++) { const gy = cy * h + y + (back ? 211 : 0), Y = ((gy % N) + N) % N, X = back ? (x + 170) % N : x, i = Y * N + X, w = (nz.big[i] - 0.5) * 84 + (nz.mid[i] - 0.5) * 22, lay = Math.sin((gy + w) * 0.052) * 0.5 + Math.sin((gy + w) * 0.127 + 2) * 0.3, crack = smooth(0.94, 1, Math.sin((gy + w * 1.15) * 0.043 + 1)); let v = 0.5 + lay * 0.1 + (nz.mid[i] - 0.5) * 0.45 + (nz.fine[i] - 0.5) * 0.34 - crack * 0.22, s = 0; const p = nz.peb, q = nz.peb2; if (p.id[i] > 0.86) { const k = smooth(0.16, 0.44, p.gap[i]); v += k * 0.3; s = k * 0.5; } if (q.id[i] > 0.92) { const k = smooth(0.12, 0.34, q.gap[i]); v += k * 0.34; s = Math.max(s, k * 0.7); } const o = y * N + x; H0[o] = v; S[o] = s; }
+  for (let y = Math.max(0, from - h - 3); y < to - h - 3; y++) { const row = (cy * h + y) / (T * SS); const dd = dep(row); for (let x = 0; x < N; x++) { const o = (y + 1) * N + x, r = (y + 1) * N + (x + 1) % N, l = (y + 1) * N + (x + N - 1) % N, i = (y * N + x) * 4, sh = ((H0[o] - H0[o - N]) + (H0[o] - H0[l]) * 0.8 + (H0[o + N] - H0[o]) * 0.5 + (H0[r] - H0[o]) * 0.3); const k = clamp01(0.42 + (H0[o] - 0.5) * 0.62 + sh * (back ? 1.5 : 1.9)), t = lut(dd + (H0[o] - 0.5) * 6), a = ((k * 63) | 0) * 3, gr = S[o]; let R = t[a], G = t[a + 1], B = t[a + 2]; const gray = 40 + k * 150; R += (gray - R) * gr * 0.55; G += (gray - G) * gr * 0.55; B += (gray * 1.02 - B) * gr * 0.55; const m2 = back ? 0.3 : 1; D[i] = R * m2 + (back ? 5 : 0); D[i + 1] = G * m2 + (back ? 3 : 0); D[i + 2] = B * m2 + (back ? 11 : 0); D[i + 3] = 255; } }
+  if (to < 2 * h + 3) return null; g.putImageData(im, 0, 0); c.px = D; strips.set(key, c); jobs.delete(key); return c;
 }
 // 土の濃さの場: まわり ±R の四角に土がどれだけあるか（タイルの境目が丸くなり、模様でゆらせる）
 const P = CP * SS, TP = T * SS, wt = R => { const o = []; for (let i = 0; i < TP; i++) { const x = (i + 0.5) / SS, a = Math.max(0, R - x) / (2 * R), b = Math.max(0, x + R - T) / (2 * R); o.push([a, 1 - a - b, b]); } return o; }, W1 = wt(3.4), W2 = wt(8);
@@ -123,9 +124,9 @@ export function createSoil() {
     // 画面のすぐ外のかたまりを、手のあいたコマに一つずつ先に焼いておく
     if (!n) ring: for (let cy = Math.max(Math.floor(SURF / CH), r0 - 1); cy <= Math.min(Math.ceil(H / CH) - 1, r1 + 1); cy++) for (let cx = Math.max(0, c0 - 1); cx <= Math.min(Math.ceil(W / CH) - 1, c1 + 1); cx++) if (!map.has(cy * 64 + cx) && strips.has(cy * 2) && strips.has(cy * 2 + 1)) { const m = fresh(cy * 64 + cx); m.h = sig(s, cx, cy); bakeAt(m, s, cx, cy); m.t = tick; break ring; }
     // 次に入る段の帯を、少しずつ先に焼いておく
-    if (tick % 6 === 0) for (const cy of [r1 + 1, r0 - 1]) if (cy >= 0 && cy < H / CH) { if (!strips.has(cy * 2)) { strip(cy, false); break; } if (!strips.has(cy * 2 + 1)) { strip(cy, true); break; } }
+    if (!n) for (const cy of [r1 + 1, r0 - 1]) if (cy >= 0 && cy < H / CH) { if (!strips.has(cy * 2)) { strip(cy, false, 90); break; } if (!strips.has(cy * 2 + 1)) { strip(cy, true, 90); break; } }
   }
-  strips.clear(); return { draw, clear: () => map.clear() };
+  strips.clear(); jobs.clear(); return { draw, clear: () => map.clear() };
 }
 // マグマ: 冷えた皮の割れ目が光る面。少しずつ動く
 let lavaM = null;

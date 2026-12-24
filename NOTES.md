@@ -334,3 +334,4 @@
    - 2026.12.28u: 巻き戻しの語りの絵（src/makimodosi.js）: 閉ざされた大門（ともした灯だけ明るい、endDay の out.lits）→暦をかかげる→刻の盤が逆に回り十から一へ→つぎの季節の一日目の朝（KISETU、木・雪だるま・ひまわり・柿）。文が替わると溶けて替わる（prologue()）。saigo.js と epilogue.js の land を使いまわし、scenes.js の drawRewind は消した。絵 LOOP=周 node shots/cap.mjs hanasi、通し node shots/cap.mjs modori
    - 2026.12.28v: 食堂のひよこ三羽（src/games/shokudo/piyo.js）: こよみの歩いたあとをたどって付いて歩く飾り。止まると左右に広がり、床をつつき、長く止まると寝る。出すと跳ねて鳴き（字だけ）、のら猫がいると身を寄せて震える。当たり判定なし。node tests/piyo.mjs、絵 shots/piyo.js・node shots/cap.mjs piyo
    - 2026.12.28w: 巻き戻しの舞う紙を使いまわして軽くした（まん中の値 12.8→4.2ms）。場面ごとの描く時間の測り方 shots/omosa.js（一場面ごとに新しい板。前の板を使いまわすと途中で描く方式が替わり、全部遅く見える）。コマを飛ばすと drawHero の追いつきで一コマだけ遅く出るので、実際の順で見るときは shots/omosa2.js
+   - 2026.12.28x: 掘り場の土の帯（soil.js の strip）を一コマ90行ずつ作って引っかかりを減らした（14ms超のコマ 掘り場1 44→7、掘り場2 43→9。画素は前と同じ、照らし合わせ shots/tuti.js）。遊ぶ最中の重さ PL= ST= node shots/cap.mjs omosa、遅いコマの内わけ node shots/cap.mjs prof。坑道の「進む」の長さはボットの先読み
