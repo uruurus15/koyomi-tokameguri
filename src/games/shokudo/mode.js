@@ -75,7 +75,7 @@ export function create(ctx, cfg, host) {
     }
     // はじめての厨房: 通算三皿まで、つぎの一手を矢じるしと言葉で出す。最初の一皿が出るまでは、客も日暮れも待ってくれる
     const novice = cfg.teach !== undefined && cfg.teach + served + s.served < TEACH_N; if (novice && cfg.teach + served + s.served === 0 && s.f < 60 * 90) { for (const o of s.orders) o.left = o.max; s.timeLeft++; }
-    const r0 = bustle ? rankNo(s.served) : 0; step(s, toKeys(bits)); if (bustle && rankNo(s.served) > r0) host.snd('star'); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; const x = nextOf(V, total()); if (g) { host.banner(GRADES[g].say, `${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) host.toast(`目あてに届いた！ 評判 ${x[0]} で「${GRADES[x[1]].name}」。お礼の食材をもらえる`); } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
+    const r0 = bustle ? rankNo(s.served) : 0; step(s, toKeys(bits)); if (bustle && rankNo(s.served) > r0) host.snd('star'); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; R.kaku(g); const x = nextOf(V, total()); if (g) { host.toast(`${GRADES[g].name}！ ${GRADES[g].say}`); host.snd('hanjo', 1); } else if (x) { host.snd('hanjo', 0.8); host.toast(`目あてに届いた！ ${x[0]} で${GRADES[x[1]].name}、お礼つき`); } } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {
