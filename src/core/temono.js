@@ -7,6 +7,8 @@ export function hoshi(g, x, y, f, w, k = 1) {
   const n = k > 0.66 ? 4 : k > 0.33 ? 3 : 2, a0 = clamp01(k * 8); g.save(); g.globalAlpha *= a0; oval(g, x, y, w, w * 0.26); stroke(g, 'rgba(255,240,190,0.35)', 0.7);
   for (let i = 0; i < n; i++) { const a = f * 0.075 + i * 6.283 / n, z = 0.78 + 0.22 * S(a), r = 4 * z, p = [], t = S(f * 0.05 + i) * 0.3; for (let j = 0; j < 10; j++) { const b = -1.571 + t + j * 0.6283, q = j & 1 ? r * 0.46 : r; p.push(x + C(a) * w + C(b) * q, y + S(a) * w * 0.26 + S(b) * q); } poly(g, p); g.fillStyle = S(a) < -0.3 ? '#e0b048' : '#ffe070'; g.fill(); stroke(g, '#7a4a14', 0.7); } g.restore();
 }
+// こよみの顔と体にかかる濃さ（0=かけない〜1）。小物も光の粒も、これを掛けて描く
+export const faceK = (him, x, y) => clamp01((((x - him.x) / 11) ** 2 + ((y - him.y + 3) / 16) ** 2 - 0.8) * 2.5);
 export function createTemono() {
   const L = []; let seed = 1; const R = () => h2(seed++, 71, 9), put = o => { if (L.length < MAX) L.push({ t: 0, vx: 0, vy: 0, g: 0, a: R() * 6.28, va: 0, k: 1, ...o }); };
   const api = {
@@ -26,7 +28,7 @@ export function createTemono() {
     draw(g, X, Y, him) {
       for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (++q.t > q.life) { L.splice(i, 1); continue; } q.vy += q.g; if (q.drag) { q.vx *= q.drag; q.vy *= q.drag; } q.x += q.vx; q.y += q.vy; q.a += q.va; }
       for (const q of L) {
-        const u = q.t / q.life, face = him && q.kind !== 'tsume' && q.kind !== 'naruko' ? clamp01((((q.x - him.x) / 11) ** 2 + ((q.y - him.y + 3) / 16) ** 2 - 0.8) * 2.5) : 1, fade = clamp01((1 - u) * 3.2) * face; // こよみの顔と体には、かけない
+        const u = q.t / q.life, face = him && q.kind !== 'tsume' && q.kind !== 'naruko' ? faceK(him, q.x, q.y) : 1, fade = clamp01((1 - u) * 3.2) * face; // こよみの顔と体には、かけない
         if (fade <= 0) continue; let x = X(q.x), y = Y(q.y); if (q.kind === 'tsume' && him) { x = X(him.x); y = Y(him.y); } g.save(); g.globalAlpha *= fade; g.translate(x, y);
         if (q.kind === 'ishi') { g.rotate(q.a); poly(g, q.p); body(g, q.col, -q.r, q.r, { hi: 0.4, lo: 0.36, lw: 0.6 }); poly(g, q.p.map((v, j) => v * 0.5 - (j & 1 ? q.r * 0.2 : q.r * 0.12))); g.fillStyle = css(lite(q.col, 0.45), 0.5); g.fill(); }
         else if (q.kind === 'shizuku') { g.rotate(Math.atan2(q.vy, q.vx)); g.beginPath(); g.moveTo(-q.r * 2.2, 0); g.quadraticCurveTo(-q.r * 0.4, -q.r, q.r * 0.5, -q.r * 0.8); g.quadraticCurveTo(q.r * 1.5, 0, q.r * 0.5, q.r * 0.8); g.quadraticCurveTo(-q.r * 0.4, q.r, -q.r * 2.2, 0); g.fillStyle = '#9cdcff'; g.fill(); stroke(g, '#3f86c0', 0.45); oval(g, q.r * 0.3, -q.r * 0.25, q.r * 0.35, q.r * 0.22); g.fillStyle = '#ffffff'; g.fill(); }

@@ -1,6 +1,6 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
 import { createWaza } from '../../core/waza.js';
-import { createTemono } from '../../core/temono.js';
+import { createTemono, faceK } from '../../core/temono.js';
 import { createSuzu, drawSuzu } from './suzuview.js';
 import { drawNoeichi } from './noeichi.js';
 import { beat, arrows } from './tellview.js';
@@ -225,7 +225,7 @@ export function createRenderer(g) {
   function particles(ox, oy, p) {
     wf++; g.save(); g.translate(-ox, -oy); waza.draw(g, wf); g.restore();
     for (const q of parts) {
-      const k = q.life / q.max, x = q.x - ox, y = q.y - oy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
+      const k = q.life / q.max * (q.k === 'p' || q.k === 'g' ? faceK(p, q.x, q.y) : 1), x = q.x - ox, y = q.y - oy; if (k <= 0 || x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
       if (q.k === 'p') puff(g, x, y, (1 - k) * 8 + 3, q.col, 0.55 * k, (q.a | 0) % 4); else if (q.k === 'g') add(() => { glow(g, x, y, q.r * 4.6, q.col, 0.7 * k); oval(g, x, y, q.r * (0.3 + k * 0.5)); g.fillStyle = '#fffbe8'; g.globalAlpha = k; g.fill(); });
     }
     kakera(ox, oy, p, false); mono.draw(g, x => x - ox, y => y - oy, p);

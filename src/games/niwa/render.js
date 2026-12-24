@@ -1,6 +1,6 @@
 // render.js — 庭守の庭の絵: 庭・こよみ・番人・虫・粒・明かり。座標は庭の単位（画面へは Z 倍）
 import { createWaza } from '../../core/waza.js';
-import { createTemono } from '../../core/temono.js';
+import { createTemono, faceK } from '../../core/temono.js';
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, TOP, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
 import { drawFest } from './festview.js';
 import { createYoru } from './yoru.js';
@@ -204,7 +204,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const q of s.shots) { glow(ctx, q.x, q.y, 7, '#ffe070', 0.5); bee(ctx, q.x, q.y, frame, 1, 0.95); }
     for (const q of s.bolts) add(() => { const a = Math.atan2(q.vy, q.vx); for (let i = 4; i >= 0; i--) glow(ctx, q.x - cos(a) * i * 3.4, q.y - sin(a) * i * 3.4, 9 - i * 1.4, i ? '#3c9cff' : '#d8f4ff', 0.8 - i * 0.12); oval(ctx, q.x, q.y, 2.2); ctx.fillStyle = '#f4fdff'; ctx.fill(); });
     for (const l of lines) l.kind === 'me' ? mySlash(l) : l.kind === 'flower' ? bigFlower(ctx, l.id, l.x, l.y, 52 * (1 - (1 - Math.min(1, l.t / 26)) ** 3), Math.min(1, (l.life - l.t) / 30) * 0.85, l.t * 0.012) : drawLine(l);
-    for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q);
+    for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q, s.p);
     mono.draw(ctx, x => x, y => y, s.p); waza.draw(ctx, frame);
     if (!th.dark) for (const c of clouds) if (vis(c.x, c.y, 160)) ctx.drawImage(cloudM.c, c.x - c.w * 1.5, c.y - c.w * 0.7, c.w * 3.2, c.w * 1.5);
     ctx.restore();
@@ -313,8 +313,8 @@ export function createRenderer(ctx, kinds = []) {
       for (const [w, c] of [[3.4, '#7a1c34'], [2.3, '#ff6a8c'], [0.8, '#ffc0cc']]) { ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(x2, y2); stroke(ctx, c, w); } oval(ctx, x2, y2, 2.6); body(ctx, '#ff7a98', y2 - 2.6, y2 + 2.6, { hi: 0.5, lw: 0.6 });
     } else add(() => { for (const [w, c, a] of [[l.w * 2 + 8, '#ff9a20', 0.28], [l.w * 1.3 + 3, '#ffd84a', 0.6], [l.w * 0.6 + 0.8, '#ffffff', 1]]) { ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x2, l.y2); stroke(ctx, css(c, a * k), w * (0.5 + 0.5 * k)); } glow(ctx, l.x2, l.y2, 16 + l.w * 2, '#fff0a0', k); glow(ctx, l.x, l.y, 12, '#fff0a0', k * 0.8); });
   }
-  function drawPart(q) {
-    const a = 1 - q.t / q.life;
+  function drawPart(q, him) {
+    const a = (1 - q.t / q.life) * (q.ring || q.rain ? 1 : faceK(him, q.x, q.y)); if (a <= 0) return;
     if (q.ring) { ctx.globalAlpha = a; oval(ctx, q.x, q.y, q.size + q.t * (q.grow || 1)); ctx.strokeStyle = q.color; ctx.lineWidth = 0.5 + 2 * a; ctx.stroke(); ctx.globalAlpha = 1; return; }
     if (q.rain) { ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 1.5, q.y - q.vy * 1.6 - 2); ctx.strokeStyle = q.color; ctx.lineWidth = 0.6; ctx.stroke(); return; }
     if (q.leaf) { ctx.save(); ctx.globalAlpha = Math.min(1, a * 4) * 0.95; ctx.translate(q.x + Math.sin(q.t * 0.05 + q.x * 0.01) * 4, q.y); ctx.rotate(q.t * 0.04); ctx.scale(0.9, 0.35 + 0.55 * Math.abs(Math.sin(q.t * 0.06))); if (th.fallen) maple(ctx, q.color); else { oval(ctx, 0, 0, 2.6, 1.2); ctx.fillStyle = q.color; ctx.fill(); } ctx.restore(); return; }

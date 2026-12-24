@@ -3,7 +3,7 @@ import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } f
 import { attackBox, SPIN_T } from './sim.js';
 import { SS, mk, put, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
 import { fallLeaves } from './momiji.js';
-import { createTemono, hoshi } from '../../core/temono.js';
+import { createTemono, hoshi, faceK } from '../../core/temono.js';
 import { BREAK_T } from './great.js';
 import { makeTerrain, crystals } from './terrain.js';
 import { drawHall, drawHangs } from './hangview.js';
@@ -20,6 +20,7 @@ import { drawFruit, drawFrog, drawFood } from '../../things.js';
 import { drawRings, backFires } from './ringview.js';
 import { drawKage, drawHotMark } from './kageview.js';
 import { createRise } from './festview.js';
+import { createTomoshi, drawKomushi } from './tomoshi.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -49,7 +50,7 @@ export function createRenderer(ctx) {
   let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
   const HOSHI = { moth: [0, -13], sansho: [27, 16] }; // 崩れたときの星の置き場所のずれ（顔に重ねない）
-  const banners = [], mono = createTemono(), ARM = { beetle: ['#5a4a78', '#8a78b0'], golem: ['#6a4a40', '#ff8a3c', '#4a3430'], eater: ['#4c4468', '#8a80c0'], moth: ['#d8d0e8', '#a898c8'], shade: ['#3c2c60', '#8c6cd0'], sansho: ['#a0dcf4', '#7a9cd8', '#e4f6ff'] };
+  const banners = [], mono = createTemono(), tomo = createTomoshi(), ARM = { beetle: ['#5a4a78', '#8a78b0'], golem: ['#6a4a40', '#ff8a3c', '#4a3430'], eater: ['#4c4468', '#8a80c0'], moth: ['#d8d0e8', '#a898c8'], shade: ['#3c2c60', '#8c6cd0'], sansho: ['#a0dcf4', '#7a9cd8', '#e4f6ff'] };
 
   function resetLevel(s) {
     theme = THEMES[s.def.theme];
@@ -140,7 +141,7 @@ export function createRenderer(ctx) {
       case 'chain': chainPop = 30; burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
       case 'respawn': burst(e.x, e.y, 16, rgba(theme.glow, 1), 1.6, 30, -0.02, 2, true); break;
-      case 'beacon': burst(e.x, e.y, 24, '#ffd070', 2, 40, -0.03, 2, true); P({ x: e.x, y: e.y, life: 24, ring: true, size: 6, color: '#ffd070' }); break;
+      case 'beacon': tomo.start(s, e.x, e.y); break;
       case 'food': burst(e.x, e.y, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#fff0c8', e.rare ? 2.6 : 1.5, 32, -0.02, 2, true); break;
       case 'sparkle': burst(e.x, e.y, e.big ? 30 : 10, e.color, e.big ? 2.4 : 1.6, 30, -0.02, 2, true); break;
       case 'mote': break;
@@ -160,7 +161,7 @@ export function createRenderer(ctx) {
   }
 
   function tick(s) {
-    frame++; if (s.fest) { rise.tick(s); return; }
+    frame++; tomo.tick(); if (s.fest) { rise.tick(s); return; }
     foefall.tick(); for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const a of after) a.t--;
@@ -241,6 +242,7 @@ export function createRenderer(ctx) {
     drawGrass(s, ox, oy);
     // 灯台・立て札
     for (const b of s.beacons) if (b.x > ox - 120 && b.x < ox + VW + 120) drawBeacon(b, s);
+    tomo.draw(ctx, frame);
     for (const g of s.signs) if (g.x > ox - 200 && g.x < ox + VW + 200) drawSign(g, s);
     // 予兆
     for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { // 燃えない所: 青い光の柱と、上から指す印
@@ -331,7 +333,7 @@ export function createRenderer(ctx) {
     // 弾
     for (const q of s.projs) drawProj(q, s);
     // 粒（ふつう）
-    for (const q of parts) if (!q.add) drawPart(q); mono.draw(ctx, x => x, y => y, { x: cx(s.p), y: cy(s.p) });
+    him.x = cx(s.p); him.y = cy(s.p); for (const q of parts) if (!q.add) drawPart(q); mono.draw(ctx, x => x, y => y, { x: cx(s.p), y: cy(s.p) });
     ctx.restore();
     drawFg(s, ox, oy);
 
@@ -453,7 +455,7 @@ export function createRenderer(ctx) {
       }
     }
   }
-  function drawBeacon(b) { drawBeaconArt(ctx, b, frame); }
+  function drawBeacon(b) { if (b.lit) drawKomushi(ctx, b, frame, false); drawBeaconArt(ctx, b, frame); if (b.lit) drawKomushi(ctx, b, frame, true); }
   function drawSign(g) { drawSignArt(ctx, g); }
   function drawPick(k, s) { if (k.kind === 'fruit') { drawFruit(ctx, k.x + 6, k.y + 6 + Math.sin(frame * 0.07) * 1.6, 6, s.fruits[k.fr], frame); return; }
     if (k.kind === 'food') { drawFood(ctx, k.x + 6, k.y + 6, 7, k.k, frame, { bob: false }); return; }
@@ -540,8 +542,9 @@ export function createRenderer(ctx) {
 
   // ---------- 弾 ----------
   function drawProj(q) { drawShot(ctx, q, frame); }
+  const him = { x: -99, y: -99 };
   function drawPart(q) {
-    const a = q.fade ? 1 - q.t / q.life : 1;
+    const a = (q.fade ? 1 - q.t / q.life : 1) * (q.ring ? 1 : faceK(him, q.x, q.y)); if (a <= 0) return;
     if (q.ring) {
       const R0 = q.size + q.t * 1.6; ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(q.x, q.y, R0, 0, 6.2832); ctx.strokeStyle = q.color; ctx.lineWidth = 0.6 + 2.6 * a * a; ctx.stroke(); ctx.globalAlpha = a * 0.3; ctx.lineWidth = 2 + 5 * a; ctx.stroke(); ctx.globalAlpha = 1; return;
     }
@@ -573,7 +576,7 @@ export function createRenderer(ctx) {
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
     if (s.kage) { L(s.kage.x, s.kage.y - 14, 44, 0.85); if (s.kage.st === 'run') L(s.kage.sx, s.kage.sy, 34, 0.8); }
     for (const r of s.rings) if (r.st === 'done') for (const [x, y, k] of backFires(r, s)) { if (k >= 0) L(x, y, 40, 0.85); } else for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
-    for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4);
+    for (const b of s.beacons) L(cx(b), b.y + 4, b.lit ? 90 * flick : 26, b.lit ? 1 : 0.4); tomo.lights(L);
     for (const e of s.enemies) {
       if (e.dead) continue;
       if (e.type === 'wisp') L(cx(e), cy(e), 48, 0.9);

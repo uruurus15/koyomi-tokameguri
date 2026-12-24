@@ -1,6 +1,6 @@
 // render.js — 見下ろしの手続き描画
 import { createWaza } from '../../core/waza.js';
-import { createTemono } from '../../core/temono.js';
+import { createTemono, faceK } from '../../core/temono.js';
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
@@ -498,7 +498,7 @@ export function createRenderer(ctx) {
     if (q.kind === 'arcFlash') { const g = ctx.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r); g.addColorStop(0, 'rgba(255,240,230,0)'); g.addColorStop(1, `rgba(255,240,220,${a * 0.9})`); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.arc(q.x, q.y, q.r, q.ang - q.half, q.ang + q.half); ctx.closePath(); ctx.fill(); return; }
     if (q.ring) { const r = Math.max(0.1, q.size + q.t * (q.grow || 1)); ctx.globalAlpha = a * 0.35; ctx.strokeStyle = q.color; ctx.lineWidth = 6 * a + 1; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.28); ctx.stroke(); ctx.globalAlpha = a; ctx.lineWidth = 0.6 + 1.6 * a; ctx.stroke(); ctx.globalAlpha = 1; return; }
     if (q.leaf) { ctx.save(); ctx.globalAlpha = Math.min(1, a * 4) * 0.9; ctx.translate(q.x + Math.sin(q.t * 0.04) * 6, q.y); ctx.rotate(q.t * 0.05 + q.life); ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.sin(q.t * 0.07))); ctx.beginPath(); ctx.moveTo(-3.2, 0); ctx.quadraticCurveTo(0, -1.6, 3.2, 0); ctx.quadraticCurveTo(0, 1.6, -3.2, 0); ctx.fillStyle = q.color || '#a4cc60'; ctx.fill(); ctx.restore(); return; }
-    const r = Math.max(0.2, Math.abs(q.size) * 0.62 * (0.35 + 0.65 * a)); const near = q.add && Math.abs(q.x - s.p.x) < 11 && Math.abs(q.y - s.p.y + 4) < 14 ? 0.3 : 1; if (q.add) glow(ctx, q.x, q.y, r * 4, q.color, a * 0.8 * near); ctx.globalAlpha = Math.min(1, a * 1.6) * near; ctx.fillStyle = q.add ? lite(q.color, 0.5) : q.color; oval(ctx, q.x, q.y, r); ctx.fill(); ctx.globalAlpha = 1;
+    const r = Math.max(0.2, Math.abs(q.size) * 0.62 * (0.35 + 0.65 * a)); const near = faceK(s.p, q.x, q.y); if (near <= 0) return; if (q.add) glow(ctx, q.x, q.y, r * 4, q.color, a * 0.8 * near); ctx.globalAlpha = Math.min(1, a * 1.6) * near; ctx.fillStyle = q.add ? lite(q.color, 0.5) : q.color; oval(ctx, q.x, q.y, r); ctx.fill(); ctx.globalAlpha = 1;
   }
 
   // ---------- 明かり ----------
