@@ -2,6 +2,11 @@
 // 文字の掛け声の代わりに、何が起きたかを絵で見せる。遊びの当たりにはさわらない（描くだけ）
 import { h2, css, lite, dark, poly, oval, body, stroke, rr, flame, clamp01 } from './art.js';
 const S = Math.sin, C = Math.cos, MAX = 150;
+// 頭の上を回る星: 主がふらついて、いま斬れるあいだ（k: 残り 1→0。少なくなると星が減る）
+export function hoshi(g, x, y, f, w, k = 1) {
+  const n = k > 0.66 ? 4 : k > 0.33 ? 3 : 2, a0 = clamp01(k * 8); g.save(); g.globalAlpha *= a0; oval(g, x, y, w, w * 0.26); stroke(g, 'rgba(255,240,190,0.35)', 0.7);
+  for (let i = 0; i < n; i++) { const a = f * 0.075 + i * 6.283 / n, z = 0.78 + 0.22 * S(a), r = 4 * z, p = [], t = S(f * 0.05 + i) * 0.3; for (let j = 0; j < 10; j++) { const b = -1.571 + t + j * 0.6283, q = j & 1 ? r * 0.46 : r; p.push(x + C(a) * w + C(b) * q, y + S(a) * w * 0.26 + S(b) * q); } poly(g, p); g.fillStyle = S(a) < -0.3 ? '#e0b048' : '#ffe070'; g.fill(); stroke(g, '#7a4a14', 0.7); } g.restore();
+}
 export function createTemono() {
   const L = []; let seed = 1; const R = () => h2(seed++, 71, 9), put = o => { if (L.length < MAX) L.push({ t: 0, vx: 0, vy: 0, g: 0, a: R() * 6.28, va: 0, k: 1, ...o }); };
   const api = {
@@ -12,6 +17,10 @@ export function createTemono() {
     hibana(x, y, n, dir, wide = 1.1) { for (let i = 0; i < n; i++) { const a = dir + (R() - 0.5) * wide, v = 2 + R() * 3; put({ kind: 'hibana', x, y, vx: C(a) * v, vy: S(a) * v, g: 0.13, life: 14 + R() * 14, r: 2 + R() * 2 }); } },
     naruko(x, y) { for (const s of [-1, 1]) put({ kind: 'naruko', x: x + s * 13, y: y - 15, s, life: 46 }); },
     hane(x, y) { for (const s of [-1, 1, 1]) put({ kind: 'hane', x: x + s * 3, y: y - 6, vx: s * (0.4 + R() * 0.4), vy: -1.1 - R() * 0.4, drag: 0.95, g: 0.035, s, life: 56, r: 3.4 }); },
+    // 稲妻: 二点のあいだを折れて走る。枝が一、二本
+    inazuma(x, y, x2, y2) { const d = Math.hypot(x2 - x, y2 - y) || 1, n = Math.max(4, d / 9 | 0), nx = -(y2 - y) / d, ny = (x2 - x) / d, one = () => { const p = [0, 0]; for (let i = 1; i <= n; i++) { const k = i / n, o = i < n ? (R() - 0.5) * 9 : 0; p.push((x2 - x) * k + nx * o, (y2 - y) * k + ny * o); } return p; }, forms = [one(), one(), one()]; put({ kind: 'inazuma', x, y, forms, n, life: 18, ex: x2 - x, ey: y2 - y }); },
+    ke(x, y, n, cols) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.1; put({ kind: 'ke', x: x + C(a) * 4, y: y + S(a) * 3, vx: C(a) * v, vy: S(a) * v - 0.7, drag: 0.93, g: 0.03, va: (R() - 0.5) * 0.2, life: 34 + R() * 14, r: 1.8 + R() * 1.4, col: cols[i % cols.length] }); } },
+    yami(x, y, n) { for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.5 + R() * 1.4; put({ kind: 'yami', x: x + C(a) * 5, y: y + S(a) * 10, vx: C(a) * v, vy: S(a) * v * 0.6 - 0.5, drag: 0.96, g: -0.02, va: (R() - 0.5) * 0.12, life: 44 + R() * 18, r: 3.6 + R() * 2.6 }); } },
     tsume(x, y) { put({ kind: 'tsume', x, y, life: 26 }); },
     get n() { return L.length; },
     draw(g, X, Y, him) {
@@ -28,6 +37,9 @@ export function createTemono() {
         else if (q.kind === 'hibana') { const m = Math.hypot(q.vx, q.vy) || 1, a = -q.vx / m, b = -q.vy / m, l = q.r * (2.6 - u * 1.4), z = 0.75 * (1 - u * 0.5); poly(g, [-b * z, a * z, a * l, b * l, b * z, -a * z, -a * z * 1.6, -b * z * 1.6]); g.fillStyle = '#ffa63c'; g.fill(); oval(g, 0, 0, z * 0.8); g.fillStyle = '#fff6cc'; g.fill(); }
         else if (q.kind === 'naruko') { const w = S(q.t * 0.72) * 0.55 * (1 - u); g.rotate(w * q.s); g.beginPath(); g.moveTo(0, -5); g.lineTo(0, 0); stroke(g, '#e8d8a8', 0.7); rr(g, -4.2, 0, 8.4, 6, 0.8); body(g, '#c08a4c', 0, 6, { hi: 0.36, lo: 0.3, lw: 0.6 }); for (const s of [-1, 1]) { g.save(); g.translate(s * 2, 1); g.rotate(S(q.t * 0.95 + s) * 0.6 * (1 - u)); rr(g, -1, 0, 2, 6.6, 0.9); body(g, '#9cc05c', 0, 6.6, { hi: 0.4, lo: 0.3, lw: 0.5 }); g.restore(); } }
         else if (q.kind === 'hane') { g.rotate(S(q.t * 0.17 + q.s) * 0.9); oval(g, 0, 0, q.r, q.r * 0.42 * (0.5 + 0.5 * Math.abs(C(q.t * 0.13)))); g.fillStyle = 'rgba(226,244,255,0.78)'; g.fill(); stroke(g, '#6a86a0', 0.45); g.beginPath(); g.moveTo(-q.r * 0.8, 0); g.lineTo(q.r * 0.8, 0); stroke(g, 'rgba(106,134,160,0.7)', 0.3); }
+        else if (q.kind === 'inazuma') { const p = q.forms[(q.t / 3 | 0) % 3]; const line = () => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); for (const [i, s] of [[2, 1], [q.n - 2, -1]]) if (i > 0) { g.moveTo(p[i * 2], p[i * 2 + 1]); g.lineTo(p[i * 2] + q.ex / q.n * 0.7 - q.ey / q.n * s, p[i * 2 + 1] + q.ey / q.n * 0.7 + q.ex / q.n * s); } }; line(); stroke(g, 'rgba(140,96,255,0.5)', 4.8); line(); stroke(g, '#ffd23c', 2.6); line(); stroke(g, '#fffdf0', 0.9); }
+        else if (q.kind === 'ke') { g.rotate(q.a); g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(0, q.r * 0.6); g.quadraticCurveTo(i * q.r * 0.7, 0, i * q.r * 0.9, -q.r); } stroke(g, 'rgba(60,34,24,0.55)', 1.5); g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(0, q.r * 0.6); g.quadraticCurveTo(i * q.r * 0.7, 0, i * q.r * 0.9, -q.r); } stroke(g, q.col, 0.9); }
+        else if (q.kind === 'yami') { g.rotate(q.a); const r = q.r * (1 - u * 0.4), w = S(q.t * 0.2 + q.r) * 0.3; g.beginPath(); g.moveTo(-r, r * 0.2); g.quadraticCurveTo(-r * 0.4, -r * (0.9 + w), r * 0.3, -r * 0.3); g.quadraticCurveTo(r * 0.8, -r * 0.7, r * 1.3, -r * 0.1); g.quadraticCurveTo(r * 0.6, r * 0.1, r * 0.2, r * 0.6); g.quadraticCurveTo(-r * 0.4, r * 0.3, -r, r * 0.2); g.fillStyle = '#4a2c78'; g.fill(); stroke(g, '#b48cf0', 0.6); }
         else if (q.kind === 'tsume') { const r = 13 + u * 11, a0 = q.t * 0.24; for (let i = 0; i < 3; i++) { g.save(); g.rotate(a0 + i * 2.094); g.beginPath(); for (let j = 0; j <= 8; j++) { const b = j / 8 * 1.25; g[j ? 'lineTo' : 'moveTo'](C(b) * r, S(b) * r); } for (let j = 8; j >= 0; j--) { const b = j / 8 * 1.25, z = r - S(j / 8 * 3.14) * 3.6 * (1 - u * 0.6); g.lineTo(C(b) * z, S(b) * z); } g.closePath(); g.fillStyle = '#ffb040'; g.fill(); stroke(g, '#a83c14', 0.5); g.translate(C(1.25) * r, S(1.25) * r); g.rotate(-a0 - i * 2.094); flame(g, 0, 1, 3.4 * (1 - u * 0.5), 8 * (1 - u * 0.5), q.t + i * 9); g.restore(); } }
         g.restore();
       }

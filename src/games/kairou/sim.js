@@ -637,7 +637,7 @@ function chain(s, from, n, dmg) {
     for (const e of s.enemies) { if (e.dead || e.spawnT > 0 || done.has(e.uid)) continue; const d = dist(cur, e); if (d < bd) { bd = d; best = e; } }
     if (!best) break;
     done.add(best.uid);
-    fx(s, 'chain', { x1: cur.x, y1: cur.y, x2: best.x, y2: best.y });
+    fx(s, 'zapLine', { x1: cur.x, y1: cur.y, x2: best.x, y2: best.y });
     hit(s, best, dmg, 'zap', 0.5);
     cur = best;
   }

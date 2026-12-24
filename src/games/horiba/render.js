@@ -103,6 +103,7 @@ export function createRenderer(g) {
       case 'popEnd': waza.add('ataru', e.x, e.y + 8, { c: e.col, k: 0.8 + Math.min(8, e.n) * 0.08 }); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;
+      case 'zenEnd': for (let i = 0; i < 3; i++) P(p.x + (i - 1) * 6, p.y + 2, 2, '#b8a8a0', 0.6, 30, -0.02, 'p'); break;
       case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; mono.tsume(e.x, e.y); P(e.x, e.y, 18, '#ffb040', 3, 40, -0.01, 'g'); break;
       case 'boss': shake(8); break;
       case 'bonk': shake(6); ringAt(e.x, e.y, '#ffe6b0', 22, 2.4); P(e.x, e.y, 12, '#a08a78', 2.4, 34, 0.12); break;

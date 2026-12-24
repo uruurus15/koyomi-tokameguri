@@ -3,6 +3,8 @@ import { T, VW, VH, TL, tileAt, cx, cy, clamp, BLINK_P, BLINK_ON, BLINK_WARN } f
 import { attackBox, SPIN_T } from './sim.js';
 import { SS, mk, put, snap, css, lite, dark, mix, glow, puff, shadow, poly, rr, oval, body, ball, stroke, flame, vignette, h2 } from '../../core/art.js';
 import { fallLeaves } from './momiji.js';
+import { createTemono, hoshi } from '../../core/temono.js';
+import { BREAK_T } from './great.js';
 import { makeTerrain, crystals } from './terrain.js';
 import { drawHall, drawHangs } from './hangview.js';
 import { HANG } from './hang.js';
@@ -46,7 +48,8 @@ export function createRenderer(ctx) {
   const quakes = []; // 地響きの波
   let theme = THEMES.moss; const foefall = createFalls(), rage = createRage(VW, VH);
   let safe = null, frame = 0, chainPop = 0, fg = null, fgFor = null, toukaF = 0, toukaAt = null;
-  const banners = [];
+  const HOSHI = { moth: [0, -13], sansho: [27, 16] }; // 崩れたときの星の置き場所のずれ（顔に重ねない）
+  const banners = [], mono = createTemono(), ARM = { beetle: ['#5a4a78', '#8a78b0'], golem: ['#6a4a40', '#ff8a3c', '#4a3430'], eater: ['#4c4468', '#8a80c0'], moth: ['#d8d0e8', '#a898c8'], shade: ['#3c2c60', '#8c6cd0'], sansho: ['#a0dcf4', '#7a9cd8', '#e4f6ff'] };
 
   function resetLevel(s) {
     theme = THEMES[s.def.theme];
@@ -88,8 +91,8 @@ export function createRenderer(ctx) {
       }
       case 'cartGo': for (let i = 0; i < 8; i++) P({ x: e.x + (Math.random() - 0.5) * 30, y: e.y, vx: (Math.random() - 0.5) * 1.4, vy: -Math.random() * 0.8, life: 22, color: 'rgba(190,180,165,0.6)', size: 2 }); break;
       case 'cartRun': if (e.v > 1.5) { burst(e.x, e.y - 1, 2, '#ffc860', 1.6, 12, 0.08, 1, true); if (e.ride && e.v > 2.6) for (let i = 0; i < 2; i++) P({ x: cx(p) + e.dir * (60 + Math.random() * 90), y: p.y - 40 + Math.random() * 70, vx: -e.dir * 5, vy: 0, life: 12, color: 'rgba(255,240,200,0.35)', size: 1.5 }); } break;
-      case 'cartHit': burst(e.x, e.y, 14, '#ffe9a0', 3.4, 20, 0.08, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 6, color: '#fff4c8' }); break;
-      case 'cartStop': burst(e.x, e.y, 16, '#ffd070', 3, 20, 0.1, 1, true); break;
+      case 'cartHit': mono.hibana(e.x, e.y, 14, -1.57, 2.8); burst(e.x, e.y, 6, '#ffe9a0', 3, 18, 0.08, 1.6, true); break;
+      case 'cartStop': mono.hibana(e.x, e.y, 16, -1.57, 2.2); break;
       case 'spark': burst(e.x, e.y, 7, '#ffe9a0', 2.6, 14, 0.05, 1, true); break;
       case 'blaze': for (let i = 0; i < 8; i++) { const an = i * 0.785; P({ x: e.x + Math.cos(an) * 14, y: e.y + Math.sin(an) * 14, vx: -Math.cos(an) * 1.9, vy: -Math.sin(an) * 1.9, life: 7, size: 2, color: '#ffb050', add: true }); } break;
       case 'glideOn': P({ x: cx(p), y: cy(p) - 2, life: 14, ring: true, size: 6, color: 'rgba(255,230,170,0.8)' }); break;
@@ -107,8 +110,8 @@ export function createRenderer(ctx) {
       case 'kage': burst(e.x, e.y, 26, '#b07cff', 2.4, 44, -0.02, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 10, color: '#b07cff', add: true }); break;
       case 'kageArm': burst(e.x, e.y, 10, '#b07cff', 1.4, 30, -0.02, 1.6, true); break;
       case 'kageHit': burst(e.x, e.y, 20, '#8a50e0', 2.4, 34, 0, 2, true); break;
-      case 'kageGone': burst(e.x, e.y, 12, '#8a50e0', 1.4, 30, -0.02, 1.6, true); break;
-      case 'kageWon': banners.push({ text: '逃げきった！', t: 0 }); burst(e.x, e.y, 34, '#ffe070', 2.6, 54, -0.02, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#ffe9a0', add: true }); break;
+      case 'kageGone': mono.yami(e.x, e.y, 8); burst(e.x, e.y, 12, '#8a50e0', 1.4, 30, -0.02, 1.6, true); break;
+      case 'kageWon': mono.yami(e.x, e.y, 14); burst(e.x, e.y, 24, '#ffe070', 2.4, 60, -0.03, 1.6, true); break;
       case 'hotaruFlee': burst(e.x, e.y, 8, '#ffe070', 1.6, 22, 0, 1.5, true); break;
       case 'hotaruTrail': P({ x: e.x + (Math.random() - 0.5) * 4, y: e.y + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.15, life: 30, color: Math.random() < 0.5 ? '#ffe070' : '#fff4c0', size: 1, add: true }); break;
       case 'hotaruGone': burst(e.x, e.y, 12, '#ffe070', 1.2, 26, -0.02, 1, true); break;
@@ -130,7 +133,8 @@ export function createRenderer(ctx) {
       case 'flingEnd': burst(e.x, e.y, 10, ENEMY_COL[e.type] || '#fff', 2.4, 26, 0.1, 2); if (e.wall) burst(e.x, e.y, 6, '#c8c0b0', 1.6, 20, 0.1, 2); break;
       case 'hangCut': burst(e.x, e.y, 14, '#fff0b0', 2, 22, 0.04, 2, true); break;
       case 'hangLand': { const c = { momiji: ['#a8b048', '#e8c890', '#9a4c24'], moss: ['#8c9484', '#7cb850', '#c8ccb8'], forge: ['#ff8a2c', '#ffe08a', '#ff5a20'], abyss: ['#8affea', '#ffffff', '#9ab0ff'], crystal: ['#a0e0ff', '#ffffff', '#8a9cf8'], dawn: ['#ffd070', '#fff6d0', '#ff9a70'] }[e.k], air = !!HANG[e.k].burst; for (let i = 0; i < (e.got ? 34 : 20); i++) { const a = air ? Math.random() * 6.28 : -Math.random() * 3.14, v = 1.4 + Math.random() * 3.4; P({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 4 - (air ? 14 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: air ? 0 : 0.16, life: 26 + Math.random() * 24, color: c[i % 3], size: 1.6 + Math.random() * 2.2, add: e.k !== 'moss' }); } if (e.got) banners.push({ text: HANG[e.k].say, t: 0 }); break; }
-      case 'broken': if (s.boss && s.boss.great && s.boss.great.cd !== undefined) break; banners.push({ text: '崩れた！　いまだ', t: 0 }); burst(e.x, e.y, 26, '#ffe08a', 2.8, 30, -0.02, 2, true); break;
+      case 'broken': if (s.boss && s.boss.great && s.boss.great.cd !== undefined) break; { const b = s.boss, c = (b && ARM[b.type]) || ['#8c8494', '#b8b0c0'], w = b ? b.w : 30; for (const k of [-1, 0, 1]) mono.ishi(e.x + k * w * 0.3, e.y + (b ? b.h * 0.3 : 0), 7, c, { dir: -1.57 + k * 0.6, wide: 1.5, sp: 3.4, size: 3.2, life: 62 }); } burst(e.x, e.y, 10, '#ffe08a', 2.6, 26, -0.02, 1.6, true); break;
+      case 'rise': for (let i = 0; i < 12; i++) P({ x: e.x + (Math.random() - 0.5) * 44, y: e.y + 12, vx: (Math.random() - 0.5) * 2.2, vy: -0.4 - Math.random() * 1.2, life: 26, color: 'rgba(200,190,180,0.55)', size: 2.6 }); mono.ishi(e.x, e.y, 6, (s.boss && ARM[s.boss.type]) || ['#8c8494'], { wide: 3.4, sp: 2, size: 2.2, life: 40 }); break;
       case 'crit': burst(e.x, e.y, 9, '#fff2b0', 3, 16, 0, 2, true); break;
       case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
       case 'chain': chainPop = 30; burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
@@ -142,9 +146,9 @@ export function createRenderer(ctx) {
       case 'mote': break;
       case 'shards': for (let i = 0; i < 16; i++) { const a = -Math.PI * (0.15 + Math.random() * 0.7), v = 2 + Math.random() * 3; P({ x: e.x + (Math.random() - 0.5) * 22, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.14, life: 24 + Math.random() * 18, color: ['#a0e8ff', '#ffffff', '#b8a8ff'][i % 3], size: 1.4 + Math.random() * 1.8, add: true }); } break;
       case 'dust': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 30, y: e.y - 2, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 1.4, g: 0.06, life: 20 + Math.random() * 14, color: i % 2 ? '#c8d8f0' : '#8aa4d0', size: 2 + Math.random() * 2.4 }); break;
-      case 'rubble': for (let i = 0; i < 8; i++) P({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5, g: 0.2, life: 30, color: theme.rock2, size: 3 }); break;
+      case 'rubble': mono.ishi(e.x, e.y - 2, 7, [lite(theme.rock2, 0.2), lite(theme.rock, 0.26)], { wide: 2.2, sp: 2.6, size: 2.4, life: 40 }); for (let i = 0; i < 3; i++) P({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5, g: 0.2, life: 30, color: theme.rock2, size: 3 }); break;
       case 'ring': case 'ringAll': case 'ringOut': { const all = e.t === 'ringAll', out = e.t === 'ringOut', n = all ? 60 : out ? 8 : 16; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = all ? 1 + Math.random() * 3 : 1.6; P({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (all ? 0.8 : 0), g: all ? 0.05 : 0, life: all ? 50 + Math.random() * 20 : 24, color: out ? '#7a8ab0' : ['#ffd45a', '#ff8a3a', '#fff4c8', '#8ad8ff'][i % 4], size: 2, add: !out }); } if (all) { flashL.push({ x: e.x, y: e.y, t: 60 }); } break; }
-      case 'crumbleBreak': case 'breakWall': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, vx: (Math.random() - 0.5) * 2.5, vy: -Math.random() * 2, g: 0.2, life: 34, color: i % 2 ? theme.rock : theme.spot, size: 3 }); break;
+      case 'crumbleBreak': case 'breakWall': mono.ishi(e.x, e.y, e.t === 'breakWall' ? 9 : 6, [lite(theme.rock, 0.26), lite(theme.spot, 0.3)], { wide: 3.6, sp: 2, size: 2.6, life: 42 }); for (let i = 0; i < 3; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, vx: (Math.random() - 0.5) * 2.5, vy: -Math.random() * 2, g: 0.2, life: 34, color: i % 2 ? theme.rock : theme.spot, size: 3 }); break;
       case 'pop': burst(e.x, e.y, 6, e.kind === 'fire' ? '#ff9a40' : e.kind === 'orb' ? '#b08aff' : e.kind === 'shard' || e.kind === 'icicle' ? '#bff2ff' : '#ccc', 1.6, 14, 0.06, 2); break;
       case 'reflect': burst(e.x, e.y, 14, '#ffe7a0', 2.6, 16, 0, 2, true); burst(e.x, e.y, 6, '#ffffff', 1.4, 10, 0, 2, true); break;
       case 'lightPop': burst(e.x, e.y, 10, '#ffe7a0', 2, 18, 0, 2, true); break;
@@ -327,7 +331,7 @@ export function createRenderer(ctx) {
     // 弾
     for (const q of s.projs) drawProj(q, s);
     // 粒（ふつう）
-    for (const q of parts) if (!q.add) drawPart(q);
+    for (const q of parts) if (!q.add) drawPart(q); mono.draw(ctx, x => x, y => y, { x: cx(s.p), y: cy(s.p) });
     ctx.restore();
     drawFg(s, ox, oy);
 
@@ -530,7 +534,7 @@ export function createRenderer(ctx) {
     ctx.save(); ctx.globalAlpha = appear * (b.alpha === undefined ? 1 : b.alpha);
     if (b.dead) { ctx.globalAlpha = 1; ctx.translate((Math.random() - 0.5) * 3, 0); }
     const wx = b.x + b.w / 2, wy = b.y + b.h / 2, wr = Math.max(b.w, b.h) * 0.8, wa = b.dead || b.state === 'under' ? 0 : 1; rage.set(b.type, !b.dead && b.hp <= b.maxHp / 2); rage.back(ctx, wx, wy, wr, frame, wa);
-    drawBossArt(ctx, b, s, frame, theme); rage.front(ctx, wx, wy, wr, frame, wa);
+    drawBossArt(ctx, b, s, frame, theme); rage.front(ctx, wx, wy, wr, frame, wa); if (b.broken && !b.dead && b.great) hoshi(ctx, wx + (HOSHI[b.type]?.[0] || 0) * (b.face || 1), b.y - 7 + (HOSHI[b.type]?.[1] || 0), frame, Math.min(26, b.w * 0.42), b.great.t / BREAK_T);
     ctx.restore();
   }
 

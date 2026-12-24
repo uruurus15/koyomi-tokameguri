@@ -1,5 +1,6 @@
 // render.js — 見下ろしの手続き描画
 import { createWaza } from '../../core/waza.js';
+import { createTemono } from '../../core/temono.js';
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
@@ -47,7 +48,7 @@ export function createRenderer(ctx) {
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
   let floor = null, floorFor = null, dv = 0;
-  const parts = [], waza = createWaza();
+  const parts = [], waza = createWaza(), mono = createTemono(), kami = createTemono();
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
@@ -94,7 +95,7 @@ export function createRenderer(ctx) {
         for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * e.w, y: e.y + e.h * 0.3, vx: (Math.random() - 0.5) * 1.4, vy: -0.3, life: 34, color: 'rgba(210,205,190,0.4)', size: 7 }); break; }
       case 'jar': {
         if (e.fire) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; P({ x: e.x, y: e.y - 3, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, life: 24, color: i % 2 ? '#ffd060' : '#ff6a2a', size: 2, add: true }); }
-        for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + Math.random() * 0.5; P({ x: e.x, y: e.y - 3, vx: Math.cos(a) * (1 + Math.random() * 1.4), vy: Math.sin(a) * (1 + Math.random()) - 1.4, g: 0.12, life: 26, color: i % 3 ? '#a8603a' : '#e0b088', size: 2 }); }
+        for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + Math.random() * 0.5; if (i < 3) P({ x: e.x, y: e.y - 3, vx: Math.cos(a) * (1 + Math.random() * 1.4), vy: Math.sin(a) * (1 + Math.random()) - 1.4, g: 0.12, life: 26, color: '#e0b088', size: 2 }); } mono.ishi(e.x, e.y - 3, 7, ['#a8603a', '#c07848', '#e0b088'], { wide: 5, sp: 1.9, size: 2.3, life: 34 });
         burst(e.x, e.y - 3, 5, 'rgba(220,200,170,0.6)', 0.8, 16, -0.02, 2);
         break;
       }
@@ -111,14 +112,14 @@ export function createRenderer(ctx) {
       case 'drumReady': case 'workBack': burst(e.x, e.y, 10, '#fff0c0', 1.4, 24, 1.8, true); break;
       case 'toroLit': burst(e.x, e.y - 10, 14, '#ffc060', 1.8, 24, 2, true); P({ x: e.x, y: e.y - 10, ring: true, life: 18, size: 6, color: '#ffd080', grow: 1.6 }); break;
       case 'toroBolt': P({ kind: 'line', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, life: 12, color: '#ffb050' }); P({ kind: 'line', x: e.x1, y: e.y1 + 1, x2: e.x2, y2: e.y2 + 1, life: 8, color: '#fff0c0' }); burst(e.x2, e.y2, 8, '#ffa040', 1.8, 16, 2, true); break;
-      case 'tsuzura': burst(e.x, e.y, 18, '#c89a50', 2.4, 26, 2); burst(e.x, e.y, 8, '#fff0c0', 1.6, 20, 2, true); break;
+      case 'tsuzura': mono.ishi(e.x, e.y - 4, 10, ['#c89a50', '#8c5c30', '#d8343c'], { wide: 2.8, sp: 2.4, size: 2.6, life: 44 }); burst(e.x, e.y, 6, '#c89a50', 2.4, 26, 2); burst(e.x, e.y, 8, '#fff0c0', 1.6, 20, 2, true); break;
       case 'roomFin': rfT = 1; rfX = e.x; rfY = e.y; rfBig = e.horde || e.trial; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 34, size: 2, color: i % 2 ? '#ffd0a0' : '#ffffff', add: true, drag: 0.92 }); } break;
       case 'bossdie': finT = 1; finX = e.x; finY = e.y; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 0.6, vy: Math.sin(a) * 0.6, life: 70, size: 2, color: '#ffe0a0', add: true, drag: 0.99 }); } for (let i = 0; i < 4; i++) burst(e.x, e.y, 20, i % 2 ? '#ffe0a0' : '#fff', 3.5, 50, 3, true); P({ x: e.x, y: e.y, ring: true, life: 40, size: 10, color: '#fff' }); break;
-      case 'chain': burst(e.x, e.y, 14, '#ffd040', 2.4, 30, 2, true); P({ x: e.x, y: e.y, ring: true, life: 24, size: 6, color: '#ffe070' }); s.nums.push({ x: e.x, y: e.y - 16, v: `${e.n}連討 銭+${e.g}`, t: 0, c: '#ffd040' }); break;
+      case 'chain': burst(e.x, e.y, 14, '#ffd040', 2.4, 30, 2, true); P({ x: e.x, y: e.y, ring: true, life: 24, size: 6, color: '#ffe070' }); s.nums.push({ x: e.x, y: e.y - 16, v: `銭 +${e.g}`, t: 0, c: '#ffd040' }); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.2, 20); break;
       case 'spin': if (e.big) P({ x: e.x, y: e.y, ring: true, life: 16, size: 40, color: '#d8ffe8', grow: 1.4 }); P({ x: e.x, y: e.y, ring: true, life: 12, size: 26, color: e.el ? ELEM_COL[e.el] : '#ffd090', grow: 1.2 }); burst(e.x, e.y, 12, e.el ? ELEM_COL[e.el] : '#ffd090', 3, 14, 2, true); break;
       case 'bolt': for (let i = 0; i < 6; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - i * 8, life: 10, color: '#fff6a0', size: 2, add: true }); burst(e.x, e.y, 6, '#ffe066', 2, 12, 2, true); break;
-      case 'chain': P({ kind: 'line', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, life: 10, color: '#ffe066' }); break;
+      case 'zapLine': kami.inazuma(e.x1, e.y1 - 4, e.x2, e.y2 - 4); burst(e.x2, e.y2 - 4, 5, '#ffe066', 1.8, 12, 1.6, true); break;
       case 'zapRing': P({ x: e.x, y: e.y, ring: true, life: 10, size: 20, color: '#ffe066', grow: 2 }); break;
       case 'gustClear': P({ x: e.x, y: e.y, ring: true, life: 14, size: 10, color: '#a8f0c8', grow: 3.4 }); for (let i = 0; i < 10; i++) { const a = i * 0.628; P({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, life: 14, color: '#e8fff0', size: 2 }); } break;
       case 'nova': P({ x: e.x, y: e.y, ring: true, life: 14, size: 18, color: '#9fe8ff', grow: 2 }); burst(e.x, e.y, 14, '#dff8ff', 2.4, 18, 2, true); break;
@@ -219,13 +220,13 @@ export function createRenderer(ctx) {
     if (!CL) furyFront(ctx, s, frame); if (s.boss && !CL) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
     for (const q of s.bullets) drawBullet(q);
-    for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s);
+    for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s); mono.draw(ctx, x => x, y => y, s.p);
     ctx.restore();
     if (!CL) drawLight(s); if (s.fest) festFront(ctx, s, frame);
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
-    ctx.globalCompositeOperation = 'source-over'; waza.draw(ctx, frame); ctx.restore();
+    ctx.globalCompositeOperation = 'source-over'; kami.draw(ctx, x => x, y => y, null); waza.draw(ctx, frame); ctx.restore();
     if (!CL) drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!CL) rage.stage(ctx, frame);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }

@@ -9,6 +9,7 @@ import { chimes, drawRiver } from './kawaview.js';
 import { LOOK, bakeKitchen, drawCrate, knife, potBack } from './kitchen.js';
 import { bakeScene, drawWall, lantern, L } from './scene.js';
 import { drawGuest, drawBubble, drawCat } from './people.js';
+import { createTemono } from '../../core/temono.js';
 import { newHero, drawHero, ghostHero, feelBy } from '../../hero.js';
 import { FURI_DUR, FURI_WIN, furiH, furiOk, inWin } from './furi.js';
 import { drawFruit } from '../../things.js';
@@ -30,7 +31,7 @@ import { createKurai } from './kurai.js';
 import { createPiyo } from './piyo.js';
 export function createRenderer(g) {
   const H = newHero(), piyo = createPiyo(g), fest = createFestView(g), kurai = createKurai((...a) => label(...a));
-  const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
+  const mono = createTemono(), pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
   const guests = new Map(); let shakeT = 0, vig = null;
@@ -54,16 +55,17 @@ export function createRenderer(g) {
       if (e.t === 'furi' || e.t === 'furiAll') for (const p of floats) if (p.fu) p.life = Math.min(p.life, 5); if (e.t === 'served') for (const p of floats) if (p.sv) p.life = Math.min(p.life, 6);
       if (e.t === 'furi' && e.n) { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 22, w: 18, h: 26 + e.n * 8 }); for (let i = 0; i < 6 + e.n * 4; i++) { const a = -1.57 + (Math.random() - 0.5) * 1.8, v = 1.4 + Math.random() * 1.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26, col: i % 2 ? '#ffd45a' : '#ff8a3a' }); } }
       if (e.t === 'furiEnd' && !e.n && e.why) floats.push({ x: OX + e.c * T + 26, y: s.p.y < e.r * T + 7 ? OY + e.r * T + 40 : OY + e.r * T - 6, text: e.why, col: '#d8c8d8', life: 36, big: 0 });
-      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '火柱！ 絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
-      if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: e.hi ? '強火の絶品！' : '絶品！', col: e.hi ? '#ffb040' : '#ffe070', life: 60, big: 1, fu: 1 });
+      if (e.t === 'furiAll') { const x = OX + e.c * T + 12, y = OY + e.r * T + 8; pillars.push({ x, y, t: 0, n: 56, w: 34, h: 96 }); floats.push({ x: x + 14, y: y - 44, text: '絶品', col: '#fff0a0', life: 80, big: 1, all: 1 }); for (let i = 0; i < 40; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, v = 1.5 + Math.random() * 3.2; chips.push({ x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 40 + Math.random() * 20, col: ['#ffd45a', '#ff8a3a', '#fff4c8'][i % 3] }); } }
+      if (e.t === 'zep' && !floats.some(p => p.all && p.life > 50)) floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品', col: e.hi ? '#ffb040' : '#ffe070', life: 60, big: 1, fu: 1 });
       if (e.t === 'juuPut' || e.t === 'juuDone' || e.t === 'hot') { const x = OX + (e.t === 'hot' ? e.c * T + 12 : (e.c + 1) * T), y = OY + 6 * T + 6, big = e.t === 'juuDone'; for (let i = 0; i < (big ? 36 : 9); i++) { const a = i / (big ? 36 : 9) * 6.28, v = big ? 1.4 + Math.random() * 2 : 1.2; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: big ? 46 : 20, col: i % 2 ? '#fff0a0' : '#ff9a50' }); } floats.push({ x, y: y - 18, text: big ? `お重ができた！ +${e.pts}` : e.t === 'hot' ? (e.id === 'yakko' ? '湯どうふ' : 'あつあつ') : `${'〇一二三'[e.n]}の品 +${e.pts}`, col: big ? '#ffe070' : '#ffd0a0', life: big ? 90 : 44, big: big ? 1 : 0 }); }
+      if (e.t === 'catShoo') { const x = OX + e.x, y = OY + e.y; mono.ke(x, y - 4, 7, ['#f0a04c', '#ffd8a8', '#e08838']); for (let i = 0; i < 5; i++) chips.push({ x: x + (i - 2) * 3, y: y + 5, vx: (i - 2) * 0.4, vy: -0.4 - Math.random() * 0.4, life: 18, col: 'rgba(240,230,210,0.8)' }); }
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
       else if (e.t === 'hpUp') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 16, text: '信用がもどった', col: '#ffb0c0', life: 70, big: 0 });
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'kasane') { const x = OX + s.p.x, y = OY + s.p.y; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; chips.push({ x: x + s.p.fx * 9, y: y - 4, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 0.8 - 0.6, life: 18, col: i % 2 ? '#fff0a0' : '#ffffff' }); } }
-      else if (e.t === 'tsura') { const x = OX + e.c * T + 12, y = OY + e.r * T + 6; for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tsura) floats.splice(i, 1); floats.push({ x: x - 34, y: y - 26, tsura: 1, text: (e.n >= 3 ? '三枚' : '二枚') + '連ね！ +' + e.v, col: e.n >= 3 ? '#ffd84a' : '#ffe9a8', life: 84, big: 1 }); const m = e.n >= 3 ? 34 : 18; for (let i = 0; i < m; i++) { const a = i / m * 6.28, v = 1.6 + (i % 3) * 0.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 44, col: ['#ffe070', '#ff9a5a', '#fff6d0'][i % 3] }); } }
+      else if (e.t === 'tsura') { const x = OX + e.c * T + 12, y = OY + e.r * T + 6; for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tsura) floats.splice(i, 1); floats.push({ x: x - 34, y: y - 26, tsura: 1, text: '+' + e.v, col: e.n >= 3 ? '#ffd84a' : '#ffe9a8', life: 84, big: 1 }); const m = e.n >= 3 ? 34 : 18; for (let i = 0; i < m; i++) { const a = i / m * 6.28, v = 1.6 + (i % 3) * 0.8; chips.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 44, col: ['#ffe070', '#ff9a5a', '#fff6d0'][i % 3] }); } }
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
         floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.hot || 0) + (e.show || 0) + (e.zep || 0) + (e.furi || 0) + (e.last || 0) + (e.like || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1, sv: 1 });
@@ -195,7 +197,7 @@ export function createRenderer(g) {
     for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; if (!p.m) { p.m = p.life; p.v = (Math.random() * 4) | 0; } p.life--; if (p.life <= 0) { steam.splice(i, 1); continue; } const k = 1 - p.life / p.m; if (p.hot || p.col === '255,200,90') add(() => glow(g, p.x, p.y, 3.4 * (1 - k * 0.6), '#ffc050', 1 - k)); else puff(g, p.x, p.y, (p.big || p.col[0] !== '2' ? 6 : 4) + k * (p.big ? 12 : 8), 'rgb(' + p.col + ')', (p.col[0] === '2' ? 0.6 : 0.7) * Math.sin(Math.min(1, k * 3 + 0.2) * 1.57) * (1 - k), p.v); }
     for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.life--; if (p.life <= 0) { pops.splice(i, 1); continue; } if (p.gold) { const a = p.life / 18, y = p.y - (18 - p.life) * 0.4, r = 3.2 * a; add(() => { glow(g, p.x, y, r * 2, '#ffd860', a); poly(g, [p.x, y - r, p.x + 0.5, y - 0.5, p.x + r, y, p.x + 0.5, y + 0.5, p.x, y + r, p.x - 0.5, y + 0.5, p.x - r, y, p.x - 0.5, y - 0.5]); g.fillStyle = '#fff'; g.fill(); }); continue; } const k = 1 - p.life / 30; add(() => { g.beginPath(); g.arc(p.x, p.y + 3, 4 + k * 13, 0, 6.283); g.strokeStyle = `rgba(255,236,150,${1 - k})`; g.lineWidth = 2.4 * (1 - k); g.stroke(); }); }
     for (let i = chips.length - 1; i >= 0; i--) { const p = chips[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.97; p.life--; if (p.life <= 0) { chips.splice(i, 1); continue; } if (!p.r) { p.r = 0.9 + Math.random() * 0.9; p.a = Math.random() * 6; } g.globalAlpha = Math.min(1, p.life / 10); g.save(); g.translate(p.x, p.y); g.rotate(p.a + p.life * 0.2); if (p.col.startsWith('rgba')) { oval(g, 0, 0, p.r); } else rr(g, -p.r, -p.r * 0.7, p.r * 2, p.r * 1.4, 0.4); g.fillStyle = p.col; g.fill(); g.restore(); g.globalAlpha = 1; }
-    if (chips.length > 300) chips.splice(0, chips.length - 300);
+    if (chips.length > 300) chips.splice(0, chips.length - 300); mono.draw(g, x => x, y => y, null);
   }
   // 受け渡し口の外に並ぶお客さん
   function drawGuests(s) {
