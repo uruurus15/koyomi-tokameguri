@@ -124,7 +124,7 @@ function endWave(s) {
     while (cards.length < 3 && pool.length) cards.push(pool.splice(Math.floor(rnd(s) * pool.length), 1)[0]); s.pend = { cards };
   }
 }
-export function chooseFuda(s, i) { const k = s.pend.cards[i]; s.pend = null; s.lv[k] = (s.lv[k] || 0) + 1; s.nFuda++; if (k === 'dew') s.dew += 40; if (k === 'heal') s.lives = Math.min(s.maxLives, s.lives + 3); if (k === 'fire') s.fire++; snd(s, 'ok'); }
+export function chooseFuda(s, i) { const k = s.pend.cards[i]; s.pend = null; s.lv[k] = (s.lv[k] || 0) + 1; s.nFuda++; if (k === 'dew') s.dew += 40; if (k === 'heal') s.lives = Math.min(s.maxLives, s.lives + 3); if (k === 'fire') s.fire++; snd(s, 'ok'); fx(s, 'fuda', { id: k }); }
 export const maxFire = s => 3 + (s.lv.fire || 0), kaguraNeed = s => Math.round(KAGURA * (1 - 0.22 * (s.lv.kagura || 0)));
 
 function spawn(s, id, path, d, hm) {

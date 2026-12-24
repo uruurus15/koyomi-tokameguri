@@ -13,6 +13,7 @@ import { drawTower, bee, bigFlower } from './guards.js';
 import { drawDew } from './props.js';
 import { drawSasoi, glowSasoi, LIT } from './sasoiview.js';
 import { createAkari } from './akari.js';
+import { createFuda, createIri } from './fudaview.js';
 import { canLight } from './sasoi.js';
 import { drawRiver, drawShi, lampAt, LAMPN, flowAt, flowNear } from './worksart.js';
 import { riverLine } from './works.js';
@@ -34,7 +35,7 @@ export function createRenderer(ctx, kinds = []) {
   const reaps = [], itos = [];
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
-  const waza = createWaza(), mono = createTemono(), akari = createAkari(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
+  const waza = createWaza(), mono = createTemono(), akari = createAkari(), fuda = createFuda(), iri = createIri(posAt), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
   const cloudM = mk(160, 75, 1), rayM = mk(170, 30, 1);
   { const g = rayM.g, q = g.createLinearGradient(12, 0, 168, 0); q.addColorStop(0, 'rgba(255,248,206,0)'); q.addColorStop(0.2, 'rgba(255,248,206,1)'); q.addColorStop(1, 'rgba(255,248,206,0)'); for (let i = 0; i < 6; i++) { const k = 1 - i / 6; poly(g, [12, 15 - 4 * k, 168, 15 - 13 * k, 168, 15 + 13 * k, 12, 15 + 4 * k]); g.globalAlpha = 0.26; g.fillStyle = q; g.fill(); } for (const [a, b, r] of [[75, 35, 50], [105, 40, 36], [50, 38, 32], [88, 30, 30]]) glow(cloudM.g, a, b, r, '#0c2c30', 0.34, r * 0.6); }
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 150 - 60, y: 30 + (i * 67) % 260, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
@@ -108,6 +109,8 @@ export function createRenderer(ctx, kinds = []) {
       case 'burst': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.6, life: 14, color: '#a8e0ff' }); burst(e.x, e.y, 14, ['#7ac8ff', '#e8fbff'], 2.4, 22, { add: true }); break;
       case 'bush': for (let i = 0; i < 10; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 6, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random(), g: 0.05, life: 40, color: i % 2 ? '#5ca848' : '#8ed060', size: 2, leaf: true }); break;
       case 'say': say(e.x, e.y, e.s, e.c, false, 50); break;
+      case 'fuda': fuda.start(e.id); if (e.id === 'guard' || e.id === 'cheer') for (const t of s.towers) pops.set(t.uid, { t: 0, kind: 'yay' }); break;
+      case 'wave': iri.start(s, e); if (e.boss) shake = Math.max(shake, 6); break;
       case 'waveEnd': akari.start(s.goalP.x, s.goalP.y); burst(s.goalP.x, s.goalP.y - 10, 14, ['#fff0a0', '#ffd0dc', '#ffffff'], 1.8, 46, { add: true }); break; // 守った灯の光が、庭ぜんぶへ広がる
       case 'sasoi': say(s.p.x, s.p.y - 30, 'つぎは大群れ！', '#ecc8ff', true, 90); for (let i = 0; i < 2; i++) P({ ring: true, x: e.x, y: e.y - 8, size: 6 + i * 10, grow: 2, life: 26 + i * 6, color: i ? '#f0d8ff' : LIT }); burst(e.x, e.y - 12, 18, ['#c070ff', '#f0d8ff', '#ffffff'], 2, 34, { add: true }); shake = Math.max(shake, 4); break;
       case 'horde': if (e.ok) { say(e.x, e.y - 22, `${e.v ? `露 +${Math.round(e.v)}　` : ''}食材 +${e.k}`, '#bff0ff', false, 100); for (let i = 0; i < 3; i++) P({ ring: true, x: e.x, y: e.y, size: 8 + i * 10, grow: 2.4, life: 28 + i * 6, color: i % 2 ? '#ffe9a0' : '#e0b0ff' }); burst(e.x, e.y - 8, 26, ['#ffe9a0', '#e0b0ff', '#ffffff'], 2.6, 44, { add: true }); } else say(e.x, e.y - 46, '何匹か通してしまった', '#e8d0e0', false, 80); break;
@@ -151,7 +154,7 @@ export function createRenderer(ctx, kinds = []) {
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const l of lines) l.t++; for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t >= lines[i].life) lines.splice(i, 1);
     for (const x of texts) x.t++; for (let i = texts.length - 1; i >= 0; i--) if (texts[i].t >= texts[i].life) texts.splice(i, 1);
-    for (const [k, v] of pops) if (++v.t > 24) pops.delete(k); akari.step(s.towers, t => { pops.set(t.uid, { t: 0, kind: 'yay' }); burst(t.x, t.y - 4, 5, ['#fff2b0', '#ffd0dc'], 1.2, 26, { add: true }); }); if (winT) { winT++; for (const b of blooms) b.t++; }
+    for (const [k, v] of pops) if (++v.t > 24) pops.delete(k); akari.step(s.towers, t => { pops.set(t.uid, { t: 0, kind: 'yay' }); burst(t.x, t.y - 4, 5, ['#fff2b0', '#ffd0dc'], 1.2, 26, { add: true }); }); fuda.step(); iri.step(s.towers, t => pops.set(t.uid, { t: 0, kind: 'yay' })); if (winT) { winT++; for (const b of blooms) b.t++; }
     if (goalShake > 0) goalShake--; if (shake > 0) shake--; if (flash > 0) flash--; if (selSeen !== s.sel) { selT = selSeen < 0 ? 0 : 110; selSeen = s.sel; } else if (selT > 0) selT--;
     for (const c of clouds) { c.x += c.v; if (c.x > WW + 60) { c.x = -c.w * 2; c.y = 20 + Math.random() * 260; } }
     // カメラ: こよみを追い、向いている先を少し広く見せる
@@ -183,7 +186,7 @@ export function createRenderer(ctx, kinds = []) {
     if (!s.over && !s.fest && s.towers.length) { const R = cheerR(s), n = s.towers.filter(t => t.cheer > 0.5).length; ctx.save(); ctx.setLineDash([4, 5]); ctx.lineDashOffset = -frame * 0.15; oval(ctx, p.x, p.y, R, R); ctx.strokeStyle = n ? 'rgba(255,200,220,0.55)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); if (n) glow(ctx, p.x, p.y, R, '#ffb0cc', 0.16); }
     for (const t of s.towers) if (t.id === 'mush' && t.cd > TOWERS.mush.rate * 0.5) { const R = stats(t, s).range, a = t.cd / TOWERS.mush.rate; for (let i = 0; i < 7; i++) { const q = i * 0.9 + frame * 0.008 * (i % 2 ? 1 : -1), d = R * (0.3 + (i % 3) * 0.24); puff(ctx, t.x + cos(q) * d, t.y + sin(q) * d, R * 0.42, '#c070f0', 0.3 * a, i % 4); } }
     for (const t of s.towers) if (t.id === 'scare' && t.dizzy <= 0) { ctx.save(); ctx.setLineDash([2, 4]); oval(ctx, t.x, t.y, stats(t, s).range); ctx.strokeStyle = 'rgba(255,230,170,0.22)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
-    akari.draw(ctx, vis); tell(s);
+    akari.draw(ctx, vis); iri.draw(ctx, vis); fuda.floor(ctx, s, frame); tell(s);
     foefall.draw(ctx, frame); for (const e of s.enemies) if (!e.fly && vis(e.x, e.y)) drawEnemy(e);
     for (const q of s.rolls) if (vis(q.x, q.y)) shell(q);
     for (const d of s.drops) { if (!vis(d.x, d.y, 10) || (d.t > 440 && (d.t >> 3) % 2)) continue; const hop = d.t < 20 ? Math.abs(sin(d.t / 20 * 3.14)) * 10 : sin(frame * 0.08 + d.x) * 1.2, y = d.y - 3 - hop; shadow(ctx, d.x, d.y + 2, 3.6, 1.6, 0.35); glow(ctx, d.x, y, 9, '#9ae4ff', 0.6); drawDew(ctx, d.x, y, 3.2, false); }
@@ -205,7 +208,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const q of s.bolts) add(() => { const a = Math.atan2(q.vy, q.vx); for (let i = 4; i >= 0; i--) glow(ctx, q.x - cos(a) * i * 3.4, q.y - sin(a) * i * 3.4, 9 - i * 1.4, i ? '#3c9cff' : '#d8f4ff', 0.8 - i * 0.12); oval(ctx, q.x, q.y, 2.2); ctx.fillStyle = '#f4fdff'; ctx.fill(); });
     for (const l of lines) l.kind === 'me' ? mySlash(l) : l.kind === 'flower' ? bigFlower(ctx, l.id, l.x, l.y, 52 * (1 - (1 - Math.min(1, l.t / 26)) ** 3), Math.min(1, (l.life - l.t) / 30) * 0.85, l.t * 0.012) : drawLine(l);
     for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q, s.p);
-    mono.draw(ctx, x => x, y => y, s.p); waza.draw(ctx, frame);
+    fuda.front(ctx, s); mono.draw(ctx, x => x, y => y, s.p); waza.draw(ctx, frame);
     if (!th.dark) for (const c of clouds) if (vis(c.x, c.y, 160)) ctx.drawImage(cloudM.c, c.x - c.w * 1.5, c.y - c.w * 0.7, c.w * 3.2, c.w * 1.5);
     ctx.restore();
     ctx.save(); ctx.scale(Z, Z); const X = x => x - ox, Y = y => y - oy;
@@ -260,6 +263,7 @@ export function createRenderer(ctx, kinds = []) {
     shadow(ctx, x, y, 7.4, 2.8, 0.5);
     for (const q of trail) { add(() => { glow(ctx, q.x, q.y - 6, 12, '#ffb060', 0.3 * (1 - q.t / 14)); }); if (q.n % 4 === 0) ghostHero(ctx, H, q.x, q.y + 4, 0.55 * (1 - q.t / 14), '#ffb45c'); }
     if (p.atk > 0) { const len = [15, 15, 22][p.atkN]; o.pose = 'slash'; o.k = (len - p.atk) / len * 1.5; o.aim = p.atkA; o.flip = p.atkN === 1; o.mood = 'fierce'; } else if (p.dash > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.stun > 0) { o.pose = 'hurt'; o.mood = 'hurt'; } else if (p.dance > 0) { const q = (44 - p.dance) / 44; o.pose = 'up'; o.happy = true; o.cx = cos(q * 12.6); o.sy = sin(q * 12.6) * 0.5 + 0.4; } else if (p.throwT > 0) { o.pose = 'cast'; o.aim = a; } else if (p.eatT > 0) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }
+    if (fuda.up && !o.pose && !o.run) { o.pose = 'up'; o.happy = true; o.cx = 0.35; o.sy = 0.95; o.low = false; }
     if (s.over === 'win') { o.pose = 'up'; o.happy = true; o.cx = 0.2; o.sy = 1; } if (s.over === 'lose') { o.pose = 'cry'; o.cx = 0.2; o.sy = 1; }
     if (p.dance > 0) add(() => { glow(ctx, x, y - 8, 44, '#c8a0ff', 0.5 * sin(p.dance / 44 * 3.14)); });
     drawHero(ctx, H, o); if (p.stun > 6) for (let i = 0; i < 3; i++) { const q = frame * 0.14 + i * 2.09; star5(x + cos(q) * 9, y - 25 + sin(q) * 2.6, 2.4, '#ffe070'); }

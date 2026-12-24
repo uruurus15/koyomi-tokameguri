@@ -15,5 +15,6 @@ const DRAW = {
   kagura(g) { glow(g, 0, 0, 14, '#c8a0ff', 0.6); for (let i = -3; i <= 3; i++) { g.save(); g.translate(0, 9); g.rotate(i * 0.32); poly(g, [-1.4, 0, -3.1, -17, 3.1, -17, 1.4, 0]); body(g, i % 2 ? '#f0c8ff' : '#ffffff', -17, 0, { lo: 0.18, lw: 0.6 }); g.restore(); } g.beginPath(); g.arc(0, 9, 12, -2.3, -0.84); stroke(g, '#e24a6a', 1.6); ball(g, 0, 8.4, 2, '#ffcf52', { lw: 0.6 }); for (const q of [-1, 1]) { g.beginPath(); g.moveTo(q * 1, 9.4); g.quadraticCurveTo(q * 5, 11, q * 4, 13.4); stroke(g, '#e24a6a', 1.2); } },
   heal(g) { g.save(); g.scale(0.78, 0.78); drawGuideLamp(g, 0, 15, 1, 1, 'niwa', 5); g.restore(); rr(g, 6.4, 2, 3, 9.6, 0.6); g.fillStyle = '#ff5a6a'; g.fill(); rr(g, 3.1, 5.3, 9.6, 3, 0.6); g.fill(); },
 };
+export const drawFuda = (g, id) => DRAW[id](g);
 const memo = {};
 export const fudaImg = id => memo[id] || (memo[id] = (() => { const m = mk(34, 34, 8), g = m.g; g.save(); g.translate(17, 17); DRAW[id](g); g.restore(); return m.c.toDataURL(); })());
