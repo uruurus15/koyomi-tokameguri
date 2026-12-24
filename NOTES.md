@@ -341,3 +341,4 @@
    - 2026.12.29b: 回廊2で場所が変わるときに0.25秒止まっていたのを、始まる前に床を描いて直した（mode.js の getFloor）。重さは PL= ST= SEC= node shots/cap.mjs nama で測る（17ms ごとに一コマ。omosa は一気に描かせるので、drawImage の順番待ちが混じって重く見える）。遅いコマの内わけは namaprof。コードを探すときは、となりの spannercg（単独モード・手もとの SQLite だけ）: node ../spannercg/dist/bin/codegraph.js explore "聞きたいこと"／callers・callees・impact 名前／affected -q -f "tests/*.mjs" ファイル。直したあとは sync
    - 2026.12.29c: 鉱脈くずしは、はじけた石どうしを光の糸でつなぐ（waza.js の ito、horiba/render.js の lastOre）。包丁は拍子が続くと残像がふえて金色に（temoto.js の cut）。包丁の柄が、立つ側に関係なくこよみの手を向く（blade の turn）。絵 shots/hocho.js、拡大 shots/yose.js
    - 2026.12.29d: 掘り場の土のかけらと鉱石は、こよみに重なるあいだ後ろに描く（horiba/render.js の kakera）。食堂の鍋ふりのしくじりの字は、こよみと反対の側へ。回数の掛け声の残り（ひと振り・ふた振り・重ね持ちの◯枚）を消した。こよみの周りを切りぬいた一覧 shots/cap_yori.mjs、字の置き場所 cap_osoi.mjs
+   - 2026.12.29e: 浮かぶ数字は、こよみの顔にかかるなら頭の上へよける（core/seat.js の layText の F、tests/seat.mjs に顔の検査）。回廊のまわりを回る狐火は、体の奥を回るあいだ後ろに描く（kairou/render.js の drawWisps の back）

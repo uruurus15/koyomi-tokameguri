@@ -208,7 +208,7 @@ export function createRenderer(ctx) {
     for (const k of s.picks) list.push({ y: k.y, f: () => drawPick(k, s) });
     for (const o of s.props || []) if (!o.dead) list.push({ y: o.y, f: () => drawJar(o, s) });
     for (const e of s.enemies) list.push({ y: e.y, f: () => { drawEnemy(e, s); if (e.bindT > 0) drawBind(ctx, e, frame); } });
-    list.push({ y: s.p.y, f: () => drawPlayer(s) }); if (s.fest) list.push(...festItems(ctx, s, frame));
+    list.push({ y: s.p.y - 0.01, f: () => drawWisps(s, true) }); list.push({ y: s.p.y, f: () => drawPlayer(s) }); if (s.fest) list.push(...festItems(ctx, s, frame));
     if (s.frog) { // お供の蛙: そばにいるときは、こよみの顔としっぽに重ならないよう、となりへずらして描く
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8, tongue: q.tg ? { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) } : null }) }); }
@@ -233,7 +233,7 @@ export function createRenderer(ctx) {
     if (s.p.nine > 0) nineCut(ctx, nineV, frame, SERIF); if (CL) { clashFront(ctx, s, CL, frame, label); if (s.clash) nineCut(ctx, s.clash.t, frame, SERIF, '結びの狐火'); }
     // 数字
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    if (!CL) for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(s.boss && !s.boss.dead ? 62 : 16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: s.boss && !s.boss.dead ? 60 : 14 })))) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
+    if (!CL) for (const { q: n, x, y, a } of layText(s.nums.map(q => ({ q, x: q.x, y: Math.max(s.boss && !s.boss.dead ? 62 : 16, q.y - Math.min(12, q.t * 0.7)), s: q.v, z: q.c && q.c !== '#fff' && q.c !== '#ffffff' ? 10.5 : 9.5, top: s.boss && !s.boss.dead ? 60 : 14 })), [s.p.x, s.p.y + 7.4])) { if (a <= 0) continue; const pop = n.t < 6 ? 1.5 - n.t / 12 : 1, big = n.c && n.c !== '#fff' && n.c !== '#ffffff'; ctx.globalAlpha = Math.min(1, (40 - n.t) / 14) * a; label(n.v, x, y, (big ? 10.5 : 9.5) * pop, n.c); }
     ctx.globalAlpha = 1;
     if (mikiriF > 0) {
       if (mikiriF > 34) { ctx.fillStyle = 'rgba(160,215,255,' + ((mikiriF - 34) / 6 * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, 480, 270); }
@@ -326,15 +326,16 @@ export function createRenderer(ctx) {
   // ---------- 狐の巫女 ----------
   // 加護をくれた精霊が小さな光になって主人公のまわりを回る（加護が多い精霊ほど大きく明るい）
   const wispTrail = {};
-  function drawWisps(s) {
+  let wispF = -1; // back: 体の奥を回っているあいだは、こよみの後ろに描く（顔が白く飛ばないように）
+  function drawWisps(s, back) {
     if (!s.boonLog || !s.boonLog.length || s.over) return;
     const cnt = {};
     for (const b of s.boonLog) if (SPIRITS[b.spirit]) cnt[b.spirit] = (cnt[b.spirit] || 0) + 1;
-    const ids = Object.keys(cnt), n = ids.length, p = s.p;
+    const ids = Object.keys(cnt), n = ids.length, p = s.p, step = wispF !== frame; wispF = frame;
     ids.forEach((id, i) => {
       const a = frame * 0.035 + i / n * Math.PI * 2, rr = 21 + Math.sin(frame * 0.05 + i) * 2; // 体の前を通ると顔が白く飛ぶので、足もとまわりを大きめに回す
       const x = p.x + Math.cos(a) * rr, y = p.y + 2 + Math.sin(a) * rr * 0.55 + Math.sin(frame * 0.09 + i * 2) * 1.5;
-      const tr = wispTrail[id] || (wispTrail[id] = []); tr.push([x, y]); if (tr.length > 7) tr.shift();
+      const tr = wispTrail[id] || (wispTrail[id] = []); if (step) { tr.push([x, y]); if (tr.length > 7) tr.shift(); } if (Math.sin(a) < 0 !== !!back) return;
       const col = SPIRITS[id].color, k = Math.min(1, 0.6 + cnt[id] * 0.12), sz = 2.2 + Math.min(2.4, cnt[id] * 0.45);
       ctx.fillStyle = col;
       tr.forEach(([tx, ty], j) => { ctx.globalAlpha = (j + 1) / tr.length * 0.55 * k; ctx.beginPath(); ctx.arc(tx, ty, sz * (0.4 + j / tr.length * 0.5), 0, 6.28); ctx.fill(); });

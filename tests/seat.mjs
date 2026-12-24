@@ -8,4 +8,6 @@ for (const [name, up] of Object.entries(rise)) for (const [where, X, left] of [[
     for (const o of O) { if (o.q.py !== undefined && o.y > o.q.py + 0.01) back++; o.q.py = o.y; } if (O.length && O[O.length - 1].q === L[L.length - 1] && O[O.length - 1].q.lift) bad++; for (const q of L) q.t++; }
   if (bad || back) { ng++; console.log('NG', name, where, Y0, '重なり', bad, '下がり', back); }
 }
+// 顔: 出たばかりの字は顔（足もとから 11〜23 上）にかからない。離れた字と、上に余地のない字は動かさない
+for (const [x, y, F, want] of [[200, 133, [200, 150], 'up'], [206, 138, [200, 150], 'up'], [240, 133, [200, 150], 0], [200, 160, [200, 150], 0], [200, 20, [200, 30], 0], [200, 129, [200, 150, 1.17], 'up']]) { const q = {}, m = F[2] || 1, o = layText([{ q, x, y, s: '25', z: 9.5, top: 14 }], F)[0], ok = want ? Math.abs(o.y - (F[1] - 23 * m)) < 0.01 : o.y === y; if (!ok) { ng++; console.log('NG 顔', x, y, o.y); } const again = layText([{ q, x, y, s: '25', z: 9.5, top: 14 }], F)[0]; if (again.y !== o.y) { ng++; console.log('NG 顔 震え'); } }
 console.log(ng ? 'NG ' + ng : 'seat OK'); process.exit(ng ? 1 : 0);
