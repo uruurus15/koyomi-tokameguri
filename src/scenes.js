@@ -25,7 +25,7 @@ export function drawTitle(g, f, dim, say, white) { // say: 語りのあいだの
 
 // ---------- 日めくり ----------
 let paperM = null;
-function page(g, day, w, h) { // 中心が原点の紙
+export function page(g, day, w, h) { // 中心が原点の紙
   if (!paperM) { paperM = mk(160, 200, 2); const n = noise(256, 9, 5, 5), im = paperM.g.getImageData(0, 0, 320, 400), d = im.data; for (let i = 0; i < 320 * 400; i++) { const x = i % 320, y = (i / 320) | 0, v = n[(y % 256) * 256 + x % 256], k = 0.93 + v * 0.12; d[i * 4] = 250 * k; d[i * 4 + 1] = 242 * k; d[i * 4 + 2] = 222 * k; d[i * 4 + 3] = 255; } paperM.g.putImageData(im, 0, 0); }
   g.drawImage(paperM.c, -w / 2, -h / 2, w, h); g.strokeStyle = 'rgba(90,50,30,0.7)'; g.lineWidth = 0.8; g.strokeRect(-w / 2, -h / 2, w, h); g.strokeStyle = '#c03428'; g.lineWidth = 1.4; g.strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12); g.lineWidth = 0.5; g.strokeRect(-w / 2 + 8.4, -h / 2 + 8.4, w - 16.8, h - 16.8);
   const last = day === 10, fin = day > 10; g.textAlign = 'center'; g.fillStyle = last || fin ? '#b8241c' : '#2a1a24'; const t = KAN(day); if (t.length === 1) { g.font = `800 82px ${SERIF}`; g.fillText(t, 0, 22); } else { g.font = `800 58px ${SERIF}`; [...t].forEach((c, i) => g.fillText(c, 0, -14 + i * 54)); } g.font = `bold 15px ${SERIF}`; g.fillStyle = '#5a3a34'; g.fillText('日目', 0, h / 2 - 17);
@@ -54,9 +54,4 @@ export function drawGain(g, f, art, place, arts) { // 左に主人公、右は�
   const c = LAMP_COL[place] || LAMP_COL.kairou; drawSazuke(g, f, place); shadow(g, 128, 236, 40, 6, 0.5); drawHero(g, H, { x: 128, y: 236, scale: 4.7, f, cx: 0.25, sy: 1, pose: 'up', happy: true, arts });
   if (art) { const y = 60 + sin(f * 0.05) * 3; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 128, y, 54, c[1], 0.85); g.restore(); artIcon(g, art, 128, y, 19, f); } else if (place) { drawGuideLamp(g, 210, 238, 2.1, smooth(20, 70, f), place, f); }
   sazukeFront(g, f, place); V(g, 0.5);
-}
-export function drawRewind(g, f, say) {
-  const P = palOf(11); g.fillStyle = P.sky0; g.fillRect(0, 0, VW, VH); moon(g, 240, 104, 86, 11, f); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 240, 104, 210, '#ff5a50', 0.42); g.restore();
-  for (let i = 0; i < 40; i++) { const t = (1 - ((f * 0.0034 + i / 40) % 1)), a = i * 2.4 + t * 5, r = 24 + t * 260, x = 240 + Math.cos(a) * r, y = 130 + sin(a) * r * 0.6, s = 0.12 + t * 0.34; g.save(); g.globalAlpha = Math.min(1, t * 3) * 0.92; g.translate(x, y); g.rotate(a * 1.4); g.scale(s, s * (0.55 + 0.45 * sin(f * 0.05 + i))); page(g, 10 - (i % 10), 122, 172); g.restore(); }
-  drawHero(g, H, { x: 240, y: 226 + sin(f * 0.04) * 5, scale: 3.8, f, cx: 0.4, sy: 0.9, air: true, vy: 0.4, mood: say ? say.mood : 'sad', talk: say && say.talk }); V(g);
 }

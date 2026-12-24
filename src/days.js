@@ -86,7 +86,7 @@ export function endDay(sv, p, win, st = nextStage(sv, p)) {
   sv.log.push({ d: sv.day, p, st, win: win ? 1 : 0 });
   if (allLit(sv)) { sv.day = DAYS + 1; out.final = true; return out; }
   sv.day++;
-  if (sv.day > DAYS) { out.rewind = true; out.gift = rewind(sv); }
+  if (sv.day > DAYS) { out.rewind = true; out.lits = { ...sv.lit }; out.gift = rewind(sv); }
   return out;
 }
 // 暦が巻き戻る

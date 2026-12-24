@@ -331,3 +331,4 @@
    - 2026.12.28r: 絵図の松が術の印に重ならないように
    - 2026.12.28s: 弁当を詰める場面（src/bento.js）: 選んでいる料理が弁当箱の仕切りへ飛びこみ、決めるとふた→風呂敷→結び目（TSUTSUMU=74こま、もう一度押すと飛ばせる）。main.js の bento 変数が入っている間だけ mode eve で描く。弁当は決めた時点で記録する。絵 LK=料理 node shots/cap.mjs bento
    - 2026.12.28t: なじみの客の話の場面（src/hanashi.js）: 夜の食堂の台で向かい合い、まん中の丸窓に話ごとの動く絵（E、五人×三話=15）。帳面「里の人」の読み返しにも同じ絵（paintHanashi、#tale-pic）。najimiview.js の drawTale は消した。絵の一覧 shots/hanasi.js、場面 WHAT=najimi P=場所 N=話 node shots/cap.mjs hanasi、帳面 node shots/cap.mjs yomu
+   - 2026.12.28u: 巻き戻しの語りの絵（src/makimodosi.js）: 閉ざされた大門（ともした灯だけ明るい、endDay の out.lits）→暦をかかげる→刻の盤が逆に回り十から一へ→つぎの季節の一日目の朝（KISETU、木・雪だるま・ひまわり・柿）。文が替わると溶けて替わる（prologue()）。saigo.js と epilogue.js の land を使いまわし、scenes.js の drawRewind は消した。絵 LOOP=周 node shots/cap.mjs hanasi、通し node shots/cap.mjs modori
