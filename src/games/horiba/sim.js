@@ -144,8 +144,8 @@ export function step(s, inp) {
   if (p.drill) { updateDrill(s); s.maxRow = Math.max(s.maxRow, playerRow(s)); return; }
   // 動く
   const mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), sp = speed(s); if (mx) p.face = mx;
-  if (P & K.S && eff.dash && p.dashCd <= 0) { p.dash = 13; p.dashCd = 46; p.oil = Math.max(0, p.oil - 0.8); snd(s, 'dash'); fx(s, 'dash', { x: p.x, y: p.y, d: p.face }); }
-  if (p.dash > 0) { p.dash--; p.vx = p.face * 4.6; p.vy = 0; p.thrust = false; }
+  if (P & K.S && eff.dash && p.dashCd <= 0) { p.dash = 13; p.dashCd = 46; p.safe = Math.max(p.safe || 0, DASH_SAFE); p.bore = BORE; p.oil = Math.max(0, p.oil - 0.8); snd(s, 'dash'); fx(s, 'dash', { x: p.x, y: p.y, d: p.face }); }
+  if (p.dash > 0) { if (--p.dash === 0) p.bore = 0; p.vx = p.face * 4.6; p.vy = 0; p.thrust = false; }
   else {
     const acc = p.ground ? 0.32 : 0.2, maxV = 1.9 * sp; p.vx += mx * acc; if (!mx) p.vx *= p.ground ? 0.7 : 0.95; p.vx = Math.max(-maxV, Math.min(maxV, p.vx));
     const wd = s.ura ? inWind(s, p) : null; if (wd) { p.oil = Math.min(maxOil(s), p.oil + 0.09); if (!s.windSeen) { s.windSeen = 1; msg(s, WIND_TEXT[s.ura]); snd(s, 'float'); } } p.thrust = !!(inp & K.FLY) && (p.oil > 0 || !!wd); const fl = eff.fly * (1 + 0.14 * lvl(s, 'wing')); if (p.thrust) { p.vy -= (wd ? 0.52 : 0.4) * fl; if (!wd) p.oil = Math.max(0, p.oil - 0.03); if (s.f % 14 === 0) snd(s, 'float'); }
@@ -157,7 +157,7 @@ export function step(s, inp) {
   if (p.y < 6) { p.y = 6; p.vy = 0; }
   // 掘りはじめ
   const dig = inp & K.A, sd = mx || (dig && !(inp & K.D) ? p.face : 0);
-  if (p.dash > 0 && hitX) { const c = Math.floor((p.x + p.face * (p.w / 2 + 2)) / T), r = playerRow(s), v = tileAt(s, c, r); if (drillable(s, v) && v !== CORE) { p.dash = 0; startDrill(s, c, r, 0.3); } }
+  if (p.dash > 0 && hitX) { const c = Math.floor((p.x + p.face * (p.w / 2 + 2)) / T), r = playerRow(s), v = tileAt(s, c, r); if (drillable(s, v) && v !== CORE) { p.dash = 0; startDrill(s, c, r, 0.3); if (p.drill) p.drill.tsuki = p.bore; p.safe = Math.max(p.safe || 0, p.drill ? p.drill.dur + 3 : 0); } else p.bore = 0; }
   else if (p.ground) {
     const c = Math.floor(p.x / T), r = Math.floor((p.y + p.h / 2 + 1) / T);
     if ((inp & K.D) && !mx) {
@@ -197,6 +197,8 @@ function sideDrill(s, mx, hover, P) {
   if (hover) { const key = nc + ',' + cr; if (!p.push || p.push.key !== key) p.push = { key, n: 0 }; if (++p.push.n < 8) return; p.push = null; }
   startDrill(s, nc, cr);
 }
+// 疾駆: 駆けるあいだは無敵（ほかの場所と同じ）、土にぶつかると続けて三ますまで突き抜ける
+export const DASH_SAFE = 15, BORE = 3;
 function startDrill(s, c, r, k = 1) {
   const v = tileAt(s, c, r), p = s.p; if (v === CORE) { scrape(s, c); return; }
   const dur = Math.max(p.zen > 0 ? 3 : 4, Math.round(digTime(s, r, v) * k * (p.zen > 0 ? ZEN_K : 1)));
@@ -207,7 +209,7 @@ function updateDrill(s) {
   if (d.t % 6 === 0) fx(s, 'dust', { c: d.c, r: d.r, x: p.x, y: p.y }); if (d.t % 18 === 0) snd(s, 'drill');
   if (d.t < d.dur) return;
   p.drill = null; p.x = d.x1; p.y = d.r * T + T - p.h / 2 - 0.01; p.ground = true; p.combo = Math.min(6, p.combo + 1); p.comboT = 26;
-  const v0 = tileAt(s, d.c, d.r), horiz = d.c !== Math.floor(d.x0 / T); breakTile(s, d.c, d.r); zenAfter(s, d.c, d.r, v0, horiz);
+  const v0 = tileAt(s, d.c, d.r), horiz = d.c !== Math.floor(d.x0 / T); breakTile(s, d.c, d.r); zenAfter(s, d.c, d.r, v0, horiz); if (d.tsuki > 1 && !s.over && !p.cart) { p.bore = d.tsuki - 1; p.dash = 7; } // 疾駆の勢いのまま、つぎの土へ
 }
 // 狐掘り: 45マス掘るとたまり、K で使う。6秒のあいだ速く、となりもいっしょに掘れる
 export const ZEN_MAX = 45, ZEN_T = 60 * 6, ZEN_K = 0.35;

@@ -71,7 +71,7 @@ export function makeBot(rand, M) {
     const nc = n % W, nr = (n / W) | 0, cx = pc * T + 8, below = s.g[(pr + 1) * W + pc] === AIR;
     if (nr > pr) { if (Math.abs(p.x - cx) > 2 && below) b |= p.x < cx ? B.R : B.L; else if (!below) b |= B.D; }
     else if (nr < pr) { if (Math.abs(p.x - cx) > 2) b |= p.x < cx ? B.R : B.L; b |= B.J; }
-    else { b |= nc > pc ? B.R : B.L; if (!p.ground && (s.g[n] !== AIR || (p.y > pr * T + 8.5 && p.vy > -0.3))) b |= B.J; if (s.eff.dash && p.dashCd <= 0 && p.ground && s.g[n] === AIR && s.g[pr * W + nc + (nc - pc)] !== AIR) tap(B.S); }
+    else { b |= nc > pc ? B.R : B.L; if (!p.ground && (s.g[n] !== AIR || (p.y > pr * T + 8.5 && p.vy > -0.3))) b |= B.J; if (s.eff.dash && p.dashCd <= 0 && p.ground && s.g[pr * W + nc + (nc - pc)] !== AIR) tap(B.S); }
     prevA = b; return { b, aim: null };
   };
 }

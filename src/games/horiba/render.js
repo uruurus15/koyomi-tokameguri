@@ -1,4 +1,5 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
+import { boring, drawTsuki } from './tsuki.js';
 import { createMigaki } from './migaki.js';
 import { createWaza } from '../../core/waza.js';
 import { createTemono, faceK } from '../../core/temono.js';
@@ -207,12 +208,12 @@ export function createRenderer(g) {
     if (p.cart) { const q = p.cart, a = q.ang * q.dir, by = y + 1 + Math.sin(f * 0.9) * 0.5 * Math.min(1, q.v / 3); add(() => { for (let i = 0; i < 9; i++) { const u = ((f * 9 + i * 53) % 260) / 260, yy = y - 60 + (i * 37 % 100); g.globalAlpha = 0.35 * Math.sin(u * 3.14) * Math.min(1, q.v / 4); g.beginPath(); g.moveTo(x + q.dir * (130 - u * 260), yy); g.lineTo(x + q.dir * (130 - u * 260) + q.dir * 26, yy); stroke(g, '#ffe8c0', 0.8); } glow(g, x, y - 6, 24, '#ff9a30', 0.4); }); cartBack(g, x, by, a, q.dir); drawHero(g, hero, { ...o, y: by - 3.6, cx: q.dir, sy: 0.3, pose: 'up', happy: true, low: false }); cartFront(g, x, by, a, q.dir, f, q.v); return; }
     if (p.ground || d) shadow(g, x, y, 6.5, 1.7, 0.5);
     if (s.over && s.over !== 'win') { o.pose = 'hurt'; o.rot = -p.face * Math.min(1.35, 0.4); o.mood = 'down'; } else if (s.over === 'win') { o.pose = 'up'; o.cx = 0; o.sy = 1; o.happy = true; }
-    else if (p.atk > 0) { o.pose = 'slash'; o.k = 1 - p.atk / 14; o.staff = true; o.aim = p.face > 0 ? 0 : Math.PI; } else if (d || sc) { o.pose = 'dig'; o.aim = down ? 1.45 : p.face > 0 ? 0.15 : Math.PI - 0.15; o.mood = p.zen > 0 ? 'fierce' : ''; if (down) { o.sy = 0.9; o.cx = p.face * 0.5; } else o.lean = p.face * 0.12; }
+    else if (p.atk > 0) { o.pose = 'slash'; o.k = 1 - p.atk / 14; o.staff = true; o.aim = p.face > 0 ? 0 : Math.PI; } else if (boring(p)) { o.pose = 'dash'; o.mood = 'fierce'; } else if (d || sc) { o.pose = 'dig'; o.aim = down ? 1.45 : p.face > 0 ? 0.15 : Math.PI - 0.15; o.mood = p.zen > 0 ? 'fierce' : ''; if (down) { o.sy = 0.9; o.cx = p.face * 0.5; } else o.lean = p.face * 0.12; }
     else if (p.dash > 0) o.pose = 'dash'; else if (p.eat > 0) { o.pose = 'eat'; o.cx = p.face * 0.5; o.sy = 0.9; } else if (!p.ground) { o.air = true; o.vy = p.vy; if (p.thrust) o.pose = 'float'; } else if (Math.abs(p.vx) > 0.25) o.run = true;
     if (p.hurt > 14 && !s.over) o.mood = 'hurt'; if (p.land > 0) o.land = p.land; if (p.hurt > 0 && !s.over) o.muteki = true;
     if (p.thrust) add(() => { for (const q of [-3, 3]) flame(g, x + q, y + 7, 4.4, 9 + Math.sin(f * 0.9 + q) * 2, f + q * 5, ['#2a7ae0', '#7cc8ff', '#f0fbff']); glow(g, x, y + 3, 14, '#3c9cff', 0.6); });
     if (migaki.up && !o.pose && !o.run && !o.air) { o.pose = 'up'; o.happy = true; o.cx = p.face * 0.3; o.sy = 0.95; o.low = false; }
-    if (nari.on && o.pose !== 'hurt') o.happy = true; drawHero(g, hero, o); if (glint > 0) add(() => glow(g, x, y - 8, 13, '#fff0c0', glint / 14));
+    if (nari.on && o.pose !== 'hurt') o.happy = true; drawHero(g, hero, o); if (boring(p) && !s.over) drawTsuki(g, x, y - 8, p.face, f, soilAt(dep(Math.floor(p.y / T)))[0]); if (glint > 0) add(() => glow(g, x, y - 8, 13, '#fff0c0', glint / 14));
     // 提灯: 肩の横に浮く。これがまわりを照らす
     if (!s.over || s.over === 'win') { const lx = x - p.face * 8, ly = y - 15 + Math.sin(f * 0.07) * 1, on = p.oil > 0; if (on) add(() => glow(g, lx, ly, 13 + Math.sin(f * 0.23), '#ffb848', 0.85)); g.beginPath(); g.moveTo(lx, ly - 4.4); g.lineTo(lx, ly - 6); stroke(g, '#3c2418', 0.7); oval(g, lx, ly, 2.9, 3.5); body(g, on ? '#ffd46a' : '#8a7a6a', ly - 3.5, ly + 3.5, { hi: on ? 0.7 : 0.2, lo: 0.25, lw: 0.55 }); for (const q of [-3.6, 3]) { rr(g, lx - 1.6, ly + q, 3.2, 1, 0.3); g.fillStyle = '#3c2418'; g.fill(); } }
     if (!s.over && p.oil < 25 && p.oil > 0) label('油がすくない', x, y - 23, 5, (f >> 4) % 2 ? '#ff9a7a' : '#ffd8c0');
