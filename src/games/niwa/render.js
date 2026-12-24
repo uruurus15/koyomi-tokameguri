@@ -1,5 +1,6 @@
 // render.js — 庭守の庭の絵: 庭・こよみ・番人・虫・粒・明かり。座標は庭の単位（画面へは Z 倍）
 import { createWaza } from '../../core/waza.js';
+import { createTemono } from '../../core/temono.js';
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, TOP, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
 import { drawFest } from './festview.js';
 import { createYoru } from './yoru.js';
@@ -32,7 +33,7 @@ export function createRenderer(ctx, kinds = []) {
   const reaps = [], itos = [];
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
-  const waza = createWaza(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
+  const waza = createWaza(), mono = createTemono(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
   const cloudM = mk(160, 75, 1), rayM = mk(170, 30, 1);
   { const g = rayM.g, q = g.createLinearGradient(12, 0, 168, 0); q.addColorStop(0, 'rgba(255,248,206,0)'); q.addColorStop(0.2, 'rgba(255,248,206,1)'); q.addColorStop(1, 'rgba(255,248,206,0)'); for (let i = 0; i < 6; i++) { const k = 1 - i / 6; poly(g, [12, 15 - 4 * k, 168, 15 - 13 * k, 168, 15 + 13 * k, 12, 15 + 4 * k]); g.globalAlpha = 0.26; g.fillStyle = q; g.fill(); } for (const [a, b, r] of [[75, 35, 50], [105, 40, 36], [50, 38, 32], [88, 30, 30]]) glow(cloudM.g, a, b, r, '#0c2c30', 0.34, r * 0.6); }
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 150 - 60, y: 30 + (i * 67) % 260, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
@@ -46,12 +47,12 @@ export function createRenderer(ctx, kinds = []) {
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
-      case 'plunge': falls.push({ e: { ...e.e, dead: false, hp: 1, maxHp: 1, flash: 0 }, x: e.x, y: e.y, t: 0, d: flowNear(s.st, e.x, e.y) }); break;
+      case 'plunge': falls.push({ e: { ...e.e, dead: false, hp: 1, maxHp: 1, flash: 0 }, x: e.x, y: e.y, t: 0, d: flowNear(s.st, e.x, e.y) }); if (!e.e.wash) mono.mizu(e.x, e.y + 3, 0.8); break;
       case 'suiFull': burst(e.x, e.y - 8, 10, ['#a8e8ff', '#ffffff'], 1.3, 26, { add: true }); break;
-      case 'suimon': shake = Math.max(shake, 5); burst(e.x, e.y + 4, 26, ['#e8f8ff', '#9cd8ff', '#ffffff'], 2.6, 34); break;
-      case 'surge': shake = Math.max(shake, e.n ? 7 : 4); burst(e.x, e.y, 30, ['#ffffff', '#bfe8ff', '#80c4f4'], 3, 36); for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 8, grow: 1.5, life: 24 + k * 5, color: '#dcf4ff' }); break;
+      case 'suimon': shake = Math.max(shake, 5); burst(e.x, e.y + 4, 12, ['#e8f8ff', '#9cd8ff', '#ffffff'], 2.2, 30); for (const k of [-1, 0, 1]) mono.mizu(e.x + k * 9, e.y + 5 + Math.abs(k), k ? 0.9 : 1.5); break;
+      case 'surge': shake = Math.max(shake, e.n ? 7 : 4); burst(e.x, e.y, 12, ['#ffffff', '#bfe8ff', '#80c4f4'], 2.6, 32); mono.mizu(e.x, e.y + 4, e.n ? 2 : 1.4); if (e.n) for (const k of [-1, 1]) mono.mizu(e.x + k * 15, e.y + 6, 1); break;
       case 'shiFull': burst(e.x, e.y - 4, 8, ['#a8e8ff', '#ffffff'], 1.2, 24, { add: true }); break;
-      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); break;
+      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); mono.ha(e.x, e.y - 4, e.big ? 16 : 6, e.r); break;
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
@@ -96,8 +97,8 @@ export function createRenderer(ctx, kinds = []) {
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'bloom': pops.set(e.uid, { t: 0, kind: 'up' }); lines.push({ kind: 'flower', x: e.x, y: e.y, x2: e.x, y2: e.y, life: 70, t: 0, id: e.id }); say(e.x, e.y - 24, TOWERS[e.id].bloom.name, '#ffe9a0', true, 100); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28, v = 1 + Math.random() * 2; P({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 0.4, life: 50 + Math.random() * 20, color: ['#ffb0c8', '#fff0a0', '#ffffff', '#ffd040'][i % 4], size: 1.8 }); } P({ ring: true, x: e.x, y: e.y, size: 8, grow: 3, life: 30, color: '#fff0a0' }); break;
-      case 'naruko': for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 14, grow: e.r / 26, life: 24, color: '#ffe9a0' }); break;
-      case 'gulp': burst(e.x, e.y - 6, 9, ['#c8ffb0', '#ffffff', '#8fe07a'], 1.4, 24, { add: true }); P({ ring: true, x: e.x, y: e.y - 4, size: 5, grow: 0.9, life: 18, color: '#d8ffc0' }); break;
+      case 'naruko': for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 14, grow: e.r / 26, life: 24, color: '#ffe9a0' }); mono.naruko(e.x, e.y); break;
+      case 'gulp': mono.hane(e.x, e.y); burst(e.x, e.y - 6, 5, ['#c8ffb0', '#ffffff'], 1.1, 20); break;
       case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'pslash': lines.push({ kind: 'me', x: e.x, y: e.y - 5, ang: e.ang, r: e.r, n: e.n, life: e.n === 2 ? 15 : 11, t: 0, d: e.n === 1 ? -1 : 1 }); break;
       case 'cut': if (e.big) shake = Math.max(shake, 5); break;
@@ -203,7 +204,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const q of s.bolts) add(() => { const a = Math.atan2(q.vy, q.vx); for (let i = 4; i >= 0; i--) glow(ctx, q.x - cos(a) * i * 3.4, q.y - sin(a) * i * 3.4, 9 - i * 1.4, i ? '#3c9cff' : '#d8f4ff', 0.8 - i * 0.12); oval(ctx, q.x, q.y, 2.2); ctx.fillStyle = '#f4fdff'; ctx.fill(); });
     for (const l of lines) l.kind === 'me' ? mySlash(l) : l.kind === 'flower' ? bigFlower(ctx, l.id, l.x, l.y, 52 * (1 - (1 - Math.min(1, l.t / 26)) ** 3), Math.min(1, (l.life - l.t) / 30) * 0.85, l.t * 0.012) : drawLine(l);
     for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q);
-    waza.draw(ctx, frame);
+    mono.draw(ctx, x => x, y => y, s.p); waza.draw(ctx, frame);
     if (!th.dark) for (const c of clouds) if (vis(c.x, c.y, 160)) ctx.drawImage(cloudM.c, c.x - c.w * 1.5, c.y - c.w * 0.7, c.w * 3.2, c.w * 1.5);
     ctx.restore();
     ctx.save(); ctx.scale(Z, Z); const X = x => x - ox, Y = y => y - oy;

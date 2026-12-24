@@ -1,5 +1,6 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
 import { createWaza } from '../../core/waza.js';
+import { createTemono } from '../../core/temono.js';
 import { drawNoeichi } from './noeichi.js';
 import { beat, arrows } from './tellview.js';
 import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
@@ -38,7 +39,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(), waza = createWaza(); let wf = 0, lastOre = null, parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(), waza = createWaza(), mono = createTemono(); let wf = 0, lastOre = null, parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   // 字の下端がこれより上へ行くと、左上の体力・持ち物や右上の札に重なる
@@ -53,9 +54,9 @@ export function createRenderer(g) {
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
-      case 'cartOn': shake(4); ringAt(e.x, e.y, '#ffd080', 28, 2.4); track.push({ x: e.x, y: e.y + 6, t: 0, life: 100, cut: true }); break;
+      case 'cartOn': shake(4); mono.hibana(e.x - (e.d || 1) * 7, e.y + 7, 14, e.d < 0 ? -0.35 : -2.8, 0.9); P(e.x - (e.d || 1) * 8, e.y + 7, 5, '#a89080', 0.9, 30, -0.01, 'p'); track.push({ x: e.x, y: e.y + 6, t: 0, life: 100, cut: true }); break;
       case 'cartRun': track.push({ x: e.x, y: e.y, t: 0, life: 100 }); shake(1.7); for (let i = 0; i < 2; i++) parts.push({ x: e.x, y: e.y, vx: -e.d * (1 + Math.random() * 2), vy: -Math.random() * 1.6, life: 18, max: 18, col: i ? '#ffd060' : '#ff9030', grav: 0.08, k: 'g', r: 0.6, a: 0 }); break;
-      case 'cartTurn': shake(7); ringAt(e.x, e.y, '#ffffff', 24, 2.8); P(e.x, e.y, 22, '#ffe28a', 3, 30, 0.08, 'g'); break;
+      case 'cartTurn': { shake(7); const d = Math.sign(p.x - e.x) || 1; mono.ishi(e.x, e.y, 8, [dirt(Math.floor(e.y / T)), '#8c8494'], { dir: d > 0 ? -0.7 : -2.44, wide: 1.5, sp: 2.8 }); mono.hibana(e.x, e.y + 4, 14, d > 0 ? -0.5 : -2.64, 1.6); P(e.x, e.y, 10, '#ffe28a', 3, 30, 0.08, 'g'); break; }
       case 'cartEnd': shake(6); ringAt(e.x, e.y, '#ffd080', 34, 2.6); P(e.x, e.y, 26, '#a8643a', 2.8, 44, 0.12); P(e.x, e.y, 14, '#ffe28a', 2.6, 40, 0, 'g'); say(e.x, e.y - 22, e.n ? `お宝 ×${e.n}` : '到着', '#ffe28a', true); break;
       case 'dust': { const col = dirt(e.r); P(e.c * T + 8 + (Math.random() - 0.5) * 8, e.r * T + 4 + Math.random() * 8, 2 + (p.combo >> 1), col, 1.2 + p.combo * 0.15, 20); if (p.zen > 0) P(e.x, e.y, 3, Math.random() < 0.5 ? '#ffd060' : '#ff8030', 2.4, 16, 0.02, 'g'); break; }
       case 'break': P(e.c * T + 8, e.r * T + 8, 9, e.v === ROCK || e.v === HARD ? '#9a98a8' : e.v === ORE ? ORES[e.k].color : e.v === LAVA ? '#ff8030' : dirt(e.r), 1.8, 28); if (e.v === HARD) { P(e.c * T + 8, e.r * T + 8, 6, '#ffd890', 2, 18, 0.05, 'g'); shake(1.5); } break;
@@ -97,12 +98,12 @@ export function createRenderer(g) {
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
       case 'soak': for (let i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 2, vx: 0, vy: -0.5, life: 34, max: 34, col: '#a8ffb8', grav: 0, k: 'g', r: 0.7, a: 0 }); break;
-      case 'dugout': for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
+      case 'dugout': mono.ishi(e.x, e.y + 6, 18, [dirt(Math.floor(e.y / T)), '#d8b060', dirt(Math.floor(e.y / T))], { wide: 2.4, sp: 3.8, size: 3.4, life: 70 }); for (const k of [-1, 0, 1]) P(e.x + k * 14, e.y + 8, 3, '#b8a088', 0.8, 44, -0.01, 'p'); P(e.x, e.y, 16, '#ffe9a0', 2.4, 50, 0.03, 'g'); cam.shake = Math.max(cam.shake, 3); break;
       case 'cave': say(e.x, e.y - 34, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
       case 'popEnd': waza.add('ataru', e.x, e.y + 8, { c: e.col, k: 0.8 + Math.min(8, e.n) * 0.08 }); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;
-      case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; ringAt(e.x, e.y, '#ffb040', 34, 2.8); P(e.x, e.y, 30, '#ffb040', 3, 40, -0.01, 'g'); break;
+      case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; mono.tsume(e.x, e.y); P(e.x, e.y, 18, '#ffb040', 3, 40, -0.01, 'g'); break;
       case 'boss': shake(8); break;
       case 'bonk': shake(6); ringAt(e.x, e.y, '#ffe6b0', 22, 2.4); P(e.x, e.y, 12, '#a08a78', 2.4, 34, 0.12); break;
       case 'echo': shake(4); ringAt(e.x, e.y, '#8affe0', 20, 2.6); P(e.x, e.y, 14, '#c8fff0', 2.6, 24, 0, 'g'); break;
@@ -114,9 +115,9 @@ export function createRenderer(g) {
       case 'ember': shake(2.4); P(e.x, e.y, 12, '#ff8a2c', 2.2, 26, 0.08, 'g'); ringAt(e.x, e.y, '#ffb060', 16, 2); break;
       case 'bossTell': P(e.x + (e.d[1] ? (Math.random() - 0.5) * 20 : 0), e.y - (e.d[1] ? 3 : 0), 4, '#b89878', 1.6, 26, 0.06); P(e.x, e.y, 1, '#c8b098', 0.8, 34, -0.01, 'p'); shake(1.6); break;
       case 'bossOut': shake(6); P(e.x, e.y, 24, '#a08068', 3, 36, 0.1); P(e.x, e.y, 6, '#c8b098', 1.6, 40, -0.01, 'p'); break;
-      case 'bossHit': shake(6); ringAt(e.x, e.y, '#ffffff', 24, 2.6); P(e.x, e.y, 20, '#ffd0c8', 2.8, 30, 0.06, 'g'); break;
+      case 'bossHit': shake(6); { const d = e.x < p.x ? -2.5 : -0.64; mono.ishi(e.x, e.y, 9, ['#8d8796', '#b4aebc'], { dir: d, wide: 1.7, sp: 3 }); mono.hibana(e.x, e.y, 10, d, 1.6); } P(e.x, e.y, 10, '#ffd0c8', 2.8, 30, 0.06, 'g'); break;
       case 'weakChip': P(e.x, e.y, 3, '#ffe070', 2.2, 20, 0.06, 'g'); break;
-      case 'weakBreak': shake(8); flash = 6; flashC = '#ffe6a0'; for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i ? '#ffd45a' : '#ffffff', 22 + i * 12, 2.4 + i * 0.5); P(e.x, e.y, 22, '#94808a', 3.4, 46, 0.14); P(e.x, e.y, 22, '#ffe28a', 3, 34, 0.02, 'g'); break;
+      case 'weakBreak': shake(8); flash = 6; flashC = '#ffe6a0'; ringAt(e.x, e.y, '#ffd45a', 16, 2.4); mono.ishi(e.x, e.y, 20, ['#94808a', '#b8a4ac', '#e0b45a'], { dir: e.side ? (e.side > 0 ? -0.8 : -2.34) : -1.57, wide: 2.1, sp: 3.8, size: 3.6, life: 66 }); P(e.x, e.y, 12, '#ffe28a', 3, 34, 0.02, 'g'); break;
       case 'chip': P(e.x, e.y, 3, '#c8a878', 1.8, 24, 0.12); P(e.x, e.y, 2, '#ffe6a0', 1.6, 14, 0, 'g'); break;
       case 'ring': shake(e.big ? 4 : 3); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 2 + i * 0.6); break;
       default:
@@ -225,7 +226,7 @@ export function createRenderer(g) {
       const k = q.life / q.max, x = q.x - ox, y = q.y - oy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
       if (q.k === 'p') puff(g, x, y, (1 - k) * 8 + 3, q.col, 0.55 * k, (q.a | 0) % 4); else if (q.k === 'g') add(() => { glow(g, x, y, q.r * 4.6, q.col, 0.7 * k); oval(g, x, y, q.r * (0.3 + k * 0.5)); g.fillStyle = '#fffbe8'; g.globalAlpha = k; g.fill(); });
     }
-    kakera(ox, oy, p, false);
+    kakera(ox, oy, p, false); mono.draw(g, x => x - ox, y => y - oy, p);
     for (const q of rings) { const a = q.life / q.max; add(() => { oval(g, q.x - ox, q.y - oy, q.r); g.globalAlpha = a; g.strokeStyle = q.col; g.lineWidth = 0.6 + a * 2; g.stroke(); g.globalAlpha = a * 0.3; g.lineWidth = 5 * a; g.stroke(); }); }
   }
   // ---------- 明かり ----------
