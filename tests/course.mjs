@@ -2,10 +2,11 @@
 // ふつう = src/balance.js の COURSE の順に、実を 3/4 ずつ拾ってきた強さ
 // early / late = 同じ組（前半・後半）の中で、いちばん早く／いちばん遅く行ったときの強さ
 // rush = その段に入るのに要る段だけを済ませて、まっすぐ来たときの強さ（ここが 0 に近いと、自由な順が成り立たない）
-// 環境変数 DROP=frog のように書くと、その術だけ持たずに測る。BENTO=1 で、前の晩に店を開いて弁当を持った強さ（既定は毎晩休んだ強さ）
+// 環境変数 DROP=frog のように書くと、その術だけ持たずに測る。BENTO=1 で、前の晩に店を開いて弁当を持った強さ（既定は毎晩休んだ強さ）。BENTO=hiru で、前の日の昼の食堂で五品とも出した弁当
 // SLIP=1.5:15 で、平均1.5秒ごとに直前の入力を15コマ押しっぱなしにする（とちりの多い遊び手。人にとっての難所を探す）
 // TIER=oni で鬼の段（十日を越えたあとの、実も術もそろった強さ）
 // MAP=1 で裏の地図（偶数の周）
+// SHINA=onigiri,miso のように、食堂の日の品書きを決めて測る
 // 食堂の日は、それまでに寄った場所の食材を STOCK 個ずつ（既定 3）持って立つ
 import { installDom, fakeCtx } from './fakecanvas.mjs';
 import { spawn } from 'child_process';
@@ -26,10 +27,10 @@ if (JOB) {
     const r = rng(i * 7919 + d * 131 + 5); for (let k = 0; k < 5; k++) r();
     const eff = { inochi: 0, chikara: 0, ashi: 0, ki: 0, a: {} }; for (const [p, st] of before(d)) { const S = PLACES[p].stages[st]; if (S.give && S.give !== process.env.DROP) eff.a[S.give] = 1; for (const k of FRUIT_AT[p][st]) if (process.env.TIER || r() < 0.75) eff[k]++; }
     const sv = { stock: {}, seen: {}, dishes: {}, rep: 0, arts: eff.a }; for (const [p] of before(d)) for (const q of (F.PLACE_FOOD[p] || { common: [] }).common) { sv.stock[q] = +(process.env.STOCK ?? 3); sv.seen[q] = 1; }
-    if (process.env.BENTO && d > 1) { const L = F.suggest(sv, 3), b = F.bentoOf(L[Math.floor(r() * L.length)]); eff[b.k] += b.n; }
+    if (process.env.BENTO && d > 1) { const H = process.env.BENTO === 'hiru', L = F.suggest(sv, H ? 5 : 3), b = F.bentoMi(F.bentoOf(L[Math.floor(r() * L.length)], H ? Object.fromEntries(L.map(q => [q, 1])) : null)); for (const k in b) eff[k] += b[k]; }
     const kinds = final ? [] : FRUIT_AT[place][stage], got = new Set(), pend = []; let M = null, f = 0, hold = 0, last = 0; const r2 = rng(i * 104729 + d * 31 + 7);
     const host = { snd() {}, toast() {}, slow() {}, banner() {}, fruit(k) { if (got.has(k)) return; got.add(k); eff[kinds[k]]++; if (M && M.refresh) M.refresh(eff); }, choose(o) { pend.push(o); } };
-    M = mod.create(fakeCtx(), { map: +(process.env.MAP || 0), tier: process.env.TIER || '', stage, final, aid: +(process.env.AID || 0), mid: !!process.env.MID, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1, menu: place === 'shokudo' ? F.suggest(sv, F.menuMax(sv, true)) : null, stock: sv.stock }, host); const bot = makeBot(r, M);
+    M = mod.create(fakeCtx(), { map: +(process.env.MAP || 0), tier: process.env.TIER || '', stage, final, aid: +(process.env.AID || 0), mid: !!process.env.MID, eff, seed: Math.floor(r() * 1e9), have: [false, false, false], fruits: kinds, goal: '', alt: i % 2 === 1, menu: place === 'shokudo' ? (process.env.SHINA ? process.env.SHINA.split(',') : F.suggest(sv, F.menuMax(sv, true))) : null, stock: sv.stock }, host); const bot = makeBot(r, M);
     while (!M.over && f < 36000) { while (pend.length) { const o = pend.shift(); o.pick(Math.floor(r() * o.cards.length)); } if (SLIP && place === 'shokudo' && hold > 0) { hold--; M.step(last & 15, () => null); f++; continue; } const o = bot(M); o.b &= OFF; if (SLIP) { // 食堂の遊び手は手順を順に進めるだけなので、とちる間は手順を止める（押しそこないに気づけず総崩れになるのを避ける）
       if (hold > 0) { hold--; o.b = last; } else if (r2() < 1 / (SLIP[0] * 60)) hold = SLIP[1]; last = o.b; } M.step(o.b, () => o.aim ?? null); f++; }
     out.push({ i, w: M.over === 'win' ? 1 : 0, f, fr: got.size, left: place === 'horiba' && M.s.limit ? Math.max(0, (M.s.limit - M.s.f) / 3600) : undefined, rest: M.bossRest, dead: place === 'koudou' ? M.s.deaths : undefined, sc: place === 'shokudo' ? M.scores.reduce((x, y) => x + y, 0) : undefined, at: M.over === 'win' ? '' : M.over && M.where ? M.where() : '時間切れ' });

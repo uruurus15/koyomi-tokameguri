@@ -117,6 +117,7 @@ function dish(g, ps) {
   rest.forEach((p, i) => (p === 'onion:chop' && (rc || soup) ? at(g, 0, -0.6, 1, 0, () => chive(g, 7, 3.6, 0)) : small(g, p, (i - (rest.length - 1) / 2) * 5.4, rc || soup ? -2.2 : -0.6, rest.length > 1 ? 0.66 : rc || soup ? 0.8 : 0.92)));
 }
 export const paintDish = (g, id) => ART[id](g);
+export const GU = { small, at, add, Q, L, chive, greens, shroom, shoot, sasa, cube, block, lotus, moon, honey, yam, nut, tempura, crystal, warabi, daikonS }; // 弁当の絵が使う、器なしの具
 export function paintItem(g, it) { if (it.plate) return dish(g, it.parts || []); if (it.st === 'burn') return burn(g); (RAW[it.k + ':' + it.st] || burn)(g); }
 const memo = new Map();
 export function itemSprite(it) { const key = it.plate ? 'P' + (it.parts || []).slice().sort().join() + (it.st || '') : it.k + ':' + it.st; let m = memo.get(key); if (!m) { m = mk(28, 28, 4); m.g.translate(14, 14); paintItem(m.g, it.plate ? { plate: true, parts: (it.parts || []).slice().sort() } : it); memo.set(key, m); } return m; }

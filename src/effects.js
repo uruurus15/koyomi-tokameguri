@@ -1,7 +1,7 @@
 // effects.js — 術と実が、それぞれの場所でどれだけ効くか。数値はここだけに置く
 import { fruitCount } from './days.js';
 // 弁当 = 前の晩に出した料理から一つ。その日だけ、実を何つぶか余分に持っているのと同じ
-export function effOf(sv) { const n = fruitCount(sv); if (sv.bento) n[sv.bento.k] += sv.bento.n; return Object.assign({ a: Object.assign({}, sv.arts), loop: sv.loop }, n); }
+export function effOf(sv) { const n = fruitCount(sv); if (sv.bento) { n[sv.bento.k] += sv.bento.n; for (const k in sv.bento.x || {}) n[k] += sv.bento.x[k]; } return Object.assign({ a: Object.assign({}, sv.arts), loop: sv.loop }, n); }
 // 各場所の値に直す
 export const EFF = {
   kairou: e => ({ hp: 60 + 9 * e.inochi, dmg: (1 + 0.06 * e.chikara) * (e.a.claw ? 1.15 : 1), spd: 1 + 0.03 * e.ashi, cast: 2 + (e.a.lamp ? 1 : 0) + (e.ki >= 4 ? 1 : 0), castK: 1 + 0.05 * e.ki, dash: e.a.dash ? 2 : 1, dashFull: !!e.a.dash, frog: !!e.a.frog, musubi: e.a.musubi ? 2 : 0 }),

@@ -16,7 +16,8 @@ import { LEVEL, levelOf } from '../../balance.js';
 import { MEAL } from './meals.js';
 import { GRADES, gradeOf, nextOf } from './grade.js';
 import { startFest, festStep, festLeft, GOALS } from './fest.js';
-import { FEAST, DISHES, kindsOf } from '../../foods.js';
+import { FEAST, DISHES, kindsOf, gathered } from '../../foods.js';
+import { FRUITS } from '../../days.js';
 bank('shokudo', SFX);
 
 export const GOAL = LEVEL.shokudo[0].goal; // 三膳の評判の合計
@@ -32,7 +33,7 @@ export function create(ctx, cfg, host) {
   setShade(true);
   const gr = { n: -1 }, night = !!cfg.night, feast = !!cfg.feast, bustle = !!cfg.endless, one = night || feast || bustle, V = levelOf(one ? 'night' : 'shokudo', 0, cfg.tier), GOAL = V.goal, days = one ? [bustle ? BUSTLE : feast ? FEAST_ST : NIGHT] : [0, 1, 2];
   const effAt = eff => { let e = EFF.shokudo(eff); if (cfg.shop) e = cfg.shop(e); e.wait *= V.wait; e.gap = V.gap; if (cfg.event) { e.wait *= cfg.event.wait || 1; e.gap *= cfg.event.gap || 1; } return e; };
-  const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, kao = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0, furi = 0;
+  const R = createRenderer(ctx), scores = days.map(() => 0), stock = Object.assign({}, cfg.stock), dishes = {}, kao = {}, menu = feast ? FEAST : cfg.menu && cfg.menu.length ? cfg.menu : null; const plus = {}; let meal = 0, s = null, wait = 0, over = null, streak = 0, served = 0, missed = 0, fires = 0, okawari = 0, tsuu = 0, furi = 0;
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
@@ -75,7 +76,7 @@ export function create(ctx, cfg, host) {
     }
     // はじめての厨房: 通算三皿まで、つぎの一手を矢じるしと言葉で出す。最初の一皿が出るまでは、客も日暮れも待ってくれる
     const novice = cfg.teach !== undefined && cfg.teach + served + s.served < TEACH_N; if (novice && cfg.teach + served + s.served === 0 && s.f < 60 * 90) { for (const o of s.orders) o.left = o.max; s.timeLeft++; }
-    const r0 = bustle ? rankNo(s.served) : 0; step(s, toKeys(bits)); if (bustle && rankNo(s.served) > r0) host.snd('star'); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; R.kaku(g); const x = nextOf(V, total()); if (g) { host.toast(`${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) { host.snd('hanjo', 0.8); host.toast(`クリア！　評判 ${x[0]} で${GRADES[x[1]].name}`); } } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
+    const r0 = bustle ? rankNo(s.served) : 0; step(s, toKeys(bits)); if (bustle && rankNo(s.served) > r0) host.snd('star'); if (!novice || s.over) s.teach = null; else if (s.f % 5 === 0) s.teach = teach(s); scores[meal] = s.score; if (!one) for (const id in s.dishCount) if (s.dishCount[id] > 0 && !plus[id] && gathered(id)) { plus[id] = 1; host.toast(`弁当の実 +1　${FRUITS[DISHES[id].pow].name}`); } if (!one) { const g = gradeOf(V, total()); if (g > gr.n) { gr.n = g; R.kaku(g); const x = nextOf(V, total()); if (g) { host.toast(`${GRADES[g].name}！`); host.snd('hanjo', 1); } else if (x) { host.snd('hanjo', 0.8); host.toast(`クリア！　評判 ${x[0]} で${GRADES[x[1]].name}`); } } } const q = s.fx.slice(); R.push(q); for (const e of q) fx(e);
   }
   const mmss = () => { const t = Math.ceil(s.timeLeft / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const api = {

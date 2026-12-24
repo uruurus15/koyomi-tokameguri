@@ -81,7 +81,19 @@ export function suggest(sv, n = 3, like = {}) {
 
 // ---------- 弁当（明日だけの力） ----------
 export const BENTO_N = [0, 1, 2, 2, 3];
-export const bentoOf = id => ({ id, k: DISHES[id].pow, n: BENTO_N[DISHES[id].rank] });
+// hiru = 昼の食堂で出した料理。採ってきた食材の料理を一品出すごとに、その料理の実が +1（夜の店にはない見返り）
+export const gathered = id => DISHES[id].rank > 1;
+export const hiruPlus = served => Object.keys(served || {}).filter(id => served[id] > 0 && DISHES[id] && gathered(id));
+export function bentoOf(id, hiru = null) { const b = { id, k: DISHES[id].pow, n: BENTO_N[DISHES[id].rank] }, L = hiruPlus(hiru); if (L.length) { b.x = {}; for (const q of L) b.x[DISHES[q].pow] = (b.x[DISHES[q].pow] || 0) + 1; } return b; }
+export const bentoMi = b => { const o = { [b.k]: b.n }; for (const k in b.x || {}) o[k] = (o[k] || 0) + b.x[k]; return o; }; // 実の種類ごとの合計
+
+// ---------- 夜の店のスキップ ----------
+// 作ったことのある料理は、店に立たずに出せる。一品 2皿まで、食材は同じだけ使う。評判は店に立ったときの七割ほど
+export const AUTO_MAX = 2, AUTO_K = 1.5;
+export function autoServe(stock0, ids) {
+  const stock = { ...stock0 }, dishes = {}; let score = 0; for (let i = 0; i < AUTO_MAX; i++) for (const id of ids) { if (servings(stock, id) < 1) continue; for (const k of DISHES[id].foods) if (!isStaple(k)) stock[k]--; dishes[id] = (dishes[id] || 0) + 1; score += Math.round(DISHES[id].value * AUTO_K); }
+  return { stock, dishes, score, served: Object.values(dishes).reduce((a, b) => a + b, 0) };
+}
 
 // ---------- 店の格（出した料理の評判が積もると上がる。周をまたいで残る） ----------
 export const SHOP_UP = [
