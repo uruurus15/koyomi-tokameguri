@@ -183,8 +183,8 @@ export function createRenderer(g) {
     }
     for (const b of s.bombs) { const x = b.x - ox, y = b.y - oy, k = b.t / 42; add(() => glow(g, x, y, 8 + 8 * k, '#ff9040', (b.t >> 2) % 2 ? 0.9 : 0.4)); ball(g, x, y, 3.6, (b.t >> 2) % 2 && k > 0.5 ? '#ffd0a0' : '#c8442c', { lw: 0.6 }); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); stroke(g, '#ffe28a', 0.8); flame(g, x + 1.4, y - 3, 2.4, 4, f); }
     if (s.pup) { const q = s.pup, d = q.st === 'dig'; drawFrog(g, q.x - ox, q.y - oy + 5, { face: q.x < p.x ? 1 : -1, hop: d ? (f % 12) / 12 : q.st === 'follow' ? (Math.hypot(q.x - p.x, q.y - p.y) > 20 ? (f % 24) / 24 : 0) : (f % 18) / 18, f, scale: 0.55, mood: d ? 'happy' : '' }); if (q.carry != null) gem(g, q.x - ox, q.y - oy - 6, 1.8, 0.4, ORES[q.carry] ? ORES[q.carry].color : '#ffe080'); }
-    koyomi(s, p, ox, oy, f);
-    particles(ox, oy);
+    kakera(ox, oy, p, true); koyomi(s, p, ox, oy, f);
+    particles(ox, oy, p);
     light(s, p, ox, oy, rs, r1, c0, c1, f); rage.stage(g, f);
     for (const q of slashes) { const k = q.t / 12, x = q.x - ox + q.d * 6, y = q.y - oy - 1; g.save(); g.translate(x, y); g.scale(q.d, 1); g.globalAlpha = 1 - k; g.globalCompositeOperation = 'lighter'; const a0 = -1.7 + k * 1.5, a1 = a0 + 1.7; g.beginPath(); g.arc(0, 0, 14 + k * 3, a0, a1); g.arc(-3.5, 0, 12.5 + k * 3, a1, a0, true); g.closePath(); g.fillStyle = '#bfeaff'; g.fill(); g.beginPath(); g.arc(0, 0, 14.5 + k * 3, a0 + 0.3, a1); stroke(g, '#ffffff', 0.9); g.restore(); }
     for (const { q, x, y, a } of layText(floats.map(q => { const z = q.big ? 7.6 : 5.8, hw = textW(q.text, z) / 2 + 3; const x = Math.max(hw, Math.min(VW - hw, q.x - ox)), top = ceil(s, x, hw); return { q, x, y: Math.max(top, q.y - oy), s: q.text, z, top: top - 0.1 }; }))) { if (a <= 0) continue; const z = q.age < 6 ? 0.5 + q.age * 0.12 : q.age < 11 ? 1.22 - (q.age - 6) * 0.044 : 1; g.save(); g.globalAlpha = Math.min(1, q.life / 18) * a; g.translate(x, y); g.scale(z, z); label(q.text, 0, 0, q.big ? 7.6 : 5.8, q.col); g.restore(); }
@@ -211,13 +211,19 @@ export function createRenderer(g) {
     if (!s.over && p.oil < 25 && p.oil > 0) label('油がすくない', x, y - 23, 5, (f >> 4) % 2 ? '#ff9a7a' : '#ffd8c0');
   }
   // ---------- 粒と輪 ----------
-  function particles(ox, oy) {
+  // 土のかけらと鉱石: こよみに重なるものは後ろへ（顔が欠けて見えないように）
+  function kakera(ox, oy, p, back) {
+    for (const q of parts) { if (q.k === 'p' || q.k === 'g' || (((q.x - p.x) / 13) ** 2 + ((q.y - p.y + 1) / 18) ** 2 < 1) !== back) continue; const k = q.life / q.max, x = q.x - ox, y = q.y - oy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
+      if (q.k === 'gem') gem(g, x, y, q.r, q.a + q.life * 0.1, q.col);
+      else { g.save(); g.globalAlpha = Math.min(1, k * 1.6); g.translate(x, y); g.rotate(q.a + q.life * 0.12); const r = q.r * (0.7 + k * 0.6); poly(g, [-r, -r * 0.6, r * 0.7, -r, r, r * 0.5, -r * 0.4, r]); g.fillStyle = q.col; g.fill(); g.restore(); } }
+  }
+  function particles(ox, oy, p) {
     wf++; g.save(); g.translate(-ox, -oy); waza.draw(g, wf); g.restore();
     for (const q of parts) {
       const k = q.life / q.max, x = q.x - ox, y = q.y - oy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
-      if (q.k === 'p') puff(g, x, y, (1 - k) * 8 + 3, q.col, 0.55 * k, (q.a | 0) % 4); else if (q.k === 'gem') { gem(g, x, y, q.r, q.a + q.life * 0.1, q.col); } else if (q.k === 'g') add(() => { glow(g, x, y, q.r * 4.6, q.col, 0.7 * k); oval(g, x, y, q.r * (0.3 + k * 0.5)); g.fillStyle = '#fffbe8'; g.globalAlpha = k; g.fill(); });
-      else { g.save(); g.globalAlpha = Math.min(1, k * 1.6); g.translate(x, y); g.rotate(q.a + q.life * 0.12); const r = q.r * (0.7 + k * 0.6); poly(g, [-r, -r * 0.6, r * 0.7, -r, r, r * 0.5, -r * 0.4, r]); g.fillStyle = q.col; g.fill(); g.restore(); }
+      if (q.k === 'p') puff(g, x, y, (1 - k) * 8 + 3, q.col, 0.55 * k, (q.a | 0) % 4); else if (q.k === 'g') add(() => { glow(g, x, y, q.r * 4.6, q.col, 0.7 * k); oval(g, x, y, q.r * (0.3 + k * 0.5)); g.fillStyle = '#fffbe8'; g.globalAlpha = k; g.fill(); });
     }
+    kakera(ox, oy, p, false);
     for (const q of rings) { const a = q.life / q.max; add(() => { oval(g, q.x - ox, q.y - oy, q.r); g.globalAlpha = a; g.strokeStyle = q.col; g.lineWidth = 0.6 + a * 2; g.stroke(); g.globalAlpha = a * 0.3; g.lineWidth = 5 * a; g.stroke(); }); }
   }
   // ---------- 明かり ----------
