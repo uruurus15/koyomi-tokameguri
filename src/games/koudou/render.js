@@ -189,7 +189,7 @@ export function createRenderer(ctx) {
     const to = modo.aim(s), p = to ? { ...s.p, x: to.x, y: to.y, vx: 0, face: 1 } : herOf(s.p), was = to ? 'to' : p !== s.p ? 'haz' : modo.opening ? 'open' : ''; if (was && was !== camWas) cam.init = false; camWas = was; // 闇のあいだに、カメラを戻る先へ移しておく
     let tx = cx(p) - VW / 2 + p.face * 28 + p.vx * 8, ty = cy(p) - VH / 2 - 10;
     let minX = 0, maxX = s.w * T - VW;
-    if (s.arena) { minX = s.arena.x0; maxX = s.arena.x1 - VW; }
+    if (s.arena && !to) { minX = s.arena.x0; maxX = s.arena.x1 - VW; }
     else if (s.L.gateX !== null && !s.bossDone) maxX = Math.min(maxX, (s.L.gateX + 1) * T - VW + T * 3);
     tx = clamp(tx, minX, Math.max(minX, maxX)); ty = clamp(ty, 0, s.h * T - VH);
     if (!cam.init) { cam.x = tx; cam.y = ty; cam.init = true; }
