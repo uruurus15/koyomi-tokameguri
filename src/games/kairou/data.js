@@ -13,6 +13,7 @@ export const ENEMIES = {
   wanyudo:  { name: '輪入道', hp: 40, r: 8, speed: 1.0, dmg: 11, cost: 2.5, ai: 'wheel', gold: 2 },
   rokuro:   { name: 'ろくろ首', hp: 50, r: 8, speed: 0.5, dmg: 10, cost: 2.5, ai: 'neck', gold: 3 },
   kagebun:  { name: '影分身', hp: 34, r: 10, speed: 0.75, dmg: 9, cost: 0, ai: 'decoy', gold: 0 },
+  kagegi:   { name: '影の狐', hp: 26, r: 7, speed: 1.25, dmg: 9, cost: 0, ai: 'dasher', gold: 0 }, // 第二形態の妖狐が呼ぶ
   summoner: { name: '呼び子', hp: 46, r: 7, speed: 0.55, dmg: 6, cost: 3, ai: 'summoner', gold: 3 },
 };
 

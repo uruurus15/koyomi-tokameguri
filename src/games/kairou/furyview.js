@@ -14,9 +14,9 @@ export function furyBack(g, s, f) {
     g.restore();
   }
   moon += ((b && !b.dead && b.state === 'nine' ? 1 : 0) - moon) * 0.1;
-  if (b && moon > 0.02) { // 九尾の輪: 主を囲む月の輪と、九つの狐火
-    g.save(); g.translate(b.x, b.y + 4); g.scale(1, 0.72); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 74, '#6a9cff', 0.5 * moon); g.globalCompositeOperation = 'source-over'; for (const [r, w2, c] of [[58, 3.4, 'rgba(30,50,130,'], [58, 1.5, 'rgba(200,226,255,'], [47, 0.8, 'rgba(160,200,255,']]) { oval(g, 0, 0, r * (0.7 + 0.3 * moon)); stroke(g, c + 0.85 * moon + ')', w2); } g.restore();
-    for (let i = 0; i < 9; i++) { const a = f * 0.03 + i * 0.698, x = b.x + cos(a) * 58, y = b.y + 4 + sin(a) * 42; g.save(); g.globalAlpha *= moon; flame(g, x, y + 5, 8, 15, f * 0.3 + i, ['#3a6cff', '#8fd0ff', '#ffffff']); g.restore(); }
+  if (b && moon > 0.02) { const kuro = b.form === 2; // 九尾の輪: 主を囲む月の輪と、九つの狐火
+    g.save(); g.translate(b.x, b.y + 4); g.scale(1, 0.72); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 74, kuro ? '#ff3a58' : '#6a9cff', 0.5 * moon); g.globalCompositeOperation = 'source-over'; for (const [r, w2, c] of (kuro ? [[58, 3.4, 'rgba(70,6,40,'], [58, 1.5, 'rgba(255,190,170,'], [47, 0.8, 'rgba(255,100,120,']] : [[58, 3.4, 'rgba(30,50,130,'], [58, 1.5, 'rgba(200,226,255,'], [47, 0.8, 'rgba(160,200,255,']])) { oval(g, 0, 0, r * (0.7 + 0.3 * moon)); stroke(g, c + 0.85 * moon + ')', w2); } g.restore();
+    for (let i = 0; i < 9; i++) { const a = f * 0.03 + i * 0.698, x = b.x + cos(a) * 58, y = b.y + 4 + sin(a) * 42; g.save(); g.globalAlpha *= moon; flame(g, x, y + 5, 8, 15, f * 0.3 + i, kuro ? ['#ff3a5a', '#4a0a2c', '#12041a'] : ['#3a6cff', '#8fd0ff', '#ffffff']); g.restore(); }
   }
   for (const w of s.warns) if (w.fury === 'kage') { // 追い影: 主から伸びた影が足もとにたまる
     const k = clamp01(1 - w.t / w.t0), R = w.r * (0.35 + 0.6 * ease(k)); if (b && !b.dead && k < 0.8) { const dx = w.x - b.x, dy = w.y - b.y - 14, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, n = 14, e = clamp01(k * 3); for (const [lw, al] of [[9, 0.3], [4.5, 0.55]]) { g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n * e, m = sin(u * 7 + f * 0.2) * 5 * sin(u * 3.14); g[i ? 'lineTo' : 'moveTo'](b.x + dx * u + nx * m, b.y + 14 + dy * u + ny * m); } stroke(g, `rgba(14,6,34,${al * (1 - k)})`, lw); } }

@@ -5,6 +5,8 @@ import { paperLantern } from './scene.js';
 import { foeArt, rokuBody, rokuHead, lunge, swing } from './foeart.js';
 import { foeArt2 } from './foeart2.js';
 import { yokoFight, yokoMirror } from '../../yokobody.js';
+import { yamiFight, yamiMirror } from '../../yamibody.js';
+import { henFox, kagegi } from './oyokoview.js';
 import { tenguFight } from '../../tengubody.js';
 import { gama } from '../../gamabody.js';
 import { gasha } from '../../gashabody.js';
@@ -24,7 +26,7 @@ export function tail(g, x, y, a, L, w, c, tip, f, sd = 0) {
   g.save(); g.clip(); glow(g, x2, y2, w * 1.9, tip, 1); g.restore();
 }
 // 水鏡にうつる妖狐
-export function mirrorYoko(g, e, s, f) { if (!e || e.id !== 'yoko' || e.dead || e.spawnT > 0) return; g.save(); oval(g, POND[0], POND[1], POND[2], POND[3]); g.clip(); yokoMirror(g, e, s, f); g.restore(); } // 水鏡にうつる姿
+export function mirrorYoko(g, e, s, f) { if (!e || e.id !== 'yoko' || e.dead || e.spawnT > 0) return; g.save(); oval(g, POND[0], POND[1], POND[2], POND[3]); g.clip(); if (e.form === 2) yamiMirror(g, e, s, f); else yokoMirror(g, e, s, f); g.restore(); } // 水鏡にうつる姿
 // ---------- 妖 ----------
 const DUST = 'rgba(200,190,170,0.7)';
 export function drawFoe(g, e, s, f, P) {
@@ -49,6 +51,7 @@ export function drawFoe(g, e, s, f, P) {
       const drawSword = () => { g.save(); g.translate(hx, hy); g.rotate(sa); if (d < 0) g.scale(1, -1); if (wind) glow(g, 9, 0, 15, '#ff7058', 0.7); g.beginPath(); g.moveTo(1, -0.9); g.quadraticCurveTo(9, -2, 16, 0.6); g.quadraticCurveTo(8, 0.9, 1, 0.9); g.closePath(); body(g, C('#eaf0ff'), -2, 1.4, { lo: 0.25, lw: 0.5 }); rr(g, -4, -0.8, 5, 1.6, 0.5); g.fillStyle = '#7a2430'; g.fill(); g.beginPath(); g.moveTo(1, -2); g.lineTo(1, 2); stroke(g, '#f0c04c', 1); g.restore(); };
       art(); blade(); if (cut > 0) g.restore(); break; }
     case 'bomber': case 'summoner': art(); break;
+    case 'kagegi': if (e.state === 'aim') aimLine(e.ang, 90, 0.4); kagegi(g, e, f, X, Y, face); if (white) glow(g, X, Y - 2, 15, '#ffffff', 0.6); break; // 影の狐
     case 'kama': if (e.state === 'aim') { e.fx0 = X; e.fy0 = Y; } else if (e.state === 'rest' && e.t < 10 && e.fx0 != null && !white) for (let i = 1; i < 5; i++) { const k = i / 5, a = (1 - e.t / 10) * (0.12 + k * 0.4); g.save(); g.globalAlpha *= a; g.translate((e.fx0 - X) * (1 - k), (e.fy0 - Y) * (1 - k)); foeArt(g, { ...e, t: 2 + i }, f - (5 - i) * 2, X, Y, d, white, C, L, face); g.restore(); } // 斬り抜けた道に、走る姿がのこる
       art(); if (e.state === 'aim') { aimLine(e.ang, 90, 0.35); if (f % 3 === 0) P({ x: X + (Math.random() - 0.5) * 10, y: Y + 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.3, life: 16, color: '#c8f0e0', size: 1 }); } break;
     case 'rokuro': { const aim = e.state === 'aim', out = e.state === 'neck', k = out ? Math.min(1, e.t / 4) * (e.t > 30 ? (40 - e.t) / 10 : 1) : 0, hx = X + ((e.tx || X) - X) * k, up = aim ? Math.min(1, e.t / 24) * 7 : rest ? -1.6 : 0, hy = Y - 9 - up * (1 - k) + ((e.ty || Y) - (Y - 9)) * k;
@@ -60,7 +63,7 @@ export function drawFoe(g, e, s, f, P) {
     case 'kage': case 'kagebun': { const real = e.id === 'kage'; withRim(g, X, Y - 12, 66, g => kage.fight(g, e, s, f, { z: real ? 1 : 0.9, white }), { a: 0.35 }); kage.over(g, e, s, f); break; } // kagebody.js
     case 'gama': if (e.state === 'air') g.globalAlpha = Math.min(1, g.globalAlpha * 1.75); withRim(g, X, Y - (e.z || 0) - 8, 66, g => gama.fight(g, e, s, f, { white }), { a: 0.6, d: 0.55 }); gama.over(g, e, s, f); break; // gamabody.js
     case 'gasha': gasha.fight(g, e, s, f, { white }); gasha.over(g, e, s, f); break; // gashabody.js
-    case 'yoko': { const p = s.p, z = e.z || 0, hide = z < 6 && Math.abs(p.x - e.x) < 58 && p.y < e.y - 2 && p.y > e.y - 74; e.veil = (e.veil || 0) + ((hide ? 1 : 0) - (e.veil || 0)) * 0.14; g.globalAlpha *= 1 - 0.5 * e.veil; /* 後ろのこよみが見えるように透かす */ yokoFight(g, e, s, f); break; } // yokobody.js
+    case 'yoko': { const p = s.p, z = e.z || 0, hide = z < 6 && Math.abs(p.x - e.x) < 58 && p.y < e.y - 2 && p.y > e.y - 74; e.veil = (e.veil || 0) + ((hide ? 1 : 0) - (e.veil || 0)) * 0.14; g.globalAlpha *= 1 - 0.5 * e.veil; /* 後ろのこよみが見えるように透かす */ if (e.form === 2) yamiFight(g, e, s, f); else if (s.hen) henFox(g, e, s, f); else yokoFight(g, e, s, f); break; } // yokobody.js
     case 'priest': { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X, Y - 8, 46, e.phase >= 2 ? '#a030d0' : '#5a38c0', 0.5); g.restore(); guji.fight(g, e, s, f, { white }); guji.over(g, e, s, f); break; } // gujibody.js
   }
   void DUST;

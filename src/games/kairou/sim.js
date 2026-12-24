@@ -7,6 +7,7 @@ import { lordK } from '../../balance.js';
 import { startFest, festStep, festSwing } from './fest.js';
 
 import { startClash, clashStep } from './clash.js';
+import { startHen, henStep, lamp2, oyokoAI, isForm2, yami, YAMI_DEF, YAMI_ATK } from './oyoko.js';
 import { gain, giveBack, startNine, nineStep, steer } from './nine.js';
 import { grantWish, wishReady, callWish, wishStep } from './wish.js';
 import { setBossRoom, workHit, workStep } from './bosswork.js';
@@ -302,7 +303,7 @@ export function step(s, input, aim) {
   if (s.shake > 0) s.shake--;
   if (s.banner && --s.banner.t <= 0) s.banner = null;
   for (let i = s.later.length - 1; i >= 0; i--) { const l = s.later[i]; if (--l.t <= 0) { s.later.splice(i, 1); l.f(); } }
-  const r = s.room; r.t++; if (s.clash) { clashStep(s, input, P); return; }
+  const r = s.room; r.t++; if (s.clash) { clashStep(s, input, P); return; } if (s.hen) { henStep(s); return; }
   if (P & K.EAT) eat(s); if (P & K.NINE && startNine(s)) return;
   if (s.p.nine > 0) { nineStep(s); updatePlayer(s, input & (K.L | K.R | K.U | K.D), 0, aim); } else updatePlayer(s, input, P, aim);
   if (s.frog) frogStep(s); if (s.fest && !s.fest.end) festStep(s, FIO(s));
@@ -358,7 +359,7 @@ function frogStep(s) {
 // 灯を斬るか術を当ててともし直す。五つともともると影がはがれて、しばらく動けない
 export const ECL_K = 0.22, ECL_STUN = 150;
 function lampStep(s) {
-  const b = s.boss; if (!b || b.dead) return;
+  const b = s.boss; if (!b || b.dead) return; if (isForm2(b)) { lamp2(s, b); if (!s.eclipse) toroStep(s); wishStep(s, hit); if (b.stunT > 0) b.stunT--; return; }
   if (b.phase > (s.lampPh || 1)) { s.lampPh = b.phase; s.eclipse = 1; for (const o of s.props) { o.lit = false; fx(s, 'lampOut', { x: o.x, y: o.y }); } snd(s, 'fade'); fx(s, 'eclipse', {}); fx(s, 'toast', { text: '灯をともし直せ！' }); }
   if (s.eclipse && s.props.every(o => o.lit)) { s.eclipse = 0; b.stunT = ECL_STUN; b.state = 'idle'; b.t = 0; b.z = 0; s.warns = []; s.bullets = []; s.shake = 18; fx(s, 'lampAll', { x: b.x, y: b.y }); snd(s, 'revive'); hit(s, b, 90, 'toro', 0); if (!s.wish) { grantWish(s); fx(s, 'toast', { text: '灯を斬れ！ 助太刀が来る' }); } }
   if (!s.eclipse) toroStep(s); wishStep(s, hit);
@@ -661,7 +662,8 @@ export function dmgMul(s, e) {
 function hit(s, e, base, src, kb, kaze = src === 'wind') {
   if (e.dead || (e.id === 'yoko' && e.state === 'warp' && e.t > 12 && e.t < 28)) return; // 狐火になっているあいだは当たらない
   if (e.ai === 'wall' && NURI_WEAK.has(src)) { base *= NURI_CAST; if (s.timeF - (e.clangF ?? -99) > 10) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
-  if (s.eclipse && e.id === 'yoko') { base *= ECL_K; if (s.timeF - (e.clangF ?? -99) > 12) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
+  if (e.hide && e.form === 2) return; // 影にしずんでいるあいだは当たらない
+  if (s.eclipse && e.id === 'yoko') { base *= e.form === 2 ? YAMI_DEF : ECL_K; if (s.timeF - (e.clangF ?? -99) > 12) { e.clangF = s.timeF; fx(s, 'nuriBlock', { x: e.x, y: e.y }); snd(s, 'clang'); } }
   if (!e.isBoss && inRing(s, e)) base *= KK; // 結界柱の輪の中
   const mk = s.p.mikiri > 0 && (src === 'atk' || src === 'sp');
   const d = Math.max(1, Math.round(base * (mk ? MIKIRI_K : 1) * dmgMul(s, e) * (e.ai === 'neck' && e.state === 'neck' ? NECK_K : 1) * (src === 'zap' && s.duo.itekaminari && e.frost > 0 ? 1.6 : 1) * (kaze && s.duo.kaenbo && e.burn > 0 ? 2 : 1)));
@@ -681,7 +683,7 @@ export const WHEEL_EVERY = 210, WHEEL_REV = 40, WHEEL_RUSH = 3.0;
 export const NECK_L = 130, NECK_T = 40, NECK_K = 1.5;
 export const CHAIN_F = 150;
 export function killEnemy(s, e) {
-  if (e.id === 'yoko' && e.isBoss && !s.clashWon && !s.over) { if (!s.clash) startClash(s, e); return; } // さいごは結びの狐火で決める
+  if (e.id === 'yoko' && e.isBoss && !s.clashWon && !s.over) { if (s.clash || s.hen) return; if (isForm2(e) || s.opt.open) startClash(s, e); else startHen(s, e); return; } // 一度たおすと第二形態。さいごは結びの狐火で決める
   e.dead = true; e.gone = !e.isBoss;
   s.kills++; if (!e.isBoss) gain(s, e.elite ? 'elite' : 'kill');
   // 連討: CHAIN_F フレームのうちに続けて倒すと数がのびる。5の倍数ごとに銭（連討÷5×2）
@@ -705,11 +707,11 @@ export function killEnemy(s, e) {
 // 見切り: ダッシュの最中に弾や予兆の攻撃をかわすと、MIKIRI_T フレームのあいだ斬りと大技の傷が MIKIRI_K 倍（ダッシュ1回につき1度）
 export const MIKIRI_T = 100, MIKIRI_K = 1.3;
 // 主の体に触れた傷。体当たりの技のときは技の重さ、ただ漂っている・構えている体に触れただけなら半分（予告がないから）。鬼はもとのまま
-export const BODY = new Set(['swoop', 'pounce', 'chase', 'rush', 'rev', 'air']);
+export const BODY = new Set(['swoop', 'pounce', 'chase', 'rush', 'rev', 'air', 'kakeru', 'moguri']);
 function bump(s, e) { hurtPlayer(s, e.dmg * (s.opt.oni || BODY.has(e.state) ? 1 : 0.5), e.x, e.y); }
 export function hurtPlayer(s, dmg, sx, sy, atk) {
   dmg *= (s.opt.hurtK || 1) * (s.boss ? Math.min(s.opt.oni ? 1 : 9, lordK(s.boss.id, 'hurt')) : 1); // 鬼はもとの傷が深いので、主ごとの上乗せはしない
-  const p = s.p;
+  const p = s.p; if (yami(s)) dmg *= YAMI_ATK; // 灯が消えた第二形態は、攻めも二倍
   if (atk && p.dashT > 0 && !s.over && p.mikiriDash !== p.dashId) {
     p.mikiriDash = p.dashId; p.mikiri = MIKIRI_T; s.mikiris = (s.mikiris || 0) + 1; gain(s, 'mikiri'); s.hitstop = Math.max(s.hitstop, 5);
     fx(s, 'mikiri', { x: p.x, y: p.y, sx, sy }); snd(s, 'mikiri');
@@ -885,7 +887,7 @@ function updateBullets(s) {
   }
   s.bullets = s.bullets.filter(q => !q.dead);
 }
-function bullet(s, x, y, ang, sp, o = {}) {
+export function bullet(s, x, y, ang, sp, o = {}) {
   if (s.vows.swift) sp *= 1.2;
   s.bullets.push(Object.assign({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 3, dmg: 7, life: 300, kind: 'orb' }, o));
 }
@@ -899,7 +901,7 @@ function updateZones(s) {
 }
 
 // 予兆つきの攻撃
-function warn(s, o) { s.warns.push(Object.assign({ t0: o.t }, o)); }
+export function warn(s, o) { s.warns.push(Object.assign({ t0: o.t }, o)); }
 function updateWarns(s) {
   const p = s.p;
   for (const w of s.warns) {
@@ -1102,7 +1104,7 @@ function updateEnemy(s, e) {
 }
 
 // 部屋の端までの長さ
-function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; if (c > 1e-6) L = Math.min(L, (RX1 - x) / c); if (c < -1e-6) L = Math.min(L, (RX0 - x) / c); if (s > 1e-6) L = Math.min(L, (RY1 - y) / s); if (s < -1e-6) L = Math.min(L, (RY0 - y) / s); return Math.max(10, L); }
+export function rayLen(x, y, g) { const c = Math.cos(g), s = Math.sin(g); let L = 400; if (c > 1e-6) L = Math.min(L, (RX1 - x) / c); if (c < -1e-6) L = Math.min(L, (RX0 - x) / c); if (s > 1e-6) L = Math.min(L, (RY1 - y) / s); if (s < -1e-6) L = Math.min(L, (RY0 - y) / s); return Math.max(10, L); }
 // ---------------- ボス ----------------
 export const DECOY_T = 360;
 // 構え: 予告の輪を出さない技は、放つ前に WIND コマ光を集める（e.wind 0→1、絵は render.js の gather）。ねらいは放つ LOCK コマ前に止める
@@ -1325,7 +1327,7 @@ const BOSS_AI = {
     }
   },
   yoko(s, e, d, a, slow) {
-    const p = s.p;
+    const p = s.p; if (e.form === 2) { oyokoAI(s, e, d, a, slow, bump); return; }
     if (e.hp < e.maxHp / 2 && e.phase === 1) { e.phase = 2; snd(s, 'roar'); fx(s, 'great', { id: e.id }); s.shake = 10; e.state = 'roar'; e.t = 0; e.z = 0; }
     if (e.hp < e.maxHp * 0.22 && e.phase === 2) { e.phase = 3; snd(s, 'roar'); s.shake = 16; fx(s, 'saigo', { id: e.id, name: FURY[e.id] }); fx(s, 'rage', { x: e.x, y: e.y }); e.state = 'roar'; e.t = 0; e.z = 0; }
     const ph2 = e.phase >= 2, ph3 = e.phase === 3;
@@ -1334,7 +1336,7 @@ const BOSS_AI = {
       case 'idle':
         e.z = 0;
         moveToward(s, e, 240 + Math.sin(e.t * 0.025) * 110, 105 + Math.sin(e.t * 0.05) * 35, 1.1 * slow);
-        if (e.t > (ph3 ? 26 : ph2 ? 34 : 54)) {
+        if (e.t > (ph3 ? 20 : ph2 ? 28 : 46)) {
           e.t = 0; e.k = 0;
           const r = rnd(s);
           if (ph3 && fury(e, r, 0.3)) { e.state = 'nine'; e.ang = a; }

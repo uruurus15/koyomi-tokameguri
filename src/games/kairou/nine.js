@@ -6,7 +6,7 @@ import { hit } from './sim.js';
 export const TAILS = 9, NINE_T = 84, NINE_EVERY = 6, NINE_R = 58;
 export const GAIN = { kill: 0.34, elite: 1.2, mikiri: 0.6, ret: 0.25, boss: 0.09 };
 // 最後の夜だけ: 月下の妖狐を斬ると尾が早くともり、九つめの狐火まで浴びせると妖狐が体勢を崩す（NINE_STUN こま、追い打ちの間）
-export const YOKO_K = 3.4, NINE_STUN = 120, YOKO_DMG = 1.6;
+export const YOKO_K = 3.4, NINE_STUN = 120, NINE_STUN2 = 66, YOKO_DMG = 1.6;
 export const retDmg = s => 7 + s.area * 3, nineDmg = s => 15 + s.area * 5;
 export function gain(s, k) {
   if (s.p.nine > 0) return; const a = s.tails || 0; s.tails = Math.min(TAILS, a + GAIN[k] * (k === 'boss' && s.enemies.some(e => e.id === 'yoko' && !e.dead) ? YOKO_K : 1));
@@ -27,7 +27,7 @@ export function startNine(s) {
 }
 export function nineStep(s) {
   const p = s.p, t = NINE_T - p.nine; p.nine--; p.spCd = Math.max(p.spCd, 1);
-  if (p.nine === 0) { const b = live(s).find(e => e.id === 'yoko'); if (b && !s.eclipse && !(b.stunT > 0) && Math.hypot(b.x - p.x, b.y - p.y) < 190) { b.stunT = NINE_STUN; b.state = 'idle'; b.t = 0; b.z = 0; b.alpha = 1; s.warns = []; s.bullets = []; s.shake = Math.max(s.shake, 14); fx(s, 'nineBreak', { x: b.x, y: b.y }); snd(s, 'taiko'); } }
+  if (p.nine === 0) { const b = live(s).find(e => e.id === 'yoko'); if (b && !b.hide && !s.eclipse && !(b.stunT > 0) && Math.hypot(b.x - p.x, b.y - p.y) < 190) { b.stunT = b.form === 2 ? NINE_STUN2 : NINE_STUN; b.state = 'idle'; b.t = 0; b.z = 0; b.alpha = 1; s.warns = []; s.bullets = []; s.shake = Math.max(s.shake, 14); fx(s, 'nineBreak', { x: b.x, y: b.y }); snd(s, 'taiko'); } }
   if (t === 0) for (const e of live(s)) if (Math.hypot(e.x - p.x, e.y - p.y) - e.r < NINE_R) hit(s, e, nineDmg(s), 'nine', 6);
   if (t >= 8 && (t - 8) % NINE_EVERY === 0 && (t - 8) / NINE_EVERY < TAILS) {
     const i = (t - 8) / NINE_EVERY, a = -Math.PI / 2 + (i - 4) * 0.36 * (i % 2 ? 1 : -1), L = live(s).sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y));

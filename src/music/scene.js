@@ -23,7 +23,7 @@ function inPlay(q) {
   if (it && !it.cut && it.t < (it.slam || 26)) return { id: null, fade: 0.3 }; // 登場の「しん」とした間。名前が叩きつけられる所で、主の曲が始まる
   if (s.over && s.over !== 'win') return { id: null, fade: 1.2 };
   if (lord && !s.over) {
-    if (c.lord === 'yoko') { const p3 = q.phase >= 3, w = { id: 'yoko', lv: q.phase >= 2 ? 1 : 0, fast: p3 ? 1.06 : 1, up: p3 ? 2 : 0, hard: 1, fade: 0.3 }; if (s.clash) return { ...w, sec: 'K', lamps: [0, 1, 2, 3, 4, 5].map(i => i < s.clash.lit || (i === 5 && s.clash.lit >= 5)) }; if (s.eclipse) return { ...w, sec: 'E', lamps: [0, 1, 2, 3, 4].map(i => (s.props || []).some(o => o.lamp === i && o.lit)).concat(false) }; return w; }
+    if (c.lord === 'yoko') { if (s.hen) return { id: null, fade: 0.4 }; const f2 = s.boss && s.boss.form === 2, p3 = q.phase >= 3 || f2, w = { id: 'yoko', lv: q.phase >= 2 ? 1 : 0, fast: f2 ? 1.12 : p3 ? 1.06 : 1, up: f2 ? 3 : p3 ? 2 : 0, hard: 1, fade: 0.3 }; if (s.clash) return { ...w, sec: 'K', lamps: [0, 1, 2, 3, 4, 5].map(i => i < s.clash.lit || (i === 5 && s.clash.lit >= 5)) }; if (s.eclipse) return { ...w, sec: 'E', lamps: [0, 1, 2, 3, 4].map(i => (s.props || []).some(o => o.lamp === i && o.lit)).concat(false) }; return w; }
     return { id: 'nushi', lead: LEAD[c.place] && !c.final ? LEAD[c.place] : 'shami', lv: q.phase >= 2 ? 1 : 0, fast: q.phase >= 2 ? 1.05 : 1, hard: 1, fade: 0.3 };
   }
   if (q.still || (s.over === 'win' && c.place !== 'shokudo')) return { id: null, fade: 0.8 }; // しずめた余韻

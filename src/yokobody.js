@@ -77,6 +77,7 @@ function want(e, w) {
     case 'pounce': { const n = (ph2 ? 3 : 2) * 40, u = t <= n ? (t - 1) % 40 : 40 + t - n; return [u < 39 ? run(u, [[0, t > 40 ? Q.land : Q.stand], [9, Q.crouch], [14, Q.crouch, quick], [18, Q.spring], [25, Q.fly], [31, Q.fly], [37, Q.dive]]) : run(u, [[39, Q.land], [48, Q.land], [66, Q.stand]]), 0.66]; }
     case 'nine': return [t < 132 ? { ...Q.nine, tl: 0.86 + 0.2 * Math.max(0, 1 - ((t - 14) % 26 + 26) % 26 / 9) * (t > 34 ? 1 : 0), y: -26 + S(w.f * 0.1) * 3 } : run(t, [[132, Q.nine], [146, Q.land], [156, Q.stand]]), t < 14 ? 0.22 : 0.5];
     case 'call': { const o = run(t, [[0, Q.stand], [10, Q.tuck], [17, Q.howl, quick], [40, Q.howl]]), k = clamp((t - 16) / 5) * S(t * 0.55); return [{ ...o, kr: o.kr + k * 0.05, ky: o.ky - k * 2.4, cy: o.cy - k * 1.4 }, 0.5]; } // 鳴くあいだ、のどと胸がふるえる
+    case 'hen': return [run(t, [[0, Q.flinch], [18, Q.flinch], [38, Q.down], [96, Q.down], [112, { ...Q.roar, e: 1 }]]), 0.4]; // たおれて、黒い火にのまれる
     case 'roar': return [run(t, [[0, Q.flinch], [9, Q.tuck], [15, Q.roar, quick], [T_ROAR - 6, Q.roar], [T_ROAR, Q.stand]]), 0.55];
     case 'warp': return [run(t, [[0, Q.stand], [10, Q.curl, quick], [28, Q.curl], [33, Q.unfurl, quick], [T_WARP, Q.stand]]), 0.6];
   }

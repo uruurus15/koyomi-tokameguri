@@ -26,6 +26,7 @@ import { drawYatai, drawAndon, drawKotanuki } from './tabinomise.js';
 import { drawObstacle, drawFalling, drawRubble, drawTorii, drawShopMat } from './scene.js';
 import { clashBack, clashFront, clashHero, LAMPS5 } from './clashview.js';
 import { yokoLive, lampPool, okuShade } from './okunoin.js';
+import { henEvent, rimFire, yamiWarn, yamiFront, yamiHit, yamiShot } from './oyokoview.js';
 import { nineBack, nineCut, drawFox } from './nineview.js';
 import { ELEM_COL, crescent, drawFoe, spiritPic, rewardIcon, coin, mirrorYoko } from './actors.js';
 import { BODY, canToss, sweepR, KAMAE, TOSS_T } from './sim.js';
@@ -82,6 +83,7 @@ export function createRenderer(ctx) {
     if (e.t === 'food') { burst(e.x, e.y - 6, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#e8ffc0', e.rare ? 2.6 : 1.5, 30, 2, true); return; }
     if (e.t === 'lampOut') { burst(e.x, e.y - 12, 10, '#8a7cb0', 1.2, 30, 3); return; }
     wishEvent(e); kekkaiEvent(e); if (e.t === 'kekkaiHit') { burst(e.x, e.y - 12, e.hp ? 8 : 16, '#d8a0ff', 2, 20, 2, true); return; } if (e.t === 'kekkaiBreak') { burst(e.x, e.y - 12, 26, '#f0d0ff', 3, 30, 2.4, true); return; } if (e.t === 'eclipse') { eclF = 60; return; }
+    if (henEvent(e, P, burst)) { if (e.t === 'henOpen') finFlash = 12; return; }
     if (e.t === 'nineBreak') { for (let i = 0; i < 9; i++) { const a = i * TAU9 - 1.571; for (let k = 1; k < 5; k++) P({ x: e.x + Math.cos(a) * k * 5, y: e.y - 14 + Math.sin(a) * k * 4, vx: Math.cos(a) * (1.1 + k * 0.5), vy: Math.sin(a) * (0.9 + k * 0.4), life: 26 + k * 5, size: 5.4 - k * 0.8, color: k < 3 ? '#8ed8ff' : '#ffd27a', add: true }); } P({ x: e.x, y: e.y - 8, life: 28, ring: true, size: 14, color: '#bfe8ff', add: true }); return; } // 九つの火が、九本の尾をほどくように散る
     if (e.t === 'lampAll') { eclF = 0; finFlash = 8; burst(e.x, e.y, 40, '#ffe08a', 3.4, 40, 2, true); P({ x: e.x, y: e.y, life: 30, ring: true, size: 12, color: '#fff2c0', add: true }); return; }
     feelBy(FEELS, e.t); if (e.t === 'kuji') feel(e.res === '大吉' ? 'joy' : e.res === '凶' ? 'sad' : 'happy', 60);
@@ -153,7 +155,7 @@ export function createRenderer(ctx) {
       case 'clear': for (let i = 0; i < 30; i++) P({ x: RX0 + Math.random() * (RX1 - RX0), y: RY1, vx: 0, vy: -0.5 - Math.random(), life: 80, color: rgba(th.glow, 0.8), size: 1, add: true, drag: 1 }); break;
       case 'neck': burst(e.x, e.y, 8, '#f0d0e0', 1.6, 18, 2); break;
       case 'dash': { const n = 10; for (let i = 0; i <= n; i++) { const k = i / n; P({ x: e.x1 + (e.x2 - e.x1) * k, y: e.y1 + (e.y2 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, life: 14 + i, color: i % 2 ? '#d8fff0' : '#8ad8b8', size: 1, add: true }); } P({ kind: 'beam', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, w: 4, life: 10, color: '#e8fff4' }); break; }
-      case 'warnHit': { const w = e.w; if (w.fury) furyHit(w); if (w.kind === 'circle') burst(w.x, w.y, 10, '#ffd0b0', 2.4, 16, 2); else if (w.kind === 'line') P({ kind: 'beam', x: w.x1, y: w.y1, x2: w.x2, y2: w.y2, w: w.w, life: 14, color: w.dmg ? '#e8d0ff' : 'rgba(0,0,0,0)' }); else if (w.kind === 'rect') P({ kind: 'rectFlash', x: w.x, y: w.y, w: w.w, h: w.h, life: 12 }); else if (w.kind === 'arc') P({ kind: 'arcFlash', x: w.x, y: w.y, r: w.r, ang: w.ang, half: w.half, life: 10 }); break; }
+      case 'warnHit': { const w = e.w; if (w.fury) furyHit(w); yamiHit(w); if (w.kind === 'circle') burst(w.x, w.y, 10, '#ffd0b0', 2.4, 16, 2); else if (w.claw || w.crack) { /* 爪あとと割れ目は oyokoview.js */ } else if (w.kind === 'line') P({ kind: 'beam', x: w.x1, y: w.y1, x2: w.x2, y2: w.y2, w: w.w, life: 14, color: w.yami ? '#ff8c9c' : w.dmg ? '#e8d0ff' : 'rgba(0,0,0,0)' }); else if (w.kind === 'rect') P({ kind: 'rectFlash', x: w.x, y: w.y, w: w.w, h: w.h, life: 12 }); else if (w.kind === 'arc') P({ kind: 'arcFlash', x: w.x, y: w.y, r: w.r, ang: w.ang, half: w.half, life: 10 }); break; }
       case 'swing': break;
       case 'giveBack': P({ x: e.x, y: e.y, ring: true, life: 12, size: 4, color: '#bfe8ff', grow: 1.8, add: true }); burst(e.x, e.y, 7, '#8fd0ff', 2.2, 16, 2, true); break;
       case 'foxPop': P({ x: e.x, y: e.y, ring: true, life: e.big ? 18 : 12, size: e.big ? 7 : 4, color: '#9fd8ff', grow: e.big ? 2.2 : 1.5, add: true }); burst(e.x, e.y, e.big ? 16 : 8, '#8fd0ff', e.big ? 3 : 2, 20, 2, true); break;
@@ -172,7 +174,7 @@ export function createRenderer(ctx) {
     if (mikiriF > 0) mikiriF--;
     for (const q of parts) { q.t++; q.x += q.vx; q.y += q.vy; q.vx *= q.drag; q.vy *= q.drag; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
-    if (frame % 7 === 0 && s.room && (typeof dv === 'number' || dv === 'gama' || dv === 'yoko')) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
+    if (frame % 7 === 0 && s.room && (typeof dv === 'number' || dv === 'gama' || dv === 'yoko')) for (const q of [s.p, ...s.enemies]) if (!q.dead && !q.fly && !(q.isBoss && (s.hen || q.form === 2)) && wetAt(s.room.theme, dv, q.x, q.y + 4)) { P({ x: q.x, y: q.y + 6, life: 22, ring: true, size: 3, color: 'rgba(200,236,240,0.7)', drag: 1 }); if (q === s.p && (s.p.dashT > 0 || frame % 14 === 0)) for (let i = 0; i < 3; i++) P({ x: q.x + (Math.random() - 0.5) * 8, y: q.y + 5, vx: (Math.random() - 0.5) * 1.2, vy: -0.9 - Math.random() * 0.6, life: 14, color: 'rgba(210,240,246,0.9)', size: 1 }); }
     // 環境の粒
     if (frame % 8 === 0 && parts.length < 200 && s.room) {
       const x = RX0 + Math.random() * (RX1 - RX0), y = RY0 + Math.random() * (RY1 - RY0);
@@ -200,7 +202,8 @@ export function createRenderer(ctx) {
     if (s.room.kind === 'shop') drawShopMat(ctx, frame);
     kekkaiFloor(ctx, s, frame);
     for (const z of s.zones) drawZone(z);
-    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!CL) furyBack(ctx, s, frame);
+    if (eclA > 0.01 && (s.hen || (s.boss && s.boss.form === 2))) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(52,40,96,${0.62 * eclA})`; ctx.fillRect(-20, -20, VW + 40, VH + 40); ctx.restore(); }
+    for (const w of s.warns) drawWarn(w, s.room.theme === 'shrine'); if (!CL) { furyBack(ctx, s, frame); if (s.room.bossId === 'yoko') { yamiWarn(ctx, s, frame); rimFire(ctx, s, frame); } }
     for (const o of s.spikes || []) drawSpikes(o, s);
     for (const o of s.room.fallen || []) if (s.timeF - o.t0 > 8) drawRubble(ctx, o, s.room.theme);
     if (s.p.nine > 0) { ctx.fillStyle = `rgba(8,12,44,${0.5 * Math.min(1, nineV / 12, s.p.nine / 14)})`; ctx.fillRect(0, 0, VW, VH); }
@@ -231,11 +234,11 @@ export function createRenderer(ctx) {
     ctx.restore();
     if (!CL) drawLight(s); if (s.fest) festFront(ctx, s, frame);
     ctx.save(); ctx.translate(ox, oy); if (!CL) { sazu.front(ctx, s.p, frame); miga.front(ctx, s.p, frame); ake.front(ctx, s.p); } ctx.globalCompositeOperation = 'lighter';
-    drawWisps(s);
+    drawWisps(s); if (!CL && s.room.bossId === 'yoko') { ctx.globalCompositeOperation = 'source-over'; rimFire(ctx, s, frame, 1); yamiFront(ctx, s, frame); ctx.globalCompositeOperation = 'lighter'; }
     for (const q of parts) if (q.add) drawPart(q, s);
     ctx.globalCompositeOperation = 'source-over'; kami.draw(ctx, x => x, y => y, null); waza.draw(ctx, frame); ctx.restore();
     if (!CL) drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!CL) rage.stage(ctx, frame);
-    eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
+    eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${(s.hen || (s.boss && s.boss.form === 2) ? 0.16 : 0.62) * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead && s.boss.form !== 2 && !s.hen) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }
     if (!CL) kekkaiWrap(ctx, s, frame);
     if (s.wish && !CL) wishFront(ctx, s, frame);
@@ -437,11 +440,11 @@ export function createRenderer(ctx) {
       ctx.restore();
       if (frame % 5 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.5, vx: 0, vy: -0.6 - Math.random() * 0.5, life: 30, color: '#ffd860', size: 1, add: true, drag: 1 });
     }
-    const wild = e.isBoss && e === s.boss && !s.clash, wa = wild ? (e.alpha ?? 1) : 0; if (wild) { rage.set(e.id, !e.dead && e.phase >= 2); rage.back(ctx, X, Y - (e.z || 0) - 4, e.r * 2.1, frame, wa); }
+    const wild = e.isBoss && e === s.boss && !s.clash && !s.hen && e.form !== 2, wa = wild ? (e.alpha ?? 1) : 0; if (wild) { rage.set(e.id, !e.dead && e.phase >= 2); rage.back(ctx, X, Y - (e.z || 0) - 4, e.r * 2.1, frame, wa); }
     if (e.wind > 0 && !e.dead) gather(ctx, e, X, Y - (e.z || 0));
-    if (e.isBoss && e.phase === 3 && !e.dead) { const k = 0.25 + 0.15 * Math.sin(frame * 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(X, Y, 2, X, Y, e.r * 2.2); g.addColorStop(0, `rgba(255,60,30,${k})`); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, e.r * 2.2, 0, 6.28); ctx.fill(); ctx.restore(); if (frame % 3 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.3, vx: 0, vy: -1 - Math.random(), life: 24, color: '#ff5030', size: 1.5, add: true, drag: 1 }); }
+    if (e.isBoss && e.phase === 3 && !e.dead && !s.hen && e.form !== 2) { const k = 0.25 + 0.15 * Math.sin(frame * 0.25); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(X, Y, 2, X, Y, e.r * 2.2); g.addColorStop(0, `rgba(255,60,30,${k})`); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, e.r * 2.2, 0, 6.28); ctx.fill(); ctx.restore(); if (frame % 3 === 0) P({ x: X + (Math.random() - 0.5) * e.r * 2, y: Y + e.r * 0.3, vx: 0, vy: -1 - Math.random(), life: 24, color: '#ff5030', size: 1.5, add: true, drag: 1 }); }
     ctx.save();
-    if (e.alpha !== undefined) ctx.globalAlpha = Math.max(0, e.alpha);
+    if (e.alpha !== undefined && e.form !== 2) ctx.globalAlpha = Math.max(0, e.alpha);
     if (e.isBoss && e.dead) { ctx.globalAlpha = Math.max(0, 1 - (s.room.deadT || 0) / 80); }
     if (e.elite) { const z = 1.14, fy = 0; ctx.save(); ctx.translate(X, Y + fy); ctx.scale(z, z); ctx.translate(-X, -Y - fy); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
     else if (e.toss > 0) { const q = Math.sign(e.tvx) || 1, a = Math.atan2(e.tvy, e.tvx); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i < 5; i++) glow(ctx, X - Math.cos(a) * i * 6, Y - Math.sin(a) * i * 6, e.r + 5 - i, e.id === 'bomber' ? '#ff8a40' : '#ffe0a0', 0.34 - i * 0.06); ctx.restore(); ctx.save(); ctx.translate(X, Y - 2); ctx.rotate((TOSS_T - e.toss) * 0.42 * q); ctx.translate(-X, -Y + 2); drawFoe(ctx, e, s, frame, P); ctx.restore(); }
@@ -469,6 +472,7 @@ export function createRenderer(ctx) {
     if (q.kind === 'gust') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * 1.6, '#a0e8ff', 0.4); ctx.restore(); for (let i = 0; i < 4; i++) { const a = frame * 0.3 + i * 1.57; crescent(ctx, x, y, r - (i % 2) * 2.6, a, a + 2, r * 0.45, 0.75, i % 2 ? '#ffffff' : '#b8ecff'); } return; }
     if (q.kind === 'feather') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(q.vy, q.vx)); glow(ctx, 0, 0, 9, '#c8d8ff', 0.6); ctx.beginPath(); ctx.moveTo(6.4, 0); ctx.quadraticCurveTo(0, -3.4, -6, -1.4); ctx.lineTo(-4.6, 0); ctx.lineTo(-6, 1.4); ctx.quadraticCurveTo(0, 3.4, 6.4, 0); ctx.closePath(); body(ctx, '#f4f6ff', -3, 3, { lo: 0.25, line: 0.7, lw: 0.6 }); ctx.beginPath(); ctx.moveTo(-6.6, 0); ctx.lineTo(4.6, 0); stroke(ctx, '#5a6490', 0.5); ctx.restore(); return; }
     if (q.kind === 'bubble') { const w = Math.sin(frame * 0.2 + x * 0.1) * 0.5; glow(ctx, x, y, r * 2, '#90e070', 0.4); oval(ctx, x, y, r + 1 + w, r + 1 - w); const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, 0.4, x, y, r + 1); g.addColorStop(0, 'rgba(236,255,200,0.55)'); g.addColorStop(0.7, 'rgba(130,210,90,0.5)'); g.addColorStop(1, 'rgba(60,140,50,0.95)'); ctx.fillStyle = g; ctx.fill(); stroke(ctx, '#2a5a20', 0.5); ctx.fillStyle = '#ffffff'; oval(ctx, x - r * 0.4, y - r * 0.45, r * 0.28, r * 0.18, -0.6); ctx.fill(); return; }
+    if (q.kind === 'yami') { yamiShot(ctx, q, frame); return; }
     const col = q.kind === 'dark' ? '#9a48ff' : q.kind === 'fox' ? '#38a4ff' : q.kind === 'ring' ? '#ff9a30' : '#ff4a4a';
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * 3.4, col, 0.75); ctx.restore();
     if (q.kind === 'fox' || q.kind === 'dark') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(q.vy || 0, q.vx || 0.01) + Math.PI / 2 + Math.PI); ctx.rotate(Math.PI); flame(ctx, 0, r * 1.2, r * 2.6, r * 4.6, frame * 1.4 + x, [dark(col, 0.25), lite(col, 0.35), '#ffffff']); ctx.restore(); return; }

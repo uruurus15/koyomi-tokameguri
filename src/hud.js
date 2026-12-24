@@ -64,7 +64,8 @@ export function drawHud(g, h, f, day, placeName) {
   // 主
   if (h.boss && h.boss.hp > 0) { gap[0] = bl; gap[1] = br;
     const b = h.boss, w = Math.max(110, Math.min(190, br - bl - 20)), X = (bl + br - w) / 2, Y = 17, q = b.hp / b.max; if (bossName !== b.name) { bossName = b.name; bossSeen = q; } bossSeen = bossSeen < q ? q : bossSeen + (q - bossSeen) * 0.05;
-    plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, '#e0342c'); lg.addColorStop(1, b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, X + w / 2, Y - 5.4, 8.4, '#ffe8bc', '#2a0a10', 'center');
+    plate(g, X - 3, Y - 3, w + 6, 10, 3); g.save(); rr(g, X, Y, w, 4, 1.4); g.clip(); g.fillStyle = '#26101c'; g.fillRect(X, Y, w, 4); g.fillStyle = '#fff0d0'; g.fillRect(X, Y, w * bossSeen, 4); const lg = g.createLinearGradient(X, 0, X + w, 0); lg.addColorStop(0, b.form === 2 ? '#8a1848' : '#e0342c'); lg.addColorStop(1, b.form === 2 ? '#ff4a62' : b.phase >= 3 ? '#ff5a30' : b.phase === 2 ? '#ff8a3a' : '#f6c850'); g.fillStyle = lg; g.fillRect(X, Y, w * q, 4); g.restore(); label(g, b.name, X + w / 2, Y - 5.4, 8.4, '#ffe8bc', '#2a0a10', 'center');
+    if (b.yami) { const x = X + w / 2, y = Y + 14.4, q = 0.6 + 0.4 * Math.sin(f * 0.14); plate(g, x - 40, y - 5.4, 80, 11, 3); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x - 31, y, 9, '#ff3a50', 0.5 + 0.5 * q); g.restore(); oval(g, x - 31, y, 3.7); g.fillStyle = '#07030f'; g.fill(); stroke(g, '#ff5a62', 1.2); stroke(g, '#ffe8d8', 0.4); label(g, '攻撃・防御 2倍', x + 5, y + 2.6, 7.2, '#ffb0a4', '#2a0a10', 'center', SANS); } // 灯が消えているあいだの印
   }
 }
 // きょう拾った食材のかご（右下）。拾ったばかりのものは、上から落ちてくる

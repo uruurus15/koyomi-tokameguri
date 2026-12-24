@@ -1,4 +1,5 @@
 // mode.js — 狐火回廊を十日めぐりの一日に合わせる（段 → 部屋の並び、共通の入力・計器）
+import { yami } from './oyoko.js';
 import { HOLD } from './ake.js';
 import { getFloor } from './scene.js';
 import { newRun, step, chooseBoon, applyOpt, AREAS, KAMAE, canToss, URA_TH } from './sim.js';
@@ -63,7 +64,7 @@ export function create(ctx, cfg, host) {
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
     if (s.room && s.room !== lastRoom && s.room.theme) { lastRoom = s.room; const q = roomSight(s.room.theme, dressOf(s.room, s.roomNo)); if (q) host.sight?.(q.id); }
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => (s.boss ? [s.boss.x, s.boss.y - 6] : [240, 135]) }); else host.banner(q.sub, q.name); }
-    hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} 提灯を斬る。{B} 薙ぎ' : ''; if (hint) return; const r = s.room; if (!s.kekkaiN && r.kind === 'combat' && !r.open && r.t > 60 && r.t < 360 && s.props.some(o => o.kekkai && !o.dead)) { hint = '紫の{結界柱}を割れ'; return; } if (s.clash) { hint = '{A} 押し返せ！'; return; }
+    hint = festOn(s) && s.fest.f > 90 && s.fest.f < 480 ? '{A} 提灯を斬る。{B} 薙ぎ' : ''; if (hint) return; const r = s.room; if (!s.kekkaiN && r.kind === 'combat' && !r.open && r.t > 60 && r.t < 360 && s.props.some(o => o.kekkai && !o.dead)) { hint = '紫の{結界柱}を割れ'; return; } if (s.clash) { hint = '{A} 押し返せ！'; return; } if (s.hen) return;
     if (cfg.first && r.kind === 'combat' && !r.open && s.step < 2) { hint = s.step === 0 ? (r.t < 260 ? '{A} 連打で三段斬り' : '{B} 大薙ぎ。まとめて祓う') : r.t < 240 ? '{A} 弾を斬って返せ' : '{F} 狐火。遠くに届く'; if (r.t < 520) return; hint = ''; }
     if (nagiT > 0) nagiT--; else if (!(s.tossN > 1) && s.step > 0 && r.kind === 'combat' && !r.open && s.p.spCd === 0 && s.enemies.some(e => KAMAE.has(e.state) && canToss(e) && Math.hypot(e.x - s.p.x, e.y - s.p.y) < 80)) nagiT = 240; if (r.open || r.kind !== 'combat') nagiT = 0;
     if (nagiT > 0) { hint = '構えた妖は {B} で{薙ぐ}！'; return; }
@@ -75,7 +76,7 @@ export function create(ctx, cfg, host) {
     fail: () => { if (!s.over) s.over = 'quit'; },
     hud() {
       const p = s.p, chips = []; for (const slot of ['atk', 'sp', 'dash', 'cast']) { const b = s.boons[slot]; if (b) chips.push({ t: { atk: '斬', sp: '技', dash: '駆', cast: '火' }[slot], col: SPIRITS[b.spirit].color }); } for (const [el, v] of Object.entries(s.pas)) if (v) chips.push({ t: '護', n: v > 1 ? v : 0, col: Object.values(SPIRITS).find(x => x.elem === el).color }); for (let i = 0; i < Object.keys(s.duo).length; i++) chips.push({ t: '組', col: '#c890ff' }); if (p.stones) chips.push({ t: '石', n: p.stones, col: '#c070ff' });
-      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips: festOn(s) ? [] : chips, chipK: p.x < 44 + chips.length * 13 && p.y < 82 ? 0.3 : 1, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase } : null };
+      return { hp: p.hp, max: p.maxHp, flames: [p.castN, p.castMax], steps: [p.dashN, p.dashMax], tails: [s.tails || 0, TAILS], musubi: [s.musubi, s.opt.musubi], chips: festOn(s) ? [] : chips, chipK: p.x < 44 + chips.length * 13 && p.y < 82 ? 0.3 : 1, happy: s.over === 'win', goal: s.fest ? `提灯まつり　${s.fest.n}${GOALS[s.fest.got] ? ` / ${GOALS[s.fest.got]}` : ''}` : cfg.goal, prog: s.step / (s.plan.length - 1), side: festOn(s) ? [{ t: `あと ${Math.ceil(s.fest.left / 60)}`, col: '#ffe28a', px: 10 }, ...(s.fest.run > 4 ? [{ t: `つづけて ${s.fest.run}`, col: '#ffd0a0', px: 7 }] : [])] : [{ t: `銭 ${s.gold}`, col: '#ffdf80' }], boss: s.boss && !s.boss.dead && s.boss.spawnT <= 0 ? { name: BOSSES[s.boss.id].name, hp: s.boss.hp, max: s.boss.maxHp, phase: s.boss.phase, form: s.boss.form, yami: yami(s) } : null };
     },
     scene: () => !!(s.clash || (s.clashWon && s.boss && s.boss.dead)), // 押し合いのあいだは計器をしまう
     keys: () => [{ k: 'A', t: '斬る' }, { k: 'B', t: '薙ぐ', off: s.p.spCd > 0 }, { k: 'J', t: dashName(s), off: s.p.dashN < 1 }, { k: 'F', t: '狐火', off: s.p.castN < 1 }, ...(s.opt.musubi ? [{ k: 'E', t: 'おむすび', off: !s.musubi }] : []), { k: 'Q', t: '九尾の舞', off: (s.tails || 0) < TAILS }],

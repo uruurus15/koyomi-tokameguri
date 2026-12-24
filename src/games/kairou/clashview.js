@@ -4,6 +4,7 @@ import { IN_T } from './clash.js';
 import { glow, oval, stroke, flame, css, mix, h2 } from '../../core/art.js';
 import { yokoArt, cloud } from '../../yokoart.js';
 import { nineBack } from './nineview.js';
+import { yamiBody, YAMI_POSES } from '../../yamibody.js';
 import { villageSky, streams, SPOTS5, PURE } from './okunoin.js';
 export const LAMPS5 = SPOTS5.map(([, col, x, y]) => [0, col, x, y]);
 const S = Math.sin, C = Math.cos, FOOT = 132, BZ = 0.57, HX = 240, HY = 243, HZ = 1.5, Y0 = 120, Y1 = 184, mid = x => Y1 + (Y0 - Y1) * Math.min(1, x * 0.96 + 0.02);
@@ -19,7 +20,7 @@ export function clashBack(g, s, c, f) {
   const a = Math.min(1, c.t / 26), w = c.won || 0, go = !w && c.t >= IN_T; villageSky(g, c, f, w); g.save(); g.globalAlpha = a;
   { // 妖狐: 押されるほど小さくのけぞり、押しきると和んで、光の粒へほどける
     const k = c.x, sh = go ? S(f * 1.9) * (0.6 + k * 1.6) : 0, out = w ? Math.max(0, Math.min(1, (w - 74) / 86)) : 0, up = S(f * 0.05) * 1.6 + (w ? -out * 14 : 0), x = HX + sh, y = FOOT + up - (w ? 0 : (k - 0.35) * 5), v = w > 16 ? 'nagomi' : 'ikari';
-    if (out < 1) { g.save(); g.globalAlpha = a * (1 - out); cloud(g, x, y + 3, BZ * 1.12, f, w ? 0 : 1); g.translate(x, y); g.scale(BZ, BZ); g.translate(0, -98); yokoArt(g, f, { v, n: 9, mouth: go ? 0.45 + 0.4 * k + 0.12 * S(f * 0.7) : 0, ear: go ? k * 0.7 : 0 }); g.restore(); }
+    if (out < 1) { g.save(); g.globalAlpha = a * (1 - out); cloud(g, x, y + 3, BZ * 1.12, f, w ? 0 : 1); g.translate(x, y); g.scale(BZ, BZ); g.translate(0, -98); if (s.boss && s.boss.form === 2 && v === 'ikari') { const R = YAMI_POSES.roar, q = go ? 1 : 0; g.translate(-14, 4); g.scale(0.84, 0.84); g.translate(0, 14); yamiBody(g, f, { ...R, m: go ? 0.6 + 0.35 * k + 0.1 * S(f * 0.7) : 0.2, kr: R.kr + 0.3 - q * 0.18 * k, ky: R.ky + S(f * 0.8) * 2 * q, cy: R.cy + S(f * 0.8 + 1) * 1.4 * q, fl: 1.2 + k }, { dark: 1 - k * 0.8 }); } else yokoArt(g, f, { v, n: 9, mouth: go ? 0.45 + 0.4 * k + 0.12 * S(f * 0.7) : 0, ear: go ? k * 0.7 : 0 }); g.restore(); }
     if (w && w < 34) add(g, () => { glow(g, HX, 78, 170, '#ffffff', 1 - w / 34); });
     if (w > 40) add(g, () => { for (let i = 0; i < 90; i++) { const t0 = 60 + h2(i, 1, 5) * 90, t = (w - t0) / 90; if (t < 0 || t > 1) continue; const px = HX + (h2(i, 2, 5) - 0.5) * 150 + S(t * 6 + i) * 9 + t * 46, py = FOOT - 8 - h2(i, 3, 5) * 128 - t * 74, z = S(t * 3.14); glow(g, px, py, 6, i % 3 ? '#a8ccff' : '#ffe0a8', z); g.fillStyle = `rgba(255,255,255,${z})`; oval(g, px, py, 1.2); g.fill(); }
       for (let i = 0; i < 9; i++) { const t = Math.max(0, Math.min(1, (w - 70 - i * 5) / 80)); if (t <= 0) continue; const an = f * 0.02 + i * 0.698, r = 30 + t * 74, px = HX + C(an) * r, py = 74 - t * 14 + S(an) * r * 0.5; glow(g, px, py, 15, '#8cc4ff', 0.9); flame(g, px, py + 5, 6, 12, f + i * 9, ['#4a90ff', '#bfe0ff', '#ffffff']); } });
