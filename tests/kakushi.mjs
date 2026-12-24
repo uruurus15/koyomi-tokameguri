@@ -1,0 +1,16 @@
+// 隠し食材と、回廊2の印「火の壺を2つ」が、表でも裏でも、どちらの主の日でも取れるか（回廊の灯籠の数と数え方・庭のしるしの花・坑道の金の蛍）
+import { installDom, fakeCtx } from './fakecanvas.mjs'; installDom(); globalThis.window = Object.assign(globalThis.window || {}, { addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { FRUIT_AT } = await import('../src/days.js'), { B: K } = await import('../src/core/input.js'), { makeBot } = await import('./bots/kairou.js'); let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('NG', t); } };
+const rng = seed => { let x = seed; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }, eff = { inochi: 3, chikara: 3, ashi: 3, ki: 3, a: {} };
+const mk = async (place, st, map, seed, alt, ui) => (await import(`../src/games/${place}/mode.js`)).create(fakeCtx(), { stage: st, eff, seed, have: [true, true, true], fruits: FRUIT_AT[place][st], goal: '', alt, map, stock: {} }, new Proxy(ui, { get: (t, k) => t[k] || (() => {}) }));
+// 回廊: 倒れない遊び手に通らせ、戦いの部屋の灯籠と、主の部屋の灯籠に、見つけしだい火を入れる
+for (const st of [0, 1]) for (const map of [0, 1]) for (const alt of [false, true]) for (let i = 0; i < 4; i++) {
+  const q = [], r = rng(i * 7919 + 17); let got = 0, lamps = 0, f = 0, jars = 0; const js = new Set(); const M = await mk('kairou', st, map, i * 7919 + 3, alt, { choose: o => q.push(o), food: e => { if (e.rare || e.k === 'kurumi') got++; } }), s = M.s, bot = makeBot(r, M), done = new Set();
+  while (!M.over && f < 24000) { while (q.length) { const o = q.shift(); o.pick(Math.floor(r() * o.cards.length)); } const o = bot(M); s.p.hp = s.p.maxHp; for (const b of s.enemies) if (b.hp > 60 && f % 20 === 0) b.hp = Math.max(60, b.hp * 0.8);
+    for (const o of s.props || []) if (o.fire && !o.home && !js.has(o)) { js.add(o); jars++; }
+    const t = (s.props || []).find(o => o.toro && !o.lit && !o.dead && !done.has(o)); if (t && s.enemies.length) { done.add(t); if (s.room.kind === 'combat') lamps++; s.shots.push({ x: t.x, y: t.y, vx: 0, vy: 0, r: 6, dmg: 1, life: 3, el: 'fire', ang: 0 }); }
+    for (const k of s.picks) if (k.k === 'kurumi') { k.x = s.p.x; k.y = s.p.y; } M.step(o.b, () => o.aim ?? null); f++; }
+  ok(got === 1, `回廊${st + 1} 裏${map} 別の主${alt} くじ${i}: 天狗ぐるみ ${got}（戦いの部屋の灯籠 ${lamps}・${M.over}）`); ok(jars >= 3, `回廊${st + 1} 裏${map} 別の主${alt} くじ${i}: 火の壺 ${jars}`); }
+for (const st of [0, 1]) for (const map of [0, 1]) { const M = await mk('niwa', st, map, 5, false, {}), s = M.s, u = s.uri; let best = 999; for (let f = 0; f < 600 && best > 20; f++) { const p = s.p, dx = u.x - p.x, dy = u.y - p.y; p.inv = 9; M.step((Math.abs(dx) > 2 ? (dx > 0 ? K.R : K.L) : 0) | (Math.abs(dy) > 2 ? (dy > 0 ? K.D : K.U) : 0), () => null); best = Math.hypot(p.x - u.x, p.y - u.y); } for (let j = 0; j < 400 && !u.got; j++) { s.p.x = u.x; s.p.y = u.y; s.p.inv = 9; s.kagura = 9999; M.step(j % 2 ? K.J : 0, () => null); } ok(u.got, `庭${st + 1} 裏${map} しるしの花 ${best | 0}`); }
+for (const st of [0, 1, 2]) for (const map of [0, 1]) { const s = (await mk('koudou', st, map, 5, false, {})).s, h = s.hotaruAt; ok(h, `坑道${st + 1} 裏${map} 金の蛍がいない`); if (!h) continue; let y = h.y; while (y < s.h && !s.tiles[y * s.w + h.x]) y++; ok(y > h.y && y - h.y <= 8 && y < s.h, `坑道${st + 1} 裏${map} 金の蛍の足場 ${y - h.y}`); }
+if (bad) throw Error('kakushi NG ' + bad); console.log('kakushi OK');

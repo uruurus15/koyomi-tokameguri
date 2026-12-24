@@ -71,6 +71,9 @@ function placeJars(s) {
     out.push({ x, y, r: 7, fire, drop: fire ? null : roll < 0.5 ? 'coin' : roll < 0.62 ? 'heal' : null, n: 1 + Math.floor(hsh(base + k * 71) * 3), v: Math.floor(hsh(base + k * 97) * 3) });
     i++;
   }
+  // 腕だめし「火の壺を2つ」が、出ない日のないように: 二部屋目からは、そこまでに（部屋の数−1）個そろっていなければ、壺のひとつを火の壺にする
+  s.fireSeen = (s.fireSeen || 0) + out.filter(o => o.fire).length; s.jarRooms = (s.jarRooms || 0) + 1;
+  if (s.fireSeen < s.jarRooms - 1 && out.length) { out[0].fire = true; out[0].drop = null; s.fireSeen++; }
   return out;
 }
 export const FIRE_JAR_R = 46;

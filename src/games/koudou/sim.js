@@ -109,12 +109,12 @@ export function newGame(stage, opts = {}) {
     }
     s.blinkRuns = run;
   }
-  // 金の蛍: 道のりのまん中あたりの敵の場所の、2升上（空いていれば）。場所は坑道の番号で決まる（rnd は使わない）
+  // 金の蛍: 道のりのまん中あたりの敵の場所の、2升上（空いていれば）。場所は坑道の番号で決まる（rnd は使わない）。坑道2の表だけは、すぐ先が広い溶岩の池で追えないので、池を越えた先（0.66）
   if (stage < 100 && L.gateX !== null) {
     const x0 = L.start.x + 25, x1 = L.gateX - 12;
     const cand = s.spawnList.filter(sp => SPAWN_TYPE[sp.ch] !== 'jar' && sp.x > x0 && sp.x < x1).sort((a, b) => a.x - b.x);
     if (cand.length) {
-      const sp = cand[Math.floor(cand.length * (0.4 + ((stage * 7 + 3) % 5) * 0.06))];
+      const sp = cand[Math.floor(cand.length * (stage === 2 ? 0.66 : 0.4 + ((stage * 7 + 3) % 5) * 0.06))];
       let y = sp.y; for (let k = 0; k < 2 && y > 1 && !isSolid(s, sp.x, y - 1) && !isSolid(s, sp.x, y - 2); k++) y--;
       s.hotaruAt = { x: sp.x, y, gx: L.gateX };
     }
