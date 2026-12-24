@@ -1,4 +1,5 @@
 // mode.js — 狐火回廊を十日めぐりの一日に合わせる（段 → 部屋の並び、共通の入力・計器）
+import { HOLD } from './ake.js';
 import { getFloor } from './scene.js';
 import { newRun, step, chooseBoon, applyOpt, AREAS, KAMAE, canToss, URA_TH } from './sim.js';
 import { festOn, GOALS } from './fest.js';
@@ -46,7 +47,8 @@ export function create(ctx, cfg, host) {
     if (e.t === 'great') host.rage?.({ id: e.id }); if (e.t === 'saigo') host.rage?.({ id: e.id, name: e.name, v: 'ikari', c: '#ff6a88', d: '#4a0a28' }); if (e.t === 'bossdie') { host.slow(1.25); api.bossRest = s.p.hp / s.p.maxHp; if (lastBoss) host.bossDown?.(lastBoss.id); } if (e.t === 'roomFin') host.slow(0.5);
     R.onFx(s, e);
   }
-  const drain = () => { const q = s.fx; s.fx = []; for (const e of q) fx(e); };
+  // くじとつづらは、場面が進んでから結果の音と知らせを出す（選ぶ画面もそのあと）
+  let late = 0; const lateQ = [], drain = () => { const q = s.fx; s.fx = []; let hold = false; for (const e of q) { if (hold && (e.t === 'toast' || e.t === 'snd')) { lateQ.push(e); continue; } if (e.t === 'kuji' || e.t === 'tsuzura') { hold = true; late = e.t === 'kuji' ? HOLD : 20; } fx(e); } };
   function choose() {
     const pend = s.pend, sp = SPIRITS[pend.spirit]; shown = pend;
     host.choose({ title: `<span style="color:${sp.color}">${sp.name}</span>のお守り`, sub: pend.start ? '旅立ちのお守りを選ぶ' : sp.word, img: R.spiritImg(pend.spirit),
@@ -56,8 +58,8 @@ export function create(ctx, cfg, host) {
   }
   let nagiT = 0; // 薙ぎ返しの手引き: 構えは一瞬なので、一度出たら4秒は読めるように残す
   function step1(bits, aim) {
-    step(s, toKeys(bits), aim(s.p.x, s.p.y)); drain(); R.tick(s);
-    if (s.pend && s.pend !== shown) choose();
+    step(s, toKeys(bits), aim(s.p.x, s.p.y)); drain(); R.tick(s); if (late > 0 && --late === 0) for (const e of lateQ.splice(0)) fx(e);
+    if (s.pend && s.pend !== shown && !late) choose();
     if (s.banner && s.banner !== lastBanner) { lastBanner = s.banner; const b = s.banner; host.banner(b.area, b.kind === 'shop' ? '旅の店' : b.kind === 'boss' ? '主の間' : `${CNUM[b.room]}の間`); }
     if (s.room && s.room !== lastRoom && s.room.theme) { lastRoom = s.room; const q = roomSight(s.room.theme, dressOf(s.room, s.roomNo)); if (q) host.sight?.(q.id); }
     if (s.boss && s.boss !== lastBoss && s.boss.spawnT <= 0) { lastBoss = s.boss; const q = BOSSES[s.boss.id]; if (host.bossIn) host.bossIn({ id: s.boss.id, at: () => (s.boss ? [s.boss.x, s.boss.y - 6] : [240, 135]) }); else host.banner(q.sub, q.name); }

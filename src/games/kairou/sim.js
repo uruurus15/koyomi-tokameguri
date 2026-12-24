@@ -829,7 +829,7 @@ function collect(s, k) {
   else if (k.kind === 'stone') { p.stones++; snd(s, 'buy'); fx(s, 'toast', { text: '力の石：与える傷 +10%' }); }
   else if (k.kind === 'tsuzura') { // 葛籠: 中身はくじ。妖が飛び出すと、倒せばお守りを落とす
     const r = rnd(s); s.tsuzura = (s.tsuzura || 0) + 1;
-    fx(s, 'tsuzura', { x: k.x, y: k.y }); snd(s, 'door');
+    snd(s, 'door'); fx(s, 'tsuzura', { x: k.x, y: k.y, res: r < 0.3 ? 'gold' : r < 0.5 ? 'boon' : r < 0.7 ? 'dango' : 'aya' });
     if (r < 0.3) { const g = 60 + s.area * 25; s.gold += g; for (let i = 0; i < 14; i++) s.picks.push({ kind: 'coin', x: k.x, y: k.y, r: 4, t: 0, vx: (rnd(s) - 0.5) * 4, vy: (rnd(s) - 0.5) * 4, magnet: true }); snd(s, 'coin'); fx(s, 'toast', { text: `葛籠の中は銭がどっさり！ 銭 +${g}` }); }
     else if (r < 0.5) { s.pend = offerBoons(s, pickSpirit(s), 1); s.room.rewardTaken = false; snd(s, 'orb'); fx(s, 'toast', { text: '葛籠の中に上等のお守り！' }); }
     else if (r < 0.7) { const b = 8 + s.area * 4, h = Math.round(p.maxHp * 0.15); s.bells += b; p.hp = Math.min(p.maxHp, p.hp + h); snd(s, 'bell'); fx(s, 'toast', { text: `葛籠の中は団子。体力 +${h}` }); }

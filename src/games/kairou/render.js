@@ -1,4 +1,5 @@
 // render.js — 見下ろしの手続き描画
+import { createAke } from './ake.js';
 import { createWaza } from '../../core/waza.js';
 import { createSazuke } from './sazuke.js';
 import { createMigawari } from './migawari.js';
@@ -51,14 +52,14 @@ export function createRenderer(ctx) {
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
   let floor = null, floorFor = null, dv = 0;
-  const parts = [], waza = createWaza(), sazu = createSazuke(), miga = createMigawari(), kugu = createKuguri(), mono = createTemono(), kami = createTemono();
+  const parts = [], waza = createWaza(), sazu = createSazuke(), miga = createMigawari(), ake = createAke(), kugu = createKuguri(), mono = createTemono(), kami = createTemono();
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
   let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo, wonF = -1;
 
-  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; waza.clear(); sazu.clear(); miga.clear(); H = newHero(); }
+  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; waza.clear(); sazu.clear(); miga.clear(); ake.clear(); H = newHero(); }
 
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
@@ -104,8 +105,8 @@ export function createRenderer(ctx) {
         break;
       }
       case 'die': if (e.e && e.id !== 'kagebun') { const q = { ...e.e, x: 0, y: 0, dead: false, state: 'idle', t: 0, spawnT: 0, kx: 0, ky: 0 }; foefall.add(e.x, e.y, e.x < s.p.x ? -1 : 1, (g, w) => drawFoe(g, { ...q, flash: w }, s, frame, () => {}), { soul: !NO_SOUL.has(e.id), z: e.e.elite ? 1.14 : 1 }); } burst(e.x, e.y, 14, ENEMY_COL[e.id] || '#fff', 2, 26, 2); burst(e.x, e.y, 6, '#ffe0a0', 1.4, 18, 2, true); P({ x: e.x, y: e.y, life: 12, ring: true, size: 4, color: '#fff2c8', add: true }); break;
-      case 'eliteDie': burst(e.x, e.y, 40, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); P({ x: e.x, y: e.y, life: 36, ring: true, size: 4, color: '#fff6d0', add: true }); break;
-      case 'kuji': burst(e.x, e.y - 8, e.res === '大吉' ? 26 : 12, e.res === '大吉' ? '#ffd040' : e.res === '凶' ? '#7a6a8a' : '#f0e0c0', e.res === '大吉' ? 2.6 : 1.6, 24, 2, e.res === '大吉'); if (e.res === '大吉') s.shake = Math.max(s.shake || 0, 6); break;
+      case 'eliteDie': ake.kin(e); burst(e.x, e.y, 24, '#ffd860', 3.2, 40, 2, true); burst(e.x, e.y, 16, '#ffffff', 2, 24, 2, true); P({ x: e.x, y: e.y, life: 26, ring: true, size: 8, color: '#ffe080', add: true }); break;
+      case 'kuji': ake.kuji(e); break;
       case 'petal': for (let i = 0; i < 3; i++) P({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, life: 40, color: ['#ffb0cc', '#fff0f6', '#ff88b0'][i], size: 2, leaf: true }); break;
       case 'healed': burst(e.x, e.y, 24, '#a8f0a0', 2, 36, 2, true); P({ x: e.x, y: e.y, ring: true, life: 26, size: 10, color: '#c8ffb0', grow: 2.4 }); break;
       case 'help': burst(e.x, e.y - 10, 20, '#ffe0a0', 2.6, 30, 2, true); for (let i = 0; i < 2; i++) P({ x: e.x, y: e.y, ring: true, life: 22 + i * 6, size: 8 + i * 8, color: '#ffe0a0', grow: 3 }); break;
@@ -116,7 +117,7 @@ export function createRenderer(ctx) {
       case 'drumReady': case 'workBack': burst(e.x, e.y, 10, '#fff0c0', 1.4, 24, 1.8, true); break;
       case 'toroLit': burst(e.x, e.y - 10, 14, '#ffc060', 1.8, 24, 2, true); P({ x: e.x, y: e.y - 10, ring: true, life: 18, size: 6, color: '#ffd080', grow: 1.6 }); break;
       case 'toroBolt': P({ kind: 'line', x: e.x1, y: e.y1, x2: e.x2, y2: e.y2, life: 12, color: '#ffb050' }); P({ kind: 'line', x: e.x1, y: e.y1 + 1, x2: e.x2, y2: e.y2 + 1, life: 8, color: '#fff0c0' }); burst(e.x2, e.y2, 8, '#ffa040', 1.8, 16, 2, true); break;
-      case 'tsuzura': mono.ishi(e.x, e.y - 4, 10, ['#c89a50', '#8c5c30', '#d8343c'], { wide: 2.8, sp: 2.4, size: 2.6, life: 44 }); burst(e.x, e.y, 6, '#c89a50', 2.4, 26, 2); burst(e.x, e.y, 8, '#fff0c0', 1.6, 20, 2, true); break;
+      case 'tsuzura': mono.ishi(e.x, e.y - 4, 5, ['#c89a50', '#8c5c30', '#d8343c'], { wide: 2.8, sp: 2.4, size: 2.6, life: 44 }); ake.tsuzura(e); break;
       case 'roomFin': rfT = 1; rfX = e.x; rfY = e.y; rfBig = e.horde || e.trial; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 34, size: 2, color: i % 2 ? '#ffd0a0' : '#ffffff', add: true, drag: 0.92 }); } break;
       case 'bossdie': finT = 1; finX = e.x; finY = e.y; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 0.6, vy: Math.sin(a) * 0.6, life: 70, size: 2, color: '#ffe0a0', add: true, drag: 0.99 }); } for (let i = 0; i < 4; i++) burst(e.x, e.y, 20, i % 2 ? '#ffe0a0' : '#fff', 3.5, 50, 3, true); P({ x: e.x, y: e.y, ring: true, life: 40, size: 10, color: '#fff' }); break;
       case 'chain': burst(e.x, e.y, 14, '#ffd040', 2.4, 30, 2, true); P({ x: e.x, y: e.y, ring: true, life: 24, size: 6, color: '#ffe070' }); s.nums.push({ x: e.x, y: e.y - 16, v: `銭 +${e.g}`, t: 0, c: '#ffd040' }); break;
@@ -162,7 +163,7 @@ export function createRenderer(ctx) {
     }
   }
   function tick(s) {
-    if (s.p.nine > 0) nineV++; sazu.tick(); miga.tick(); kugu.tick();
+    if (s.p.nine > 0) nineV++; sazu.tick(); miga.tick(); kugu.tick(); ake.tick();
     frame++; if (fallRoom !== s.roomNo) { fallRoom = s.roomNo; foefall.clear(); } foefall.tick();
     if (finT > 0 && ++finT > 150) finT = 0;
     if (rfT > 0 && ++rfT > 70) rfT = 0;
@@ -219,7 +220,7 @@ export function createRenderer(ctx) {
       const q = s.frog, p = s.p, c = Math.cos(p.face), dx = q.x - p.x, dy = q.y - p.y, near = Math.max(0, Math.min(1, 1 - (Math.hypot(dx, dy) - 18) / 26)); if (Math.abs(c) > 0.3) frogAt.side = c > 0 ? -1 : 1; else if (Math.sin(p.face) < 0) frogAt.side = -1;
       frogAt.x += (near * (frogAt.side * 25 - dx) - frogAt.x) * 0.14; frogAt.y += (near * (11 - dy) - frogAt.y) * 0.14; const x = q.x + frogAt.x, y = q.y + frogAt.y; shadow(ctx, x, y, 6, 2.2, 0.45); list.push({ y, f: () => drawFrog(ctx, x, y, { face: q.face, hop: q.hop / 22, f: frame, scale: 0.8 }) }); if (q.tg) list.push({ y: Math.min(y, q.y) - 0.02, f: () => drawTongue(ctx, x, y, q.face, { x: q.tg.x, y: q.tg.y, k: Math.min(1, q.tg.t / 12) }) }); }
     list.sort((a, b) => a.y - b.y); if (CL) { clashBack(ctx, s, CL, frame); list.length = 0; list.push({ y: 1, f: () => clashHero(ctx, s, CL, frame, () => drawPlayer(s)) }); }
-    if (!CL) { sazu.floor(ctx, s.p, frame); miga.floor(ctx, s.p); } for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
+    if (!CL) { sazu.floor(ctx, s.p, frame); miga.floor(ctx, s.p); ake.floor(ctx); } for (const q of parts) if (q.kind === 'ghost') drawPart(q, s); // 残像は、本人の下に
     for (const it of list) it.f(); if (!CL) foefall.draw(ctx, frame);
     if (!CL) furyFront(ctx, s, frame); if (s.boss && !CL) bodyRing(s, s.boss);
     for (const q of s.shots) drawShot(q);
@@ -227,7 +228,7 @@ export function createRenderer(ctx) {
     for (const q of parts) if (!q.add && q.kind !== 'ghost') drawPart(q, s); mono.draw(ctx, x => x, y => y, s.p);
     ctx.restore();
     if (!CL) drawLight(s); if (s.fest) festFront(ctx, s, frame);
-    ctx.save(); ctx.translate(ox, oy); if (!CL) { sazu.front(ctx, s.p, frame); miga.front(ctx, s.p, frame); } ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(ox, oy); if (!CL) { sazu.front(ctx, s.p, frame); miga.front(ctx, s.p, frame); ake.front(ctx, s.p); } ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
     ctx.globalCompositeOperation = 'source-over'; kami.draw(ctx, x => x, y => y, null); waza.draw(ctx, frame); ctx.restore();
@@ -306,16 +307,11 @@ export function createRenderer(ctx) {
     rr(ctx, X - 13, Y + 0.6, 26, 5, 1); body(ctx, '#a8663a', Y, Y + 6, { hi: 0.35, lw: 0.7 }); poly(ctx, [X - 9, Y - 0.8, X + 9, Y - 0.8, X + 11, Y + 3, X + 8, Y + 6.8, X + 5, Y + 3.4, X, Y + 7.4, X - 5, Y + 3.4, X - 8, Y + 6.8, X - 11, Y + 3]); body(ctx, '#c8302a', Y - 1, Y + 7, { lw: 0.5 });
     if (!it.sold) glow(ctx, X, Y - 7, 20, '#ffd890', 0.5);
     const price = () => { ctx.textAlign = 'center'; label(it.price + '銭', X, Y + 19, 8.4, ok ? '#ffe694' : '#b89a80'); };
-    if (it.item === 'kuji' && it.last && s.f - it.lastF < 150) { // 引いた札が浮かぶ
-      const t = s.f - it.lastF, a = t < 110 ? 1 : 1 - (t - 110) / 40, yy = Y - 28 - Math.min(14, t * 0.5); ctx.globalAlpha = Math.max(0, a); if (it.last === '大吉') glow(ctx, X, yy + 2, 34, '#ffd040', 0.8);
-      rr(ctx, X - 9, yy - 15, 18, 34, 1); body(ctx, '#fffaec', yy - 15, yy + 19, { lo: 0.12, line: 0.6, lw: 0.6 }); rr(ctx, X - 7.6, yy - 13.6, 15.2, 31.2, 0.6); stroke(ctx, '#d0382a', 0.7); ctx.fillStyle = '#d0382a'; ctx.fillRect(X - 7.6, yy - 13.6, 15.2, 3.4);
-      ctx.fillStyle = it.last === '大吉' ? '#d83020' : it.last === '凶' ? '#3a3a6a' : '#2a2220'; ctx.font = 'bold 11px ' + SERIF; ctx.textAlign = 'center'; [...it.last].forEach((ch, i, arr) => ctx.fillText(ch, X, yy + 6 + i * 11.4 - (arr.length - 1) * 4.6)); ctx.globalAlpha = 1;
-    }
-    if (it.sold) return;
-    const bob = Math.sin(frame * 0.08 + X) * 1.4;
+    const bx = it.item === 'kuji' ? ake.box(X, Y) : null; if (it.sold && !bx) return;
+    const bob = bx ? bx.y : Math.sin(frame * 0.08 + X) * 1.4;
     if (it.item === 'kuji') { // おみくじの箱（六角の木箱と赤い帯、上に棒）
-      const y = Y - 8 + bob; for (const q of [-2, 0.4, 2.4]) { ctx.beginPath(); ctx.moveTo(X + q * 0.6, y - 6); ctx.lineTo(X + q * 1.6, y - 14 - (q > 0 ? 1.4 : 0)); stroke(ctx, '#5a3a1c', 1.8); ctx.beginPath(); ctx.moveTo(X + q * 0.6, y - 6); ctx.lineTo(X + q * 1.6, y - 14 - (q > 0 ? 1.4 : 0)); stroke(ctx, '#f0dcae', 1); }
-      poly(ctx, [X - 7, y - 6, X - 3.4, y - 8.6, X + 3.4, y - 8.6, X + 7, y - 6, X + 7, y + 7, X + 3.4, y + 9, X - 3.4, y + 9, X - 7, y + 7]); body(ctx, '#b8783c', y - 9, y + 9, { lw: 0.7 }); poly(ctx, [X - 3.4, y - 3.6, X + 3.4, y - 3.6, X + 3.4, y + 9, X - 3.4, y + 9]); ctx.fillStyle = 'rgba(255,226,170,0.28)'; ctx.fill(); poly(ctx, [X - 7, y - 6, X - 3.4, y - 3.6, X + 3.4, y - 3.6, X + 7, y - 6, X + 3.4, y - 8.6, X - 3.4, y - 8.6]); body(ctx, '#8a5226', y - 9, y - 3, { lw: 0.5 }); oval(ctx, X, y - 6.2, 2, 1); ctx.fillStyle = '#1c0e08'; ctx.fill(); rr(ctx, X - 4, y - 1, 8, 8, 0.6); body(ctx, '#d0382a', y - 1, y + 7, { lw: 0.4 }); ctx.fillStyle = '#fff0d0'; ctx.font = 'bold 7px ' + SERIF; ctx.textAlign = 'center'; ctx.fillText('籤', X, y + 5.6); price(); return;
+      const y = Y - 8 + bob; ctx.save(); if (bx) { ctx.translate(X, y); ctx.rotate(bx.a); ctx.translate(-X, -y); } for (const q of [-2, 0.4, 2.4]) { ctx.beginPath(); ctx.moveTo(X + q * 0.6, y - 6); ctx.lineTo(X + q * 1.6, y - 14 - (q > 0 ? 1.4 : 0)); stroke(ctx, '#5a3a1c', 1.8); ctx.beginPath(); ctx.moveTo(X + q * 0.6, y - 6); ctx.lineTo(X + q * 1.6, y - 14 - (q > 0 ? 1.4 : 0)); stroke(ctx, '#f0dcae', 1); }
+      poly(ctx, [X - 7, y - 6, X - 3.4, y - 8.6, X + 3.4, y - 8.6, X + 7, y - 6, X + 7, y + 7, X + 3.4, y + 9, X - 3.4, y + 9, X - 7, y + 7]); body(ctx, '#b8783c', y - 9, y + 9, { lw: 0.7 }); poly(ctx, [X - 3.4, y - 3.6, X + 3.4, y - 3.6, X + 3.4, y + 9, X - 3.4, y + 9]); ctx.fillStyle = 'rgba(255,226,170,0.28)'; ctx.fill(); poly(ctx, [X - 7, y - 6, X - 3.4, y - 3.6, X + 3.4, y - 3.6, X + 7, y - 6, X + 3.4, y - 8.6, X - 3.4, y - 8.6]); body(ctx, '#8a5226', y - 9, y - 3, { lw: 0.5 }); oval(ctx, X, y - 6.2, 2, 1); ctx.fillStyle = '#1c0e08'; ctx.fill(); rr(ctx, X - 4, y - 1, 8, 8, 0.6); body(ctx, '#d0382a', y - 1, y + 7, { lw: 0.4 }); ctx.fillStyle = '#fff0d0'; ctx.font = 'bold 7px ' + SERIF; ctx.textAlign = 'center'; ctx.fillText('籤', X, y + 5.6); ctx.restore(); if (!it.sold) price(); return;
     }
     rewardIcon(ctx, X, Y - 8 + bob, { reward: it.item, spirit: it.spirit }, frame, 9); price();
   }
