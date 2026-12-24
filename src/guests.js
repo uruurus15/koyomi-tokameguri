@@ -1,5 +1,5 @@
 // guests.js — 食堂の客（着物を着た里の動物たち）。種・着物・役まわりの組み合わせで描き、小さな紙にためて使い回す
-import { css, lite, dark, glow, poly, rr, oval, blob, stroke } from './core/art.js';
+import { css, lite, dark, glow, poly, rr, oval, blob, stroke, h2 } from './core/art.js';
 import { speciesOf } from './kao.js';
 import { form, Bf as B, Yf as Y, Of as O, limb, line, both } from './portraits.js';
 
@@ -38,7 +38,7 @@ function extraEars(g, sp, c, K, ear) {
 }
 // 顔のもよう
 function extraFace(g, sp, c, K) {
-  if (sp === 'tanuki') { both(g, () => { g.save(); g.translate(26, -6); g.rotate(0.42); oval(g, 0, 0, 19, 12.6); g.fillStyle = 'rgba(74,52,46,0.88)'; g.fill(); g.restore(); g.fillStyle = '#fff'; oval(g, 22, -8, 9.8, 11.4); g.fill(); }); B(g, '#5aa84a', [-4, -56, -22, -72, 4, -92, 24, -74, 6, -57], { lw: 3.2 }); line(g, '#2c6a34', 2.2, 1, -57, 2, -72, 4, -86); }
+  if (sp === 'tanuki') { both(g, () => { g.save(); g.translate(26, -6); g.rotate(0.42); oval(g, 0, 0, 19, 12.6); g.fillStyle = 'rgba(82,58,50,0.8)'; g.fill(); g.restore(); g.fillStyle = 'rgba(255,240,222,0.72)'; oval(g, 22, -8, 8.9, 10.9); g.fill(); }); B(g, '#5aa84a', [-4, -56, -22, -72, 4, -92, 24, -74, 6, -57], { lw: 3.2 }); line(g, '#2c6a34', 2.2, 1, -57, 2, -72, 4, -86); }
   if (sp === 'uri') { for (const x of [-26, -9, 9, 26]) line(g, 'rgba(255,236,200,0.85)', 5.4, x * 0.72, -55 + Math.abs(x) * 0.12, x, -38, x * 1.08, -25); }
   if (sp === 'shika') for (const [x, y, r] of [[0, -46, 3.6], [-14, -42, 3], [14, -42, 3], [-6, -34, 2.6], [7, -33, 2.6]]) { g.fillStyle = '#fff4dc'; oval(g, x, y, r); g.fill(); }
   if (sp === 'fukurou') { both(g, () => { oval(g, 21, -7, 25, 26); g.fillStyle = K.in; g.fill(); stroke(g, dark(c, 0.3), 2.4); for (let i = 0; i < 7; i++) { const a = -1.5 + i * 0.5; line(g, 'rgba(140,110,80,0.4)', 1.8, 21 + C(a) * 16, -7 + S(a) * 16, 21 + C(a) * 23, -7 + S(a) * 23); } oval(g, 22, -8, 12, 13.4); g.fillStyle = '#f0b83c'; g.fill(); }); for (let i = 0; i < 5; i++) line(g, dark(c, 0.35), 2.6, -12 + i * 6, -50 + Math.abs(i - 2), -9 + i * 6, -45 + Math.abs(i - 2), -6 + i * 6, -50 + Math.abs(i - 2)); }
@@ -52,6 +52,37 @@ function nose(g, sp, mood) {
   if (sp === 'uri') { O(g, '#f0a898', 0, 5, 14.6, 9.6, 0, { lw: 3 }); both(g, () => { oval(g, 5, 5, 2.4, 3.6); g.fillStyle = '#7a3a34'; g.fill(); }); return; }
   if (mood === 2) { B(g, '#b8323c', [-7, 6, 7, 6, 3, 19, -3, 19], { lw: 2.6 }); } B(g, '#f0a030', [0, -4, 9, 3, 0, mood === 2 ? 11 : 17, -9, 3], { lw: 3 });
 }
+
+// 種ごとの着こなし。羽織とちゃんちゃんこ・えりもと・帯の持ちもの・前かけ。役まわりのある客（旅・祭り・子ども）は役の装いのまま
+const COAT = { kuma: ['#34466c', 96, 1], fukurou: ['#5c3c70', 96, 1], yagi: ['#66784c', 96, 1], saru: ['#b8342c', 82, 0] };
+function coat(g, sp) { const [k, b] = COAT[sp]; both(g, () => form(g, () => { g.beginPath(); g.moveTo(22, 23); g.bezierCurveTo(54, 42, 57, 74, 51, b); g.quadraticCurveTo(38, b + 4, 25, b + 3); g.bezierCurveTo(28, 70, 24, 48, 10, 30); g.closePath(); }, k, [8, 22, 56, b + 4], { hi: 0.4, lo: 0.4, lw: 3.8, rw: 4, tex: () => { line(g, sp === 'saru' ? '#2c2430' : lite(k, 0.45), 6, 12, 28, 26, 50, 25, b + 4); if (sp !== 'saru') { oval(g, 41, 48, 6); g.fillStyle = '#fff4dc'; g.fill(); oval(g, 41, 48, 2.6); g.fillStyle = k; g.fill(); } } })); if (sp !== 'saru') { line(g, '#5a4636', 5.6, -22, 53, 0, 58, 22, 53); line(g, '#fff4dc', 3, -22, 53, 0, 58, 22, 53); O(g, '#fff4dc', 0, 57, 5, 4.4, 0, { lw: 2.4 }); } }
+function eri(g, sp, sway) { // えりもと
+  if (sp === 'neko') { line(g, '#6a1c20', 9, -25, 30, 0, 42, 25, 30); line(g, '#d8382c', 5.4, -25, 30, 0, 42, 25, 30); O(g, '#f4c040', 0, 45, 9, 8.6, 0, { lw: 3 }); line(g, '#6a4414', 2.4, -5, 46, 0, 47, 5, 46); oval(g, 0, 49, 1.8, 2.4); g.fillStyle = '#4a2c10'; g.fill(); }
+  const mk = sp === 'inu' ? '#3c8a4c' : sp === 'risu' ? '#e0a02c' : 0; if (mk) { form(g, () => { g.beginPath(); g.moveTo(-26, 40); g.lineTo(-10, 42); g.quadraticCurveTo(-10 + sway * 3, 60, -14 + sway * 5, 74); g.lineTo(-32 + sway * 5, 72); g.quadraticCurveTo(-28, 56, -26, 40); g.closePath(); }, mk, [-32, 40, -8, 74], { lw: 3.2 }); form(g, () => { g.beginPath(); g.moveTo(-36, 25); g.quadraticCurveTo(0, 46, 36, 25); g.quadraticCurveTo(42, 38, 30, 46); g.quadraticCurveTo(0, 58, -30, 46); g.quadraticCurveTo(-42, 38, -36, 25); g.closePath(); }, mk, [-40, 25, 40, 56], { hi: 0.45, lw: 3.4, tex: () => { if (sp === 'inu') for (const [x, y] of [[-22, 41], [-4, 47], [14, 44], [28, 38]]) { g.beginPath(); g.arc(x, y, 4.4, 0.4, 5); stroke(g, 'rgba(255,255,240,0.85)', 2); } else for (let i = -3; i <= 3; i++) line(g, 'rgba(255,246,214,0.8)', 3, i * 10 - 2, 28, i * 10 + 2, 60); } }); }
+  if (sp === 'shika') { B(g, '#5c8468', [-42, 26, 0, 38, 42, 26, 48, 44, 0, 76, -48, 44], { lw: 3.4, lo: 0.2 }); for (const [x, y] of [[-24, 44], [0, 58], [24, 44]]) momiji(g, x, y, 9, '#ffc058'); }
+}
+function momiji(g, x, y, r, k) { line(g, k, r * 0.18, x, y, x + r * 0.12, y + r * 1.05); g.beginPath(); g.moveTo(x, y + r * 0.34); [[2.5, 0.62], [3.4, 1], [4.05, 1.04], [4.712, 1.16], [5.37, 1.04], [6.02, 1], [6.92, 0.62]].forEach(([a, q], i) => { const m = a - 0.3; g.lineTo(x + C(m) * r * 0.36, y + S(m) * r * 0.36); g.quadraticCurveTo(x + C(a - 0.2) * r * q * 0.72, y + S(a - 0.2) * r * q * 0.72, x + C(a) * r * q, y + S(a) * r * q); g.quadraticCurveTo(x + C(a + 0.2) * r * q * 0.72, y + S(a + 0.2) * r * q * 0.72, x + C(a + 0.3) * r * 0.36, y + S(a + 0.3) * r * 0.36); }); g.closePath(); g.fillStyle = k; g.fill(); }
+function koshi(g, sp, sway, robe) { // 帯の持ちもの
+  if (sp === 'usagi') { form(g, () => { g.beginPath(); g.moveTo(-27, 71); g.quadraticCurveTo(0, 76, 27, 71); g.lineTo(30, 93); g.quadraticCurveTo(0, 100, -30, 93); g.closePath(); }, '#fffaf0', [-30, 71, 30, 98], { lw: 3, lo: 0.14 }); g.beginPath(); g.arc(0, 86, 6.6, 0, 7); g.fillStyle = '#f4b83c'; g.fill(); return; }
+  if (sp === 'uri') { const k = ['#c8505a', '#d06a90', '#c88a30', '#8a5ab0'].includes(robe) ? '#2c4a8c' : '#d8402c'; B(g, k, [-19, 40, 19, 40, 27, 64, 0, 88, -27, 64], { lw: 3.4 }); oval(g, 0, 62, 10.4); g.fillStyle = '#fff4dc'; g.fill(); oval(g, 0, 62, 5); g.fillStyle = k; g.fill(); return; }
+  if (sp === 'yagi' || sp === 'fukurou') { g.save(); g.translate(-13, 62); g.rotate(-0.32); rr(g, -7, -17, 14, 30, 3); g.fillStyle = '#5a4030'; g.fill(); rr(g, -4.8, -14.8, 9.6, 25.6, 2); g.fillStyle = sp === 'yagi' ? '#fffaf0' : '#e8c878'; g.fill(); line(g, '#d8382c', 3, -5, -3, 5, -3); g.restore(); return; }
+  const x = -17 + sway * 1.6; line(g, '#5a2c1c', 3.4, -17, 68, x, 76);
+  if (sp === 'kuma') { O(g, '#e8c890', x, 86, 12, 10.6, 0, { lw: 3.2 }); rr(g, x - 8.4, 74, 16.8, 6, 2); g.fillStyle = '#7a4a24'; g.fill(); line(g, '#f4a820', 4, x - 7, 82, x - 5, 88); line(g, '#f4a820', 4, x + 3, 82, x + 3, 91); }
+  else if (sp === 'tanuki') { B(g, '#8c5230', [x - 4, 72, x + 4, 72, x + 5, 80, x + 13, 90, x + 10, 99, x - 10, 99, x - 13, 90, x - 5, 80], { lw: 3.2 }); oval(g, x, 91, 6.4, 5.4); g.fillStyle = '#fff4dc'; g.fill(); }
+  else if (sp === 'risu') { O(g, '#d8924c', x, 87, 8.8, 10.4, 0, { lw: 3 }); g.beginPath(); g.ellipse(x, 80, 11, 6.6, 0, Math.PI, 0); g.closePath(); g.fillStyle = '#6a4224'; g.fill(); stroke(g, '#3a2010', 2.6); }
+  else if (sp === 'saru') { O(g, '#f0c060', x, 81, 6.6, 6.4, 0, { lw: 2.8 }); O(g, '#f0c060', x, 92, 9.6, 8.6, 0, { lw: 2.8 }); line(g, '#c8302c', 3, x - 5, 86, x + 5, 86); }
+  else if (sp === 'hitsuji') for (const [dx, y, k] of [[-5, 83, '#e06a7c'], [8, 89, '#5a9ad0']]) { O(g, k, x + dx, y, 9, 8.6, 0, { lw: 2.8 }); for (const a of [-3, 1, 5]) line(g, lite(k, 0.6), 1.8, x + dx - 6, y + a - 2, x + dx, y + a, x + dx + 6, y + a - 3); }
+}
+// 髪かざり: 五弁の花・玉かんざし・もみじ・ねじり鉢巻き（半分ほどの客がつける）
+function kazari(g, n, HW) {
+  const q = h2(n, 3, 91); if (q > 0.52) return; const d = h2(n, 4, 91) < 0.5 ? -1 : 1, x = d * 30 * Math.min(1, HW), y = -46, i0 = Math.floor(h2(n, 5, 91) * 4), hana = ['#ff8aa0', '#fff4f0', '#a88cf0', '#ff9a4c'][i0];
+  if (q < 0.22) { for (const [r, k] of [[7.2, dark(hana, 0.45)], [5.2, hana]]) for (let i = 0; i < 5; i++) { g.fillStyle = k; oval(g, x + C(i * 1.257) * 6.6, y + S(i * 1.257) * 6.6, r); g.fill(); } g.fillStyle = '#ffd860'; oval(g, x, y, 3.8); g.fill(); }
+  else if (q < 0.32) { line(g, '#6a4a20', 5, x + d * 14, y - 12, x - d * 8, y + 7); line(g, '#f4d070', 2.4, x + d * 14, y - 12, x - d * 8, y + 7); O(g, ['#e04838', '#3c9a8c', '#4878c8', '#f0a030'][i0], x + d * 14, y - 13, 7.4, 7.4, 0, { lw: 2.8 }); }
+  else if (q < 0.4) { momiji(g, x, y, 17.5, '#6a1c14'); momiji(g, x, y - 0.4, 13.6, ['#e8502c', '#f0982c', '#e8502c', '#d83c4c'][i0]); }
+  else { g.save(); g.scale(HW, 1); const k = ['#f8f4ec', '#f8f4ec', '#7ab0d8', '#f0b0b8'][i0]; form(g, () => { g.beginPath(); g.moveTo(-53, -27); g.quadraticCurveTo(0, -48, 53, -27); g.lineTo(52, -37); g.quadraticCurveTo(0, -59, -52, -37); g.closePath(); }, k, [-53, -57, 53, -27], { lw: 3.4, tex: () => { for (let i = -4; i <= 4; i++) line(g, dark(k, 0.3), 2.2, i * 12 - 4, -30, i * 12 + 4, -56); } }); B(g, k, [d * 46, -40, d * 58, -54, d * 66, -44, d * 58, -34], { lw: 3 }); B(g, k, [d * 47, -32, d * 63, -28, d * 60, -18, d * 48, -24], { lw: 3 }); g.restore(); }
+}
+// 待っている口。ふくらんだ口もとの種は「ω」、ほかは口の端をすこし上げる
+const OMEGA = { neko: 1, usagi: 1, risu: 1, inu: 1, tanuki: 1, hitsuji: 1 };
 
 // pose: null = 立って待つ。{ act: 'walk' 歩く | 'carry' 皿をかかえて歩く | 'mad' 肩をいからせて帰る | 'joy' 両手をあげて跳ねる, ph: 足の運び }
 const LIFT = 7;
@@ -71,10 +102,11 @@ function art(g, n, kind, mood, blink, sway, pose) {
   form(g, () => { g.beginPath(); g.moveTo(-51, 60); g.quadraticCurveTo(0, 68, 51, 60); g.lineTo(51, 74); g.quadraticCurveTo(0, 82, -51, 74); g.closePath(); }, obi, [-51, 58, 51, 82], { hi: 0.4, lw: 3.4, rw: 3 }); if (kid) B(g, '#e84c3c', [-30, 26, 0, 40, 30, 26, 36, 46, 0, 58, -36, 46], { lw: 3.4 });
   // 腕（卓に手をそえる）
   // 機嫌がよければ片手をあげ、待ちくたびれると卓に手をそえ、怒ると腕を組む
-  both(g, q => { const hand = sp === 'saru' ? K.in : c, arm = (p, x, y) => { limb(g, robe, p, 11, 9, { lw: 3.6 }); O(g, hand, x, y, 8.6, 8, 0, { lw: 3.2 }); }; if (pose) {
+  const plain = !trav && !fest && !kid, sode = plain && COAT[sp] && COAT[sp][2] ? COAT[sp][0] : robe; if (plain) { if (COAT[sp]) coat(g, sp); if (!old && kind !== 'okawari') eri(g, sp, sway); koshi(g, sp, sway, robe); }
+  both(g, q => { const hand = sp === 'saru' ? K.in : c, arm = (p, x, y) => { limb(g, sode, p, 11, 9, { lw: 3.6 }); O(g, hand, x, y, 8.6, 8, 0, { lw: 3.2 }); }; if (pose) {
     const s = S(pose.ph + (q > 0 ? Math.PI : 0)); // 腕は足と逆に振る
     if (pose.act === 'joy') arm([36, 40, 62, 34, 60, 8], 61, 0); else if (pose.act === 'carry') arm([36, 40, 60, 54, 46, 66], 41, 68); else if (pose.act === 'mad') arm([36, 40, 66, 50, 54 - s * 10, 62 - s * 13], 51 - s * 12, 65 - s * 15); else arm([36, 40, 56, 54, 50 - s * 7, 68 - s * 9], 48 - s * 9, 73 - s * 11);
-  } else if (mood === 2 && q > 0) { limb(g, robe, [36, 40, 60, 52, 64, 32 + sway * 2], 11, 8.6, { lw: 3.6 }); O(g, hand, 66, 24 + sway * 2, 8.6, 8, 0, { lw: 3.2 }); } else if (mood === 0) { limb(g, robe, [38, 38, 56, 58, 14, 62 + q * 4], 11, 9, { lw: 3.6 }); O(g, hand, 6, 60 + q * 4, 8, 7, 0, { lw: 3.2 }); } else { limb(g, robe, [36, 40, 54, 52, 42, 68], 11, 9.4, { lw: 3.6 }); O(g, hand, 38, 71, 8.4, 7.6, 0, { lw: 3.2 }); } });
+  } else if (mood === 2 && q > 0) { limb(g, sode, [36, 40, 60, 52, 64, 32 + sway * 2], 11, 8.6, { lw: 3.6 }); O(g, hand, 66, 24 + sway * 2, 8.6, 8, 0, { lw: 3.2 }); } else if (mood === 0) { limb(g, sode, [38, 38, 56, 58, 14, 62 + q * 4], 11, 9, { lw: 3.6 }); O(g, hand, 6, 60 + q * 4, 8, 7, 0, { lw: 3.2 }); } else { limb(g, sode, [36, 40, 54, 52, 42, 68], 11, 9.4, { lw: 3.6 }); O(g, hand, 38, 71, 8.4, 7.6, 0, { lw: 3.2 }); } });
   if (old) { limb(g, '#8a5a30', [-52, 96, -54, 60, -46, 40], 3, 3, { lw: 2.6 }); }
   g.restore(); // 胴の伸び縮みはここまで
   if (sp === 'hitsuji') for (const [x, r] of [[-34, 11], [34, 11], [-18, 13], [18, 13], [0, 13]]) { const y = 24 + 72 * (1 - bh) + (34 - Math.abs(x)) * 0.16; oval(g, x, y, r + 2); g.fillStyle = '#8a7468'; g.fill(); oval(g, x, y, r); g.fillStyle = '#fffaf0'; g.fill(); }
@@ -93,7 +125,7 @@ function art(g, n, kind, mood, blink, sway, pose) {
   if (blink || (mood === 2 && (h & 7) === 0)) both(g, () => { g.beginPath(); g.arc(22, -4, 8.4, 3.5, 5.9); stroke(g, '#2c1810', 4.4); }); else both(g, () => { g.fillStyle = '#2c1810'; oval(g, 22, -8, 7.6, 9.6); g.fill(); g.fillStyle = '#fff'; oval(g, 24.4, -12, 2.9, 3.4); g.fill(); });
   if (mood === 0) both(g, () => line(g, '#3a1c10', 5, 10, -20, 32, -28)); else if (old) both(g, () => line(g, '#fff', 5, 12, -25, 30, -27)); g.fillStyle = sp === 'kuma' || sp === 'inu' || sp === 'yagi' ? '#2c1a18' : '#e8707c'; if (sp === 'fukurou' || sp === 'uri') nose(g, sp, mood); else if (sp !== 'saru') { oval(g, 0, 4, 6.4, 4.4); g.fill(); } else { oval(g, -3, 5, 1.6); g.fill(); oval(g, 3, 5, 1.6); g.fill(); }
   const my = sp === 'uri' ? 5 : 0; if (sp === 'fukurou') { /* くちばしが口 */ } else g.save(), g.translate(0, my);
-  if (sp === 'fukurou') { /* くちばしが口 */ } else if (mood === 2) { g.beginPath(); g.moveTo(-9, 12); g.quadraticCurveTo(0, 27, 9, 12); g.quadraticCurveTo(0, 15, -9, 12); g.closePath(); g.fillStyle = '#b8323c'; g.fill(); stroke(g, '#4a1a14', 2.6); } else if (mood === 1) line(g, '#4a1a14', 3.4, -6, 16, 6, 16); else line(g, '#4a1a14', 4, -9, 20, 0, 11, 9, 20);
+  if (sp === 'fukurou') { /* くちばしが口 */ } else if (mood === 2) { g.beginPath(); g.moveTo(-9, 12); g.quadraticCurveTo(0, 27, 9, 12); g.quadraticCurveTo(0, 15, -9, 12); g.closePath(); g.fillStyle = '#b8323c'; g.fill(); stroke(g, '#4a1a14', 2.6); } else if (mood === 1) { g.beginPath(); if (OMEGA[sp]) { g.moveTo(-9, 12.5); g.quadraticCurveTo(-5, 19.5, 0, 13); g.quadraticCurveTo(5, 19.5, 9, 12.5); } else { g.moveTo(-7, 14); g.quadraticCurveTo(0, 19, 7, 14); } g.lineCap = 'round'; stroke(g, '#4a1a14', 3.2); } else line(g, '#4a1a14', 4, -9, 20, 0, 11, 9, 20);
   if (sp !== 'fukurou') g.restore();
   for (const q of [-1, 1]) { g.fillStyle = mood ? 'rgba(255,110,100,0.5)' : 'rgba(255,60,40,0.6)'; oval(g, q * 37, 7, 8, 5); g.fill(); }
   if (sp === 'neko' || sp === 'risu') both(g, () => { line(g, 'rgba(60,40,40,0.55)', 2, 32, 12, 56, 8); line(g, 'rgba(60,40,40,0.55)', 2, 32, 17, 54, 20); });
@@ -101,7 +133,7 @@ function art(g, n, kind, mood, blink, sway, pose) {
   if (trav) { form(g, () => { g.beginPath(); g.moveTo(-72, -36); g.quadraticCurveTo(-30, -62, 0, -92); g.quadraticCurveTo(30, -62, 72, -36); g.quadraticCurveTo(0, -54, -72, -36); g.closePath(); }, '#e2bc68', [-72, -92, 72, -36], { lw: 4, tex: () => { for (let i = -6; i <= 6; i++) line(g, 'rgba(130,86,26,0.45)', 2, 0, -92, i * 6, -66, i * 13, -36); } }); both(g, () => line(g, '#c8302a', 4, 44, -42, 46, 0, 22, 32)); }
   if (fest) { g.save(); g.scale(HW, 1); form(g, () => { g.beginPath(); g.moveTo(-54, -24); g.quadraticCurveTo(0, -50, 54, -24); g.lineTo(53, -36); g.quadraticCurveTo(0, -62, -53, -36); g.closePath(); }, '#f8f4ec', [-54, -58, 54, -24], { lw: 3.6 }); for (let i = 0; i < 6; i++) { g.fillStyle = '#d8402c'; oval(g, -40 + i * 16, -37 - S((i + 0.5) / 6 * 3.14) * 9, 3.4); g.fill(); } B(g, '#f8f4ec', [48, -36, 64, -46, 68, -34, 56, -26], { lw: 3 }); g.restore(); }
   if (old) { both(g, () => { oval(g, 21, -8, 14, 12.4); g.fillStyle = 'rgba(210,236,255,0.22)'; g.fill(); stroke(g, '#3a2c20', 3.6); }); line(g, '#3a2c20', 3.6, -8, -10, 8, -10); form(g, () => { g.beginPath(); g.moveTo(-12, 25); g.quadraticCurveTo(-8, 54, 2, 60); g.quadraticCurveTo(12, 48, 12, 25); g.closePath(); }, '#fffdf6', [-12, 25, 12, 60], { lw: 3 }); }
-  if (kid) { B(g, '#e84c3c', [18, -62, 30, -74, 36, -62, 28, -54], { lw: 3 }); B(g, '#e84c3c', [18, -62, 4, -72, 2, -58, 12, -54], { lw: 3 }); O(g, '#ffd34a', 17, -62, 5, 5, 0, { lw: 2.4 }); } if (!trav && !fest && !kid && !old && (h >>> 20) % 3 === 0) { const x = -30, y = -46; for (let i = 0; i < 5; i++) { g.fillStyle = '#ff8aa0'; oval(g, x + C(i * 1.257) * 6.4, y + S(i * 1.257) * 6.4, 5); g.fill(); } g.fillStyle = '#ffe27a'; oval(g, x, y, 3.6); g.fill(); }
+  if (kid) { B(g, '#e84c3c', [18, -62, 30, -74, 36, -62, 28, -54], { lw: 3 }); B(g, '#e84c3c', [18, -62, 4, -72, 2, -58, 12, -54], { lw: 3 }); O(g, '#ffd34a', 17, -62, 5, 5, 0, { lw: 2.4 }); } if (plain && !old) kazari(g, n, HW);
   if (kind === 'okawari') { B(g, '#fffaf0', [-22, 28, 0, 34, 22, 28, 20, 52, 0, 58, -20, 52], { lw: 3.2, lo: 0.16 }); }
   g.restore();
 }
