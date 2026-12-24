@@ -25,6 +25,8 @@ const FEELS = { festGoal: ['joy', 80], festTake: ['happy', 30], juuDone: ['joy',
 import { mealBack, mealFront } from './mealview.js';
 import { createFestView } from './festview.js';
 import { createTemoto } from './temoto.js';
+import { guestFloor, guestBack, guestFront } from './kyaku.js';
+import { createFuda } from './fudayuki.js';
 import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 import { season } from '../../season.js';
 import { falling } from './shiki.js';
@@ -36,7 +38,7 @@ export function createRenderer(g) {
   const mono = createTemono(), pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
-  const guests = new Map(), daru = createDaruma(); let shakeT = 0, yoro = 0, vig = null;
+  const fuda = createFuda(), guests = new Map(), daru = createDaruma(); let shakeT = 0, yoro = 0, vig = null;
   let bg = null, scn = null, bgStage = -1;
   const dark = document.createElement('canvas'); dark.width = VW * LS; dark.height = VH * LS; const dg = dark.getContext('2d');
   const begin = () => { g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
@@ -82,14 +84,14 @@ export function createRenderer(g) {
         if (e.tsuu > 0) { floats.push({ x: x - 78, y: y + 2, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
         else if (e.tsuu < 0) floats.push({ x, y: y - 14, text: 'ふむ…', col: '#b8b0c8', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
-        const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; if (RECIPES[e.id]) flyers.push({ gst, item: { plate: true, parts: [...RECIPES[e.id].parts].sort() }, x0: x, y0: y + 4, t: 0 }); }
+        fuda.mark(e.n, 'done'); const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; if (RECIPES[e.id]) flyers.push({ gst, item: { plate: true, parts: [...RECIPES[e.id].parts].sort() }, x0: x, y0: y + 4, t: 0 }); }
         if (e.streak >= 5 && e.streak % 5 === 0) {
           const lv = Math.min(3, e.streak / 5);
           hanjo = { t: 0, text: lv >= 3 ? '千客万来' : lv === 2 ? '大繁盛' : '好調', n: e.streak, lv };
           for (let i = 0; i < 30 + lv * 25; i++) confetti.push({ x: Math.random() * VW, y: -10 - Math.random() * 80, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, life: 200 + Math.random() * 80, col: ['#ff8aa0', '#ffe070', '#ffffff', '#ffb0c8', '#f07a50'][i % 5] });
         }
       }
-      else if (e.t === 'leave') { const gst = guests.get(e.n); if (gst) { gst.state = 'angry'; gst.t = 0; } }
+      else if (e.t === 'leave') { fuda.mark(e.n, 'torn'); const gst = guests.get(e.n); if (gst) { gst.state = 'angry'; gst.t = 0; if (gst.o.kind !== 'offer' && gst.o.kind !== 'najimi') fuda.broke(gst.x - 2, Math.min(VH - 34, gst.y - 22)); } }
       else if (e.t === 'fire') { for (let i = 0; i < 14; i++) steam.push({ big: 1, x: OX + e.c * T + 4 + Math.random() * 16, y: OY + e.r * T + 6, vy: -0.5 - Math.random() * 0.5, life: 50 + Math.random() * 30, col: '40,36,36' }); }
       else if (e.t === 'pat') { for (let i = 0; i < 6; i++) steam.push({ x: OX + e.c * T + 6 + Math.random() * 12, y: OY + e.r * T + 4, vy: -0.6 - Math.random() * 0.3, life: 26, col: '120,110,100' }); }
       else if (e.t === 'smoke') for (let i = 0; i < 10; i++) steam.push({ x: OX + e.c * T + 8 + Math.random() * 8, y: OY + e.r * T + 6, vy: -0.3 - Math.random() * 0.4, life: 60 + Math.random() * 30, col: '60,56,56' });
@@ -192,8 +194,10 @@ export function createRenderer(g) {
   const HOW = { cook: { pot: '煮', pan: '焼', fry: '揚' }, chop: '切', raw: '生', soup: '切煮' };
   const bornF = new WeakMap(); // 札が下りる動きは、出てからのコマで数える（はじめての店は残り時間を満タンに保つので、残り時間からは数えられない）
   function tickets(s) {
-    const L0 = s.orders.slice().sort((a, b) => a.n - b.n), w = L0.length > 4 ? 47 : 60; L0.forEach((o, i) => {
-      const x = 135 + i * (w + 1.4), rc = RECIPES[o.id], r = o.left / o.max, hot = r < 0.25, age = (bornF.has(o) || bornF.set(o, s.f), Math.max(0, s.f - bornF.get(o))), y = 4 - Math.max(0, 14 - age) * 2.4 + (hot ? Math.sin(s.f * 0.5) * 0.5 : 0), off = o.kind === 'offer';
+    const L0 = s.orders.slice().sort((a, b) => a.n - b.n), w = L0.length > 4 ? 47 : 60, P = fuda.place(L0, i => 135 + i * (w + 1.4), w); L0.forEach((o, i) => { const age = (bornF.has(o) || bornF.set(o, s.f), Math.max(0, s.f - bornF.get(o))); card(s, o, P[i].x, 4 - Math.max(0, 14 - age) * 2.4 + (o.left / o.max < 0.25 ? Math.sin(s.f * 0.5) * 0.5 : 0), P[i].w); }); fuda.draw(g, (o, x, y, w) => card(s, o, x, y, w));
+  }
+  function card(s, o, x, y, w) { // 札一枚
+      const rc = RECIPES[o.id], r = Math.max(0, o.left / o.max), hot = r < 0.25, off = o.kind === 'offer';
       shadow(g, x + w / 2, y + 33, w * 0.46, 2.4, 0.35); rr(g, x, y, w, 32, 2.4); body(g, off ? '#ffe9a0' : hot ? '#ffd8c8' : '#fff8e6', y, y + 32, { hi: 0.4, lo: 0.1, lw: 0.8 }); rr(g, x, y, w, 8.6, 2.4); g.fillStyle = o.kind === 'najimi' ? '#d04a78' : off ? '#c88a1c' : o.vip ? '#b8862c' : hot ? '#d8402c' : '#8c3a24'; g.fill();
       g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff8e0'; const who = o.vip ? ['・常連', '常'] : o.kind === 'najimi' ? ['・なじみ', '♥'] : o.kind === 'kid' ? ['・子ども', '子'] : o.kind === 'group' ? ['・二人', '二'] : o.kind === 'okawari' ? ['・おかわり', '+1'] : null, tight = who && g.measureText(rc.name + who[0]).width > w - 6; // 入りきらない時は、料理名をつぶさず小さな印にする
       if (tight) { oval(g, x + 5.2, y + 4.3, 3.6); g.fillStyle = '#fff8e0'; g.fill(); g.font = `bold 5px ${FONT}`; g.fillStyle = '#8c3a24'; g.fillText(who[1], x + 5.2, y + 6.1); g.font = `bold 6.2px ${FONT}`; g.fillStyle = '#fff8e0'; g.fillText(rc.name, x + w / 2 + 3.6, y + 6.4, w - 12); } else g.fillText(rc.name + (who ? who[0] : ''), x + w / 2 - (off ? 4 : 0), y + 6.4, w - 6);
@@ -201,7 +205,6 @@ export function createRenderer(g) {
       rr(g, x + 3, y + 27.4, w - 6, 2.6, 1.2); g.fillStyle = 'rgba(70,30,20,0.35)'; g.fill(); if (r > 0.02) { rr(g, x + 3, y + 27.4, (w - 6) * r, 2.6, 1.2); g.fillStyle = r > 0.5 ? '#58b848' : r > 0.25 ? '#f0a828' : '#e83c24'; g.fill(); }
       if (o.ready) { const k = Math.min(1, (o.rt = (o.rt || 0) + 1) / 9), z = k < 1 ? 1.7 - k * 0.7 : 1; g.save(); g.translate(x + w - 13, y + 23.4); g.rotate(-0.14); g.scale(z, z); rr(g, -9, -4.6, 18, 9.2, 1.6); g.fillStyle = '#fff8e6'; g.fill(); stroke(g, '#d8402c', 1.1); g.font = `bold 5.8px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#d8402c'; g.fillText('できた', 0, 2.1); g.restore(); } else o.rt = 0;
       if (off) drawFruit(g, x + w - 5, y + 3.6, 4.6, s.fruits[o.fr], s.f, { aura: false });
-    });
   }
   function particles(s) {
     for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; if (!p.m) { p.m = p.life; p.v = (Math.random() * 4) | 0; } p.life--; if (p.life <= 0) { steam.splice(i, 1); continue; } const k = 1 - p.life / p.m; if (p.hot || p.col === '255,200,90') add(() => glow(g, p.x, p.y, 3.4 * (1 - k * 0.6), '#ffc050', 1 - k)); else puff(g, p.x, p.y, (p.big || p.col[0] !== '2' ? 6 : 4) + k * (p.big ? 12 : 8), 'rgb(' + p.col + ')', (p.col[0] === '2' ? 0.6 : 0.7) * Math.sin(Math.min(1, k * 3 + 0.2) * 1.57) * (1 - k), p.v); }
@@ -214,10 +217,11 @@ export function createRenderer(g) {
     if (yoro > 0) yoro--;
     const serves = s.tiles.filter(t => t.kind === 'serve'), baseY = serves.length ? OY + serves[0].r * T + 10 : OY + 40, alive = new Set();
     s.orders.forEach((o, i) => { alive.add(o.n); let q = guests.get(o.n); if (!q) { q = { n: o.n, id: o.id, x: 461, y: Math.max(VH + 20, ...[...guests.values()].filter(z => z.state === 'wait').map(z => z.y + 26)), state: 'wait', t: 0, o }; guests.set(o.n, q); } q.o = o; q.ty = baseY + i * 26; });
-    for (const q of [...guests.values()].sort((a, b) => a.y - b.y)) {
-      q.t++; const yo = q.state === 'wait' && yoro > 0 ? Math.abs(Math.sin((yoro + q.n * 5) * 0.19)) * 6 * Math.min(1, yoro / 20) : 0; if (q.state === 'wait') { if (!alive.has(q.n)) { q.state = 'happy'; q.t = 0; } q.y += Math.max(-2.5, Math.min(2.5, q.ty - q.y)); } else if (q.state === 'happy') { q.x += 0.6; q.y -= q.t < 12 ? 1.5 - q.t * 0.12 : 0; if (q.t > 50) { guests.delete(q.n); continue; } } else { q.y += 1.6; if (q.t > 60) { guests.delete(q.n); continue; } }
-      const r = q.o.left / q.o.max, mood = q.state === 'happy' ? 2 : q.state === 'angry' ? 0 : r > 0.5 ? 2 : r > 0.25 ? 1 : 0, a = q.state === 'wait' ? 1 : Math.max(0, 1 - q.t / 60); g.save(); g.globalAlpha = a; drawGuest(g, { x: q.x, y: q.y - yo, n: q.n, kind: q.o.kind, who: q.o.who, vip: q.o.vip, state: q.state === 'wait' ? (yo ? 'joy' : Math.abs(q.ty - q.y) > 0.8 ? 'come' : 'wait') : q.state === 'happy' ? (q.t < 14 ? 'joy' : q.carry ? 'carry' : 'happy') : q.state }, s.f, mood);
-      if (q.state === 'wait') { if (q.o.kind === 'offer') { add(() => glow(g, q.x, q.y - 10, 26, '#ffd860', 0.5 + 0.2 * Math.sin(s.f * 0.1))); drawFruit(g, q.x + 8, q.y - 22, 4.6, s.fruits[q.o.fr], s.f); } const rc = RECIPES[q.id]; drawBubble(g, q.x - 29.5, q.y - 13, 19.6, 17.4, 2.4, q.o.vip ? '#fff0b8' : mood === 0 ? '#ffe0d4' : '#fffdf2'); drawItem(g, { plate: true, parts: rc.parts }, q.x - 19.7, q.y - 4.6, 0.86); if (q.o.kind === 'okawari') { rr(g, q.x - 15, q.y + 1, 30, 8.4, 2.6); body(g, '#e0483c', q.y + 1, q.y + 9.4, { hi: 0.4, lw: 0.7 }); g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('おかわり', q.x, q.y + 7.4); } }
+    for (const q of guests.values()) { if (q.state === 'wait' && Math.abs(q.ty - q.y) <= 0.8) q.arr = (q.arr || 0) + 1; guestFloor(g, q); }
+    for (const q of [...guests.values()].sort((a, b) => (b.state === 'angry') - (a.state === 'angry') || a.y - b.y)) { // 怒って帰る客は、並ぶ客のうしろを通る
+      q.t++; const yo = q.state === 'wait' && yoro > 0 ? Math.abs(Math.sin((yoro + q.n * 5) * 0.19)) * 6 * Math.min(1, yoro / 20) : 0; if (q.state === 'wait') { if (!alive.has(q.n)) { q.state = 'happy'; q.t = 0; } q.y += Math.max(-2.5, Math.min(2.5, q.ty - q.y)); } else if (q.state === 'happy') { q.x += 0.6; q.y -= q.t < 12 ? 1.5 - q.t * 0.12 : 0; if (q.t > 50) { guests.delete(q.n); continue; } } else { q.y += 1.6; q.x += (472 - q.x) * 0.1; if (q.t > 60) { guests.delete(q.n); continue; } }
+      const r = q.o.left / q.o.max, mood = q.state === 'happy' ? 2 : q.state === 'angry' ? 0 : r > 0.5 ? 2 : r > 0.25 ? 1 : 0, a = q.state === 'wait' ? 1 : Math.max(0, 1 - q.t / 60); g.save(); g.globalAlpha = a; guestBack(g, q, s.f); drawGuest(g, { x: q.x, y: q.y - yo, n: q.n, kind: q.o.kind, who: q.o.who, vip: q.o.vip, state: q.state === 'wait' ? (yo ? 'joy' : Math.abs(q.ty - q.y) > 0.8 ? 'come' : 'wait') : q.state === 'happy' ? (q.t < 14 ? 'joy' : q.carry ? 'carry' : 'happy') : q.state }, s.f, mood);
+      guestFront(g, q, s.f, Math.max(0, r)); if (q.state === 'wait') { if (q.o.kind === 'offer') { add(() => glow(g, q.x, q.y + 6, 20, '#ffd860', 0.24 + 0.1 * Math.sin(s.f * 0.1))); drawFruit(g, q.x + 8, q.y - 22, 4.6, s.fruits[q.o.fr], s.f); } const rc = RECIPES[q.id]; drawBubble(g, q.x - 29.5, q.y - 13, 19.6, 17.4, 2.4, q.o.vip ? '#fff0b8' : mood === 0 ? '#ffe0d4' : '#fffdf2'); drawItem(g, { plate: true, parts: rc.parts }, q.x - 19.7, q.y - 4.6, 0.86); if (q.o.kind === 'okawari') { rr(g, q.x - 15, q.y + 1, 30, 8.4, 2.6); body(g, '#e0483c', q.y + 1, q.y + 9.4, { hi: 0.4, lw: 0.7 }); g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('おかわり', q.x, q.y + 7.4); } }
       else if (q.state === 'happy') { const hy = q.y - 18 - q.t * 0.25, z = 1 + Math.sin(q.t * 0.3) * 0.12; g.save(); g.translate(q.x, hy); g.scale(z, z); g.beginPath(); g.moveTo(0, 3.6); g.bezierCurveTo(-6, -0.6, -3, -5, 0, -2); g.bezierCurveTo(3, -5, 6, -0.6, 0, 3.6); body(g, '#ff5c84', -4, 4, { hi: 0.5, lw: 0.6 }); g.restore(); }
       if (q.carry) { drawItem(g, q.carry, q.x, q.y + 2, 0.86); if ((s.f + q.n * 7) % 10 === 0 && a > 0.3) steam.push({ x: q.x - 2 + Math.random() * 4, y: q.y - 4, vy: -0.4, life: 26, col: '255,255,255' }); } g.restore();
     }
@@ -249,5 +253,5 @@ export function createRenderer(g) {
   void blob; void mk;
   // 三膳の評判が格に届いた: 達磨が起き、並ぶ客が跳ね、花びらが舞う
   const kaku = n => { if (n <= daru.lv) return; daru.rise(n); yoro = 110; piyo.joy(); for (let i = 0; i < 34 + n * 20; i++) confetti.push({ x: Math.random() * VW, y: -10 - Math.random() * 90, vx: (Math.random() - 0.5) * 0.6, vy: 0.7 + Math.random() * 0.8, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, life: 190 + Math.random() * 80, col: ['#ffb0c8', '#ffe070', '#ffffff', '#ffd0dc'][i % 4] }); };
-  return { draw, push, kaku, noren, reset: () => { if (fxq) fxq.length = 0; hands.reset(); piyo.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
+  return { draw, push, kaku, noren, reset: () => { if (fxq) fxq.length = 0; hands.reset(); piyo.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); fuda.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }
