@@ -21,6 +21,7 @@ import { drawRings, backFires } from './ringview.js';
 import { drawKage, drawHotMark } from './kageview.js';
 import { createRise } from './festview.js';
 import { createTomoshi, drawKomushi } from './tomoshi.js';
+import { createModori } from './modori.js';
 export const THEMES = {
   moss: { sky: ['#10161c', '#1c2826'], rock: '#3a3d45', rock2: '#2c2e36', spot: '#45495a', edge: '#23242b', top: '#5f8f45', top2: '#97c463', liquid: 'rgba(70,140,90,0.82)', liquidTop: '#8fe0a8', far: '#18211f', mid: '#202b28', glow: [255, 220, 150], amb: [150, 200, 130], plank: '#7a5a3a', particle: '#cfe8a0' },
   crystal: { sky: ['#080c1c', '#141d38'], rock: '#283050', rock2: '#1d2340', spot: '#343e66', edge: '#141832', top: '#4fb8f0', top2: '#bff2ff', liquid: 'rgba(50,110,190,0.82)', liquidTop: '#9fe0ff', far: '#0f1630', mid: '#162040', glow: [190, 235, 255], amb: [110, 180, 255], plank: '#5a6a9a', particle: '#bff2ff' },
@@ -43,7 +44,10 @@ export function createRenderer(ctx) {
   const light = document.createElement('canvas'); light.width = VW / 2; light.height = VH / 2;
   const lctx = light.getContext('2d'); lctx.scale(0.5, 0.5);
   let tileLayer = null, tileFor = null, bg = null, bgFor = null;
-  const cam = { x: 0, y: 0, init: false };
+  const cam = { x: 0, y: 0, init: false }, modo = createModori();
+  // いま映すこよみの居場所: トゲに落ちて闇がとじたあとは、もう戻る先に立っている
+  const herOf = p => (p.hazT > 0 && p.hazT < 14 && p.lastSafe ? { ...p, x: p.lastSafe.x, y: p.lastSafe.y, vx: 0, vy: 0, hazT: 0, hurtT: 0, atkT: 0, dashT: 0, onGround: true, wall: 0, plunge: false } : p);
+  let camWas = '';
   const parts = [];
   const after = []; let afterN = 0;
   const quakes = []; // 地響きの波
@@ -56,7 +60,7 @@ export function createRenderer(ctx) {
     theme = THEMES[s.def.theme];
     if (tileFor !== s.L) { tileLayer = makeTerrain(s, s.def.theme, theme); tileFor = s.L; }
     if (bgFor !== s.def.theme) { bg = getBackdrop(s.def.theme); bgFor = s.def.theme; }
-    cam.init = false; parts.length = 0; after.length = 0; quakes.length = 0; banners.length = 0; chainPop = 0; toukaF = 0;
+    cam.init = false; camWas = ''; modo.clear(); parts.length = 0; after.length = 0; quakes.length = 0; banners.length = 0; chainPop = 0; toukaF = 0;
   }
 
   // ---------- 粒 ----------
@@ -140,7 +144,7 @@ export function createRenderer(ctx) {
       case 'safe': safe = { x: e.x, y: e.y, t: e.n }; break;
       case 'chain': chainPop = 30; burst(e.x, e.y, 18, '#ffe08a', 2.4, 26, -0.02, 2, true); break;
       case 'hurt': burst(e.x, e.y, 10, '#ff6070', 2.4, 22, 0.08, 2); break;
-      case 'respawn': burst(e.x, e.y, 16, rgba(theme.glow, 1), 1.6, 30, -0.02, 2, true); break;
+      case 'respawn': modo.start(e); break;
       case 'beacon': tomo.start(s, e.x, e.y); break;
       case 'food': burst(e.x, e.y, e.rare ? 30 : 9, e.rare ? '#ffe28a' : '#fff0c8', e.rare ? 2.6 : 1.5, 32, -0.02, 2, true); break;
       case 'sparkle': burst(e.x, e.y, e.big ? 30 : 10, e.color, e.big ? 2.4 : 1.6, 30, -0.02, 2, true); break;
@@ -161,7 +165,7 @@ export function createRenderer(ctx) {
   }
 
   function tick(s) {
-    frame++; tomo.tick(); if (s.fest) { rise.tick(s); return; }
+    frame++; tomo.tick(); modo.tick(); if (s.fest) { rise.tick(s); return; }
     foefall.tick(); for (const q of parts) { q.t++; q.vy += q.g; q.x += q.vx; q.y += q.vy; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t >= parts[i].life) parts.splice(i, 1);
     for (const a of after) a.t--;
@@ -182,7 +186,7 @@ export function createRenderer(ctx) {
 
   // ---------- カメラ ----------
   function updateCam(s) {
-    const p = s.p;
+    const to = modo.aim(s), p = to ? { ...s.p, x: to.x, y: to.y, vx: 0, face: 1 } : herOf(s.p), was = to ? 'to' : p !== s.p ? 'haz' : modo.opening ? 'open' : ''; if (was && was !== camWas) cam.init = false; camWas = was; // 闇のあいだに、カメラを戻る先へ移しておく
     let tx = cx(p) - VW / 2 + p.face * 28 + p.vx * 8, ty = cy(p) - VH / 2 - 10;
     let minX = 0, maxX = s.w * T - VW;
     if (s.arena) { minX = s.arena.x0; maxX = s.arena.x1 - VW; }
@@ -242,7 +246,7 @@ export function createRenderer(ctx) {
     drawGrass(s, ox, oy);
     // 灯台・立て札
     for (const b of s.beacons) if (b.x > ox - 120 && b.x < ox + VW + 120) drawBeacon(b, s);
-    tomo.draw(ctx, frame);
+    tomo.draw(ctx, frame); modo.front(ctx, frame);
     for (const g of s.signs) if (g.x > ox - 200 && g.x < ox + VW + 200) drawSign(g, s);
     // 予兆
     for (const w of s.warns) drawWarn(w); if (safe && !s.bossDone && --safe.t > 0) { // 燃えない所: 青い光の柱と、上から指す印
@@ -395,7 +399,7 @@ export function createRenderer(ctx) {
     }
     // 死亡・トゲからの戻り
     const p = s.p;
-    if (p.deadT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp((90 - p.deadT) / 50, 0, 1) * (p.deadT < 20 ? p.deadT / 20 : 1)})`; ctx.fillRect(0, 0, VW, VH); }
+    modo.draw(ctx, s, snap(cam.x), snap(cam.y), frame);
     if (p.hazT > 0) { ctx.fillStyle = `rgba(0,0,0,${p.hazT > 13 ? (26 - p.hazT) / 13 : p.hazT / 13})`; ctx.fillRect(0, 0, VW, VH); }
     if (hud) drawHud(s);
   }
@@ -478,8 +482,8 @@ export function createRenderer(ctx) {
     { const cos = s.costume, p = s.p; if (cos && cos.trail && !p.deadT && (Math.abs(p.vx) > 0.6 || p.dashT > 0 || !p.onGround) && frame % (p.dashT > 0 ? 1 : 3) === 0) P({ x: p.x + Math.random() * p.w, y: p.y + 4 + Math.random() * (p.h - 4), vx: -p.vx * 0.15, vy: -0.25 - Math.random() * 0.3, life: 22 + Math.random() * 10, color: cos.trail, size: Math.random() < 0.3 ? 2 : 1, add: true }); }
     const p = s.p;
     if (p.deadT > 0 && p.deadT < 70) return;
-    if (p.hazT > 0 && p.hazT < 14) return;
-    if (p.inv > 0 && !(p.mover && p.mover.cart) && Math.floor(p.inv / 3) % 2 === 0 && !p.deadT) return;
+    if (p.hazT > 0 && p.hazT < 14) { drawPlayerBody(herOf(p), s); return; }
+    if (p.inv > 0 && !modo.opening && !(p.mover && p.mover.cart) && Math.floor(p.inv / 3) % 2 === 0 && !p.deadT) return;
     if (p.gliding) { // 灯の羽衣: 背中に光の羽が広がり、ゆっくり羽ばたく
       const X = cx(p), Y = p.y + 6, fl = Math.sin(frame * 0.25) * 2;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -525,6 +529,7 @@ export function createRenderer(ctx) {
     else if (p.atkT > 0) { o.mood = 'fierce'; if (p.atkDir === 'spin') { o.pose = 'spin'; o.k = 1 - p.atkT / SPIN_T; o.aim = d > 0 ? 0 : Math.PI; } else { o.pose = 'slash'; o.k = Math.min(1, (14 - p.atkT) / 9); o.aim = p.atkDir === 'u' ? -Math.PI / 2 : p.atkDir === 'd' ? Math.PI / 2 : d > 0 ? 0 : Math.PI; o.flip = p.atkId % 2 === 0; } }
     else if (p.dashT > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.fireCd > 8) { o.pose = 'cast'; o.aim = d > 0 ? 0 : Math.PI; } else if (p.plunge) { o.pose = 'slash'; o.k = 0.7; o.aim = Math.PI / 2; o.mood = 'fierce'; }
     else if (p.wall) { o.pose = 'climb'; o.cx = p.wall; o.air = false; }
+    if (modo.opening && !o.pose && !o.run && !o.air) { o.pose = 'up'; o.cx = d * 0.3; o.sy = 0.95; o.mood = 'fierce'; o.low = false; }
     if (s.eatT && s.f - s.eatT < 40) { o.pose = 'eat'; o.cx = d * 0.5; o.sy = 0.9; } if (s.over === 'win' || (s.bossDone && s.bossDeadT > 90 && p.onGround)) { o.pose = 'up'; o.happy = true; o.cx = d * 0.2; o.sy = 1; o.run = false; }
     drawHero(ctx, H, o);
   }
@@ -572,7 +577,7 @@ export function createRenderer(ctx) {
     };
     const p = s.p;
     const flick = 1 + Math.sin(frame * 0.13) * 0.03 + Math.sin(frame * 0.37) * 0.02;
-    if (!(p.deadT > 0 && p.deadT < 70)) L(cx(p), cy(p) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
+    if (!(p.deadT > 0 && p.deadT < 70)) L(cx(herOf(p)), cy(herOf(p)) - 2, (s.darkV > 0.6 ? 84 : s.def.dark > 0.6 ? 168 : 128) * flick, 1);
     for (const c of s.carts || []) L(c.x + ((c.st === 'run' ? c.dir > 0 : c.x < (c.a + c.b) / 2) ? c.w + 4 : -4), c.y + 4, c.st === 'run' ? 62 : 34, 0.8);
     if (s.kage) { L(s.kage.x, s.kage.y - 14, 44, 0.85); if (s.kage.st === 'run') L(s.kage.sx, s.kage.sy, 34, 0.8); }
     for (const r of s.rings) if (r.st === 'done') for (const [x, y, k] of backFires(r, s)) { if (k >= 0) L(x, y, 40, 0.85); } else for (let i = r.i; i < (r.st === 'run' ? Math.min(r.at.length, r.i + 4) : 1); i++) L(r.at[i][0], r.at[i][1], i === r.i ? 46 : 30, i === r.i ? 0.9 : 0.6);
