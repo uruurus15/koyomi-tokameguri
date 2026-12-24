@@ -10,6 +10,7 @@ import { createWall } from './okukabe.js';
 import { T, W, H, SURF, VW, VH, Z, AIR, DIRT, ROCK, ORE, GAS, LAVA, CORE, WALL, TREASURE, HARD, SEAL, ORES, dep } from './data.js';
 import { SS, css, glow, puff, shadow, oval, rr, poly, body, stroke, h2, blob, ball, flame, clamp01 } from '../../core/art.js';
 import { drawWinds } from './urasoil.js';
+import { drawYougan } from './yougan.js';
 import { createSoil, lavaTile, rockSprite, soilAt, gem } from './soil.js';
 import { drawFest } from './festview.js';
 import { drawFlyer } from './flyers.js';
@@ -52,9 +53,9 @@ export function createRenderer(g) {
   function onFx(s, e) {
     const p = s.p; feelBy(FEELS, e.t);
     switch (e.t) {
-      case 'cartOn': shake(4); say(e.x, e.y - 20, '出発進行！', '#ffe28a', true); ringAt(e.x, e.y, '#ffd080', 28, 2.4); track.push({ x: e.x, y: e.y + 6, t: 0, life: 100, cut: true }); break;
+      case 'cartOn': shake(4); ringAt(e.x, e.y, '#ffd080', 28, 2.4); track.push({ x: e.x, y: e.y + 6, t: 0, life: 100, cut: true }); break;
       case 'cartRun': track.push({ x: e.x, y: e.y, t: 0, life: 100 }); shake(1.7); for (let i = 0; i < 2; i++) parts.push({ x: e.x, y: e.y, vx: -e.d * (1 + Math.random() * 2), vy: -Math.random() * 1.6, life: 18, max: 18, col: i ? '#ffd060' : '#ff9030', grav: 0.08, k: 'g', r: 0.6, a: 0 }); break;
-      case 'cartTurn': shake(7); say(e.x, e.y - 18, '折り返し！', '#ffe0a0', true); ringAt(e.x, e.y, '#ffffff', 24, 2.8); P(e.x, e.y, 22, '#ffe28a', 3, 30, 0.08, 'g'); break;
+      case 'cartTurn': shake(7); ringAt(e.x, e.y, '#ffffff', 24, 2.8); P(e.x, e.y, 22, '#ffe28a', 3, 30, 0.08, 'g'); break;
       case 'cartEnd': shake(6); ringAt(e.x, e.y, '#ffd080', 34, 2.6); P(e.x, e.y, 26, '#a8643a', 2.8, 44, 0.12); P(e.x, e.y, 14, '#ffe28a', 2.6, 40, 0, 'g'); say(e.x, e.y - 22, e.n ? `お宝 ×${e.n}` : '到着', '#ffe28a', true); break;
       case 'dust': { const col = dirt(e.r); P(e.c * T + 8 + (Math.random() - 0.5) * 8, e.r * T + 4 + Math.random() * 8, 2 + (p.combo >> 1), col, 1.2 + p.combo * 0.15, 20); if (p.zen > 0) P(e.x, e.y, 3, Math.random() < 0.5 ? '#ffd060' : '#ff8030', 2.4, 16, 0.02, 'g'); break; }
       case 'break': P(e.c * T + 8, e.r * T + 8, 9, e.v === ROCK || e.v === HARD ? '#9a98a8' : e.v === ORE ? ORES[e.k].color : e.v === LAVA ? '#ff8030' : dirt(e.r), 1.8, 28); if (e.v === HARD) { P(e.c * T + 8, e.r * T + 8, 6, '#ffd890', 2, 18, 0.05, 'g'); shake(1.5); } break;
@@ -96,12 +97,12 @@ export function createRenderer(g) {
       case 'wormPoke': P(e.x, e.y, 8, '#e8a8a8', 1.8, 20); break;
       case 'pupDig': P(e.x, e.y, 3, '#c8a070', 1.2, 18); break;
       case 'soak': for (let i = 0; i < 4; i++) parts.push({ x: e.x + (Math.random() - 0.5) * 12, y: e.y - 2, vx: 0, vy: -0.5, life: 34, max: 34, col: '#a8ffb8', grav: 0, k: 'g', r: 0.7, a: 0 }); break;
-      case 'dugout': say(e.x, e.y - 14, '発掘！', '#ffe080', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
+      case 'dugout': for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffe9a0', 50 + i * 26, 3); cam.shake = Math.max(cam.shake, 3); break;
       case 'cave': say(e.x, e.y - 34, '洞窟', '#a0e8ff', true); ringAt(e.x, e.y, '#a0e8ff', 34, 2.6); break;
       case 'popEnd': waza.add('ataru', e.x, e.y + 8, { c: e.col, k: 0.8 + Math.min(8, e.n) * 0.08 }); ringAt(e.x, e.y + 8, e.col, 26, 1.8); shake(Math.min(4, e.n * 0.5)); break;
       case 'vein': shake(2.5); say(e.x, e.y - 14, `${e.name}の鉱脈`, e.col, true); for (const [c, r] of e.tiles) { ringAt(c * T + 8, r * T + 8, e.col, 20, 1); P(c * T + 8, r * T + 8, 5, e.col, 1.6, 30, 0.03, 'g'); } break;
       case 'ready': ringAt(e.x, e.y, '#ffb45a', 34, 2); say(e.x, e.y - 18, '狐掘りができる', '#ffd08a', true); break;
-      case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; say(e.x, e.y - 20, '狐掘り！', '#ffc060', true); ringAt(e.x, e.y, '#ffb040', 34, 2.8); P(e.x, e.y, 30, '#ffb040', 3, 40, -0.01, 'g'); break;
+      case 'zen': shake(5); flash = 8; flashC = '#ffd08a'; ringAt(e.x, e.y, '#ffb040', 34, 2.8); P(e.x, e.y, 30, '#ffb040', 3, 40, -0.01, 'g'); break;
       case 'boss': shake(8); break;
       case 'bonk': shake(6); ringAt(e.x, e.y, '#ffe6b0', 22, 2.4); P(e.x, e.y, 12, '#a08a78', 2.4, 34, 0.12); break;
       case 'echo': shake(4); ringAt(e.x, e.y, '#8affe0', 20, 2.6); P(e.x, e.y, 14, '#c8fff0', 2.6, 24, 0, 'g'); break;
@@ -113,9 +114,9 @@ export function createRenderer(g) {
       case 'ember': shake(2.4); P(e.x, e.y, 12, '#ff8a2c', 2.2, 26, 0.08, 'g'); ringAt(e.x, e.y, '#ffb060', 16, 2); break;
       case 'bossTell': P(e.x + (e.d[1] ? (Math.random() - 0.5) * 20 : 0), e.y - (e.d[1] ? 3 : 0), 4, '#b89878', 1.6, 26, 0.06); P(e.x, e.y, 1, '#c8b098', 0.8, 34, -0.01, 'p'); shake(1.6); break;
       case 'bossOut': shake(6); P(e.x, e.y, 24, '#a08068', 3, 36, 0.1); P(e.x, e.y, 6, '#c8b098', 1.6, 40, -0.01, 'p'); break;
-      case 'bossHit': shake(6); ringAt(e.x, e.y, '#ffffff', 24, 2.6); P(e.x, e.y, 20, '#ffd0c8', 2.8, 30, 0.06, 'g'); say(e.x, e.y - 14, 'ひるませた', '#ffe28a', true); break;
+      case 'bossHit': shake(6); ringAt(e.x, e.y, '#ffffff', 24, 2.6); P(e.x, e.y, 20, '#ffd0c8', 2.8, 30, 0.06, 'g'); break;
       case 'weakChip': P(e.x, e.y, 3, '#ffe070', 2.2, 20, 0.06, 'g'); break;
-      case 'weakBreak': shake(8); flash = 6; flashC = '#ffe6a0'; for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i ? '#ffd45a' : '#ffffff', 22 + i * 12, 2.4 + i * 0.5); P(e.x, e.y, 22, '#94808a', 3.4, 46, 0.14); P(e.x, e.y, 22, '#ffe28a', 3, 34, 0.02, 'g'); say(e.x + (e.side || 0) * 14, e.y - 24, '割れた！', '#ffe28a', true); break;
+      case 'weakBreak': shake(8); flash = 6; flashC = '#ffe6a0'; for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i ? '#ffd45a' : '#ffffff', 22 + i * 12, 2.4 + i * 0.5); P(e.x, e.y, 22, '#94808a', 3.4, 46, 0.14); P(e.x, e.y, 22, '#ffe28a', 3, 34, 0.02, 'g'); break;
       case 'chip': P(e.x, e.y, 3, '#c8a878', 1.8, 24, 0.12); P(e.x, e.y, 2, '#ffe6a0', 1.6, 14, 0, 'g'); break;
       case 'ring': shake(e.big ? 4 : 3); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 2 + i * 0.6); break;
       default:
@@ -145,7 +146,7 @@ export function createRenderer(g) {
     g.fillStyle = '#0a0610'; g.fillRect(0, 0, VW, VH); if (SURF && gy > 0) surface(s, ox, oy);
     const r0 = Math.max(0, Math.floor(oy / T)), r1 = Math.min(H - 1, Math.floor((oy + VH) / T)), c0 = Math.max(0, Math.floor(ox / T)), c1 = Math.min(W - 1, Math.floor((ox + VW) / T)), rs = Math.max(r0, SURF);
     // 溶けた岩（土の下に敷く）
-    { const L = lavaTile(); for (let r = Math.max(SURF, r0 - 1); r <= Math.min(H - 1, r1 + 1); r++) for (let c = c0; c <= c1; c++) if (s.g[r * W + c] === LAVA) { const x = c * T - ox, y = r * T - oy, u = ((c * T + Math.sin(f * 0.008) * 5) % L.w + L.w) % L.w, v = ((r * T + f * 0.03) % L.h + L.h) % L.h, up = s.g[(r - 1) * W + c] === AIR ? 0 : 4; g.save(); g.beginPath(); g.rect(x - 4, y - up, T + 8, T + 4 + up); g.clip(); for (const a of [-L.w, 0, L.w]) for (const b of [-L.h, 0, L.h]) if (a - u < T + 4 && b - v < T + 4 && a - u > -L.w - 4 && b - v > -L.h - 4) g.drawImage(L.c, x + a - u, y + b - v, L.w, L.h); g.restore(); if (!up) { g.beginPath(); for (let i = 0; i <= 8; i++) g[i ? 'lineTo' : 'moveTo'](x + i * 2, y + 0.8 + Math.sin(f * 0.07 + c * 2 + i) * 0.7); stroke(g, '#fff0a0', 1.4); } } }
+    { const L = lavaTile(); for (let r = Math.max(SURF, r0 - 1); r <= Math.min(H - 1, r1 + 1); r++) for (let c = c0; c <= c1; c++) if (s.g[r * W + c] === LAVA) { const x = c * T - ox, y = r * T - oy, u = ((c * T + Math.sin(f * 0.008) * 5) % L.w + L.w) % L.w, v = ((r * T + f * 0.03) % L.h + L.h) % L.h, up = s.g[(r - 1) * W + c] === AIR ? 0 : 4; g.save(); g.beginPath(); g.rect(x - 4, y - up, T + 8, T + 4 + up); g.clip(); for (const a of [-L.w, 0, L.w]) for (const b of [-L.h, 0, L.h]) if (a - u < T + 4 && b - v < T + 4 && a - u > -L.w - 4 && b - v > -L.h - 4) g.drawImage(L.c, x + a - u, y + b - v, L.w, L.h); g.restore(); } }
     soil.draw(g, s, ox, oy); wall(g, s, ox, oy, VW, VH, f); buried(g, s, ox, oy, VW, VH, f); if (s.ura) drawWinds(g, s, ox, oy, VW, VH, f, T, add);
     const star = (x, y, L, col, a) => { glow(g, x, y, L * 1.7, col, a); g.fillStyle = '#ffffff'; poly(g, [x, y - L, x + 0.5, y - 0.5, x + L, y, x + 0.5, y + 0.5, x, y + L, x - 0.5, y + 0.5, x - L, y, x - 0.5, y - 0.5]); g.fill(); };
     for (let r = rs; r <= r1; r++) for (let c = c0; c <= c1; c++) {
@@ -153,6 +154,7 @@ export function createRenderer(g) {
       const k = s.sub[r * W + c], ph = (f + Math.floor(hash(r, c) * 240)) % 130;
       if ((v === ORE || v === TREASURE || (v === ROCK && k === 1)) && ph < 26) { const a = Math.sin(ph / 26 * 3.14); add(() => star(x + 4 + hash(c + 1, r) * 8, y + 4 + hash(c, r + 1) * 8, (v === ORE && k < 2 ? 2.4 : 4) * a, v === ORE ? ORES[k].color : '#fff0b0', a)); }
       if (v === DIRT && FOOD_SUB[k]) { oval(g, x + 8, y + 9, 7.4, 6.4); g.fillStyle = 'rgba(255,224,160,0.2)'; g.fill(); drawFood(g, x + 8, y + 9, 6.2, FOOD_SUB[k], f, { bob: false }); g.fillStyle = 'rgba(60,34,22,0.5)'; blob(g, [x + 1, y + 11, x + 5, y + 10.4, x + 11, y + 11.4, x + 15, y + 10.6, x + 15, y + 15.6, x + 1, y + 15.6]); g.fill(); }
+      if (v === LAVA) drawYougan(g, c, r, x, y, f, (a, b) => (r + b < SURF || r + b >= H ? 0 : s.g[(r + b) * W + c + a] === AIR ? 1 : s.g[(r + b) * W + c + a] === LAVA ? 2 : 0));
       if (v === SEAL && f % 60 < 40) add(() => glow(g, x + 8, y + 8, 13, '#ffb040', 0.24 * Math.sin(f % 60 / 40 * 3.14)));
     }
     // 小部屋

@@ -46,12 +46,12 @@ export function createRenderer(ctx, kinds = []) {
   function onFx(s, e) {
     feelBy(FEELS, e.t);
     switch (e.t) {
-      case 'plunge': falls.push({ e: { ...e.e, dead: false, hp: 1, maxHp: 1, flash: 0 }, x: e.x, y: e.y, t: 0, d: flowNear(s.st, e.x, e.y) }); if (!e.e.wash) say(e.x + 24, e.y + 14, 'どぼん！', '#c0e8ff', true, 50); break;
+      case 'plunge': falls.push({ e: { ...e.e, dead: false, hp: 1, maxHp: 1, flash: 0 }, x: e.x, y: e.y, t: 0, d: flowNear(s.st, e.x, e.y) }); break;
       case 'suiFull': burst(e.x, e.y - 8, 10, ['#a8e8ff', '#ffffff'], 1.3, 26, { add: true }); break;
-      case 'suimon': shake = Math.max(shake, 5); burst(e.x, e.y + 4, 26, ['#e8f8ff', '#9cd8ff', '#ffffff'], 2.6, 34); say(e.x, e.y - 34, 'ざあっ！', '#c0ecff', true, 60); break;
-      case 'surge': shake = Math.max(shake, e.n ? 7 : 4); if (e.n) say(e.x + 26, e.y + 12, 'どぼん！', '#c0e8ff', true, 56); burst(e.x, e.y, 30, ['#ffffff', '#bfe8ff', '#80c4f4'], 3, 36); for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 8, grow: 1.5, life: 24 + k * 5, color: '#dcf4ff' }); break;
+      case 'suimon': shake = Math.max(shake, 5); burst(e.x, e.y + 4, 26, ['#e8f8ff', '#9cd8ff', '#ffffff'], 2.6, 34); break;
+      case 'surge': shake = Math.max(shake, e.n ? 7 : 4); burst(e.x, e.y, 30, ['#ffffff', '#bfe8ff', '#80c4f4'], 3, 36); for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 8, grow: 1.5, life: 24 + k * 5, color: '#dcf4ff' }); break;
       case 'shiFull': burst(e.x, e.y - 4, 8, ['#a8e8ff', '#ffffff'], 1.2, 24, { add: true }); break;
-      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); say(e.x, e.y - 26, e.big ? 'コーン！' : 'コン', '#e8ffd8', e.big, e.big ? 60 : 40); break;
+      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); break;
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
@@ -96,8 +96,8 @@ export function createRenderer(ctx, kinds = []) {
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
       case 'buddy': texts.push({ x: e.x, y: e.y - 14, s: '♪ ' + e.name, t: 0, life: 80, c: '#fff0a0' }); P({ ring: true, x: e.x, y: e.y, size: 4, grow: 0.8, life: 22, color: 'rgba(255,240,150,0.9)' }); break;
       case 'bloom': pops.set(e.uid, { t: 0, kind: 'up' }); lines.push({ kind: 'flower', x: e.x, y: e.y, x2: e.x, y2: e.y, life: 70, t: 0, id: e.id }); say(e.x, e.y - 24, TOWERS[e.id].bloom.name, '#ffe9a0', true, 100); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28, v = 1 + Math.random() * 2; P({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 0.4, life: 50 + Math.random() * 20, color: ['#ffb0c8', '#fff0a0', '#ffffff', '#ffd040'][i % 4], size: 1.8 }); } P({ ring: true, x: e.x, y: e.y, size: 8, grow: 3, life: 30, color: '#fff0a0' }); break;
-      case 'naruko': for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 14, grow: e.r / 26, life: 24, color: '#ffe9a0' }); say(e.x, e.y - 24, 'カランカラン！', '#ffe9b0'); break;
-      case 'gulp': say(e.x, e.y - 16, 'ぱくっ', '#c8ffb0'); break;
+      case 'naruko': for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 14, grow: e.r / 26, life: 24, color: '#ffe9a0' }); break;
+      case 'gulp': burst(e.x, e.y - 6, 9, ['#c8ffb0', '#ffffff', '#8fe07a'], 1.4, 24, { add: true }); P({ ring: true, x: e.x, y: e.y - 4, size: 5, grow: 0.9, life: 18, color: '#d8ffc0' }); break;
       case 'upgrade': pops.set(e.uid, { t: 0, kind: 'up' }); for (let i = 0; i < 14; i++) P({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + 6, vx: 0, vy: -0.6 - Math.random(), life: 30, color: '#fff4a0', size: 1 }); if (e.lv >= 3) for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; P({ x: e.x, y: e.y + 2, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.7 - 0.3, life: 34, color: i % 2 ? '#ffd040' : '#fff8d0', size: 1.5 }); } break;
       case 'pslash': lines.push({ kind: 'me', x: e.x, y: e.y - 5, ang: e.ang, r: e.r, n: e.n, life: e.n === 2 ? 15 : 11, t: 0, d: e.n === 1 ? -1 : 1 }); break;
       case 'cut': if (e.big) shake = Math.max(shake, 5); break;
