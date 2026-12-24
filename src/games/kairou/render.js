@@ -1,4 +1,5 @@
 // render.js — 見下ろしの手続き描画
+import { createWaza } from '../../core/waza.js';
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
 import { SS, snap, clamp01, smooth, h2, mk, css, lite, dark, mix, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, flame, vignette } from '../../core/art.js';
@@ -45,14 +46,14 @@ export function createRenderer(ctx) {
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
   let floor = null, floorFor = null, dv = 0;
-  const parts = [];
+  const parts = [], waza = createWaza();
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
   let ringV = 0, nineV = 99, frame = 0, eclF = 0, finFlash = 0, eclA = 0, ghostN = 0;
   let th = TH.bamboo, wonF = -1;
 
-  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; H = newHero(); }
+  function resetRoom(s) { dv = lordDress(s.room) || dressOf(s.room, s.roomNo); floor = getGround(s.room.theme, dv); floorFor = s.room; th = TH[s.room.theme]; parts.length = 0; waza.clear(); H = newHero(); }
 
   // ---------- 粒 ----------
   function P(o) { parts.push(Object.assign({ vx: 0, vy: 0, life: 24, t: 0, size: 2, color: '#fff', add: false, drag: 0.92 }, o)); }
@@ -133,8 +134,8 @@ export function createRenderer(ctx) {
       case 'moonHeal': { for (let i = 0; i < 5; i++) { const k = i / 5; P({ x: e.x + (e.x2 - e.x) * k, y: e.y + (e.y2 - e.y) * k, vx: 0, vy: -0.3, life: 18 + i * 3, color: '#b8ffc8', size: 1, add: true, drag: 1 }); } break; }
       case 'moonUp': P({ x: e.x, y: e.y, ring: true, life: 18, size: 6, color: '#d8c8ff', grow: 1.2 }); break;
       case 'blast': P({ x: e.x, y: e.y, ring: true, life: 16, size: (e.r || 30) * 0.5, color: e.el === 'frost' ? '#9fe8ff' : e.el === 'bomb' ? '#ffb070' : '#ff8a3a', grow: 1.6 }); burst(e.x, e.y, 16, e.el === 'frost' ? '#dff8ff' : '#ffb060', 3, 22, 3, true); break;
-      case 'toss': P({ x: e.x, y: e.y, ring: true, life: 14, size: 8, color: '#fff0c0', grow: 2.6, add: true }); burst(e.x, e.y, 14, '#ffe08a', 3.2, 20, 2.4, true); break;
-      case 'crash': P({ x: e.x, y: e.y, ring: true, life: 12, size: 6, color: '#ffffff', grow: 2.2, add: true }); burst(e.x, e.y, e.wall ? 8 : 12, e.wall ? '#d8c8b0' : '#ffd070', 2.8, 18, 2.2, !e.wall); break;
+      case 'toss': waza.add('nagi', e.x, e.y - 3, { a: e.a, c: e.heavy ? '#ffb070' : '#ffd45a', k: e.heavy ? 1.15 : 1 }); burst(e.x, e.y, 14, '#ffe08a', 3.2, 20, 2.4, true); break;
+      case 'crash': waza.add('ataru', e.x, e.y - 3, { c: e.wall ? '#e8d8b8' : '#ffd45a', k: e.wall ? 0.85 : 1 }); burst(e.x, e.y, e.wall ? 8 : 12, e.wall ? '#d8c8b0' : '#ffd070', 2.8, 18, 2.2, !e.wall); break;
       case 'pop': burst(e.x, e.y, 4, '#ddd', 1.4, 10, 2); break;
       case 'land': burst(e.x, e.y + 8, 22, '#bfe0ff', 2.6, 24, 1.6, true); for (const r of [2.6, 4]) P({ x: e.x, y: e.y + 10, ring: true, life: 26, size: 10, color: '#d8ecff', grow: r, add: true }); break; // 妖狐が水面へ降りる
       case 'revive': burst(e.x, e.y, 30, '#fff0c0', 3, 40, 2, true); break;
@@ -223,7 +224,7 @@ export function createRenderer(ctx) {
     ctx.save(); ctx.translate(ox, oy); ctx.globalCompositeOperation = 'lighter';
     drawWisps(s);
     for (const q of parts) if (q.add) drawPart(q, s);
-    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over'; waza.draw(ctx, frame); ctx.restore();
     if (!CL) drawAir(s, 1); ctx.drawImage(vig.c, 0, 0, VW, VH); if (!s.boss) rage.set('', false); if (!CL) rage.stage(ctx, frame);
     eclA += ((s.eclipse ? 1 : 0) - eclA) * 0.06; if (eclA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,64,140,${0.62 * eclA})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); if (s.boss && !s.boss.dead) { const b = s.boss; for (let i = 0; i < 7; i++) { const t = (frame * 0.012 + i / 7) % 1; puff(ctx, b.x + Math.sin(i * 2.4 + frame * 0.03) * 16, b.y + 8 - t * 34, 12 + t * 12, '#241a48', 0.7 * eclA * (1 - t), i % 3); } } }
     if (finFlash > 0) { ctx.fillStyle = `rgba(255,246,214,${finFlash / 16 * 0.6})`; ctx.fillRect(0, 0, VW, VH); finFlash--; }

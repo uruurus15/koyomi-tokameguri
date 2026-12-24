@@ -1,4 +1,5 @@
 // render.js — 庭守の庭の絵: 庭・こよみ・番人・虫・粒・明かり。座標は庭の単位（画面へは Z 倍）
+import { createWaza } from '../../core/waza.js';
 import { T, COLS, ROWS, OX, OY, WW, WH, CW, CH, TOP, Z, TOWERS, TOWER_KEYS, ENEMIES, upCost } from './data.js';
 import { drawFest } from './festview.js';
 import { createYoru } from './yoru.js';
@@ -31,7 +32,7 @@ export function createRenderer(ctx, kinds = []) {
   const reaps = [], itos = [];
   const light = document.createElement('canvas'); light.width = Math.ceil(CW * LS); light.height = Math.ceil(CH * LS); const lctx = light.getContext('2d');
   let bg = null, frame = 0, th = TH.day, tufts = [], winT = 0, goalShake = 0, shake = 0, flash = 0, flashC = '#fff', selT = 0, selSeen = -1, wind = 0;
-  const parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
+  const waza = createWaza(), parts = [], lines = [], texts = [], pops = new Map(), H = newHero(), cam = { x: 0, y: 0, on: false }, eye2 = { x: 0, y: 0 }, trail = [], blooms = [];
   const cloudM = mk(160, 75, 1), rayM = mk(170, 30, 1);
   { const g = rayM.g, q = g.createLinearGradient(12, 0, 168, 0); q.addColorStop(0, 'rgba(255,248,206,0)'); q.addColorStop(0.2, 'rgba(255,248,206,1)'); q.addColorStop(1, 'rgba(255,248,206,0)'); for (let i = 0; i < 6; i++) { const k = 1 - i / 6; poly(g, [12, 15 - 4 * k, 168, 15 - 13 * k, 168, 15 + 13 * k, 12, 15 + 4 * k]); g.globalAlpha = 0.26; g.fillStyle = q; g.fill(); } for (const [a, b, r] of [[75, 35, 50], [105, 40, 36], [50, 38, 32], [88, 30, 30]]) glow(cloudM.g, a, b, r, '#0c2c30', 0.34, r * 0.6); }
   const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 150 - 60, y: 30 + (i * 67) % 260, w: 70 + (i * 31) % 50, v: 0.12 + i * 0.03 }));
@@ -82,7 +83,7 @@ export function createRenderer(ctx, kinds = []) {
         break;
       }
       case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
-      case 'down': P({ ring: true, x: e.x, y: e.y + 3, size: 3, grow: 1.3, life: 14, color: '#d8f0ff' }); burst(e.x, e.y + 3, 7, ['#e8dcc0', '#c8e4ff'], 1.6, 20, { g: 0.05 }); break;
+      case 'down': waza.add('tataki', e.x, e.y, { c: '#bfe6ff', k: 0.9 }); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'leadDown': for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: cos(a) * 1.8, vy: sin(a) * 1.4, life: 24, color: i % 2 ? '#ffd860' : '#ff7a4a', size: 1.8, add: true }); } break;
       case 'nemuri': for (let i = 0; i < 16; i++) { const k = i / 15; P({ x: e.x1 + (e.x - e.x1) * k, y: e.y1 + (e.y - 6 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: 0.2, g: 0.01, life: 34, color: i % 2 ? '#d8a0ff' : '#fff0b8', size: 1.6, add: true }); } break;
@@ -202,6 +203,7 @@ export function createRenderer(ctx, kinds = []) {
     for (const q of s.bolts) add(() => { const a = Math.atan2(q.vy, q.vx); for (let i = 4; i >= 0; i--) glow(ctx, q.x - cos(a) * i * 3.4, q.y - sin(a) * i * 3.4, 9 - i * 1.4, i ? '#3c9cff' : '#d8f4ff', 0.8 - i * 0.12); oval(ctx, q.x, q.y, 2.2); ctx.fillStyle = '#f4fdff'; ctx.fill(); });
     for (const l of lines) l.kind === 'me' ? mySlash(l) : l.kind === 'flower' ? bigFlower(ctx, l.id, l.x, l.y, 52 * (1 - (1 - Math.min(1, l.t / 26)) ** 3), Math.min(1, (l.life - l.t) / 30) * 0.85, l.t * 0.012) : drawLine(l);
     for (const q of parts) if (!q.firefly) q.star ? spark(q) : drawPart(q);
+    waza.draw(ctx, frame);
     if (!th.dark) for (const c of clouds) if (vis(c.x, c.y, 160)) ctx.drawImage(cloudM.c, c.x - c.w * 1.5, c.y - c.w * 0.7, c.w * 3.2, c.w * 1.5);
     ctx.restore();
     ctx.save(); ctx.scale(Z, Z); const X = x => x - ox, Y = y => y - oy;
