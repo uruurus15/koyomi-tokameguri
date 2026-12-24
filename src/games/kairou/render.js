@@ -2,6 +2,7 @@
 import { createWaza } from '../../core/waza.js';
 import { createSazuke } from './sazuke.js';
 import { createMigawari } from './migawari.js';
+import { createKuguri } from './kuguri.js';
 import { createTemono, faceK } from '../../core/temono.js';
 import { VW, VH, RX0, RX1, RY0, RY1 } from './core.js';
 import { SPIRITS, BOSSES } from './data.js';
@@ -50,7 +51,7 @@ export function createRenderer(ctx) {
   const lctx = light.getContext('2d');
   const vig = vignette(VW, VH, '#04020a', 0.6);
   let floor = null, floorFor = null, dv = 0;
-  const parts = [], waza = createWaza(), sazu = createSazuke(), miga = createMigawari(), mono = createTemono(), kami = createTemono();
+  const parts = [], waza = createWaza(), sazu = createSazuke(), miga = createMigawari(), kugu = createKuguri(), mono = createTemono(), kami = createTemono();
   let mikiriF = 0; // 見切りの字
   let rfT = 0, rfX = 0, rfY = 0, rfBig = false; // 部屋の最後の一体を倒したときの朱印
   let finT = 0, finX = 0, finY = 0; // ボスを倒したときの白い光
@@ -161,7 +162,7 @@ export function createRenderer(ctx) {
     }
   }
   function tick(s) {
-    if (s.p.nine > 0) nineV++; sazu.tick(); miga.tick();
+    if (s.p.nine > 0) nineV++; sazu.tick(); miga.tick(); kugu.tick();
     frame++; if (fallRoom !== s.roomNo) { fallRoom = s.roomNo; foefall.clear(); } foefall.tick();
     if (finT > 0 && ++finT > 150) finT = 0;
     if (rfT > 0 && ++rfT > 70) rfT = 0;
@@ -183,7 +184,7 @@ export function createRenderer(ctx) {
   // ---------- 描画 ----------
   function draw(s, hud = true) {
     if (!s.room) return;
-    if (floorFor !== s.room) resetRoom(s); if (!s.clashWon || !s.boss || !s.boss.dead) wonF = -1; else if (wonF < 0) wonF = frame;
+    if (floorFor !== s.room) { if (floorFor) { kugu.begin(); rfT = 0; } resetRoom(s); } if (!s.clashWon || !s.boss || !s.boss.dead) wonF = -1; else if (wonF < 0) wonF = frame;
     const CL = s.clash || (wonF >= 0 ? { t: 99, x: 1, lit: 5, tap: 0, won: frame - wonF + 1 } : null); // 押し合いのあいだと、押しきってから
     let ox = 0, oy = 0;
     if (s.shake > 0) { ox = snap((Math.random() - 0.5) * s.shake * 0.6); oy = snap((Math.random() - 0.5) * s.shake * 0.6); }
@@ -272,7 +273,7 @@ export function createRenderer(ctx) {
         ctx.restore();
       }
     }
-    if (hud) drawHud(s);
+    kugu.draw(ctx, s, SS, frame); if (hud) drawHud(s);
   }
 
   // 文字: 明朝の太字に濃い縁
