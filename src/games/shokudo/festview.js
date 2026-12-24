@@ -22,7 +22,7 @@ export function createFestView(g) {
   return {
     onFx(e) {
       if (e.t === 'festTake') { const n = e.k === 'g' ? 22 : e.air ? 10 : 6, x = OX + e.x, y = OY + e.y; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = 0.8 + Math.random() * (e.k === 'g' ? 2.6 : 1.4); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8, t: 0, n: 20 + Math.random() * 14, c: i % 3 ? '#ffe08a' : '#ffffff', r: 1 + Math.random() }); }
-        for (const q of T) if (!q.big) q.t = Math.max(q.t, 34); T.push({ x, y: y - 14, s: e.air ? `受けとめ +${e.n}` : `+${e.n}`, c: e.k === 'g' ? '#ffe45a' : e.air ? '#ffd0a0' : '#fff8e0', t: 0, z: e.k === 'g' ? 12 : e.air ? 9 : 7.5 }); if (e.run % 10 === 0) T.push({ x, y: y - 30, s: `${e.run} つづけて！`, c: '#fff0a0', t: 0, z: 12, big: 1 }); }
+        for (const q of T) if (!q.big) q.t = Math.max(q.t, 34); T.push({ x, y: y - 14, s: e.air ? `受けとめ +${e.n}` : `+${e.n}`, c: e.k === 'g' ? '#ffe45a' : e.air ? '#ffd0a0' : '#fff8e0', t: 0, z: e.k === 'g' ? 12 : e.air ? 9 : 7.5 }); }
       if (e.t === 'festLand') for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P.push({ x: OX + e.x, y: OY + e.y + 4, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 0.5, t: 0, n: 18, c: '#ffd860', r: 1 }); }
       if (e.t === 'festGoal') { for (let i = 0; i < 40; i++) C.push(petal(true)); T.push({ x: VW / 2, y: 96, s: e.k ? `おひねりの中に「${ING[e.k].name}」！` : `おひねり ${e.n}！`, c: '#fff0b8', t: 0, z: 15, big: 1, food: e.k, long: 1 }); }
     },

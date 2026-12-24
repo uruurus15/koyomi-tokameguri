@@ -50,7 +50,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'suimon': shake = Math.max(shake, 5); burst(e.x, e.y + 4, 26, ['#e8f8ff', '#9cd8ff', '#ffffff'], 2.6, 34); say(e.x, e.y - 34, 'ざあっ！', '#c0ecff', true, 60); break;
       case 'surge': shake = Math.max(shake, e.n ? 7 : 4); if (e.n) say(e.x + 26, e.y + 12, 'どぼん！', '#c0e8ff', true, 56); burst(e.x, e.y, 30, ['#ffffff', '#bfe8ff', '#80c4f4'], 3, 36); for (const k of [0, 1]) P({ ring: true, x: e.x, y: e.y, size: 8 + k * 8, grow: 1.5, life: 24 + k * 5, color: '#dcf4ff' }); break;
       case 'shiFull': burst(e.x, e.y - 4, 8, ['#a8e8ff', '#ffffff'], 1.2, 24, { add: true }); break;
-      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); say(e.x, e.y - 26, e.big ? 'コーン！' : 'コン', '#e8ffd8', e.big, e.big ? 60 : 40); if (e.big && e.n) say(e.x, e.y - 40, `${e.n}匹がすくんだ`, '#fff0a0', false, 60); break;
+      case 'shiRing': shake = Math.max(shake, e.big ? 6 : 0); for (const k of [0, 1, 2]) if (e.big || !k) P({ ring: true, x: e.x, y: e.y, size: 6 + k * 12, grow: (e.r - 6) / 22, life: 22 + k * 4, color: k ? '#d8ffe0' : '#f4fff0' }); say(e.x, e.y - 26, e.big ? 'コーン！' : 'コン', '#e8ffd8', e.big, e.big ? 60 : 40); break;
       case 'web': lines.push({ kind: 'web', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0 }); break;
       case 'tongue': lines.push({ kind: 'tongue', x: e.x, y: e.y - 2, x2: e.x2, y2: e.y2, life: 7, t: 0 }); break;
       case 'beam': lines.push({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: 10, t: 0, w: 1 + e.lv }); for (let i = 0; i < 5; i++) P({ x: e.x2, y: e.y2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 14, color: '#fff2a0' }); break;
@@ -76,21 +76,20 @@ export function createRenderer(ctx, kinds = []) {
       }
       case 'multi': {
         const big = e.n >= 8;
-        texts.push({ x: e.x, y: e.y - 18, s: `まとめて ×${e.n}  +${e.n}`, t: 0, life: big ? 80 : 60, c: big ? '#ffb040' : '#ffe070', big: true });
         P({ ring: true, x: e.x, y: e.y, size: 4, grow: big ? 2.6 : 1.8, life: 18, color: big ? '#ffb040' : '#fff4a0' });
         for (let i = 0; i < (big ? 24 : 12); i++) { const a = i / (big ? 24 : 12) * 6.28; P({ x: e.x, y: e.y, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 24, color: i % 2 ? '#ffe070' : '#fff', size: 1.5 }); }
         if (big) shake = Math.max(shake, 5);
         break;
       }
       case 'hop': for (let i = 0; i < 4; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + 3, vx: (Math.random() - 0.5) * 1.2, vy: -0.4 - Math.random() * 0.5, g: 0.06, life: 14, color: '#a8c878', size: 1.5 }); break;
-      case 'down': P({ ring: true, x: e.x, y: e.y + 3, size: 3, grow: 1.3, life: 14, color: '#d8f0ff' }); burst(e.x, e.y + 3, 7, ['#e8dcc0', '#c8e4ff'], 1.6, 20, { g: 0.05 }); if (s.downs <= 3 || s.downs % 5 === 0) say(e.x, e.y - 20, s.downs > 3 ? `はたき落とし ×${s.downs}` : 'はたき落とし', '#c8ecff', false, 46); break;
+      case 'down': P({ ring: true, x: e.x, y: e.y + 3, size: 3, grow: 1.3, life: 14, color: '#d8f0ff' }); burst(e.x, e.y + 3, 7, ['#e8dcc0', '#c8e4ff'], 1.6, 20, { g: 0.05 }); break;
       case 'land': P({ ring: true, x: e.x, y: e.y + 3, size: 2, grow: 0.6, life: 10, color: 'rgba(200,230,150,0.7)' }); break;
       case 'leadDown': for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; P({ x: e.x, y: e.y, vx: cos(a) * 1.8, vy: sin(a) * 1.4, life: 24, color: i % 2 ? '#ffd860' : '#ff7a4a', size: 1.8, add: true }); } break;
       case 'nemuri': for (let i = 0; i < 16; i++) { const k = i / 15; P({ x: e.x1 + (e.x - e.x1) * k, y: e.y1 + (e.y - 6 - e.y1) * k, vx: (Math.random() - 0.5) * 0.8, vy: 0.2, g: 0.01, life: 34, color: i % 2 ? '#d8a0ff' : '#fff0b8', size: 1.6, add: true }); } break;
       case 'okita': for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; P({ x: e.x, y: e.y - 6, vx: cos(a) * 1.4, vy: sin(a) * 1.4, life: 18, color: '#fff4c0', size: 1.5, add: true }); } break;
       case 'dig': for (let i = 0; i < 9; i++) P({ x: e.x + (Math.random() - 0.5) * 6, y: e.y, vx: (Math.random() - 0.5) * 1.6, vy: -0.6 - Math.random() * (e.up ? 1.4 : 0.8), g: 0.08, life: 22, color: i % 2 ? '#8a6440' : '#5a4028', size: 1.5 }); break;
       case 'roll': P({ ring: true, x: e.x, y: e.y, size: 4, grow: 1.4, life: 14, color: '#ffe0a0' }); burst(e.x, e.y, 8, ['#ffe0a0', '#d8a060'], 1.8, 20, { g: 0.06 }); break;
-      case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); for (let i = texts.length - 1; i >= 0; i--) if (texts[i].roll) texts.splice(i, 1); if (e.n >= 2) texts.push({ roll: true, x: e.x, y: e.y - 32, s: `殻ころがし ×${e.n}`, t: 0, life: 56, c: '#ffd890', big: e.n >= 4 }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
+      case 'rollHit': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 1.6, life: 12, color: '#fff4c0' }); burst(e.x, e.y, 9, ['#ffe070', '#ffffff'], 2.4, 20, { add: true }); shake = Math.max(shake, Math.min(4, 1 + e.n * 0.5)); break;
       case 'rollEnd': burst(e.x, e.y, 10, ['#e0b080', '#ffe0b4'], 1.6, 24, { g: 0.07 }); break;
       case 'curl': P({ ring: true, x: e.x, y: e.y, size: 3, grow: 0.6, life: 14, color: 'rgba(200,200,220,0.8)' }); break;
       case 'summon': P({ ring: true, x: e.x, y: e.y, size: 6, grow: 1.2, life: 26, color: 'rgba(255,210,80,0.85)' }); break;
@@ -137,7 +136,7 @@ export function createRenderer(ctx, kinds = []) {
       case 'dance': for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283 * 2, r = 8 + i * 0.7; P({ x: e.x + cos(a) * r, y: e.y - 6 + sin(a) * r * 0.6, vx: -sin(a) * 1.4, vy: cos(a) * 0.8 - 0.5, life: 50, color: i % 2 ? '#ffc0d8' : '#fff0f6', size: 2, leaf: true }); } break;
       case 'rain': flash = 14; flashC = '#c8e0ff'; for (let i = 0; i < 170; i++) P({ x: cam.x + Math.random() * (CW + 30), y: cam.y - Math.random() * 120, vx: -0.6, vy: 5 + Math.random() * 2, life: 70, color: 'rgba(200,225,255,0.75)', size: 1, rain: true }); break;
       case 'win': startWin(s); break;
-      case 'mote': for (let i = 0; i < (e.v > 1 ? 14 : 5); i++) { const a = Math.random() * 6.28, v = 0.6 + Math.random() * 1.4; P({ x: e.x, y: e.y, vx: cos(a) * v, vy: sin(a) * v, life: 22, color: e.v > 1 ? '#ffe28a' : '#d0ff80', size: 1.5, add: true }); } if (e.run % 10 === 0) texts.push({ x: e.x, y: e.y - 14, s: `つづけて ${e.run}`, t: 0, life: 50, c: '#e4ffa8' }); break;
+      case 'mote': for (let i = 0; i < (e.v > 1 ? 14 : 5); i++) { const a = Math.random() * 6.28, v = 0.6 + Math.random() * 1.4; P({ x: e.x, y: e.y, vx: cos(a) * v, vy: sin(a) * v, life: 22, color: e.v > 1 ? '#ffe28a' : '#d0ff80', size: 1.5, add: true }); } break;
       case 'festGoal': for (let i = 0; i < 30; i++) { const a = i / 30 * 6.28; P({ x: e.x, y: e.y - 6, vx: cos(a) * 2.6, vy: sin(a) * 2.6, life: 40, color: '#ffe28a', size: 2, add: true }); } break;
     }
   }
