@@ -1,5 +1,5 @@
 // hajimari.js — はじまりの負け戦の絵: 開く前の語り（赤い月・消えた灯・ひとりの石段）／敗れた庭／巻き戻し／まさかの勝ち／結果の札の後ろ
-import { mk, h2, css, mix, glow, puff, shadow, poly, oval, stroke, clamp01, smooth, vignette } from './core/art.js';
+import { mk, h2, css, mix, glow, puff, shadow, poly, oval, stroke, flame, clamp01, smooth, vignette } from './core/art.js';
 import { newHero, drawHero } from './hero.js';
 import { drawPrologue, resetPrologue } from './prologue.js';
 import { drawMaki, resetMaki, setMaki } from './makimodosi.js';
@@ -28,12 +28,28 @@ const kona = (g, f, n, c) => { for (let k = 0; k < n; k++) { const u = (f * (0.0
 // 敗れた庭: 0 妖狐が見おろす / 1 月が閉じ、闇が寄る。杖の火だけが残る
 function yabure(g, f, i, t, told) {
   const z = i ? 1 + 0.12 * smooth(0, 1, clamp01(t / 260)) : 1.06 - 0.06 * smooth(0, 1, clamp01(t / 150)), d = i ? smooth(0, 1, clamp01(t / 170)) : 0; g.save(); g.translate(130, 190); g.scale(z, z); g.translate(-130, -190); tate(g, f, d, i ? 1 : smooth(0, 1, clamp01(t / 200)));
+  const kuro = i ? 0 : 1 - smooth(0, 1, clamp01((t - 6) / 54)); if (kuro > 0) { g.fillStyle = `rgba(6,2,16,${kuro})`; g.fillRect(-60, -60, VW + 120, VH + 120); }
   if (d) { g.fillStyle = `rgba(8,2,18,${0.5 * d})`; g.fillRect(-60, -60, VW + 120, VH + 120); add(g, () => { for (const s of [-1, 1]) glow(g, CX + s * 19.4, 73, 15, '#8ad0ff', 0.6 * d); }); }
-  shadow(g, 104, 207, 32, 6, 0.6); add(g, () => glow(g, 122, 180, 62 + S(f * 0.07) * 4, '#5ab4ff', 0.34 + 0.2 * d)); drawHero(g, H, { x: 104, y: 208, scale: 2.9, f, cx: 0.7, sy: i ? 0.5 : -0.1, pose: 'sit', mood: i ? told.mood || 'worry' : 'hurt', arts: {} }); g.restore(); kona(g, f, 26, i ? '#8a90e0' : '#ff7a5a'); V(g, 0.8 + 0.2 * d);
+  shadow(g, 104, 207, 32, 6, 0.6); add(g, () => glow(g, 122, 180, 62 + S(f * 0.07) * 4, '#5ab4ff', 0.34 + 0.2 * d)); drawHero(g, H, { x: 104, y: 208, scale: 2.9, f, cx: 0.7, sy: i ? 0.5 : -0.1, pose: 'sit', mood: i ? told.mood || 'worry' : 'hurt', arts: {} }); g.restore(); yami(g, f, () => 1, 1, clamp01(kuro * 1.6)); kona(g, f, 26, i ? '#8a90e0' : '#ff7a5a'); V(g, 0.8 + 0.2 * d);
 }
 function kachi(g, f, i, t, told) { // 術も灯もないまま、しずめてしまった
   const w = i ? 1 : smooth(0, 1, clamp01(t / 160)); sora(g, f, 0); g.save(); g.globalAlpha = w * 0.86; const q = g.createLinearGradient(0, 0, 0, 200); q.addColorStop(0, '#1c2c60'); q.addColorStop(0.6, '#7a7cc0'); q.addColorStop(1, '#ffd0b0'); g.fillStyle = q; g.fillRect(0, 0, VW, VH); g.restore(); g.save(); g.globalAlpha = w; add(g, () => glow(g, MX, MY, 210, '#dfe8ff', 0.6)); drawMoon(g, 'shiro', MX, MY, MR); g.restore(); g.drawImage(niwa().c, 0, 0, VW, VH); g.fillStyle = `rgba(190,200,255,${0.16 * w})`; g.fillRect(0, 160, VW, 110);
   shadow(g, CX, 205, 108, 13, 0.45); g.save(); g.translate(CX, 133); g.scale(0.88, 0.88); yokoArt(g, f, { v: 'nagomi', n: 9 }); g.restore(); shadow(g, 104, 207, 30, 6, 0.5); drawHero(g, H, { x: 104, y: 208, scale: 2.9, f, cx: 0.7, sy: 0.2, mood: told.mood || 'wow', talk: told.talk, arts: {} }); kona(g, f, 24, '#ffffff'); V(g, 0.5);
+}
+// 闇の中の狐火と目。場所は、つぎの絵（yabure の一枚目）の尾の先と目にそろえてある
+const O = [[207, 150], [211, 99], [227, 57], [255, 23], [327, 5], [405, 15], [447, 58], [466, 101], [472, 152]];
+function yami(g, f, s, e, a = 1) {
+  if (a <= 0) return; g.save(); g.globalAlpha = a; O.forEach(([X, Y], i) => { const k = s(i); if (k <= 0) return; add(g, () => glow(g, X, Y - 4, 30 * k, '#5a98ff', 0.62 * a)); flame(g, X, Y + 5, 6.6 * k, 16 * k, f + i * 13, ['#3a70ff', '#9ad8ff', '#ffffff']); });
+  if (e > 0) for (const d of [-1, 1]) { const X = 338 + d * 21, Y = 89; add(g, () => glow(g, X, Y, 32, '#5aa8ff', 0.8 * e * a)); g.save(); g.translate(X, Y); g.rotate(d * -0.24); g.scale(0.86, 0.86 * e); g.beginPath(); g.moveTo(-15 * d, 3.4); g.quadraticCurveTo(-2 * d, -8.6, 16 * d, -3.4); g.quadraticCurveTo(5 * d, 6.6, -15 * d, 3.4); g.closePath(); const z = g.createLinearGradient(0, -7, 0, 6); z.addColorStop(0, '#f4fbff'); z.addColorStop(1, '#62b4ff'); g.fillStyle = z; g.fill(); g.beginPath(); g.ellipse(0.6 * d, -1, 1.5, 4.6, 0, 0, 6.2832); g.fillStyle = '#0c1440'; g.fill(); g.restore(); } g.restore();
+}
+// 負けた瞬間: 倒れた所のまわりから闇が閉じ、杖の火だけが残る。闇の中に狐火が九つともり、妖狐の目がひらく。TAORE コマで、そのまま会話の絵へ
+export const TAORE = 172, TAORE_SND = { 1: 'hush', 84: 'whoosh', 130: 'slam' };
+let H5 = null; export function drawTaore(g, f, t, p, arts) {
+  if (t <= 1 || !H5) H5 = newHero(); const k = smooth(0, 1, clamp01((t - 8) / 66)), yo = smooth(0, 1, clamp01((t - 84) / 40)), x = p.x + (102.4 - p.x) * yo, y = p.y + 7 + (202 - p.y) * yo, r = 330 - 284 * k, a = clamp01(t / 30) * (0.5 + 0.5 * k); g.save();
+  const q = g.createRadialGradient(x, y - 10, r * 0.34, x, y - 10, r); q.addColorStop(0, `rgba(8,4,22,${0.3 * k})`); q.addColorStop(0.55, `rgba(8,4,22,${0.72 * a})`); q.addColorStop(1, `rgba(6,2,16,${a})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); if (t < 7) { g.fillStyle = `rgba(255,236,230,${0.5 * (1 - t / 7)})`; g.fillRect(0, 0, VW, VH); }
+  if (k > 0.5) { g.fillStyle = `rgba(8,4,22,${(k - 0.5) * 1.7})`; g.fillRect(0, 0, VW, VH); }
+  yami(g, f, i => clamp01((t - 84 - Math.abs(i - 4) * 5) / 12), smooth(0, 1, clamp01((t - 128) / 12)));
+  const hi = 1 - 0.55 * smooth(0, 1, clamp01((t - 20) / 90)); add(g, () => glow(g, x + 6, y - 14, (44 + 24 * yo) * hi + S(f * 0.3) * 2, '#5ab4ff', 0.6 * k)); if (k > 0.12) { g.save(); g.globalAlpha = clamp01((k - 0.12) * 3); drawHero(g, H5, { x, y, scale: 1.3 + 1.77 * yo, f, cx: 0.7, sy: 0.7 - 0.8 * yo, pose: t < 96 ? 'hurt' : 'sit', mood: t < 96 ? 'down' : 'hurt', arts, every: 1 }); g.restore(); } g.restore();
 }
 export const resetHajimari = () => { H = newHero(); resetPrologue(); resetSaigo(); setMaki({}, 0); resetMaki(); };
 export const drawHajime = (g, f, i, t, told) => (i < 2 ? drawPrologue(g, f, i, t, told) : drawSaigo(g, f, 0, t, { ...told, kurai: true }));
