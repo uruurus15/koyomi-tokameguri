@@ -333,3 +333,4 @@
    - 2026.12.28t: なじみの客の話の場面（src/hanashi.js）: 夜の食堂の台で向かい合い、まん中の丸窓に話ごとの動く絵（E、五人×三話=15）。帳面「里の人」の読み返しにも同じ絵（paintHanashi、#tale-pic）。najimiview.js の drawTale は消した。絵の一覧 shots/hanasi.js、場面 WHAT=najimi P=場所 N=話 node shots/cap.mjs hanasi、帳面 node shots/cap.mjs yomu
    - 2026.12.28u: 巻き戻しの語りの絵（src/makimodosi.js）: 閉ざされた大門（ともした灯だけ明るい、endDay の out.lits）→暦をかかげる→刻の盤が逆に回り十から一へ→つぎの季節の一日目の朝（KISETU、木・雪だるま・ひまわり・柿）。文が替わると溶けて替わる（prologue()）。saigo.js と epilogue.js の land を使いまわし、scenes.js の drawRewind は消した。絵 LOOP=周 node shots/cap.mjs hanasi、通し node shots/cap.mjs modori
    - 2026.12.28v: 食堂のひよこ三羽（src/games/shokudo/piyo.js）: こよみの歩いたあとをたどって付いて歩く飾り。止まると左右に広がり、床をつつき、長く止まると寝る。出すと跳ねて鳴き（字だけ）、のら猫がいると身を寄せて震える。当たり判定なし。node tests/piyo.mjs、絵 shots/piyo.js・node shots/cap.mjs piyo
+   - 2026.12.28w: 巻き戻しの舞う紙を使いまわして軽くした（まん中の値 12.8→4.2ms）。場面ごとの描く時間の測り方 shots/omosa.js（一場面ごとに新しい板。前の板を使いまわすと途中で描く方式が替わり、全部遅く見える）。コマを飛ばすと drawHero の追いつきで一コマだけ遅く出るので、実際の順で見るときは shots/omosa2.js
