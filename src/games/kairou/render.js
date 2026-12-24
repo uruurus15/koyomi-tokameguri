@@ -347,8 +347,8 @@ export function createRenderer(ctx) {
     });
     ctx.globalAlpha = 1;
   }
-  function hero(p, s, alpha) {
-    const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, alpha, low: p.hp <= p.maxHp * 0.3 };
+  function hero(p, s, muteki) {
+    const a = p.face, el = p.atkLen - p.atkT, slash = p.atkT > 0, o = { x: X0(p.x), y: X0(p.y) + 7.4, scale: 1.04, f: frame, cx: Math.cos(a), sy: Math.sin(a), run: p.moving && p.dashT === 0, arts: s.opt.arts || {}, muteki, low: p.hp <= p.maxHp * 0.3 };
     if (slash) { o.pose = 'slash'; o.k = el / p.atkLen * 1.5; o.aim = p.atkAng; o.flip = p.combo === 2; o.mood = 'fierce'; } else if (p.spT > 0) { o.pose = 'spin'; o.k = (16 - p.spT) / 16; o.aim = p.face; o.mood = 'fierce'; }
     else if (p.dashT > 0) { o.pose = 'dash'; o.cx = Math.cos(p.dashAng); o.sy = Math.sin(p.dashAng); o.mood = 'fierce'; } else if (p.hurtT > 0) o.pose = 'hurt'; else if (s.castT && s.timeF - s.castT < 12) { o.pose = 'cast'; o.aim = a; }
     if (sazu.up && !o.pose && !o.run) { o.pose = 'up'; o.happy = true; o.cx = 0.35; o.sy = 0.95; o.low = false; }
@@ -368,9 +368,9 @@ export function createRenderer(ctx) {
       ctx.fillStyle = 'rgba(190,235,255,' + (0.7 * k).toFixed(3) + ')'; for (let i = 0; i < 3; i++) { const ph = (frame * 0.9 + i * 13) % 22; ctx.fillRect(X0 - 8 + i * 7, Y0 + 3 - ph, 1, 3); }
       ctx.restore();
     }
-    const blinkOut = p.inv > 0 && p.dashT === 0 && Math.floor(p.inv / 3) % 2 === 0 && p.hurtT === 0 && p.inv < 50 && s.over !== 'win';
+    const muteki = p.inv > 0 && p.dashT === 0 && p.hurtT === 0 && p.inv < 50 && s.over !== 'win';
     const X = snap(p.x), Y = snap(p.y);
-    hero(p, s, blinkOut ? 0.45 : 1);
+    hero(p, s, muteki);
     if (p.shield) { const k = 0.6 + 0.3 * Math.sin(frame * 0.2); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, X, Y - 4, 17, '#ffd890', 0.35 * k); oval(ctx, X, Y - 4, 13.4); stroke(ctx, `rgba(255,226,160,${k})`, 1); for (let i = 0; i < 6; i++) { const a = frame * 0.02 + i * 1.047; poly(ctx, [X + Math.cos(a) * 11.8, Y - 4 + Math.sin(a) * 11.8, X + Math.cos(a + 0.1) * 13.4, Y - 4 + Math.sin(a + 0.1) * 13.4, X + Math.cos(a) * 15, Y - 4 + Math.sin(a) * 15, X + Math.cos(a - 0.1) * 13.4, Y - 4 + Math.sin(a - 0.1) * 13.4]); ctx.fillStyle = `rgba(255,240,200,${k})`; ctx.fill(); } ctx.restore(); }
     // 斬撃
     if (p.atkT > 0) {

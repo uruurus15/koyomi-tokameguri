@@ -259,7 +259,7 @@ export function createRenderer(ctx, kinds = []) {
   }
   function star5(x, y, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.57 + i * 0.628, q = i % 2 ? r * 0.48 : r; ctx[i ? 'lineTo' : 'moveTo'](x + cos(a) * q, y + sin(a) * q); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); stroke(ctx, 'rgba(90,50,10,0.8)', 0.5); }
   function hero(s) {
-    const p = s.p, a = p.face, x = snap(p.x), y = snap(p.y) + 4, o = { x, y, scale: HERO, f: frame, cx: cos(a), sy: sin(a), run: p.run && !p.dash, arts: s.eff.a || {}, alpha: p.inv > 0 && !p.stun && !p.dance && (p.inv >> 2) % 2 ? 0.55 : 1, low: s.lives <= s.maxLives * 0.3 };
+    const p = s.p, a = p.face, x = snap(p.x), y = snap(p.y) + 4, o = { x, y, scale: HERO, f: frame, cx: cos(a), sy: sin(a), run: p.run && !p.dash, arts: s.eff.a || {}, muteki: p.inv > 0 && !p.stun && !p.dance, low: s.lives <= s.maxLives * 0.3 };
     shadow(ctx, x, y, 7.4, 2.8, 0.5);
     for (const q of trail) { add(() => { glow(ctx, q.x, q.y - 6, 12, '#ffb060', 0.3 * (1 - q.t / 14)); }); if (q.n % 4 === 0) ghostHero(ctx, H, q.x, q.y + 4, 0.55 * (1 - q.t / 14), '#ffb45c'); }
     if (p.atk > 0) { const len = [15, 15, 22][p.atkN]; o.pose = 'slash'; o.k = (len - p.atk) / len * 1.5; o.aim = p.atkA; o.flip = p.atkN === 1; o.mood = 'fierce'; } else if (p.dash > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.stun > 0) { o.pose = 'hurt'; o.mood = 'hurt'; } else if (p.dance > 0) { const q = (44 - p.dance) / 44; o.pose = 'up'; o.happy = true; o.cx = cos(q * 12.6); o.sy = sin(q * 12.6) * 0.5 + 0.4; } else if (p.throwT > 0) { o.pose = 'cast'; o.aim = a; } else if (p.eatT > 0) { o.pose = 'eat'; o.cx = (o.cx < 0 ? -1 : 1) * 0.5; o.sy = 0.9; }

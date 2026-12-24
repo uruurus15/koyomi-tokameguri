@@ -371,9 +371,6 @@ export function createRenderer(ctx) {
       if (toukaAt) { ctx.translate(toukaAt.x - cam.x, toukaAt.y - cam.y); ctx.rotate((50 - toukaF) * 0.02); const R = 60 + (50 - toukaF) * 9;
         for (let i = 0; i < 8; i++) { ctx.rotate(6.28 / 8); ctx.fillStyle = `rgba(255,236,180,${0.2 * k})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(R * 0.5, -R * 0.16, R, 0); ctx.quadraticCurveTo(R * 0.5, R * 0.16, 0, 0); ctx.fill(); } }
       ctx.restore();
-      if (toukaF > 8) { const a = Math.min(1, (toukaF - 8) / 12), sc = 1 + Math.max(0, toukaF - 42) * 0.06;
-        ctx.save(); ctx.globalAlpha = a; ctx.translate(VW / 2, VH * 0.36); ctx.scale(sc, sc); ctx.font = '600 34px "Hiragino Mincho ProN", "Yu Mincho", serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(40,20,0,0.7)'; ctx.fillText('狐火の大輪', 2, 2); ctx.fillStyle = '#fff2c8'; ctx.fillText('狐火の大輪', 0, 0); ctx.restore(); }
       toukaF--;
     }
     // ボス退治後の白い光
@@ -525,7 +522,7 @@ export function createRenderer(ctx) {
   function drawPlayerBody(p, s, ghost) {
     if (ghost) { ghostHero(ctx, H, snap(p.x + 5), snap(p.y + 14.4), 0.85); return; }
     const d = p.face, o = { x: snap(p.x + 5), y: snap(p.y + 14.4), scale: 0.9, f: frame, cx: d, sy: 0.3, run: p.onGround && Math.abs(p.vx) > 0.5 && !(p.mover && p.mover.cart && Math.abs(p.vx) < 0.6), pace: 1.05, arts: { claw: s.ab.wall }, air: !p.onGround, vy: p.vy, land: p.landT > 0 ? p.landT / 6 : 0, low: p.hp <= Math.max(1, p.maxHp * 0.3) };
-    if (p.inv > 0 && !modo.opening && !(p.mover && p.mover.cart) && Math.floor(p.inv / 3) % 2 === 0 && !p.deadT && !p.hazT) o.alpha = 0.5; // 無敵のあいだは、うすく点滅する
+    if (p.inv > 0 && !modo.opening && !(p.mover && p.mover.cart) && !p.deadT && !p.hazT) o.muteki = true; // 無敵のあいだは、体の外側のふちが明滅する
     if (p.hazT && p.uke) { o.pose = 'float'; o.low = false; } else if (p.deadT || p.hurtT > 0 || p.hazT) { o.pose = 'hurt'; o.mood = p.deadT ? 'down' : 'hurt'; if (p.deadT) o.rot = -d * Math.min(1.4, (90 - p.deadT) * 0.09); }
     else if (p.atkT > 0) { o.mood = 'fierce'; if (p.atkDir === 'spin') { o.pose = 'spin'; o.k = 1 - p.atkT / SPIN_T; o.aim = d > 0 ? 0 : Math.PI; } else { o.pose = 'slash'; o.k = Math.min(1, (14 - p.atkT) / 9); o.aim = p.atkDir === 'u' ? -Math.PI / 2 : p.atkDir === 'd' ? Math.PI / 2 : d > 0 ? 0 : Math.PI; o.flip = p.atkId % 2 === 0; } }
     else if (p.dashT > 0) { o.pose = 'dash'; o.mood = 'fierce'; } else if (p.fireCd > 8) { o.pose = 'cast'; o.aim = d > 0 ? 0 : Math.PI; } else if (p.plunge) { o.pose = 'slash'; o.k = 0.7; o.aim = Math.PI / 2; o.mood = 'fierce'; }

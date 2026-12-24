@@ -1,0 +1,6 @@
+// 無敵のこよみ: 体は透けず（濃さ1で描かれ）、外側のふちが八枚、体より先に描かれる。四つの場所は体を薄くする点滅に戻っていない
+import fs from 'fs'; import { fakeCtx, installDom } from './fakecanvas.mjs'; installDom(); const { newHero, drawHero } = await import('../src/hero.js');
+const run = o => { const L = []; let al = 1; const c = fakeCtx(), g = new Proxy(c, { get: (t, k) => k === 'globalAlpha' ? al : k === 'getTransform' ? () => ({ a: 3, b: 0, c: 0, d: 3, e: 0, f: 0 }) : k === 'drawImage' ? (...a) => { if (a.slice(1).some(v => !Number.isFinite(v))) throw Error('muteki NG 数でない値'); L.push(al); } : t[k], set: (t, k, v) => { if (k === 'globalAlpha') al = v; else t[k] = v; return true; } }), H = newHero(); for (let f = 0; f < 40; f++) { L.length = 0; al = 1; drawHero(g, H, { x: 50, y: 60, scale: 1, f, cx: 1, sy: 0.3, ...o }); if (o.muteki && (L.length < 9 || L[8] !== 1 || L.slice(0, 8).some(a => a < 0.2 || a > 1))) throw Error('muteki NG ' + L.join()); } return L.length; };
+const a = run({}), b = run({ muteki: true }); if (b !== a + 8) throw Error(`muteki NG 枚数 ${a} ${b}`);
+for (const p of ['niwa', 'horiba', 'kairou', 'koudou']) { const t = fs.readFileSync(new URL(`../src/games/${p}/render.js`, import.meta.url), 'utf8'); if (!/muteki/.test(t) || /blinkOut|\.(inv|hurt)[^;]{0,60}\? 0\.\d+ : 1|% 2\) o\.alpha/.test(t)) throw Error('muteki NG ' + p); }
+console.log('muteki OK');

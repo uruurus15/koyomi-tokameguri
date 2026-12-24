@@ -6,5 +6,5 @@ let n = 0; for (let a = 0; a < 80; a += 2) for (let b = 0; b < 80; b += 2) for (
 console.log('iwa OK', n);
 // 消した掛け声の文字が戻っていないこと（ユーザーの指示: 技の名前・音・回数の掛け声は出さない）
 import fs from 'fs';
-for (const p of ['niwa', 'horiba', 'kairou', 'koudou', 'shokudo']) { const t = fs.readFileSync(new URL(`../src/games/${p}/render.js`, import.meta.url), 'utf8'); for (const w of ['狐掘り！', '折り返し！', '出発進行', 'どぼん', 'ざあっ', 'コーン', 'カランカラン', 'ぱくっ', '薙ぎ返し！', 'つづけて！', 'トントン']) if (new RegExp(`say\\([^;]*'${w}`).test(t)) throw Error(p + ' に掛け声: ' + w); }
+for (const p of ['niwa', 'horiba', 'kairou', 'koudou', 'shokudo']) { const t = fs.readFileSync(new URL(`../src/games/${p}/render.js`, import.meta.url), 'utf8'); for (const w of ['狐掘り！', '折り返し！', '出発進行', 'どぼん', 'ざあっ', 'コーン', 'カランカラン', 'ぱくっ', '薙ぎ返し！', 'つづけて！', 'トントン', '狐火の大輪']) if (new RegExp(`(say|Text)\\([^;]*'${w}`).test(t)) throw Error(p + ' に掛け声: ' + w); }
 console.log('掛け声なし OK');

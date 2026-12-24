@@ -437,7 +437,13 @@ export function ghostHero(g, H, x, y, a = 0.5, c = '#6cc0ff') {
   const M = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= a; g.drawImage(q.c, round(M.a * x + M.c * y + M.e) - H.ox, round(M.b * x + M.d * y + M.f) - H.oy); g.restore();
 }
 
-// o: { x, y, f, cx, sy, run, air, vy, pose, k, aim, flip, land, mood, happy, open, arts, staff, scale, alpha, rot, lean, tilt, pace, fire, snapTurn, day, low, talk, every }
+// 無敵のふち: 体は透かさず、外側だけを狐火の色で明滅させる（虫や妖の群れの中でも、こよみの居場所が見える）
+function fuchi(g, H, X, Y, p, f) {
+  if (!H.fu) H.fu = sheet(); const q = H.fu, W = H.cv.c.width, Hh = H.cv.c.height; if (H.fuf !== H.df || H.fuk !== H.key) { if (q.c.width !== W || q.c.height !== Hh) { q.c.width = W; q.c.height = Hh; } q.g.globalCompositeOperation = 'copy'; q.g.drawImage(H.cv.c, 0, 0); q.g.globalCompositeOperation = 'source-in'; q.g.fillStyle = '#c4f0ff'; q.g.fillRect(0, 0, W, Hh); H.fuf = H.df; H.fuk = H.key; }
+  const a = g.globalAlpha, r = p * 1.05; g.globalAlpha = a * (0.62 + 0.38 * sin(f * 0.42)); for (let i = 0; i < 8; i++) g.drawImage(q.c, X + cos(i / 8 * TAU) * r, Y + sin(i / 8 * TAU) * r); g.globalAlpha = a;
+}
+
+// o: { x, y, f, cx, sy, run, air, vy, pose, k, aim, flip, land, mood, happy, open, arts, staff, scale, alpha, muteki, rot, lean, tilt, pace, fire, snapTurn, day, low, talk, every }
 // pose: '' | 'slash' | 'spin' | 'dash' | 'hurt' | 'cast' | 'dig' | 'climb' | 'carry' | 'chop' | 'eat' | 'cry' | 'up' | 'float' | 'sit'
 // mood: '' | 'happy' | 'joy' | 'fierce' | 'hurt' | 'sad' | 'worry' | 'sleep' | 'wow' | 'eat' | 'wink' | 'yawn' | 'down'（負けた）
 export function drawHero(g, H, o) {
@@ -446,6 +452,6 @@ export function drawHero(g, H, o) {
   const n = min(4, floor(f - H.f)); if (n > 0) { const dx = (o.x - H.x) / n / S, dy = (o.y - H.y) / n / S; for (let i = 0; i < n; i++) tick(H, o, dx, dy, f); H.f = f; H.x = o.x; H.y = o.y; }
   const M = g.getTransform(), p = max(0.5, hypot(M.a, M.b) * S), d = H.cx >= 0 ? 1 : -1, key = [o.pose, o.mood, o.happy, d, p.toFixed(3), o.staff, o.rot].join(), quick = o.pose === 'slash' || o.pose === 'spin';
   if (!H.cv || key !== H.key || (f !== H.df && (quick || f - H.df >= (o.every || 2) || f < H.df))) { paint(H, o, f, p, d); H.key = key; H.df = f; }
-  const X = M.a * o.x + M.c * o.y + M.e, Y = M.b * o.x + M.d * o.y + M.f, al = o.alpha ?? 1; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= al; g.drawImage(H.cv.c, round(X) - H.ox, round(Y) - H.oy); g.restore();
+  const X = M.a * o.x + M.c * o.y + M.e, Y = M.b * o.x + M.d * o.y + M.f, al = o.alpha ?? 1; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= al; if (o.muteki) fuchi(g, H, round(X) - H.ox, round(Y) - H.oy, p, f); g.drawImage(H.cv.c, round(X) - H.ox, round(Y) - H.oy); g.restore();
   if (H.gl.length && al > 0.3) { g.save(); g.globalCompositeOperation = 'lighter'; for (const q of H.gl) glow(g, o.x + q[0] * S, o.y + q[1] * S, q[2] * S, q[3], q[4]); g.restore(); }
 }
