@@ -27,8 +27,9 @@ import { yoiBack, yoiMid, yoiFront, yoiEvent } from './yoi.js';
 import { season } from '../../season.js';
 import { falling } from './shiki.js';
 import { createKurai } from './kurai.js';
+import { createPiyo } from './piyo.js';
 export function createRenderer(g) {
-  const H = newHero(), fest = createFestView(g), kurai = createKurai((...a) => label(...a));
+  const H = newHero(), piyo = createPiyo(g), fest = createFestView(g), kurai = createKurai((...a) => label(...a));
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
@@ -47,7 +48,7 @@ export function createRenderer(g) {
   const push = fx => { (fxq || (fxq = [])).push(...fx); };
   function events(s) {
     for (const e of fxq ? fxq.splice(0) : s.fx) {
-      feelBy(FEELS, e.t); yoiEvent(s, e); if (s.fest) fest.onFx(e);
+      feelBy(FEELS, e.t); yoiEvent(s, e); if (e.t === 'served') piyo.joy(); if (s.fest) fest.onFx(e);
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'furi' || e.t === 'furiAll') for (const p of floats) if (p.fu) p.life = Math.min(p.life, 5); if (e.t === 'served') for (const p of floats) if (p.sv) p.life = Math.min(p.life, 6);
@@ -122,7 +123,7 @@ export function createRenderer(g) {
     if (s.teach && !s.over) { const t = s.teach.t, x = OX + t.c * T + T / 2, y = OY + t.r * T - 5 + Math.sin(f * 0.14) * 2.4, wt = s.teach.wait; add(() => glow(g, x, OY + t.r * T + 9, 22, '#ffd860', 0.4 + 0.15 * Math.sin(f * 0.14))); g.beginPath(); g.moveTo(x - 6.5, y - 8); g.lineTo(x - 2.6, y - 8); g.lineTo(x - 2.6, y - 14); g.lineTo(x + 2.6, y - 14); g.lineTo(x + 2.6, y - 8); g.lineTo(x + 6.5, y - 8); g.lineTo(x, y); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = '#4a1c10'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = wt ? '#c8d8e8' : '#ffd23c'; g.fill(); } // 手引きの矢じるし
     if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
     if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
-    if (s.fest) fest.floor(s); yoiMid(g, s, add); chef(s); mealFront(g, s, add);
+    if (s.fest) fest.floor(s); yoiMid(g, s, add); piyo.update(s); piyo.draw(s, false); chef(s); piyo.draw(s, true); mealFront(g, s, add);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
     drawFuri(s, f); particles(s); board(s); drawGuests(s); tickets(s); ambienceFront(s); yoiFront(g, s, add, k => drawItem(g, { k, st: 'raw' }, 0, 0, 1)); if (s.fest) fest.front(s); kurai.front(g, s); g.restore();
@@ -234,5 +235,5 @@ export function createRenderer(g) {
     if (s.rush) { const k = 0.4 + 0.2 * Math.sin(f * 0.12); add(() => { for (const [x, y] of [[0, VH * 0.5], [VW, VH * 0.5], [VW * 0.3, VH], [VW * 0.7, VH]]) glow(g, x, y, 130, '#ff4820', k * 0.55, 90); }); }
   }
   void blob; void mk;
-  return { draw, push, reset: () => { if (fxq) fxq.length = 0; hands.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
+  return { draw, push, reset: () => { if (fxq) fxq.length = 0; hands.reset(); piyo.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }
