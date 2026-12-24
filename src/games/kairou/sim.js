@@ -127,7 +127,7 @@ function lightToro(s, o) {
   if (o.lit) return;
   o.lit = true; o.t = TORO_CD - 20; s.toros = (s.toros || 0) + 1;
   const need = s.opt.toroNeed; // 隠し: 段のあいだに石灯籠を決まった数ともすと、天狗ぐるみがはぜる
-  if (need && s.room.kind === 'combat' && s.toros <= need) { if (s.toros < need) fx(s, 'toast', { text: `石灯籠に火が入った（${s.toros}/${need}）。どこかで木の実がはぜる音がする` }); else { s.picks.push({ kind: 'food', k: 'kurumi', n: 1, x: o.x, y: o.y + 14, r: 9, t: 0 }); fx(s, 'toast', { text: '灯籠の火に、天狗ぐるみがはぜて落ちた' }); snd(s, 'orb'); } }
+  if (need && s.room.kind === 'combat' && s.toros <= need) { if (s.toros < need) fx(s, 'toast', { text: `石灯籠 ${s.toros}/${need}` }); else { s.picks.push({ kind: 'food', k: 'kurumi', n: 1, x: o.x, y: o.y + 14, r: 9, t: 0 }); fx(s, 'toast', { text: '灯籠の火に、天狗ぐるみがはぜて落ちた' }); snd(s, 'orb'); } }
   fx(s, 'toroLit', { x: o.x, y: o.y }); snd(s, 'cast');
 }
 function toroStep(s) {

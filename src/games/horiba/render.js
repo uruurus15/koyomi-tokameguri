@@ -67,7 +67,7 @@ export function createRenderer(g) {
       case 'dialArm': ringAt(e.x, e.y, '#ffcf80', 24, 1.2); P(e.x, e.y, 10, '#ffc060', 1.2, 30, 0, 'g'); break;
       case 'dial': for (let i = 0; i < 3; i++) ringAt(e.x, e.y, i % 2 ? '#ffe0a0' : '#ff9a40', 30 + i * 12, 2 + i * 0.6); for (const [x, y] of e.L) { ringAt(x, y, '#ffd070', 34, 0.7); P(x, y, 8, '#ffc060', 1.4, 36, 0, 'g'); } flash = 12; flashC = '#ff9040'; break;
       case 'yoko': P(e.x, e.y, 9, '#fff0c0', 1.2, 36, -0.01, 'g'); ringAt(e.x, e.y, '#ffe6a0', 15, 1); break;
-      case 'dialGot': say(e.x, e.y - 12, `夕映え ${e.n}/${e.of}`, '#ffe0a0', false); P(e.x, e.y, 16, '#ffc060', 2, 40, 0, 'g'); ringAt(e.x, e.y, '#ffd070', 24, 1.3); break;
+      case 'dialGot': say(e.x, e.y - 12, `夕方限定食材 ${e.n}/${e.of}`, '#ffe0a0', false); P(e.x, e.y, 16, '#ffc060', 2, 40, 0, 'g'); ringAt(e.x, e.y, '#ffd070', 24, 1.3); break;
       case 'dialAll': say(e.x, e.y - 30, `大根 +${e.n}`, '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 28 + i * 12, 1.8 + i * 0.5); P(e.x, e.y, 30, '#ffe28a', 2.6, 50, 0, 'g'); break;
       case 'dialGone': P(e.x, e.y, 8, '#8a5a40', 0.8, 26, 0, 'g'); break;
       case 'suzu': nari.start(e.x, e.y, e.n); P(e.x, e.y, 14, '#ffe28a', 1.8, 40, 0, 'g'); if (e.n === 3) shake(7); break;

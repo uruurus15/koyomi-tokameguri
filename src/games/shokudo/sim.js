@@ -414,7 +414,7 @@ export function interact(s) {
     case 'irori': if (h && !h.plate && !t.item) { say('いろりで「あつあつ」に'); return; } // 皿なら台と同じ
     case 'counter':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
-      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('三枚まで重ねて「連ね出し」'); } return; }
+      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); if (!s.kasaneHint && whole(h) && s.served >= 2) { s.kasaneHint = 1; say('三枚まで重ねて「まとめ出し」'); } return; }
       if (h && t.item) {
         if (canPile(p, t.item)) { pileUp(p, t.item); t.item = null; snd(s, 'kasane' + p.pile.length); fx(s, 'kasane', { n: p.pile.length + 1 }); return; } // 仕上がった皿どうしは重ねて持つ
         // 皿と材料を合わせる

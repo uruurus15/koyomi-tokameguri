@@ -72,7 +72,7 @@ export const WEARS = {
   hotaru: { name: '蛍の衣', need: sv => ((sv.endless || {}).niwa || 0) >= 19, how: '終わらない夜で「名人」', c: { red: '#2c5a5e', redL: '#5e9a90', redD: '#1c3e46', redDD: '#10252e', lnRed: '#081820', obi: '#b8d83c', obiL: '#e8ff8a', obiD: '#748c1c' } },
   azuki: { name: '小豆の衣', need: sv => ((sv.endless || {}).shokudo || 0) >= 32, how: '大繁盛の日で「看板娘」', c: { red: '#8a3048', redL: '#c0607a', redD: '#641e34', redDD: '#3e1020', lnRed: '#2a0814', obi: '#e8dcc0', obiL: '#fffaea', obiD: '#a8946c' } },
   matcha: { name: '抹茶の衣', need: sv => kaoDone(sv), how: '食堂の顔ぶれ帳をうめる', c: { red: '#7a9a3c', redL: '#b8d478', redD: '#56722a', redDD: '#344a16', lnRed: '#22320e', obi: '#8a4a3a', obiL: '#c07c60', obiD: '#5a2c22' } },
-  hanabi: { name: '花火の衣', need: sv => festTotal(sv) >= FEST_NEED, how: `ごほうびの時間の花まる ${FEST_NEED}`, c: { red: '#2c3a86', redL: '#5c74d8', redD: '#1c2660', redDD: '#10163c', lnRed: '#0a0e28', obi: '#e8488a', obiL: '#ff8ebc', obiD: '#982456' } },
+  hanabi: { name: '花火の衣', need: sv => festTotal(sv) >= FEST_NEED, how: `ごほうびの時間の大成功 ${FEST_NEED}`, c: { red: '#2c3a86', redL: '#5c74d8', redD: '#1c2660', redDD: '#10163c', lnRed: '#0a0e28', obi: '#e8488a', obiL: '#ff8ebc', obiD: '#982456' } },
   hakubai: { name: '白梅の衣', need: sv => kinCount(sv) >= KIN_NEED, how: `もののけ帖の金の印 ${KIN_NEED}`, c: { red: '#f2dcd6', redL: '#fff6f0', redD: '#d0a8a8', redDD: '#94707a', lnRed: '#5e3c48', obi: '#b8284a', obiL: '#e45c78', obiD: '#741430' } },
   kin: { name: '月金の衣', need: sv => markCount(sv) >= MARK_TOTAL && oniCount(sv) >= MARK_KEYS.length, how: '印と鬼の段をすべて（免許皆伝）', c: { red: '#e0a83a', redL: '#ffdc7c', redD: '#b07a1e', redDD: '#74480e', lnRed: '#523008', obi: '#8a2430', obiL: '#c04a50', obiD: '#5a121c' } },
 };
