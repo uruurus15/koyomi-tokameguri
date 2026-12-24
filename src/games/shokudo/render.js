@@ -30,8 +30,9 @@ import { season } from '../../season.js';
 import { falling } from './shiki.js';
 import { createKurai } from './kurai.js';
 import { createPiyo } from './piyo.js';
+import { createNoren } from './noren.js';
 export function createRenderer(g) {
-  const H = newHero(), piyo = createPiyo(g), fest = createFestView(g), kurai = createKurai((...a) => label(...a));
+  const H = newHero(), piyo = createPiyo(g), fest = createFestView(g), kurai = createKurai((...a) => label(...a)), noren = createNoren(g);
   const mono = createTemono(), pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
@@ -142,7 +143,7 @@ export function createRenderer(g) {
         if (k >= 1) { const z = h.t < 18 ? 1 + (18 - h.t) * 0.06 : 1; g.save(); g.translate(cx - 14, y + 7.4); g.scale(z, z); label(h.text, 0, 0, h.lv >= 2 ? 21 : 19, h.lv >= 2 ? '#ffe270' : '#fff8e0', MIN, 'rgba(76,8,8,0.95)'); g.restore(); label(h.n + ' 連続', cx + 74, y + 5, 10.4, '#ffe9a8'); label('勢い！ 足と包丁が速くなる', cx, y + 31, 11.4, '#fff4d8'); } g.restore();
       }
     }
-    if (!vig) vig = vignette(VW, VH, '#160608', 0.42); g.drawImage(vig.c, 0, 0, VW, VH); void K;
+    if (!vig) vig = vignette(VW, VH, '#160608', 0.42); g.drawImage(vig.c, 0, 0, VW, VH); noren.draw(s.f); void K;
   }
   // 食材箱の残りの数
   function stockTag(x, y, n, f) { const low = n <= 1, on = n === 0 && (f >> 4) & 1; rr(g, x - 6.4, y - 4, 12.8, 7.4, 2.4); body(g, n === 0 ? (on ? '#c03020' : '#5a4a48') : low ? '#e0602c' : '#fff6dc', y - 4, y + 3.4, { hi: 0.3, lo: 0.12, lw: 0.7 }); g.font = `bold 6.4px ${FONT}`; g.textAlign = 'center'; g.fillStyle = low ? '#fff6e4' : '#5a2414'; g.fillText(n === 0 ? '切れ' : '×' + n, x, y + 2, 11); }
@@ -248,5 +249,5 @@ export function createRenderer(g) {
   void blob; void mk;
   // 三膳の評判が格に届いた: 達磨が起き、並ぶ客が跳ね、花びらが舞う
   const kaku = n => { if (n <= daru.lv) return; daru.rise(n); yoro = 110; piyo.joy(); for (let i = 0; i < 34 + n * 20; i++) confetti.push({ x: Math.random() * VW, y: -10 - Math.random() * 90, vx: (Math.random() - 0.5) * 0.6, vy: 0.7 + Math.random() * 0.8, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, life: 190 + Math.random() * 80, col: ['#ffb0c8', '#ffe070', '#ffffff', '#ffd0dc'][i % 4] }); };
-  return { draw, push, kaku, reset: () => { if (fxq) fxq.length = 0; hands.reset(); piyo.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
+  return { draw, push, kaku, noren, reset: () => { if (fxq) fxq.length = 0; hands.reset(); piyo.reset(); bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }

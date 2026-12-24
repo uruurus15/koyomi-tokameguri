@@ -1,0 +1,5 @@
+// 膳と膳のあいだの幕あい: 次の膳へ変わるこまでは、のれんがかならず下りきっている。変わったあとは短く上がって消える。数でない値が出ない
+import { fakeCtx, installDom } from './fakecanvas.mjs'; installDom(); const { createNoren, UP } = await import('../src/games/shokudo/noren.js');
+let bad = 0; const wrap = c => new Proxy(c, { get: (o, k) => { const q = o[k]; return typeof q !== 'function' ? q : (...a) => { if (a.some(z => typeof z === 'number' && !Number.isFinite(z))) bad++; return q.apply(o, a); }; }, set: (o, k, z) => { o[k] = z; return true; } });
+for (const meal of [0, 1]) { const n = createNoren(wrap(fakeCtx())); n.lift(); if (n.on) throw Error('noren NG 初めの膳で出た'); for (let w = 1; w <= 130; w++) { n.hold(meal, w); n.draw(200 + w); if (w <= 40 && n.on) throw Error('noren NG 早い'); } if (n.shut < 1) throw Error('noren NG 下りきらない'); n.lift(); let k = 0; while (n.on && k < 99) { n.draw(k); k++; } if (k > UP + 1 || UP > 30) throw Error('noren NG 上がらない ' + k); } if (bad) throw Error('noren NG 数でない値 ' + bad);
+const src = (await import('fs')).readFileSync('src/games/shokudo/mode.js', 'utf8'); if (!/wait > 130\) open\(meal \+ 1\)/.test(src)) throw Error('noren NG 待ちの長さが変わった'); console.log('noren OK');

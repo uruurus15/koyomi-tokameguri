@@ -36,7 +36,7 @@ export function create(ctx, cfg, host) {
   const total = () => scores.reduce((a, b) => a + b, 0), have = cfg.have || [];
   function open(i) {
     meal = i; const st = days[i], S = STAGES[st], hp = s ? Math.min(HEARTS, s.hp + 1) : HEARTS;
-    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, ura: !!cfg.map && !one, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.best = bustle ? cfg.best || 0 : 0; s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0;
+    s = newGame(st, cfg.seed % 9973 + i * 131, effAt(cfg.eff), { hp, hpMax: HEARTS, menu, stock, like: cfg.like, najimi: cfg.najimi ? { who: cfg.najimi.who, fav: cfg.najimi.fav } : null, ev: !one ? MEAL[i] : night && !bustle && !feast ? cfg.ev : null, gifts: cfg.gifts, ura: !!cfg.map && !one, offer: one || have[i] ? null : { id: S.offer, fr: i } }); s.best = bustle ? cfg.best || 0 : 0; s.fruits = cfg.fruits || []; s.arts = cfg.eff.a; R.reset(); wait = 0; R.noren.lift();
     host.banner(cfg.event ? '今夜の店' : '里の食堂', cfg.event ? cfg.event.name : S.name);
   }
   open(0);
@@ -71,7 +71,7 @@ export function create(ctx, cfg, host) {
         else if (meal === 2) { const ok = total() >= GOAL; if (ok && !cfg.noFest) { startFest(s); host.banner('おひねりの時間', '三膳、大満足！'); } else { over = ok ? 'win' : 'lose'; s.won = ok; if (ok) host.slow(0.6); } }
         else host.banner(`${s.st.name}　評判 ${scores[meal]}`, `つぎは${STAGES[days[meal + 1]].name}`);
       }
-      s.f++; if (!over && wait > 130) open(meal + 1); return;
+      if (!over && !s.fest) R.noren.hold(meal, wait); s.f++; if (!over && wait > 130) open(meal + 1); return;
     }
     // はじめての厨房: 通算三皿まで、つぎの一手を矢じるしと言葉で出す。最初の一皿が出るまでは、客も日暮れも待ってくれる
     const novice = cfg.teach !== undefined && cfg.teach + served + s.served < TEACH_N; if (novice && cfg.teach + served + s.served === 0 && s.f < 60 * 90) { for (const o of s.orders) o.left = o.max; s.timeLeft++; }
