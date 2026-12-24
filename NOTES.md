@@ -338,3 +338,4 @@
    - 2026.12.28y: 技の名前や回数の文字をぜんぶ消した（ユーザーの指示）: 薙ぎ返し・崩し、つづけて！、はたき落とし、◯匹がすくんだ、まとめて×、殻ころがし×、鉱脈くずし×、輪くぐり×、トン・トントン×、トロッコの×。光や音の手ごたえは残す。こういう掛け声の文字を新しく足さない
    - 2026.12.28z: 坑道の輪をくぐりきると、くぐった輪が順に青く燃えなおし、狐火になってこよみへ飛んで吸いこまれる（ringview.js backFires。飾りだけ）。知らせは「体力と狐火が戻った」だけにした（くぐった数の文字は消した）。絵 ST= node shots/cap.mjs wa
    - 2026.12.29a: 技が決まった瞬間を筆あとで見せる src/core/waza.js（nagi=薙ぎ返し、tataki=庭のはたき落とし、ataru=ぶつかり）。同じ一振りで何体当てても筆あとは一本（kasane）。絵 shots/waza.js、出来事の瞬間を写す PL= EV=tossN・downs・crashN AT= node shots/cap.mjs waza
+   - 2026.12.29b: 回廊2で場所が変わるときに0.25秒止まっていたのを、始まる前に床を描いて直した（mode.js の getFloor）。重さは PL= ST= SEC= node shots/cap.mjs nama で測る（17ms ごとに一コマ。omosa は一気に描かせるので、drawImage の順番待ちが混じって重く見える）。遅いコマの内わけは namaprof。コードを探すときは、となりの spannercg（単独モード・手もとの SQLite だけ）: node ../spannercg/dist/bin/codegraph.js explore "聞きたいこと"／callers・callees・impact 名前／affected -q -f "tests/*.mjs" ファイル。直したあとは sync

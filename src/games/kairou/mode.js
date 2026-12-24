@@ -1,5 +1,6 @@
 // mode.js — 狐火回廊を十日めぐりの一日に合わせる（段 → 部屋の並び、共通の入力・計器）
-import { newRun, step, chooseBoon, applyOpt, AREAS, KAMAE, canToss } from './sim.js';
+import { getFloor } from './scene.js';
+import { newRun, step, chooseBoon, applyOpt, AREAS, KAMAE, canToss, URA_TH } from './sim.js';
 import { festOn, GOALS } from './fest.js';
 import { K } from './core.js';
 import { SPIRITS, SLOT_NAME, RARITY, BOSSES, DUOS, boonText } from './data.js';
@@ -36,7 +37,7 @@ const CNUM = '一二三四五六七八九';
 
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } s.noFest = !!cfg.rush; let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
+  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); for (const n of new Set(s.plan.map(q => AREAS[q.a].theme))) getFloor((s.opt.ura && URA_TH[n]) || n); /* 途中で変わる場所の床も、始まる前に描いておく（一枚で0.25秒かかる） */ if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } s.noFest = !!cfg.rush; let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
   R.resetRoom(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }
