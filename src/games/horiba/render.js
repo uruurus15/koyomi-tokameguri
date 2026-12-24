@@ -1,6 +1,7 @@
 // render.js — 掘り場の絵: 地層・こよみ・明かり・粒。480×270 の画面に Z 倍へ寄せて描く（ここでの座標は寄る前のます目の単位）
 import { createWaza } from '../../core/waza.js';
 import { createTemono } from '../../core/temono.js';
+import { createSuzu, drawSuzu } from './suzuview.js';
 import { drawNoeichi } from './noeichi.js';
 import { beat, arrows } from './tellview.js';
 import { playerRow, lightR, target, FALL_SHAKE, FOOD_SUB } from './sim.js';
@@ -39,7 +40,7 @@ const rgb = (a, m = 1) => css([Math.min(255, a[0] * m), Math.min(255, a[1] * m),
 // できごと → こよみの気持ち（顔と、その長さ）
 const FEELS = { cartOn: ['joy', 200], cartEnd: ['joy', 70], polish: ['joy', 60], suzu: ['joy', 90], fruit: ['joy', 90], geode: ['joy', 60], cave: ['wow', 50], vein: ['joy', 60], quake: ['worry', 70], lava: ['wow', 40], boss: ['wow', 70], bossHit: ['happy', 40], gasLit: ['wow', 40], ready: ['happy', 40], oil: ['happy', 36] };
 export function createRenderer(g) {
-  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(), waza = createWaza(), mono = createTemono(); let wf = 0, lastOre = null, parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
+  const kara = createKara(), bigWorm = createWorm(), drawMukade = createMukade(), soil = createSoil(), buried = createBuried(), wall = createWall(), cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, on: false }, hero = newHero(), waza = createWaza(), nari = createSuzu(), mono = createTemono(); let wf = 0, lastOre = null, parts = [], floats = [], rings = [], slashes = [], trail = [], track = [], flash = 0, flashC = '#fff0be', glint = 0, winT = 0;
   const dark = document.createElement('canvas'); dark.width = Math.ceil(VW * LS); dark.height = Math.ceil(VH * LS); const dg = dark.getContext('2d');
   const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
   // 字の下端がこれより上へ行くと、左上の体力・持ち物や右上の札に重なる
@@ -69,7 +70,7 @@ export function createRenderer(g) {
       case 'dialGot': say(e.x, e.y - 12, `夕映え ${e.n}/${e.of}`, '#ffe0a0', false); P(e.x, e.y, 16, '#ffc060', 2, 40, 0, 'g'); ringAt(e.x, e.y, '#ffd070', 24, 1.3); break;
       case 'dialAll': say(e.x, e.y - 30, `大根 +${e.n}`, '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 28 + i * 12, 1.8 + i * 0.5); P(e.x, e.y, 30, '#ffe28a', 2.6, 50, 0, 'g'); break;
       case 'dialGone': P(e.x, e.y, 8, '#8a5a40', 0.8, 26, 0, 'g'); break;
-      case 'suzu': say(e.x, e.y - 14, ['一の鈴', '二の鈴', '三の鈴'][e.n - 1], '#ffe28a', true); for (let i = 0; i < 3; i++) ringAt(e.x, e.y, '#ffd45a', 26 + i * 12, 1.6 + i * 0.5); P(e.x, e.y, 26, '#ffe28a', 2.4, 46, 0, 'g'); flash = 9; flashC = '#ffe6a0'; if (e.n === 3) shake(7); break;
+      case 'suzu': nari.start(e.x, e.y, e.n); P(e.x, e.y, 14, '#ffe28a', 1.8, 40, 0, 'g'); if (e.n === 3) shake(7); break;
       case 'food': P(e.x, e.y, e.rare ? 26 : 9, e.rare ? '#ffe28a' : '#fff0c0', e.rare ? 2.6 : 1.5, 34, 0, 'g'); if (e.rare) ringAt(e.x, e.y, '#ffe9a0', 34, 2.4); break;
       case 'fruit': ringAt(e.x, e.y, '#ffffff', 34, 2.4); P(e.x, e.y, 26, '#fff0c0', 2.6, 44, 0, 'g'); flash = 8; flashC = '#fff6d8'; break;
       case 'eat': P(e.x, e.y - 6, 16, '#a8ffb8', 1.2, 40, -0.03, 'g'); break;
@@ -209,7 +210,7 @@ export function createRenderer(g) {
     else if (p.dash > 0) o.pose = 'dash'; else if (p.eat > 0) { o.pose = 'eat'; o.cx = p.face * 0.5; o.sy = 0.9; } else if (!p.ground) { o.air = true; o.vy = p.vy; if (p.thrust) o.pose = 'float'; } else if (Math.abs(p.vx) > 0.25) o.run = true;
     if (p.hurt > 14 && !s.over) o.mood = 'hurt'; if (p.land > 0) o.land = p.land; if (p.hurt > 0 && (f >> 2) % 2) o.alpha = 0.55;
     if (p.thrust) add(() => { for (const q of [-3, 3]) flame(g, x + q, y + 7, 4.4, 9 + Math.sin(f * 0.9 + q) * 2, f + q * 5, ['#2a7ae0', '#7cc8ff', '#f0fbff']); glow(g, x, y + 3, 14, '#3c9cff', 0.6); });
-    drawHero(g, hero, o); if (glint > 0) add(() => glow(g, x, y - 8, 13, '#fff0c0', glint / 14));
+    if (nari.on && o.pose !== 'hurt') o.happy = true; drawHero(g, hero, o); if (glint > 0) add(() => glow(g, x, y - 8, 13, '#fff0c0', glint / 14));
     // 提灯: 肩の横に浮く。これがまわりを照らす
     if (!s.over || s.over === 'win') { const lx = x - p.face * 8, ly = y - 15 + Math.sin(f * 0.07) * 1, on = p.oil > 0; if (on) add(() => glow(g, lx, ly, 13 + Math.sin(f * 0.23), '#ffb848', 0.85)); g.beginPath(); g.moveTo(lx, ly - 4.4); g.lineTo(lx, ly - 6); stroke(g, '#3c2418', 0.7); oval(g, lx, ly, 2.9, 3.5); body(g, on ? '#ffd46a' : '#8a7a6a', ly - 3.5, ly + 3.5, { hi: on ? 0.7 : 0.2, lo: 0.25, lw: 0.55 }); for (const q of [-3.6, 3]) { rr(g, lx - 1.6, ly + q, 3.2, 1, 0.3); g.fillStyle = '#3c2418'; g.fill(); } }
     if (!s.over && p.oil < 25 && p.oil > 0) label('油がすくない', x, y - 23, 5, (f >> 4) % 2 ? '#ff9a7a' : '#ffd8c0');
@@ -251,7 +252,7 @@ export function createRenderer(g) {
       if (v === LAVA) { glow(dg, x, y, 38, '#000000', 0.9); warm.push([x, y, 28, '#ff6a1c', 0.26]); } else if (v === SEAL) glow(dg, x, y, 30, '#000000', 0.9);
       else if ((v === ORE && (k >= 5 || shine)) || v === TREASURE || (v === ROCK && k === 1)) { glow(dg, x, y, 19, '#000000', shine ? 0.85 : 0.6); if (v === ORE) warm.push([x, y, 12, ORES[k].color, 0.24]); }
     }
-    g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, c, k] of warm) glow(g, x, y, r, c, k); }); tells(s, ox, oy, f);
+    g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, c, k] of warm) glow(g, x, y, r, c, k); }); tells(s, ox, oy, f); nari.draw(g, s, ox, oy, VW, VH);
     if (eve > 0 && gy > 0) { g.fillStyle = `rgba(255,96,40,${eve * 0.16})`; g.fillRect(0, 0, VW, gy + 2); }
     add(() => { for (let i = 0; i < 22; i++) { const x = ((h2(i, 71) * 520 + f * (0.06 + h2(i, 72) * 0.1) - ox * 0.6) % (VW + 20) + VW + 20) % (VW + 20) - 10, y = ((h2(i, 73) * 300 + Math.sin(f * 0.01 + i) * 8 - oy * 0.6) % (VH + 20) + VH + 20) % (VH + 20) - 10, d = Math.hypot(x - lx, y - ly); if (y < gy) continue; const k = Math.max(0, 1 - d / 100) * (0.35 + 0.25 * Math.sin(f * 0.03 + i * 2)); if (k > 0.02) { g.fillStyle = `rgba(255,232,190,${k})`; oval(g, x, y, 0.35 + h2(i, 74) * 0.4); g.fill(); } } });
   }
@@ -273,7 +274,7 @@ export function createRenderer(g) {
     for (const q of [-1, 1]) { rr(g, x + q * 17 - 1.5, y - 34, 3, 34, 0.5); body(g, '#d2402c', y - 34, y, { hi: 0.35, lw: 0.7 }); } blob(g, [x - 25, y - 38, x, y - 35.4, x + 25, y - 38, x + 24, y - 33.4, x, y - 31.6, x - 24, y - 33.4]); body(g, '#d2402c', y - 38, y - 32, { hi: 0.35, lw: 0.8 }); rr(g, x - 19, y - 28, 38, 2.6, 0.5); body(g, '#b8301e', y - 28, y - 25, { lw: 0.6 });
     rr(g, x - 9, y - 4, 18, 4, 0.6); body(g, '#8e93a6', y - 4, y, { lw: 0.6 }); rr(g, x - 6, y - 8, 12, 4.4, 0.6); body(g, '#a4a9bc', y - 8, y - 4, { lw: 0.6 });
     if (got) { add(() => glow(g, x, y - 12, 12, '#ffd45a', 0.2)); return; } const b = Math.sin(f * 0.07) * 1.2, yy = y - 17 + b, sw = Math.sin(f * 0.09) * 0.14; add(() => { glow(g, x, yy, 20, '#ffd45a', 0.6); g.save(); g.translate(x, yy); for (let i = 0; i < 6; i++) { g.rotate(1.047); poly(g, [6, -0.6, 17 + Math.sin(f * 0.06 + i) * 2, 0, 6, 0.6]); g.fillStyle = 'rgba(255,224,130,0.4)'; g.fill(); } g.restore(); });
-    g.save(); g.translate(x, yy); g.rotate(sw); for (const q of [-1, 1]) { g.beginPath(); g.moveTo(0, -5.6); g.quadraticCurveTo(q * 5, -11, q * 6, -5); g.quadraticCurveTo(q * 3, -5, 0, -5.6); body(g, '#e23b3a', -10, -5, { lw: 0.5 }); } ball(g, 0, 0, 5.6, '#ffc83c', { hi: 0.75, lw: 0.8 }); g.beginPath(); g.moveTo(-5.4, 0.8); g.quadraticCurveTo(0, 2.8, 5.4, 0.8); stroke(g, '#8a5410', 0.8); oval(g, 0, 3, 1.1); g.fillStyle = '#4a2808'; g.fill(); rr(g, -0.5, 3, 1, 2.4, 0.2); g.fill(); g.restore();
+    drawSuzu(g, x, yy, sw);
   }
   // ---------- 鐘の間 ----------
   function bellRoom(s, ox, oy, f) {
