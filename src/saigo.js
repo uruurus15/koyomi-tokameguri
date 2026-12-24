@@ -20,7 +20,7 @@ export function land() { // 石段、雪の斜面、杉、鳥居（動かない�
 }
 export function resetSaigo() { H = newHero(); }
 export function drawSaigo(g, f, i, t, told = {}) { // i: 何枚目の語りか、t: その語りになってからのコマ
-  const all = i * 200 + t, up = smooth(0, 1, clamp01(all / 260)); g.save(); const z = 1.1 - 0.1 * up; g.translate(CX, 140); g.scale(z, z); g.translate(-CX, -140); const q = g.createLinearGradient(0, 0, 0, 200); q.addColorStop(0, '#12061e'); q.addColorStop(0.5, '#561438'); q.addColorStop(1, '#d8503c'); g.fillStyle = q; g.fillRect(-30, -30, VW + 60, VH + 60);
+  const all = told.kurai ? 0 : i * 200 + t, up = smooth(0, 1, clamp01(all / 260)); g.save(); const z = 1.1 - 0.1 * up; g.translate(CX, 140); g.scale(z, z); g.translate(-CX, -140); const q = g.createLinearGradient(0, 0, 0, 200); q.addColorStop(0, '#12061e'); q.addColorStop(0.5, '#561438'); q.addColorStop(1, '#d8503c'); g.fillStyle = q; g.fillRect(-30, -30, VW + 60, VH + 60);
   for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(255,240,230,${0.2 + 0.6 * Math.abs(S(f * 0.02 + k * 1.3))})`; oval(g, h2(k, 1, 81) * VW, h2(k, 2, 81) * 130, 0.4 + h2(k, 3, 81) * 0.6); g.fill(); }
   const my = 84 - up * 6, R = 80; add(g, () => { glow(g, CX, my, 230, '#ff4a34', 0.75); glow(g, CX, my, 130, '#ff9a60', 0.55); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + f * 0.002; poly(g, [CX, my, CX + Math.cos(a - 0.06) * 360, my + S(a - 0.06) * 360, CX + Math.cos(a + 0.06) * 360, my + S(a + 0.06) * 360]); g.fillStyle = `rgba(255,106,64,${0.06 + 0.04 * S(f * 0.03 + k * 2)})`; g.fill(); } }); drawMoon(g, 'aka', CX, my, R);
   { // 月のなかの影。語りが進むほど濃く、目がひらく
@@ -29,7 +29,7 @@ export function drawSaigo(g, f, i, t, told = {}) { // i: 何枚目の語りか�
   still = still || land(); g.drawImage(still.c, 0, 0, VW, VH);
   KEYS.forEach((k, j) => { const [y, w, s] = at([0.16, 0.27, 0.42, 0.55, 0.68][j]), d = j % 2 ? 1 : -1, x = CX + d * (w - 7 * s), on = clamp01((all - 26 - j * 26) / 16); drawGuideLamp(g, x, y + 3, 1.15 * s + 0.25, on, k, f + j * 17); if (on > 0) add(g, () => { glow(g, x, y - 14 * s, 60 * s + 12, LAMP_COL[k][1], 0.5 * on); glow(g, CX, y + 4, w * 1.1, LAMP_COL[k][1], 0.2 * on, 12 * s + 3); }); });
   for (let k = 0; k < 7; k++) puff(g, ((k * 107 + f * 0.24) % 620) - 70, 250 + (k % 2) * 12, 76, '#b88ac0', 0.26, k % 4, 18);
-  const fwd = i === 1 || (i === 2); shadow(g, 92, 252, 34, 7, 0.55); add(g, () => glow(g, 96, 196, 90, '#ff9a60', 0.34)); drawHero(g, H, { x: 92, y: 254, scale: 3.1, f, cx: fwd ? 0.72 : 0.6, sy: i === 0 ? -0.75 : 0.45, mood: told.mood === 'wow' ? 'wow' : told.mood || 'fierce', talk: told.talk, arts: { dash: 1, claw: 1, lamp: 1 }, pose: i === 1 && t > 50 ? 'up' : undefined });
+  const fwd = i === 1 || (i === 2); shadow(g, 92, 252, 34, 7, 0.55); add(g, () => glow(g, 96, 196, 90, '#ff9a60', 0.34)); drawHero(g, H, { x: 92, y: 254, scale: 3.1, f, cx: fwd ? 0.72 : 0.6, sy: i === 0 ? -0.75 : 0.45, mood: told.mood === 'wow' ? 'wow' : told.mood || 'fierce', talk: told.talk, arts: told.kurai ? {} : { dash: 1, claw: 1, lamp: 1 }, pose: i === 1 && t > 50 ? 'up' : undefined });
   g.restore(); for (let k = 0; k < 30; k++) { const u = (f * (0.0026 + h2(k, 1, 9) * 0.003) + h2(k, 2, 9)) % 1; g.save(); g.translate((h2(k, 3, 9) * 560 + u * 130) % 560 - 40 + S(f * 0.03 + k) * 10, VH * 1.06 - u * VH * 1.15); g.rotate(f * 0.04 + k); g.scale(1, 0.6 + 0.4 * S(f * 0.07 + k)); g.globalAlpha = S(u * 3.14); oval(g, 0, 0, 2.6, 1.3); g.fillStyle = k % 3 ? '#ff7a5a' : '#ffe0c0'; g.fill(); g.restore(); }
   vig = vig || vignette(VW, VH, '#0a0414', 0.7); g.drawImage(vig.c, 0, 0, VW, VH);
 }

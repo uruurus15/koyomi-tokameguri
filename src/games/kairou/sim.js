@@ -190,7 +190,7 @@ function enterRoom(s, door) {
   } else if (door.kind === 'boss') {
     s.room.bossT = 0;
     { let id = A.boss; if (A.alt) { const L = s.alts || (s.alts = {}); if (L[s.area] == null) L[s.area] = !!s.opt.alt; if (L[s.area]) id = A.alt; } setBossRoom(s, id); }
-    if (A.boss === 'yoko') s.props = LAMPS.map(([x, y], i) => ({ x, y, r: 8, toro: true, lit: true, lamp: i, t: i * 15 }));
+    if (A.boss === 'yoko') s.props = LAMPS.map(([x, y], i) => ({ x, y, r: 8, toro: true, lit: !s.opt.open, lamp: i, t: i * 15 }));
   }
   s.banner = { area: A.name, room: s.step, kind: door.kind, t: 120 };
   if (s.frog) { s.frog.x = p.x - 14; s.frog.y = p.y + 8; s.frog.tg = null; }

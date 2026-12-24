@@ -9,7 +9,7 @@ export function songFor(q) {
     case 'title': return { id: 'sato', lv: q.lit };
     case 'village': case 'place': return q.fin ? { id: 'yoru11', fade: 1.4 } : { id: 'sato', lv: q.lit, fade: 1.2 };
     case 'card': return { id: null, fade: 1.8 }; // 日めくりのあいだは静かに
-    case 'talk': return q.talk === 'ending' ? { id: 'musubi', fade: 1.2 } : q.talk === 'final' ? { id: 'yoru11', fade: 1.4 } : q.talk === 'prologue' || q.talk === 'title' ? { id: 'sato', lv: 0 } : { id: 'yoi', lv: q.talk === 'najimi' ? 1 : 0, fade: 1.4 };
+    case 'talk': return q.talk === 'yabure' ? { id: null, fade: 1.4 } : q.talk === 'ending' || q.talk === 'kachi' ? { id: 'musubi', fade: 1.2 } : q.talk === 'final' || q.talk === 'hajime' ? { id: 'yoru11', fade: 1.4 } : q.talk === 'modoru' || q.talk === 'title' ? { id: 'sato', lv: 0 } : { id: 'yoi', lv: q.talk === 'najimi' ? 1 : 0, fade: 1.4 };
     case 'eve': return { id: 'yoi', lv: 0, fade: 1.4 };
     case 'credits': return { id: 'musubi', fade: 1.2 };
     case 'result': return c && c.final ? (!s || s.over === 'win' ? { id: null, fade: 1 } : { id: 'yoru11', fade: 1.6 }) : { id: 'yoi', lv: 0, fade: 1.6 };

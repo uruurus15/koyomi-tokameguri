@@ -26,8 +26,8 @@ export const PLANS = [
 export const FINAL = { plan: [c(3, 0), c(3, 1), c(3, 2), shop(3), boss(3)], picks: 2, gold: 60 };
 export const AID_MAX = 4, MID = { from: 3, picks: 2, gold: 130 }; // MID = 最終夜に旅の店まで着いたことがあるときの「店の前から」。飛ばした三間ぶんのお守りと銭（ふつうに来ると、お守り2.2・銭190・体力9割で着く）
 export function optOf(cfg) {
-  const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0, mid = cfg.final && cfg.mid ? MID : { from: 0, picks: 0, gold: 0 }; // aid = 最終夜に負けた数。しるべ灯の加護
-  return Object.assign({}, e, { oni: cfg.tier === 'oni', plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, from: mid.from, picks: P.picks + aid + mid.picks, gold: P.gold + aid * 40 + mid.gold, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
+  const e = EFF.kairou(cfg.eff), P0 = cfg.final ? FINAL : PLANS[cfg.stage], P = cfg.rush || cfg.open ? { ...P0, plan: P0.plan.filter(q => q.k === 'boss').map(q => boss(q.a)), picks: cfg.open ? 0 : 3, gold: 0, food: false } : P0, V = levelOf(cfg.final ? 'final' : 'kairou', cfg.stage, cfg.tier), aid = cfg.final ? Math.min(AID_MAX, cfg.aid || 0) : 0, mid = cfg.final && cfg.mid ? MID : { from: 0, picks: 0, gold: 0 }; // aid = 最終夜に負けた数。しるべ灯の加護
+  return Object.assign({}, e, { oni: cfg.tier === 'oni', open: !!cfg.open, plan: P.plan, food: !!P.food, toroNeed: P.toroNeed || 0, from: mid.from, picks: P.picks + aid + mid.picks, gold: P.gold + aid * 40 + mid.gold, have: (cfg.have || []).slice(), fruits: cfg.fruits || [], alt: cfg.alt || false, ura: !!cfg.map, arts: cfg.eff.a, hpK: V.hp, numK: V.num, bossK: V.boss, altK: V.alt, hurtK: V.hurt * (1 - aid * 0.14) });
 }
 export function toKeys(b) {
   let k = 0; if (b & B.L) k |= K.L; if (b & B.R) k |= K.R; if (b & B.U) k |= K.U; if (b & B.D) k |= K.D;
@@ -37,7 +37,7 @@ const CNUM = '一二三四五六七八九';
 
 export function create(ctx, cfg, host) {
   setShade(false);
-  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); for (const n of new Set(s.plan.map(q => AREAS[q.a].theme))) getFloor((s.opt.ura && URA_TH[n]) || n); /* 途中で変わる場所の床も、始まる前に描いておく（一枚で0.25秒かかる） */ if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } s.noFest = !!cfg.rush; let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
+  const s = newRun(optOf(cfg), cfg.seed), R = createRenderer(ctx); for (const n of new Set(s.plan.map(q => AREAS[q.a].theme))) getFloor((s.opt.ura && URA_TH[n]) || n); /* 途中で変わる場所の床も、始まる前に描いておく（一枚で0.25秒かかる） */ if (cfg.rush) { s.p.hp = Math.max(1, s.p.maxHp * cfg.rush.hp); s.musubi = cfg.rush.musubi ?? s.musubi; } s.noFest = !!(cfg.rush || cfg.open); let lastRoom = null, lastBanner = null, lastBoss = null, shown = null, hint = '';
   R.resetRoom(s);
   function fx(e) {
     if (e.t === 'snd') { host.snd(e.n, e.v, e.r); if (e.n === 'cast') s.castT = s.timeF; if (e.n === 'eat') s.eatT = s.timeF; return; }

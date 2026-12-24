@@ -16,7 +16,7 @@ const MOOD = { back: 'fierce', re: 'fierce', old: 'happy', oni: 'fierce' };
 
 export const introOn = () => !!it, introAt = () => (it ? { t: it.t, calm: !!it.calm, cut: !!it.cut, slam: it.cut ? 7 : it.F.in === 'ochi' ? IN + 11 : IN } : null);
 // kind: first 初めて / back・re・old・oni 再会のひとこと / '' 短い登場。oni は鬼の段の色
-export function startIntro(o, kind = 'first', oni = false) { const F = BOSSES[o.id]; if (!F) return false; const again = kind !== 'first', word = again && kind ? FOE_WORDS[o.id][kind] : ''; it = { ...o, F, t: 0, len: word ? 150 : again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again, kind, oni, say: again ? word : F.say }; return true; }
+export function startIntro(o, kind = 'first', oni = false) { const F = BOSSES[o.id]; if (!F) return false; const again = kind !== 'first', word = again && kind ? FOE_WORDS[o.id][kind] : ''; it = { ...o, F, t: 0, len: word ? 150 : again ? 84 : o.id === 'yoko' ? 210 : 168, out: 0, again, kind, oni, say: again ? word : o.say || F.say }; return true; }
 // 体力が半分を切ったときの、目元の大写し
 export function startCut(o) { const F = BOSSES[o.id]; if (F) it = { ...o, F: o.c ? { ...F, c: o.c, d: o.d } : F, t: 0, len: o.v ? 88 : 74, cut: true }; }
 export function skipIntro() { if (it && it.calm) { if (it.t > 26 && it.t < it.len - 14) it.t = it.len - 14; return; } if (it && it.cut) { if (it.t > 16 && it.t < it.len - 9) it.t = it.len - 9; return; } if (it && it.t > (it.again ? 14 : 40) && it.t < it.len - 20) it.t = it.len - 20; }

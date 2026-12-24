@@ -5,7 +5,7 @@ export function load() { try { const s = JSON.parse(localStorage.getItem(KEY) ||
 export function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 無視 */ } }
 // 「はじめから」で消した記録は、ひとつだけ取っておく。まちがえて消しても、タイトルからもどせる
 const PREV = 'koyomi.prev';
-export function wipe() { try { const o = localStorage.getItem(KEY); if (o) { const s = JSON.parse(o); if (s && (s.loop > 1 || s.day > 1 || s.won || (s.log && s.log.length))) localStorage.setItem(PREV, o); } localStorage.removeItem(KEY); } catch (e) { /* 無視 */ } }
+export function wipe() { try { const o = localStorage.getItem(KEY); if (o) { const s = JSON.parse(o); if (s && (s.loop > 1 || s.day > 1 || s.won || s.ichiya || (s.log && s.log.length))) localStorage.setItem(PREV, o); } localStorage.removeItem(KEY); } catch (e) { /* 無視 */ } }
 export function prevSave() { try { const s = JSON.parse(localStorage.getItem(PREV) || 'null'); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
 export function restore() { try { const o = localStorage.getItem(PREV); if (!prevSave()) return false; localStorage.setItem(KEY, o); localStorage.removeItem(PREV); return true; } catch (e) { return false; } }
 export function loadOpt() { try { return Object.assign({ slow: false, touch: null }, JSON.parse(localStorage.getItem('koyomi.opt') || '{}')); } catch (e) { return { slow: false, touch: null }; } }
